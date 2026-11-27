@@ -5,6 +5,7 @@ import { QuickReceiptModal } from './QuickReceiptModal';
 import { CustomerSelector } from '../common/CustomerSelector';
 import { DeviceAuthorizationGuard } from '../common/DeviceAuthorizationGuard';
 import { findProductWithStoreCheck } from '../../utils/scanner';
+import { roundMoney } from '../../utils/format';
 import { playSuccessSound, playBeepSound } from '../../utils/audio';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
 import { QrScannerModal } from '../pos/QrScannerModal';
@@ -112,14 +113,14 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
       return 0;
     });
 
-  const subtotal = cart.reduce((acc, item) => acc + item.product.sellingPrice * item.quantity, 0);
+  const subtotal = roundMoney(cart.reduce((acc, item) => acc + item.product.sellingPrice * item.quantity, 0));
   
   const numericDiscountVal = discountInput === '' ? 0 : Math.max(0, Number(discountInput) || 0);
   const calculatedDiscount = discountType === 'percent'
     ? Math.round((subtotal * Math.min(100, numericDiscountVal)) / 100)
     : Math.min(subtotal, numericDiscountVal);
   
-  const grandTotal = Math.max(0, subtotal - calculatedDiscount);
+  const grandTotal = roundMoney(Math.max(0, subtotal - calculatedDiscount));
   const selectedCustomerObj = customers.find((c) => c.id === selectedCustomerId);
 
   const numericPaid =
@@ -128,7 +129,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
         ? 0
         : grandTotal
       : Math.max(0, Number(paidAmountInput));
-  const remainingDue = Math.max(0, grandTotal - numericPaid);
+  const remainingDue = roundMoney(Math.max(0, grandTotal - numericPaid));
 
   // Sync default paid amount when grandTotal or paymentMethod changes
   useEffect(() => {

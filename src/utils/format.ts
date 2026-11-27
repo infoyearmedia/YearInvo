@@ -62,6 +62,16 @@ export const formatNumber = (
 };
 
 /**
+ * Round a money amount to 2 decimal places (paisa/cents).
+ * Binary floating point leaves dust (e.g. a displayed total of 53.97 can
+ * compute as 53.973), which made paying the exact displayed amount leave a
+ * tiny due > 0 and show PARTIALLY PAID. Round every computed total / paid /
+ * due through this before comparing or storing it.
+ */
+export const roundMoney = (n: number): number =>
+  Math.round((Number(n) || 0) * 100) / 100;
+
+/**
  * Currency Formatter
  * Formats an amount with currency symbol/code and proper locale/decimals.
  * If sourceCurrency and targetCurrency are passed or inferred, converts value using live rate.
