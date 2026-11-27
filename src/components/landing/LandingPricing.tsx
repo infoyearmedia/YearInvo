@@ -167,7 +167,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'স্টক অ্যালার্ট ও ডেট এক্সপায়ার্ড অ্যালার্ট' : 'Stock Reorder & Expired Product Warning',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার/স্টাফ রোলস' : 'Multi-Staff Roles & Access Controls',
         isBn ? 'Excel / PDF রিপোর্ট এক্সপোর্ট' : 'Excel & PDF Export for All Reports',
-        isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর' : 'AI Smart Profit Predictor & Forecasting',
+        isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Smart Profit Predictor & Forecasting (coming soon)',
         isBn ? 'কাস্টম ডোমেইন ও নিজস্ব লোগো ব্র্যান্ডিং' : 'Custom Domain & Custom Invoice Branding',
         isBn ? 'ডিডিকেটেড ডাটাবেস ও অটো ক্লাউড ব্যাকআপ' : 'Dedicated Database & Instant Backups',
         isBn ? 'প্রাইওরিটি ২৪/৭ ফোন ও হোয়াটসঅ্যাপ সাপোর্ট' : 'Priority 24/7 Phone & WhatsApp Support',

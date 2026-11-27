@@ -158,6 +158,44 @@ export async function updateSupabaseUserStatus(
   }
 }
 
+// Owner action: update a user's profile columns in public.users.
+// Only the fields provided are written (photo has no column — it stays
+// local-only). Returns false on failure.
+export async function updateSupabaseUserProfile(
+  userId: string,
+  fields: {
+    ownerName?: string;
+    brandName?: string;
+    mobile?: string;
+    email?: string;
+    businessType?: string;
+    role?: string;
+    subscriptionPlan?: string;
+    status?: string;
+  }
+): Promise<boolean> {
+  try {
+    const payload: Record<string, any> = { updated_at: new Date().toISOString() };
+    if (fields.ownerName !== undefined) payload.full_name = fields.ownerName;
+    if (fields.brandName !== undefined) payload.brand_name = fields.brandName;
+    if (fields.mobile !== undefined) payload.phone = fields.mobile;
+    if (fields.email !== undefined) payload.email = fields.email;
+    if (fields.businessType !== undefined) payload.business_type = fields.businessType;
+    if (fields.role !== undefined) payload.role = fields.role.toLowerCase();
+    if (fields.subscriptionPlan !== undefined) payload.plan = fields.subscriptionPlan.toLowerCase();
+    if (fields.status !== undefined) payload.status = fields.status;
+    const { error } = await supabase.from('users').update(payload).eq('id', userId);
+    if (error) {
+      console.warn('[Supabase DB] Error updating user profile:', error.message);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.warn('[Supabase DB] Exception updating user profile:', e);
+    return false;
+  }
+}
+
 // Owner action: delete the public.users row. NOTE: this does NOT delete
 // the Supabase Auth user — that requires the service_role key and can
 // only be done from a secure backend. A deleted row means the account

@@ -9,8 +9,7 @@ interface PurchaseInvoiceModalProps {
 }
 
 export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purchase, onClose }) => {
-  const { settings, suppliers } = useApp();
-  const symbol = settings.currency || '৳';
+  const { settings, suppliers, formatCurrency } = useApp();
 
   const supplier = suppliers.find((s) => s.id === purchase.supplierId);
 
@@ -99,8 +98,8 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
                   <td class="text-center">${idx + 1}</td>
                   <td><strong>${item.productName}</strong></td>
                   <td class="text-center">${item.quantity} ${item.unit || 'pcs'}</td>
-                  <td class="text-right">${symbol} ${(item.buyingPrice || 0).toLocaleString()}</td>
-                  <td class="text-right"><strong>${symbol} ${(item.total || 0).toLocaleString()}</strong></td>
+                  <td class="text-right">${formatCurrency(item.buyingPrice || 0)}</td>
+                  <td class="text-right"><strong>${formatCurrency(item.total || 0)}</strong></td>
                 </tr>
               `
                 )
@@ -111,15 +110,15 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
           <div class="totals">
             <div class="totals-row">
               <span>Subtotal:</span>
-              <span>${symbol} ${(purchase.totalAmount || 0).toLocaleString()}</span>
+              <span>${formatCurrency(purchase.totalAmount || 0)}</span>
             </div>
             <div class="totals-row">
               <span>Paid Amount:</span>
-              <span>${symbol} ${(purchase.paidAmount || 0).toLocaleString()}</span>
+              <span>${formatCurrency(purchase.paidAmount || 0)}</span>
             </div>
             <div class="totals-row grand">
               <span>Supplier Due Balance:</span>
-              <span>${symbol} ${(purchase.dueAmount || 0).toLocaleString()}</span>
+              <span>${formatCurrency(purchase.dueAmount || 0)}</span>
             </div>
           </div>
 
@@ -140,7 +139,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
   };
 
   const handleShare = () => {
-    const text = `PURCHASE INVOICE: ${purchase.purchaseNo}\nSupplier: ${purchase.supplierName}\nDate: ${new Date(purchase.date).toLocaleDateString()}\nTotal: ${symbol}${(purchase.totalAmount || 0).toLocaleString()}\nPaid: ${symbol}${(purchase.paidAmount || 0).toLocaleString()}\nDue: ${symbol}${(purchase.dueAmount || 0).toLocaleString()}\nItems: ${purchase.items.map((i) => `${i.productName} (${i.quantity}x)`).join(', ')}`;
+    const text = `PURCHASE INVOICE: ${purchase.purchaseNo}\nSupplier: ${purchase.supplierName}\nDate: ${new Date(purchase.date).toLocaleDateString()}\nTotal: ${formatCurrency(purchase.totalAmount || 0)}\nPaid: ${formatCurrency(purchase.paidAmount || 0)}\nDue: ${formatCurrency(purchase.dueAmount || 0)}\nItems: ${purchase.items.map((i) => `${i.productName} (${i.quantity}x)`).join(', ')}`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text);
       alert('Purchase invoice details copied to clipboard!');
@@ -233,7 +232,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
                 {purchase.dueAmount > 0 ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 font-bold text-[11px]">
                     <AlertCircle className="w-3.5 h-3.5" />
-                    Due Pending: {symbol} {(purchase.dueAmount || 0).toLocaleString()}
+                    Due Pending: {formatCurrency(purchase.dueAmount || 0)}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
@@ -266,10 +265,10 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
                       {item.quantity} <span className="text-[10px] text-slate-400">{item.unit || 'pcs'}</span>
                     </td>
                     <td className="p-3 text-right font-mono">
-                      {symbol} {(item.buyingPrice || 0).toLocaleString()}
+                      {formatCurrency(item.buyingPrice || 0)}
                     </td>
                     <td className="p-3 text-right font-bold text-slate-800 dark:text-slate-100 font-mono">
-                      {symbol} {(item.total || 0).toLocaleString()}
+                      {formatCurrency(item.total || 0)}
                     </td>
                   </tr>
                 ))}
@@ -291,16 +290,16 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
             <div className="w-full sm:w-64 space-y-2 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
               <div className="flex justify-between font-medium">
                 <span className="text-slate-500">Total Purchase:</span>
-                <span className="font-bold text-slate-800 dark:text-slate-100">{symbol} {(purchase.totalAmount || 0).toLocaleString()}</span>
+                <span className="font-bold text-slate-800 dark:text-slate-100">{formatCurrency(purchase.totalAmount || 0)}</span>
               </div>
               <div className="flex justify-between font-medium">
                 <span className="text-slate-500">Paid Amount:</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">{symbol} {(purchase.paidAmount || 0).toLocaleString()}</span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(purchase.paidAmount || 0)}</span>
               </div>
               <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between font-black text-sm">
                 <span className="text-slate-700 dark:text-slate-300">Supplier Due:</span>
                 <span className={purchase.dueAmount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'}>
-                  {symbol} {(purchase.dueAmount || 0).toLocaleString()}
+                  {formatCurrency(purchase.dueAmount || 0)}
                 </span>
               </div>
             </div>

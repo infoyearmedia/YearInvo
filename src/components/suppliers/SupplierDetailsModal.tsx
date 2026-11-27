@@ -40,8 +40,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
   onRecordPayment,
   onNewPurchase,
 }) => {
-  const { purchases, dueCollections, settings, formatDate, language, t } = useApp();
-  const symbol = settings.currency || '৳';
+  const { purchases, dueCollections, settings, formatDate, formatCurrency, language, t } = useApp();
 
   const [activeTab, setActiveTab] = useState<'purchases' | 'payments' | 'transactions'>('purchases');
   const [selectedInvoice, setSelectedInvoice] = useState<Purchase | null>(null);
@@ -261,9 +260,9 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
             </div>
             <div class="info-box">
               <h4>Account Summary</h4>
-              <div><strong>Total Purchases:</strong> ${symbol} ${(totalPurchaseAmount || 0).toLocaleString()}</div>
-              <div><strong>Total Paid:</strong> ${symbol} ${(totalPaid || 0).toLocaleString()}</div>
-              <div><strong>Outstanding Balance:</strong> <span class="due-badge">${symbol} ${(outstandingPayable || 0).toLocaleString()}</span></div>
+              <div><strong>Total Purchases:</strong> ${formatCurrency(totalPurchaseAmount || 0)}</div>
+              <div><strong>Total Paid:</strong> ${formatCurrency(totalPaid || 0)}</div>
+              <div><strong>Outstanding Balance:</strong> <span class="due-badge">${formatCurrency(outstandingPayable || 0)}</span></div>
               <div><strong>Total Invoices:</strong> ${supplierPurchases.length}</div>
             </div>
           </div>
@@ -286,9 +285,9 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   <td>${new Date(row.date).toLocaleDateString()}</td>
                   <td><strong>${row.reference}</strong></td>
                   <td>${row.description}</td>
-                  <td class="text-right">${(row.debit || 0) > 0 ? `${symbol} ${(row.debit || 0).toLocaleString()}` : '-'}</td>
-                  <td class="text-right">${(row.credit || 0) > 0 ? `${symbol} ${(row.credit || 0).toLocaleString()}` : '-'}</td>
-                  <td class="text-right" style="font-weight: bold;">${symbol} ${(row.balanceAfter || 0).toLocaleString()}</td>
+                  <td class="text-right">${(row.debit || 0) > 0 ? `${formatCurrency(row.debit || 0)}` : '-'}</td>
+                  <td class="text-right">${(row.credit || 0) > 0 ? `${formatCurrency(row.credit || 0)}` : '-'}</td>
+                  <td class="text-right" style="font-weight: bold;">${formatCurrency(row.balanceAfter || 0)}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -333,7 +332,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   )}
                   {outstandingPayable > 0 ? (
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                      Due Payable: {symbol} {(outstandingPayable || 0).toLocaleString()}
+                      Due Payable: {formatCurrency(outstandingPayable || 0)}
                     </span>
                   ) : (
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
@@ -388,7 +387,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   <ShoppingBag className="w-4 h-4 text-blue-500" />
                 </div>
                 <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1">
-                  {symbol} {(totalPurchaseAmount || 0).toLocaleString()}
+                  {formatCurrency(totalPurchaseAmount || 0)}
                 </div>
                 <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
                   {supplierPurchases.length} invoices recorded
@@ -404,7 +403,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   <ArrowDownLeft className="w-4 h-4 text-emerald-500" />
                 </div>
                 <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-                  {symbol} {(totalPaid || 0).toLocaleString()}
+                  {formatCurrency(totalPaid || 0)}
                 </div>
                 <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
                   {paymentHistory.length} payments completed
@@ -428,7 +427,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                 <div className={`text-lg sm:text-xl font-black mt-1 ${
                   outstandingPayable > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-300'
                 }`}>
-                  {symbol} {(outstandingPayable || 0).toLocaleString()}
+                  {formatCurrency(outstandingPayable || 0)}
                 </div>
                 <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
                   {outstandingPayable > 0 ? 'Action required' : 'No balance pending'}
@@ -557,15 +556,15 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                                   {purchase.items.map((i) => `${i.productName} (x${i.quantity})`).join(', ')}
                                 </td>
                                 <td className="py-3 px-4 text-right font-bold text-slate-900 dark:text-white">
-                                  {symbol} {(purchase.totalAmount || 0).toLocaleString()}
+                                  {formatCurrency(purchase.totalAmount || 0)}
                                 </td>
                                 <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 font-bold">
-                                  {symbol} {(purchase.paidAmount || 0).toLocaleString()}
+                                  {formatCurrency(purchase.paidAmount || 0)}
                                 </td>
                                 <td className="py-3 px-4 text-right font-bold">
                                   {purchase.dueAmount > 0 ? (
                                     <span className="text-rose-600 dark:text-rose-400">
-                                      {symbol} {(purchase.dueAmount || 0).toLocaleString()}
+                                      {formatCurrency(purchase.dueAmount || 0)}
                                     </span>
                                   ) : (
                                     <span className="text-slate-400">৳0</span>
@@ -665,7 +664,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                                 </span>
                               </td>
                               <td className="py-3 px-4 text-right font-black text-emerald-600 dark:text-emerald-400">
-                                {symbol} {(item.amount || 0).toLocaleString()}
+                                {formatCurrency(item.amount || 0)}
                               </td>
                               <td className="py-3 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
                                 {item.note || '-'}
@@ -725,7 +724,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                               <td className="py-3 px-4 text-right font-bold">
                                 {entry.debit > 0 ? (
                                   <span className="text-blue-600 dark:text-blue-400">
-                                    +{symbol} {(entry.debit || 0).toLocaleString()}
+                                    +{formatCurrency(entry.debit || 0)}
                                   </span>
                                 ) : (
                                   <span className="text-slate-300 dark:text-slate-600">-</span>
@@ -734,7 +733,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                               <td className="py-3 px-4 text-right font-bold">
                                 {entry.credit > 0 ? (
                                   <span className="text-emerald-600 dark:text-emerald-400">
-                                    -{symbol} {(entry.credit || 0).toLocaleString()}
+                                    -{formatCurrency(entry.credit || 0)}
                                   </span>
                                 ) : (
                                   <span className="text-slate-300 dark:text-slate-600">-</span>
@@ -742,7 +741,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                               </td>
                               <td className="py-3 px-4 text-right font-black">
                                 <span className={entry.balanceAfter > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-300'}>
-                                  {symbol} {(entry.balanceAfter || 0).toLocaleString()}
+                                  {formatCurrency(entry.balanceAfter || 0)}
                                 </span>
                               </td>
                             </tr>

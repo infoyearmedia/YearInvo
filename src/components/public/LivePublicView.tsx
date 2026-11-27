@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { supabase } from '../../lib/supabase';
+import { getSupabaseCustomers, getSupabaseSales, getSupabaseUser } from '../../services/supabaseDbService';
+import type { Customer, Sale } from '../../types';
 import { getCustomerStoreName } from '../../utils/brand';
 import {
   CheckCircle,
@@ -33,14 +36,17 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
   const { customers, sales, dueCollections, settings, user, language, formatCurrency } = useApp();
   const isBn = language === 'bn';
 
-  const rawBrand = settings.brandName || user?.brandName || '';
-  const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'YearInvo Retail';
-  const storePhone = settings.phone || user?.mobile || '';
-  const storeEmail = settings.email || user?.email || '';
-  const storeAddress = settings.storeAddress || user?.storeAddress || '';
+  // Public (logged-out) visitors have empty context data, so fetch the
+  // statement straight from Supabase (anon client; permissive RLS) when the
+  // requested customer/invoice is not already in this browser's data.
+  const [publicCustomer, setPublicCustomer] = useState<Customer | null>(null);
+  const [publicSales, setPublicSales] = useState<Sale[]>([]);
+  const [publicInvoice, setPublicInvoice] = useState<Sale | null>(null);
+  const [publicStore, setPublicStore] = useState<{ brandName?: string; phone?: string; email?: string; address?: string } | null>(null);
+  const [publicChecked, setPublicChecked] = useState(false);
 
   // 1. If customer due statement mode
-  const targetCustomer = dueCustomerId
+  const contextCustomer = dueCustomerId
     ? customers.find(
         (c) =>
           c.id.toLowerCase() === dueCustomerId.toLowerCase() ||
@@ -48,14 +54,101 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
       )
     : null;
 
+  // 2. If single invoice view mode
+  const contextInvoice = invoiceNo
+    ? sales.find((s) => s.invoiceNo.toLowerCase() === invoiceNo.toLowerCase())
+    : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadPublic = async () => {
+      try {
+        if (dueCustomerId && !contextCustomer) {
+          let row: any = null;
+          const byId = await supabase.from('customers').select('*').eq('id', dueCustomerId).maybeSingle();
+          if (byId.data) row = byId.data;
+          else {
+            const digits = dueCustomerId.replace(/[^0-9]/g, '');
+            if (digits.length >= 7) {
+              const byPhone = await supabase.from('customers').select('*').ilike('phone', `%${digits}%`).limit(1).maybeSingle();
+              if (byPhone.data) row = byPhone.data;
+            }
+          }
+          if (row && !cancelled) {
+            const [custs, sals, owner] = await Promise.all([
+              getSupabaseCustomers(row.user_id),
+              getSupabaseSales(row.user_id),
+              getSupabaseUser(row.user_id),
+            ]);
+            if (cancelled) return;
+            const cust = custs.find((c) => c.id === row.id) || null;
+            setPublicCustomer(cust);
+            if (cust) {
+              setPublicSales(
+                sals.filter(
+                  (s) =>
+                    s.customerId === cust.id ||
+                    (s.customerName && cust.name && s.customerName.toLowerCase() === cust.name.toLowerCase())
+                )
+              );
+            }
+            if (owner) {
+              setPublicStore({
+                brandName: owner.brand_name || owner.brandName || '',
+                phone: owner.phone || '',
+                email: owner.email || '',
+                address: owner.store_address || owner.address || '',
+              });
+            }
+          }
+        } else if (invoiceNo && !contextInvoice) {
+          const found = await supabase.from('sales').select('user_id').ilike('invoice_no', invoiceNo).limit(1).maybeSingle();
+          if (found.data && !cancelled) {
+            const [sals, owner] = await Promise.all([
+              getSupabaseSales(found.data.user_id),
+              getSupabaseUser(found.data.user_id),
+            ]);
+            if (cancelled) return;
+            setPublicInvoice(sals.find((s) => s.invoiceNo.toLowerCase() === invoiceNo.toLowerCase()) || null);
+            if (owner) {
+              setPublicStore({
+                brandName: owner.brand_name || owner.brandName || '',
+                phone: owner.phone || '',
+                email: owner.email || '',
+                address: owner.store_address || owner.address || '',
+              });
+            }
+          }
+        }
+      } catch (e) {
+        // Keep the existing Not Found state; a failed public fetch must never
+        // break the page.
+      }
+      if (!cancelled) setPublicChecked(true);
+    };
+    loadPublic();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dueCustomerId, invoiceNo]);
+
+  const targetCustomer = contextCustomer || publicCustomer;
+
+  const rawBrand = settings.brandName || user?.brandName || publicStore?.brandName || '';
+  const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'YearInvo Retail';
+  const storePhone = settings.phone || user?.mobile || publicStore?.phone || '';
+  const storeEmail = settings.email || user?.email || publicStore?.email || '';
+  const storeAddress = settings.storeAddress || user?.storeAddress || publicStore?.address || '';
+
   // Filter sales & collections for target customer
-  const customerSales = targetCustomer
+  const customerSales = contextCustomer
     ? sales.filter(
         (s) =>
-          (s.customerId && s.customerId === targetCustomer.id) ||
-          (s.customerName && s.customerName.toLowerCase() === targetCustomer.name.toLowerCase())
+          (s.customerId && s.customerId === contextCustomer.id) ||
+          (s.customerName && s.customerName.toLowerCase() === contextCustomer.name.toLowerCase())
       )
-    : [];
+    : publicSales;
 
   const customerCollections = targetCustomer
     ? dueCollections.filter((d) => d.entityId === targetCustomer.id && d.type === 'customer')
@@ -64,10 +157,10 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
   // Calculate live dynamic due amount
   const liveDueBalance = targetCustomer ? targetCustomer.dueAmount ?? targetCustomer.totalDue ?? 0 : 0;
 
-  // 2. If single invoice view mode
-  const targetInvoice = invoiceNo
-    ? sales.find((s) => s.invoiceNo.toLowerCase() === invoiceNo.toLowerCase())
-    : null;
+  const targetInvoice = contextInvoice || publicInvoice;
+
+  const showLoading =
+    !publicChecked && ((dueCustomerId && !targetCustomer) || (invoiceNo && !targetInvoice));
 
   const handlePrint = () => {
     window.print();
@@ -89,8 +182,8 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
             </span>
-            <span>{isBn ? 'কাস্টমার স্টেটমেন্ট (এই ডিভাইসে সংরক্ষিত তথ্য)' : 'CUSTOMER STATEMENT — Saved on this device'}</span>
-            <span className="hidden sm:inline-block opacity-80 font-normal">| Static snapshot — not live-synced</span>
+            <span>{isBn ? 'কাস্টমার স্টেটমেন্ট' : 'CUSTOMER STATEMENT'}</span>
+            <span className="hidden sm:inline-block opacity-80 font-normal">{isBn ? '| দোকানের ক্লাউড রেকর্ড থেকে সরাসরি তথ্য' : '| Live data from the store’s cloud records'}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -153,7 +246,12 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
         {/* CONTENT AREA: 1. Customer Due Statement */}
         {dueCustomerId && (
           <div className="p-6 sm:p-8 space-y-6">
-            {!targetCustomer ? (
+            {showLoading ? (
+              <div className="p-8 text-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-2">
+                <RefreshCw className="w-8 h-8 text-slate-400 mx-auto animate-spin" />
+                <h3 className="font-bold text-sm text-slate-700 dark:text-slate-200">{isBn ? 'স্টেটমেন্ট লোড হচ্ছে…' : 'Loading statement…'}</h3>
+              </div>
+            ) : !targetCustomer ? (
               <div className="p-8 text-center bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl space-y-2">
                 <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
                 <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">Customer Statement Not Found</h3>
@@ -313,7 +411,12 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
         {/* CONTENT AREA: 2. Single Digital Invoice View */}
         {invoiceNo && !dueCustomerId && (
           <div className="p-6 sm:p-8 space-y-6">
-            {!targetInvoice ? (
+            {showLoading ? (
+              <div className="p-8 text-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-2">
+                <RefreshCw className="w-8 h-8 text-slate-400 mx-auto animate-spin" />
+                <h3 className="font-bold text-sm text-slate-700 dark:text-slate-200">{isBn ? 'ইনভয়েস লোড হচ্ছে…' : 'Loading invoice…'}</h3>
+              </div>
+            ) : !targetInvoice ? (
               <div className="p-8 text-center bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl space-y-2">
                 <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
                 <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">Invoice #{invoiceNo} Not Found</h3>

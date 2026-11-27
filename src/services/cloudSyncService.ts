@@ -1,5 +1,3 @@
-import { doc, setDoc, writeBatch, onSnapshot, Unsubscribe } from 'firebase/firestore';
-import { db } from '../lib/firebase';
 import {
   getSupabaseProducts,
   saveSupabaseProduct,
@@ -82,31 +80,11 @@ export interface CloudBusinessDataCallbacks {
 }
 
 /**
- * Recursively removes all `undefined` values from objects and arrays so Firestore never throws unsupported field value errors.
- */
-export function sanitizeForFirestore<T>(data: T): T {
-  if (data === undefined) {
-    return null as unknown as T;
-  }
-  if (data === null || typeof data !== 'object') {
-    return data;
-  }
-  if (Array.isArray(data)) {
-    return data
-      .filter((item) => item !== undefined)
-      .map((item) => sanitizeForFirestore(item)) as unknown as T;
-  }
-  const result: Record<string, any> = {};
-  for (const [key, val] of Object.entries(data as Record<string, any>)) {
-    if (val !== undefined) {
-      result[key] = sanitizeForFirestore(val);
-    }
-  }
-  return result as T;
-}
-
-/**
- * Helper to write document in user's businessData subcollection in Firestore
+ * Helper to write a business-data collection for a user.
+ * Supabase is the cloud store; the local offline DB is the fallback.
+ * (Removed 2026-11-28 with the Firebase cleanup: the old step-2 Firestore
+ * write never ran — no Firebase Auth session exists, so every write was
+ * rejected by the Firestore rules and swallowed by the catch.)
  */
 export async function saveUserCloudCollection(
   userId: string,
@@ -190,20 +168,7 @@ export async function saveUserCloudCollection(
     supabaseOk ? undefined : `Could not save ${collectionKey} to the cloud database.`
   );
 
-  // 2. Non-blocking Firestore save (failsafe, will not throw if Firestore is removed)
-  try {
-    const docRef = doc(db, 'users', userId, 'businessData', collectionKey);
-    const sanitizedData = sanitizeForFirestore(data);
-    const payload = {
-      ...sanitizedData,
-      updatedAt: new Date().toISOString(),
-    };
-    await setDoc(docRef, payload, { merge: true });
-  } catch (err: any) {
-    console.warn(`[CloudSync] Firestore write bypassed for ${collectionKey}:`, err?.message || err);
-  }
-
-  // 3. Local offline DB storage
+  // 2. Local offline DB storage
   try {
     if (Array.isArray(data.items)) {
       offlineDb.setCollection(userId, collectionKey, data.items).catch(() => {});
@@ -239,7 +204,9 @@ function extractItems<T = any>(data: any, fieldName: string): T[] {
 }
 
 /**
- * Subscribes to real-time updates for all store business collections under users/{userId}/businessData/*
+ * Loads all store business collections from Supabase (mapped tables) and
+ * local storage. (Firestore realtime listeners were removed 2026-11-28;
+ * see the note inside.)
  */
 export function subscribeToUserBusinessData(
   userId: string,
@@ -282,32 +249,20 @@ export function subscribeToUserBusinessData(
     }
   })();
 
-  const unsubscribers: Unsubscribe[] = [];
+  // NOTE (2026-11-28, Firebase cleanup): the old Firestore onSnapshot
+  // listeners are gone. They never delivered data — no Firebase Auth
+  // session exists, so every listener errored and its data callback never
+  // fired. Collections load from the Supabase initial load above (mapped
+  // tables) or from local storage. The attachListener call sites below are
+  // kept so the callback contract stays intact for a future Supabase
+  // realtime migration; until then they are intentional no-ops.
+  const unsubscribers: Array<() => void> = [];
 
   const attachListener = (
-    collectionKey: string,
-    onData: (data: any, exists: boolean) => void
+    _collectionKey: string,
+    _onData: (data: any, exists: boolean) => void
   ) => {
-    try {
-      const docRef = doc(db, 'users', userId, 'businessData', collectionKey);
-      const unsub = onSnapshot(
-        docRef,
-        (docSnap) => {
-          if (docSnap.exists()) {
-            onData(docSnap.data(), true);
-          } else {
-            onData(null, false);
-          }
-        },
-        (error) => {
-          // Non-fatal if Firestore is removed; Supabase is the primary store
-          console.warn(`[CloudSync] Firestore listener notice for ${collectionKey}:`, error?.message);
-        }
-      );
-      unsubscribers.push(unsub);
-    } catch (e) {
-      console.warn(`[CloudSync] Firestore listener bypassed for ${collectionKey}:`, e);
-    }
+    // Intentional no-op — see the note above.
   };
 
   // 1. Products

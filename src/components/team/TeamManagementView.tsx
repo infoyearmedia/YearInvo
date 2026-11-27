@@ -265,7 +265,7 @@ export const TeamManagementView: React.FC = () => {
     }
   };
 
-  // Merge accepted Supabase team_members rows into the local (Firestore /
+  // Merge accepted Supabase team_members rows into the local (
   // localStorage-backed) member list. acceptInvitation() writes the durable
   // membership to public.team_members, but nothing writes it into this
   // list — so without this sync an accepted member never shows up here.

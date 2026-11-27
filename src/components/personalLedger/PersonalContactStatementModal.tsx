@@ -79,11 +79,11 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
     let msg = '';
 
     if (netBalance > 0) {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ৳${netBalance.toLocaleString()}.\nধন্যবাদ।`;
+      msg = `নমস্কার / আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(netBalance)}.\nধন্যবাদ।`;
     } else if (netBalance < 0) {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ৳${Math.abs(netBalance).toLocaleString()}.\nধন্যবাদ।`;
+      msg = `নমস্কার / আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(netBalance))}.\nধন্যবাদ।`;
     } else {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ৳0).\nধন্যবাদ।`;
+      msg = `নমস্কার / আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ${formatCurrency(0)}).\nধন্যবাদ।`;
     }
 
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -161,10 +161,10 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
               <p className="text-xs text-gray-500">বর্তমান স্থিতি</p>
               <p className="text-lg font-bold text-gray-900">
                 {netBalance > 0
-                  ? `আমি পাব: ৳${netBalance.toLocaleString()}`
+                  ? `আমি পাব: ${formatCurrency(netBalance)}`
                   : netBalance < 0
-                  ? `আমি দেব: ৳${Math.abs(netBalance).toLocaleString()}`
-                  : 'পরিশোধিত (৳0)'}
+                  ? `আমি দেব: ${formatCurrency(Math.abs(netBalance))}`
+                  : `পরিশোধিত (${formatCurrency(0)})`}
               </p>
             </div>
           </div>

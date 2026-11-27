@@ -1,13 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { generateUniqueSku, generateUniqueBarcode } from '../utils/scanner';
 import { compressImage } from '../utils/imageCompressor';
-import { auth, db } from '../lib/firebase';
 import { supabase } from '../lib/supabase';
 import {
   getSupabaseSubscriptionRequests,
   createSupabaseSubscriptionRequest,
   updateSupabaseSubscriptionRequestStatus,
   updateSupabaseUserPlan,
+  updateSupabaseUserProfile,
   getSupabaseUser,
   getSupabaseUserByEmail,
   getSupabaseAllUsers,
@@ -15,20 +15,6 @@ import {
   deleteSupabaseUserRow,
   upsertSupabaseUser,
 } from '../services/supabaseDbService';
-import {
-  doc,
-  setDoc,
-  addDoc,
-  getDoc,
-  updateDoc,
-  collection,
-  getDocs,
-  query,
-  where,
-  onSnapshot,
-  serverTimestamp,
-  deleteField,
-} from 'firebase/firestore';
 import {
   UserProfile,
   Product,
@@ -120,6 +106,7 @@ import {
   formatCurrency as formatCurrencyHelper,
   formatDate as formatDateHelper,
   formatMoney as formatMoneyHelper,
+  roundMoney,
 } from '../utils/format';
 import {
   useExchangeRates,
@@ -481,7 +468,7 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
   const bdData = pData?.bangladesh || {};
   const bdMethods = bdData?.methods || {};
 
-  const defaultBkashNum = bdMethods?.bkash?.number ?? pData?.paymentNumber ?? pData?.accountNumber ?? '01700000000';
+  const defaultBkashNum = bdMethods?.bkash?.number ?? pData?.paymentNumber ?? pData?.accountNumber ?? '01913181309';
   const defaultNagadNum = bdMethods?.nagad?.number ?? pData?.paymentNumber ?? pData?.accountNumber ?? '01700000000';
   const defaultRocketNum = bdMethods?.rocket?.number ?? pData?.paymentNumber ?? pData?.accountNumber ?? '01700000000';
   const defaultBankNum = bdMethods?.bank?.number ?? bdMethods?.bank?.accountNumber ?? '1501203948501001';
@@ -559,7 +546,7 @@ const defaultSettings: BusinessSettings = {
   paymentSettings: {
     localPaymentEnabled: true,
     paymentMethod: 'bKash',
-    paymentNumber: '01700000000',
+    paymentNumber: '01913181309',
     receiverName: 'YearInvo Store',
     storeName: 'YearInvo Store',
     transactionIdInstruction: 'Copy your transaction ID (TrxID) or Bank Reference Number and enter it below.',
@@ -568,7 +555,7 @@ const defaultSettings: BusinessSettings = {
       methods: {
         bkash: {
           enabled: true,
-          number: '01700000000',
+          number: '01913181309',
           type: 'Personal',
           instructions: '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
         },
@@ -603,7 +590,7 @@ const defaultSettings: BusinessSettings = {
     qrProvider: 'bKash',
     qrImageUrl: '',
     accountName: 'YearInvo Store',
-    accountNumber: '01700000000',
+    accountNumber: '01913181309',
   },
   onlineBusiness: defaultOnlineBusinessSettings,
 };
@@ -723,19 +710,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       let uData = await getSupabaseUser(sbUser.id);
       if (!uData && userEmail) {
         uData = await getSupabaseUserByEmail(userEmail);
-      }
-
-      // Fallback check Firestore if migrating from older account
-      if (!uData) {
-        try {
-          const userRef = doc(db, 'users', sbUser.id);
-          const docSnap = await getDoc(userRef);
-          if (docSnap.exists()) {
-            uData = docSnap.data();
-          }
-        } catch (e) {
-          // ignore
-        }
       }
 
       const meta = sbUser.user_metadata || {};
@@ -917,31 +891,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
-  // Realtime global owner payment settings listener from Firestore doc(db, 'settings', 'payment')
-  useEffect(() => {
-    try {
-      const unsubPaymentSettings = onSnapshot(
-        doc(db, 'settings', 'payment'),
-        (docSnap) => {
-          if (docSnap.exists()) {
-            const pData = docSnap.data();
-            setSettings((prev) => ({
-              ...prev,
-              paymentSettings: parseOwnerPaymentSettings(pData),
-            }));
-          }
-        },
-        (err) => {
-          console.warn('Realtime listener error for settings/payment:', err);
-        }
-      );
-      return () => unsubPaymentSettings();
-    } catch (err) {
-      console.warn('Failed to attach listener for settings/payment:', err);
-    }
-  }, []);
+  // NOTE (2026-11-28): the old realtime listener on the Firestore
+  // settings/payment document was removed with the Firebase cleanup.
+  // That document never existed and no Firebase Auth session exists, so
+  // it never delivered data. Payment settings now come from the code
+  // defaults (src/config/paymentProviders.ts + AppContext defaults);
+  // a Supabase settings store is still needed before the Owner Panel can
+  // change what customers see.
 
-  // Registered Users Directory (Realtime Firestore Collection)
+  // Registered Users Directory
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
 
   // Registered Users Directory (Supabase public.users, realtime + polling).
@@ -956,8 +914,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!isMounted) return;
         setAllUsers(list);
 
-        if (auth.currentUser) {
-          const currentUid = auth.currentUser.uid;
+        // Keep the signed-in user's own profile in sync with the directory
+        // (role / plan / status changes made by the owner). The uid comes
+        // from the live Supabase session, not a stale closure.
+        const { data: { session } } = await supabase.auth.getSession();
+        const currentUid = session?.user?.id;
+        if (currentUid) {
           const currentInList = list.find((u) => u.id === currentUid);
           if (currentInList) {
             setUser((prev) => {
@@ -1012,7 +974,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Update Offline Sync Queue Service with current user ID & network lifecycle
   useEffect(() => {
-    const currentUid = user?.id || auth.currentUser?.uid || null;
+    const currentUid = user?.id || null;
     syncQueueService.setUserId(currentUid);
   }, [user?.id]);
 
@@ -1051,59 +1013,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
       .subscribe();
 
-    // Firestore fallback (non-blocking)
-    let unsubFirestore: (() => void) | null = null;
-    try {
-      unsubFirestore = onSnapshot(
-        collection(db, 'subscriptionRequests'),
-        (snapshot) => {
-          const list: SubscriptionRequest[] = [];
-          snapshot.forEach((docSnap) => {
-            const d = docSnap.data();
-            list.push({
-              id: docSnap.id,
-              userId: d.uid || d.userId || '',
-              userName: d.userName || d.ownerName || 'User',
-              userEmail: d.email || d.userEmail || '',
-              brandName: d.storeName || d.brandName || '',
-              currentPlan: d.currentPlan || 'Free',
-              requestedPlan: d.requestedPlan || 'Pro',
-              billingCycle: d.billingCycle || 'monthly',
-              paymentMethod: d.paymentMethod || 'bKash',
-              paymentProvider: d.paymentProvider || d.paymentMethod || 'bKash',
-              paymentRegion: d.paymentRegion || 'bangladesh',
-              currency: d.currency || 'BDT',
-              transactionId: d.transactionId || '',
-              amount: typeof d.amount === 'number' ? d.amount : 0,
-              status: d.status || 'pending',
-              requestDate: d.createdAt || d.requestDate || new Date().toISOString(),
-              reviewedDate: d.reviewedDate || '',
-              approvedBy: d.approvedBy || '',
-              notes: d.notes || '',
-            });
-          });
-          if (isMounted && list.length > 0) {
-            setSubscriptionRequests((prev) => {
-              const map = new Map<string, SubscriptionRequest>();
-              list.forEach((r) => map.set(r.id, r));
-              prev.forEach((r) => {
-                if (!map.has(r.id)) map.set(r.id, r);
-              });
-              const merged = Array.from(map.values());
-              merged.sort((a, b) => new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime());
-              return merged;
-            });
-          }
-        },
-        () => {}
-      );
-    } catch (e) {}
-
     return () => {
       isMounted = false;
       clearInterval(pollInterval);
       supabase.removeChannel(channel);
-      if (unsubFirestore) unsubFirestore();
     };
   }, []);
   const [settings, setSettings] = useState<BusinessSettings>(() => {
@@ -1334,7 +1247,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Real-time Cloud Synchronization (Single Account = Single Cloud Data across all PC & Mobile devices)
   useEffect(() => {
-    const currentUserId = user?.id || auth.currentUser?.uid;
+    const currentUserId = user?.id;
     if (!currentUserId) {
       setIsCloudSynced(false);
       setProducts([]);
@@ -1982,7 +1895,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setGeneratedProductCodes(nextCodes);
     }
 
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'qrTracking', {
         generatedCodes: nextCodes,
@@ -2011,7 +1924,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setGeneratedProductCodes(nextCodes);
     setProductQRCounts(nextCounts);
 
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'qrTracking', {
         generatedCodes: nextCodes,
@@ -2023,7 +1936,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Team, Payroll, Audit & Loyalty Cloud Handlers
   const saveTeamMembers = (updated: TeamMember[]) => {
     setTeamMembers(updated);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'team', { items: updated });
       try {
@@ -2034,7 +1947,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveEmployees = (updated: Employee[]) => {
     setEmployees(updated);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'payroll', {
         employees: updated,
@@ -2049,7 +1962,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const savePayrollPayments = (updated: PayrollPayment[]) => {
     setPayrollPayments(updated);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'payroll', {
         employees,
@@ -2064,7 +1977,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveSalaryAdjustments = (updated: SalaryAdjustment[]) => {
     setSalaryAdjustments(updated);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'payroll', {
         employees,
@@ -2079,7 +1992,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveAuditLogs = (updated: AuditLogEntry[]) => {
     setAuditLogs(updated);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'auditLogs', { items: updated });
       try {
@@ -2090,7 +2003,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveLoyaltySettings = (updated: CustomerLoyaltySettings) => {
     setLoyaltySettings(updated);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       saveUserCloudCollection(uid, 'loyalty', { settings: updated });
       try {
@@ -2113,14 +2026,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem('biz_language_manually_set', 'true');
     } catch (e) {}
 
-    if (user && user.id) {
-      try {
-        const userRef = doc(db, 'users', user.id);
-        updateDoc(userRef, { preferredLanguage: lang }).catch((err) => {
-          console.warn('Failed to update preferredLanguage in Firestore:', err);
-        });
-      } catch (e) {}
-    }
+    // Language is stored in localStorage only (Supabase has no language column).
   };
 
   // Landing Page Auto Country-Based Language Detection for unauthenticated visitors
@@ -2687,12 +2593,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (user && user.id === userId) {
       setUser((prev) => (prev ? { ...prev, role: newRole } : prev));
     }
-    try {
-      const userRef = doc(db, 'users', userId);
-      updateDoc(userRef, { role: newRole });
-    } catch (e) {
-      console.warn('Firestore user role update notice:', e);
-    }
+    // Persist to Supabase (the old Firestore write never ran — no Firebase
+    // Auth session exists — so the change was lost on the next refresh).
+    updateSupabaseUserProfile(userId, { role: newRole }).catch((e) => {
+      console.warn('Supabase user role update notice:', e);
+    });
     logActivity('Updated User Role', 'ব্যবহারকারীর রোল পরিবর্তন করা হয়েছে', `${userId} -> ${newRole}`);
   };
 
@@ -2814,35 +2719,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (user && (user.id === userId || user.email === data.email)) {
       setUser((prev) => (prev ? { ...prev, ...data } : prev));
     }
-    try {
-      const userRef = doc(db, 'users', userId);
-      const fsData: Record<string, any> = {};
-      if (data.ownerName !== undefined) { fsData.ownerName = data.ownerName; fsData.fullName = data.ownerName; }
-      if (data.brandName !== undefined) { fsData.brandName = data.brandName; fsData.storeName = data.brandName; }
-      if (data.mobile !== undefined) { fsData.mobile = data.mobile; fsData.phone = data.mobile; }
-      if (data.email !== undefined) { fsData.email = data.email; }
-      if (data.businessType !== undefined) { fsData.businessType = data.businessType; fsData.storeType = data.businessType; }
-      if (data.role !== undefined) { fsData.role = data.role.toLowerCase(); }
-      if (data.subscriptionPlan !== undefined) {
-        fsData.subscriptionPlan = data.subscriptionPlan;
-        fsData.subscription = data.subscriptionPlan.toLowerCase();
-        fsData.subscriptionStatus = 'active';
-        fsData.pendingPlan = deleteField();
+    // Persist profile fields to Supabase (the old Firestore write never
+    // ran — no Firebase Auth session exists). Notes have no Supabase
+    // column and dashboard preferences live in localStorage.
+    if (data.dashboardPreferences !== undefined) {
+      if (user && (user.id === userId || user.email === data.email)) {
+        setDashboardPreferences(data.dashboardPreferences);
+        localStorage.setItem('biz_dashboard_preferences', JSON.stringify(data.dashboardPreferences));
+        localStorage.setItem(`biz_dashboard_preferences_${userId}`, JSON.stringify(data.dashboardPreferences));
       }
-      if (data.status !== undefined) { fsData.status = data.status; }
-      if (data.notes !== undefined) { fsData.notes = data.notes; }
-      if (data.dashboardPreferences !== undefined) {
-        fsData.dashboardPreferences = data.dashboardPreferences;
-        if (user && (user.id === userId || user.email === data.email)) {
-          setDashboardPreferences(data.dashboardPreferences);
-          localStorage.setItem('biz_dashboard_preferences', JSON.stringify(data.dashboardPreferences));
-          localStorage.setItem(`biz_dashboard_preferences_${userId}`, JSON.stringify(data.dashboardPreferences));
-        }
-      }
-      await setDoc(userRef, fsData, { merge: true });
-    } catch (e) {
-      console.warn('Firestore updateUserData notice:', e);
     }
+    updateSupabaseUserProfile(userId, {
+      ownerName: data.ownerName,
+      brandName: data.brandName,
+      mobile: data.mobile,
+      email: data.email,
+      businessType: data.businessType,
+      role: data.role,
+      subscriptionPlan: data.subscriptionPlan,
+      status: data.status,
+    }).catch((e) => {
+      console.warn('Supabase updateUserData notice:', e);
+    });
     logActivity('Updated User Profile', 'ব্যবহারকারীর তথ্য পরিবর্তন করা হয়েছে', userId);
   };
 
@@ -2947,32 +2845,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await updateSupabaseUserPlan(userId, newPlan, 'active', expiryDate, targetUser?.email);
     } catch (e) {}
 
-    try {
-      const userRef = doc(db, 'users', userId);
-      const updateData: Record<string, any> = {
-        subscriptionPlan: newPlan,
-        subscription: newPlan.toLowerCase(),
-        subscriptionStatus: 'active',
-        startDate,
-        billingPeriod,
-        pendingPlan: deleteField(),
-        ownedPlans: newOwnedPlans,
-      };
-      if (expiryDate) {
-        updateData.expiryDate = expiryDate;
-      } else {
-        updateData.expiryDate = deleteField();
-      }
-      await setDoc(userRef, updateData, { merge: true });
-
-      if (targetUser?.email && targetUser.email !== userId) {
-        const emailRef = doc(db, 'users', targetUser.email);
-        await setDoc(emailRef, updateData, { merge: true });
-      }
-    } catch (e) {
-      console.warn('[AppContext] Failed to persist updateUserPlan to Firestore:', e);
-    }
-
     logActivity('Directly Updated User Plan', 'ব্যবহারকারীর প্ল্যান রেনু/আপগ্রেড করা হয়েছে', `${userId} -> ${newPlan}`);
   };
 
@@ -3008,70 +2880,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await updateSupabaseUserPlan(userId, plan, 'active', expiryDate, targetUser?.email);
     } catch (e) {}
 
-    // 1. Update Firestore user profile
-    try {
-      const userRef = doc(db, 'users', userId);
-      const userDocUpdate: Record<string, any> = {
-        subscriptionPlan: plan,
-        subscription: plan.toLowerCase(),
-        subscriptionStatus: 'active',
-        startDate,
-        billingPeriod,
-        billingCycle: billingPeriod,
-        paymentMethod: paymentMethod || paymentProvider || 'Online Payment',
-        paymentProvider: paymentProvider || paymentMethod || 'Online Payment',
-        paymentRegion: paymentRegion || 'international',
-        transactionId: transactionId || `TX_${Date.now()}`,
-        pendingPlan: deleteField(),
-        ownedPlans: newOwnedPlans,
-      };
-      if (expiryDate) {
-        userDocUpdate.expiryDate = expiryDate;
-      } else {
-        userDocUpdate.expiryDate = deleteField();
-      }
-
-      await setDoc(userRef, userDocUpdate, { merge: true });
-      if (targetUser?.email && targetUser.email !== userId) {
-        const emailRef = doc(db, 'users', targetUser.email);
-        await setDoc(emailRef, userDocUpdate, { merge: true });
-      }
-      console.log(`[AppContext] User document updated successfully in Firestore.`);
-    } catch (e) {
-      console.warn('[AppContext] Error updating user in Firestore:', e);
-    }
-
-    // 2. Record approved subscription document in subscriptionRequests
-    try {
-      const subRequestsCollection = collection(db, 'subscriptionRequests');
-      await addDoc(subRequestsCollection, {
-        userId,
-        uid: userId,
-        userEmail: targetUser?.email || '',
-        userName: targetUser?.ownerName || targetUser?.fullName || 'User',
-        brandName: targetUser?.brandName || '',
-        currentPlan: targetUser?.subscriptionPlan || 'Free',
-        requestedPlan: plan,
-        plan,
-        billingCycle: billingPeriod,
-        billingPeriod,
-        paymentMethod: paymentMethod || paymentProvider || 'Online Payment',
-        paymentProvider: paymentProvider || paymentMethod || 'Online Payment',
-        paymentRegion: paymentRegion || 'international',
-        currency: currency || 'USD',
-        transactionId: transactionId || `TX_${Date.now()}`,
-        amount: amount || 0,
-        status: 'approved',
-        startDate,
-        expiryDate: expiryDate || '',
-        requestDate: startDate,
-        reviewedDate: startDate,
-        approvedBy: 'Instant Payment Gateway (Paddle/Direct)',
-        createdAt: serverTimestamp(),
-      });
-    } catch (e) {
-      console.warn('[AppContext] Error adding approved record to subscriptionRequests:', e);
-    }
+    // 1. (Removed 2026-11-28 with the Firebase cleanup: the old Firestore
+    // user-doc write never ran — no Firebase Auth session exists. The
+    // Supabase plan update above is the persistence.)
+    // 2. (Removed: the approved-request history record was Firestore-only.
+    // The original request is marked approved by the owner's approval flow
+    // via updateSupabaseSubscriptionRequestStatus.)
 
     // Mark any existing pending requests for this user as approved
     setSubscriptionRequests((prev) =>
@@ -3160,8 +2974,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw new Error('User must be logged in to submit a request.');
     }
 
-    const targetUid = user.id || user.uid || (auth.currentUser ? auth.currentUser.uid : '');
-    const userEmail = user.email || (auth.currentUser ? auth.currentUser.email : '') || '';
+    const targetUid = user.id || user.uid || '';
+    const userEmail = user.email || '';
     const generatedId = `sub_req_${Date.now()}`;
 
     try {
@@ -3199,32 +3013,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
 
-      // 3. Fallback write to Firestore (completely non-blocking, never hangs UI)
-      try {
-        const docRef = doc(db, 'subscriptionRequests', generatedId);
-        setDoc(docRef, {
-          id: generatedId,
-          uid: targetUid,
-          userId: targetUid,
-          email: userEmail,
-          userEmail: userEmail,
-          userName: user.ownerName || user.fullName || 'Merchant',
-          storeName: user.brandName || user.storeName || 'My Store',
-          brandName: user.brandName || user.storeName || 'My Store',
-          currentPlan: user.subscriptionPlan || 'Free',
-          requestedPlan: data.requestedPlan || 'Pro',
-          billingCycle: data.billingCycle || 'monthly',
-          paymentMethod: data.paymentMethod || 'Manual',
-          paymentRegion: data.paymentRegion || 'bangladesh',
-          paymentProvider: data.paymentProvider || data.paymentMethod || 'Manual',
-          currency: data.currency || (data.paymentRegion === 'bangladesh' ? 'BDT' : 'USD'),
-          transactionId: data.transactionId ? String(data.transactionId).trim() : '',
-          amount: typeof data.amount === 'number' ? data.amount : 0,
-          status: 'pending',
-          createdAt: new Date().toISOString(),
-          requestDate: new Date().toISOString(),
-        }).catch(() => {});
-      } catch (fErr) {}
+      // (Removed 2026-11-28 with the Firebase cleanup: the Firestore
+      // fallback write never ran — no Firebase Auth session exists. The
+      // Supabase request + status update above are the persistence.)
 
       // 4. Update local user state: remains on currentPlan, but subscriptionStatus is 'pending' and pendingPlan is set
       const updatedUser: UserProfile = {
@@ -3314,40 +3105,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // 2. Update merchant user plan in Supabase users table (by both id and email)
       await updateSupabaseUserPlan(req.userId, req.requestedPlan, 'active', expiryDate, req.userEmail);
 
-      // 3. Fallback Firestore update
-      try {
-        const reqRef = doc(db, 'subscriptionRequests', requestId);
-        await setDoc(reqRef, {
-          status: 'approved',
-          reviewedDate: nowIso,
-          approvedBy: ownerIdentifier,
-          startDate,
-          billingPeriod,
-          billingCycle: billingPeriod,
-          ...(expiryDate ? { expiryDate } : {}),
-        }, { merge: true });
-
-        const userUpdateData: Record<string, any> = {
-          subscriptionPlan: req.requestedPlan,
-          subscription: req.requestedPlan.toLowerCase(),
-          subscriptionStatus: 'active',
-          startDate,
-          billingPeriod,
-          billingCycle: billingPeriod,
-          pendingPlan: deleteField(),
-          ownedPlans: newOwnedPlans,
-          ...(expiryDate ? { expiryDate } : { expiryDate: deleteField() }),
-        };
-
-        if (req.userId) {
-          const userRef = doc(db, 'users', req.userId);
-          await setDoc(userRef, userUpdateData, { merge: true });
-        }
-        if (req.userEmail && req.userEmail !== req.userId) {
-          const emailRef = doc(db, 'users', req.userEmail);
-          await setDoc(emailRef, userUpdateData, { merge: true });
-        }
-      } catch (fErr) {}
+      // (Removed 2026-11-28 with the Firebase cleanup: the Firestore
+      // fallback never ran — no Firebase Auth session exists. The Supabase
+      // status + plan updates above are the persistence.)
 
       // 4. Update local subscriptionRequests state
       setSubscriptionRequests((prev) =>
@@ -3438,34 +3198,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         await updateSupabaseUserPlan(req.userId, 'free', 'cancelled', undefined, req.userEmail);
       }
 
-      // 2. Firestore fallback
-      try {
-        const reqRef = doc(db, 'subscriptionRequests', requestId);
-        await setDoc(
-          reqRef,
-          {
-            status: 'cancelled',
-            cancelledAt: nowIso,
-            cancelledBy: ownerIdentifier,
-            notes: notes ? `Cancellation Note: ${notes}` : req.notes,
-          },
-          { merge: true }
-        );
-        const cancelUserUpdate = {
-          subscriptionPlan: 'Free',
-          subscription: 'free',
-          subscriptionStatus: 'cancelled',
-          pendingPlan: deleteField(),
-        };
-        if (req.userId) {
-          const userRef = doc(db, 'users', req.userId);
-          await setDoc(userRef, cancelUserUpdate, { merge: true });
-        }
-        if (req.userEmail && req.userEmail !== req.userId) {
-          const emailRef = doc(db, 'users', req.userEmail);
-          await setDoc(emailRef, cancelUserUpdate, { merge: true });
-        }
-      } catch (fErr) {}
+      // (Removed 2026-11-28 with the Firebase cleanup: the Firestore
+      // fallback never ran — no Firebase Auth session exists. The Supabase
+      // status + plan updates above are the persistence.)
 
       // 3. Update local user state
       setSubscriptionRequests((prev) =>
@@ -3686,37 +3421,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.warn('[Supabase DB] Error in switchActivePlan:', sbErr);
     }
 
-    // Persist to Firestore
-    try {
-      const userRef = doc(db, 'users', user.id);
-      await setDoc(
-        userRef,
-        {
-          subscriptionPlan: targetPlan,
-          subscription: targetPlan.toLowerCase(),
-          subscriptionStatus: 'active',
-          pendingPlan: deleteField(),
-          ownedPlans: newOwnedPlans,
-        },
-        { merge: true }
-      );
-      if (user.email && user.email !== user.id) {
-        const emailRef = doc(db, 'users', user.email);
-        await setDoc(
-          emailRef,
-          {
-            subscriptionPlan: targetPlan,
-            subscription: targetPlan.toLowerCase(),
-            subscriptionStatus: 'active',
-            pendingPlan: deleteField(),
-            ownedPlans: newOwnedPlans,
-          },
-          { merge: true }
-        );
-      }
-    } catch (fErr) {
-      console.warn('[Firestore] Error in switchActivePlan:', fErr);
-    }
+    // (Removed 2026-11-28 with the Firebase cleanup: the Firestore write
+    // never ran — no Firebase Auth session exists. The Supabase plan
+    // update above is the persistence.)
 
     logActivity('Switched Active Subscription Plan', 'অ্যাক্টিভ সাবস্ক্রিপশন প্ল্যান পরিবর্তন করা হয়েছে', `${user.subscriptionPlan} -> ${targetPlan}`);
 
@@ -3745,9 +3452,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
       for (const req of userPendingReqs) {
         await updateSupabaseSubscriptionRequestStatus(req.id, 'cancelled', { notes: 'Cancelled by user' });
-        try {
-          await setDoc(doc(db, 'subscriptionRequests', req.id), { status: 'cancelled', cancelledAt: new Date().toISOString() }, { merge: true });
-        } catch (e) {}
       }
       setSubscriptionRequests((prev) =>
         prev.map((r) =>
@@ -3774,12 +3478,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         localStorage.setItem('biz_user', JSON.stringify(updatedUser));
       } catch (e) {}
 
-      try {
-        await setDoc(doc(db, 'users', user.id), { subscriptionStatus: 'active', pendingPlan: deleteField() }, { merge: true });
-        if (user.email && user.email !== user.id) {
-          await setDoc(doc(db, 'users', user.email), { subscriptionStatus: 'active', pendingPlan: deleteField() }, { merge: true });
-        }
-      } catch (e) {}
       try {
         await supabase.from('users').update({ subscription_status: 'active' }).eq('id', user.id);
         if (user.email) {
@@ -3820,12 +3518,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
     }
-    if (auth.currentUser) {
-      const fsPayload: Record<string, any> = { ...processedData };
-      if (data.brandName) fsPayload.storeName = data.brandName;
-      updateDoc(doc(db, 'users', auth.currentUser.uid), fsPayload)
-        .catch((err) => console.warn('Sync profile error:', err));
-    }
+    // Persist profile fields to Supabase (photo has no column — local only).
+    updateSupabaseUserProfile(user.id, {
+      ownerName: data.ownerName,
+      brandName: data.brandName,
+      mobile: data.mobile,
+      email: data.email,
+      businessType: data.businessType,
+    }).catch((err) => console.warn('Sync profile error:', err));
     logActivity('Updated Profile', 'প্রোফাইল আপডেট করা হয়েছে');
   };
 
@@ -3856,12 +3556,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
     }
-    if (auth.currentUser) {
-      const fsPayload: Record<string, any> = { ...processedData };
-      if (data.brandName) fsPayload.storeName = data.brandName;
-      updateDoc(doc(db, 'users', auth.currentUser.uid), fsPayload)
-        .catch((err) => console.warn('Sync user error:', err));
-    }
+    // Persist profile fields to Supabase (photo has no column — local only).
+    updateSupabaseUserProfile(user.id, {
+      ownerName: data.ownerName,
+      brandName: data.brandName,
+      mobile: data.mobile,
+      email: data.email,
+      businessType: data.businessType,
+    }).catch((err) => console.warn('Sync user error:', err));
   };
 
   const uploadProfilePhoto = async (photoInput: string | File | Blob): Promise<void> => {
@@ -3886,17 +3588,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch (e) {
         console.warn('Storage quota notice in uploadProfilePhoto:', e);
       }
-      if (auth.currentUser) {
-        try {
-          await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-            photoUrl: compressedPhoto,
-            profilePhotoUrl: compressedPhoto,
-            avatarUrl: compressedPhoto,
-          });
-        } catch (err) {
-          console.warn('Sync profile photo error:', err);
-        }
-      }
+      // Profile photo stays local-only (Supabase users table has no photo
+      // column; the old Firestore write never ran).
       logActivity('Uploaded Profile Photo', 'প্রোফাইল ছবি পরিবর্তন করা হয়েছে');
     } catch (err) {
       console.error('Error in uploadProfilePhoto:', err);
@@ -3918,17 +3611,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.warn('Storage quota notice in removeProfilePhoto:', e);
     }
-    if (auth.currentUser) {
-      try {
-        await updateDoc(doc(db, 'users', auth.currentUser.uid), {
-          photoUrl: deleteField(),
-          profilePhotoUrl: deleteField(),
-          avatarUrl: deleteField(),
-        });
-      } catch (err) {
-        console.warn('Remove profile photo error:', err);
-      }
-    }
+    // Profile photo stays local-only (Supabase users table has no photo
+    // column; the old Firestore write never ran).
     logActivity('Removed Profile Photo', 'প্রোফাইল ছবি মুছে ফেলা হয়েছে');
   };
 
@@ -3939,28 +3623,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return next;
     });
 
-    if (auth.currentUser) {
-      const fsPayload: Record<string, any> = {};
-      if (newSettings.brandName) {
-        fsPayload.brandName = newSettings.brandName;
-        fsPayload.storeName = newSettings.brandName;
-      }
-      if (newSettings.paymentSettings) {
-        fsPayload.paymentSettings = newSettings.paymentSettings;
-        fsPayload['storeSettings.payment'] = {
-          ...newSettings.paymentSettings,
-          updatedAt: new Date().toISOString(),
-        };
-        // Also save to global platform settings doc in Firestore for all customer apps to access
-        setDoc(doc(db, 'settings', 'payment'), {
-          ...newSettings.paymentSettings,
-          updatedAt: new Date().toISOString(),
-        }, { merge: true }).catch((err) => console.warn('Sync global settings/payment error:', err));
-      }
-      if (Object.keys(fsPayload).length > 0) {
-        updateDoc(doc(db, 'users', auth.currentUser.uid), fsPayload)
-          .catch((err) => console.warn('Sync settings error:', err));
-      }
+    // Persist brand name to Supabase. Payment settings have no Supabase
+    // store yet — they stay local-only (see the note in
+    // LocalPaymentManagement); the old Firestore settings/payment write
+    // never ran, no Firebase Auth session exists.
+    if (newSettings.brandName && user?.id) {
+      updateSupabaseUserProfile(user.id, { brandName: newSettings.brandName }).catch((err) =>
+        console.warn('Sync settings error:', err)
+      );
     }
 
     if (newSettings.brandName) {
@@ -4067,29 +3737,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw new Error('This product has expired and cannot be sold.');
     }
 
-    const subtotal = cart.reduce((acc, item) => {
+    const subtotal = roundMoney(cart.reduce((acc, item) => {
       const price = Number(item.product.sellingPrice) || 0;
       const qty = Number(item.quantity) || 1;
       return acc + price * qty;
-    }, 0);
+    }, 0));
 
     const taxPercent = Number(saleData.tax) || 0;
     const taxAmount = Math.round((subtotal * taxPercent) / 100);
-    const discountAmount = Math.max(0, Number(saleData.discount) || 0);
-    const grandTotal = Math.max(0, subtotal - discountAmount + taxAmount);
+    const discountAmount = roundMoney(Math.max(0, Number(saleData.discount) || 0));
+    const grandTotal = roundMoney(Math.max(0, subtotal - discountAmount + taxAmount));
 
-    let paidAmount = Number(saleData.cashReceived) || 0;
+    let paidAmount = roundMoney(Number(saleData.cashReceived) || 0);
     if (saleData.paymentMethod === 'Due/Credit') {
-      paidAmount = Number(saleData.cashReceived) || 0;
+      paidAmount = roundMoney(Number(saleData.cashReceived) || 0);
     } else {
-      paidAmount = Math.min(
+      paidAmount = roundMoney(Math.min(
         saleData.cashReceived !== undefined ? Number(saleData.cashReceived) || 0 : grandTotal,
         grandTotal
-      );
+      ));
     }
 
-    const dueAmount = Math.max(0, grandTotal - paidAmount);
-    const changeAmount = Math.max(0, (Number(saleData.cashReceived) || 0) - grandTotal);
+    const dueAmount = roundMoney(Math.max(0, grandTotal - paidAmount));
+    const changeAmount = roundMoney(Math.max(0, (Number(saleData.cashReceived) || 0) - grandTotal));
 
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const timeStr = Date.now().toString().slice(-6);
@@ -4109,7 +3779,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sellingPrice,
         quantity,
         unit: item.product.unit || 'pcs',
-        total: sellingPrice * quantity,
+        total: roundMoney(sellingPrice * quantity),
         image: item.product.image || '',
       };
     });
@@ -4177,7 +3847,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setProducts(nextProducts);
     setCustomers(nextCustomers);
     setSales(nextSales);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     try {
       localStorage.setItem('biz_products', JSON.stringify(nextProducts));
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
@@ -4235,7 +3905,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       productCount: 0,
     };
     const next = [...categories, newCat];
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'categories', { items: next });
     }
@@ -4244,7 +3914,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCategory = async (id: string): Promise<void> => {
     const next = categories.filter((c) => c.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'categories', { items: next });
     }
@@ -4262,7 +3932,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       description: description || '',
     };
     const next = [...brands, newBrand];
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'brands', { items: next });
     }
@@ -4271,7 +3941,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteBrand = async (id: string): Promise<void> => {
     const next = brands.filter((b) => b.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'brands', { items: next });
     }
@@ -4323,9 +3993,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const nextProducts = [newProd, ...products];
 
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
-      console.log(`[CloudSync] Persisting product ${newProd.name} to Firestore...`);
+      console.log(`[CloudSync] Persisting product ${newProd.name} to Supabase...`);
       await saveUserCloudCollection(uid, 'products', { items: nextProducts });
       console.log(`[CloudSync] Product ${newProd.name} persisted.`);
     }
@@ -4357,9 +4027,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return p;
     });
 
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
-      console.log(`[CloudSync] Persisting updated product ${id} to Firestore...`);
+      console.log(`[CloudSync] Persisting updated product ${id} to Supabase...`);
       await saveUserCloudCollection(uid, 'products', { items: nextProducts });
       console.log(`[CloudSync] Product ${id} updated.`);
     }
@@ -4375,9 +4045,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteProduct = async (id: string): Promise<void> => {
     const nextProducts = products.filter((p) => p.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
-      console.log(`[CloudSync] Persisting deleted product ${id} to Firestore...`);
+      console.log(`[CloudSync] Persisting deleted product ${id} to Supabase...`);
       await saveUserCloudCollection(uid, 'products', { items: nextProducts });
       console.log(`[CloudSync] Product ${id} deleted.`);
     }
@@ -4392,7 +4062,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const clearAllProducts = async (): Promise<void> => {
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'products', { items: [] });
     }
@@ -4438,9 +4108,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const nextAdjustments = [newAdj, ...adjustments];
 
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
-      console.log(`[CloudSync] Persisting stock adjustment for product ${productId} to Firestore...`);
+      console.log(`[CloudSync] Persisting stock adjustment for product ${productId} to Supabase...`);
       await saveUserCloudCollectionsBatch(uid, {
         products: { items: nextProducts },
         adjustments: { items: nextAdjustments },
@@ -4470,7 +4140,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const nextCustomers = [newCust, ...customers];
 
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
     }
@@ -4487,7 +4157,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateCustomer = async (id: string, custData: Partial<Customer>): Promise<void> => {
     const nextCustomers = customers.map((c) => (c.id === id ? { ...c, ...custData } : c));
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
     }
@@ -4503,7 +4173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCustomer = async (id: string): Promise<void> => {
     const nextCustomers = customers.filter((c) => c.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
     }
@@ -4526,7 +4196,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString().split('T')[0],
     };
     const nextSuppliers = [newSupp, ...suppliers];
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
     }
@@ -4543,7 +4213,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateSupplier = async (id: string, suppData: Partial<Supplier>): Promise<void> => {
     const nextSuppliers = suppliers.map((s) => (s.id === id ? { ...s, ...suppData } : s));
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
     }
@@ -4559,7 +4229,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteSupplier = async (id: string): Promise<void> => {
     const nextSuppliers = suppliers.filter((s) => s.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
     }
@@ -4599,7 +4269,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem('biz_purchases', JSON.stringify([]));
     localStorage.setItem('biz_investments', JSON.stringify([]));
     localStorage.setItem('biz_capital_withdrawals', JSON.stringify([]));
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'products', { items: [] });
       await saveUserCloudCollection(uid, 'sales', { items: [] });
@@ -4625,7 +4295,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSales(initialSales);
     setExpenses(initialExpenses);
     setPurchases(initialPurchases);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'products', { items: initialProducts });
       await saveUserCloudCollection(uid, 'sales', { items: initialSales });
@@ -4644,7 +4314,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `exp-${Date.now()}`,
     };
     const next = [newExp, ...expenses];
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'expenses', { items: next });
     }
@@ -4661,7 +4331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateExpense = async (id: string, expData: Partial<Expense>): Promise<void> => {
     const next = expenses.map((e) => (e.id === id ? { ...e, ...expData } : e));
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'expenses', { items: next });
     }
@@ -4681,7 +4351,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteExpense = async (id: string): Promise<void> => {
     const removed = expenses.find((e) => e.id === id);
     const next = expenses.filter((e) => e.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'expenses', { items: next });
     }
@@ -4739,9 +4409,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const nextPurchases = [newPurchase, ...purchases];
 
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
-      console.log(`[CloudSync] Persisting purchase ${purchaseNo} to Firestore...`);
+      console.log(`[CloudSync] Persisting purchase ${purchaseNo} to Supabase...`);
       await saveUserCloudCollectionsBatch(uid, {
         products: { items: nextProducts },
         suppliers: { items: nextSuppliers },
@@ -4774,7 +4444,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     paymentMethod: string;
     note?: string;
   }): Promise<DueCollection | undefined> => {
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (data.type === 'customer') {
       const target = customers.find((c) => c.id === data.entityId);
       if (!target) return;
@@ -4867,7 +4537,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedAt: new Date().toISOString(),
     };
     const next = [newInv, ...investments];
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'investments', { items: next });
     }
@@ -4886,7 +4556,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = investments.map((item) =>
       item.id === id ? { ...item, ...invData, updatedAt: new Date().toISOString() } : item
     );
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'investments', { items: next });
     }
@@ -4902,7 +4572,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteInvestment = async (id: string): Promise<void> => {
     const next = investments.filter((item) => item.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'investments', { items: next });
     }
@@ -4926,7 +4596,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedAt: new Date().toISOString(),
     };
     const next = [newWithdrawal, ...capitalWithdrawals];
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
     }
@@ -4945,7 +4615,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = capitalWithdrawals.map((item) =>
       item.id === id ? { ...item, ...wData, updatedAt: new Date().toISOString() } : item
     );
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
     }
@@ -4961,7 +4631,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCapitalWithdrawal = async (id: string): Promise<void> => {
     const next = capitalWithdrawals.filter((item) => item.id !== id);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
     }
@@ -4977,7 +4647,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Notifications
   const markNotificationRead = (id: string) => {
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     const nextReadMap: Record<string, boolean> = { ...readNotificationIds, [id]: true };
     const updatedManual = manualNotifications.map((n) => (n.id === id ? { ...n, read: true } : n));
 
@@ -4992,7 +4662,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem('biz_manual_notifications', JSON.stringify(updatedManual));
     } catch (e) {}
 
-    // 3. Persist to Firestore backend (businessData/notifications + users doc backup)
+    // 3. Persist to cloud (Supabase via saveUserCloudCollection; the old
+    // Firestore users-doc write was removed 2026-11-28 with the Firebase
+    // cleanup — it never ran, no Firebase Auth session exists).
     if (uid) {
       saveUserCloudCollection(uid, 'notifications', {
         manual: updatedManual,
@@ -5000,17 +4672,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }).catch((err) => {
         console.warn('[Notification] Cloud sync save notice:', err);
       });
-
-      try {
-        updateDoc(doc(db, 'users', uid), {
-          [`readNotificationIds.${id}`]: true,
-        }).catch(() => {});
-      } catch (err) {}
     }
   };
 
   const markAllNotificationsRead = () => {
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     const nextReadMap: Record<string, boolean> = { ...readNotificationIds };
 
     // Mark every active notification as read in the map
@@ -5034,7 +4700,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem('biz_manual_notifications', JSON.stringify(updatedManual));
     } catch (e) {}
 
-    // 3. Cloud Firestore persistence (businessData/notifications + users doc)
+    // 3. Cloud persistence via saveUserCloudCollection (Supabase; the old
+    // Firestore users-doc write was removed 2026-11-28 — it never ran).
     if (uid) {
       saveUserCloudCollection(uid, 'notifications', {
         manual: updatedManual,
@@ -5044,12 +4711,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }).catch((err) => {
         console.warn('[Notification] Cloud sync save notice:', err);
       });
-
-      try {
-        updateDoc(doc(db, 'users', uid), {
-          readNotificationIds: nextReadMap,
-        }).catch(() => {});
-      } catch (err) {}
     }
   };
 
@@ -5095,7 +4756,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveDevices = async (updated: EmployeeDevice[]) => {
     setDevices(updated);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(updated));
       await saveUserCloudCollection(uid, 'devices', { items: updated });
@@ -5149,7 +4810,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       : [newDevice, ...devices];
 
     setDevices(nextDevices);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -5171,7 +4832,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : d
     );
     setDevices(nextDevices);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -5190,7 +4851,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : d
     );
     setDevices(nextDevices);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -5201,7 +4862,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteDevice = async (deviceIdToDelete: string): Promise<void> => {
     const nextDevices = devices.filter((d) => d.deviceId !== deviceIdToDelete && d.id !== deviceIdToDelete);
     setDevices(nextDevices);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -5216,7 +4877,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : d
     );
     setDevices(nextDevices);
-    const uid = user?.id || auth.currentUser?.uid;
+    const uid = user?.id;
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -5305,12 +4966,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (user?.id) {
       localStorage.setItem(`biz_dashboard_preferences_${user.id}`, JSON.stringify(updated));
       setUser((prev) => (prev ? { ...prev, dashboardPreferences: updated } : prev));
-      try {
-        const userRef = doc(db, 'users', user.id);
-        await updateDoc(userRef, { dashboardPreferences: updated });
-      } catch (err) {
-        console.warn('Could not save dashboardPreferences to Firestore:', err);
-      }
+      // Dashboard preferences live in localStorage only (Supabase has no
+      // column for them; the old Firestore write never ran).
     }
   };
 
@@ -5352,7 +5009,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings(updatedSettings);
     localStorage.setItem('biz_settings', JSON.stringify(updatedSettings));
 
-    const currentUserId = user?.id || auth.currentUser?.uid;
+    const currentUserId = user?.id;
     if (currentUserId) {
       localStorage.setItem(`biz_settings_${currentUserId}`, JSON.stringify(updatedSettings));
       try {
@@ -5381,7 +5038,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettings(updatedSettings);
     localStorage.setItem('biz_settings', JSON.stringify(updatedSettings));
 
-    const currentUserId = user?.id || auth.currentUser?.uid;
+    const currentUserId = user?.id;
     if (currentUserId) {
       localStorage.setItem(`biz_settings_${currentUserId}`, JSON.stringify(updatedSettings));
       try {
@@ -5397,7 +5054,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createOnlineCustomer = async (
     customerData: Partial<OnlineCustomer>
   ): Promise<OnlineCustomer> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const newCustomer: OnlineCustomer = {
       id: `cust_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
       name: customerData.name || 'Unnamed Customer',
@@ -5434,7 +5091,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     customerId: string,
     updates: Partial<OnlineCustomer>
   ) => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updated = onlineCustomers.map((c) =>
       c.id === customerId ? { ...c, ...updates } : c
     );
@@ -5455,7 +5112,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createOnlineOrder = async (
     orderData: Partial<OnlineOrder>
   ): Promise<OnlineOrder> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const orderNumber = `ORD-${Date.now().toString().slice(-6)}`;
 
     // Normalize and compute items list with valid numbers
@@ -5619,7 +5276,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     orderId: string,
     updates: Partial<OnlineOrder>
   ) => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updated = onlineOrders.map((o) =>
       o.id === orderId ? { ...o, ...updates, updatedAt: new Date().toISOString() } : o
     );
@@ -5660,7 +5317,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notes?: string;
     }
   ) => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const existing = onlineOrders.find((o) => o.id === orderId);
     if (!existing) return;
 
@@ -5799,7 +5456,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteOnlineOrder = async (orderId: string) => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updated = onlineOrders.filter((o) => o.id !== orderId);
     setOnlineOrders(updated);
     localStorage.setItem(`biz_online_orders_${currentUserId}`, JSON.stringify(updated));
@@ -5832,7 +5489,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createOnlineProduct = async (
     productData: Partial<OnlineProduct> & { name: string; sellingPrice: number }
   ): Promise<OnlineProduct> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const newProduct: OnlineProduct = {
       id: `onl_prod_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
       name: productData.name,
@@ -5872,7 +5529,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     productIdOrData: string | OnlineProduct,
     updates?: Partial<OnlineProduct>
   ) => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const targetId = typeof productIdOrData === 'string' ? productIdOrData : productIdOrData.id;
     const targetUpdates = typeof productIdOrData === 'string' ? (updates || {}) : productIdOrData;
 
@@ -5894,7 +5551,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteOnlineProduct = async (productId: string) => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updated = onlineProducts.filter((p) => p.id !== productId);
     setOnlineProducts(updated);
     localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updated));
@@ -5916,7 +5573,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ==============================================================
 
   const addPersonalContact = async (contactData: Omit<PersonalContact, 'id' | 'createdAt'>): Promise<PersonalContact> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const newContact: PersonalContact = {
       id: `pcon-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       name: contactData.name.trim(),
@@ -5947,7 +5604,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updatePersonalContact = async (id: string, updates: Partial<PersonalContact>): Promise<void> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updated = personalContacts.map((c) =>
       c.id === id ? { ...c, ...updates, updatedAt: new Date().toISOString() } : c
     );
@@ -5967,7 +5624,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deletePersonalContact = async (id: string): Promise<void> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updatedContacts = personalContacts.filter((c) => c.id !== id);
     const updatedTxs = personalTransactions.filter((tx) => tx.contactId !== id);
 
@@ -5995,7 +5652,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addPersonalTransaction = async (
     txData: Omit<PersonalTransaction, 'id' | 'createdAt'>
   ): Promise<PersonalTransaction> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const newTx: PersonalTransaction = {
       id: `ptx-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       contactId: txData.contactId,
@@ -6031,7 +5688,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updatePersonalTransaction = async (id: string, updates: Partial<PersonalTransaction>): Promise<void> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updated = personalTransactions.map((tx) =>
       tx.id === id ? { ...tx, ...updates, updatedAt: new Date().toISOString() } : tx
     );
@@ -6051,7 +5708,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deletePersonalTransaction = async (id: string): Promise<void> => {
-    const currentUserId = user?.id || auth.currentUser?.uid || 'default';
+    const currentUserId = user?.id || 'default';
     const updated = personalTransactions.filter((tx) => tx.id !== id);
     setPersonalTransactions(updated);
     localStorage.setItem(`biz_personal_transactions_${currentUserId}`, JSON.stringify(updated));

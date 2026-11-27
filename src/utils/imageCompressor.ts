@@ -1,7 +1,7 @@
 /**
  * High-performance, client-side Image Compressor & Resizer
  * Scales high-resolution camera photos / files to lightweight, high-clarity WebP/JPEG data URLs.
- * Prevents LocalStorage 5MB quota errors and Firestore 1MB document limit rejections.
+ * Prevents LocalStorage 5MB quota errors.
  */
 
 export interface CompressImageOptions {

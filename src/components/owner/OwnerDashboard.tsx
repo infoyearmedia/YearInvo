@@ -189,7 +189,7 @@ export const OwnerDashboard: React.FC = () => {
     methods: {
       bkash: {
         enabled: true,
-        number: settings.paymentSettings?.paymentNumber || '01700000000',
+        number: settings.paymentSettings?.paymentNumber || '01913181309',
       },
       nagad: {
         enabled: true,
@@ -213,7 +213,7 @@ export const OwnerDashboard: React.FC = () => {
     initialBd.methods?.bkash?.enabled ?? true
   );
   const [bkashNumber, setBkashNumber] = useState<string>(
-    initialBd.methods?.bkash?.number || settings.paymentSettings?.paymentNumber || '01700000000'
+    initialBd.methods?.bkash?.number || settings.paymentSettings?.paymentNumber || '01913181309'
   );
 
   const [nagadEnabled, setNagadEnabled] = useState<boolean>(
@@ -735,7 +735,7 @@ export const OwnerDashboard: React.FC = () => {
               </span>
               <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Realtime Firestore Active
+                Realtime Supabase Active
               </span>
             </div>
             <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight flex items-center gap-3">
@@ -923,7 +923,7 @@ export const OwnerDashboard: React.FC = () => {
                   <p className="text-xs text-slate-400">New merchant signups over recent period</p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 text-xs font-bold">
-                  Live Firestore
+                  Live Supabase
                 </span>
               </div>
 

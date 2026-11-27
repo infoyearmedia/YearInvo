@@ -374,7 +374,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
     setFeaturesState(defaultDashboardPreferences);
   };
 
-  // Save changes to Firestore
+  // Save changes (persists via updateUserData → Supabase)
   const handleSaveChanges = async () => {
     if (!selectedUser) return;
     setIsSaving(true);

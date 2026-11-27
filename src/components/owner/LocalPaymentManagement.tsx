@@ -56,7 +56,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
     bdConfig?.methods?.bkash?.enabled ?? true
   );
   const [bkashNumber, setBkashNumber] = useState<string>(
-    bdConfig?.methods?.bkash?.number || settings.paymentSettings?.paymentNumber || '01700000000'
+    bdConfig?.methods?.bkash?.number || settings.paymentSettings?.paymentNumber || '01913181309'
   );
   const [bkashType, setBkashType] = useState<string>(
     bdConfig?.methods?.bkash?.type || 'Personal'
@@ -320,6 +320,9 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
               <p className="text-xs text-slate-400 mt-0.5">
                 Control Bangladeshi local payment methods (bKash, Nagad, Rocket, Bank Transfer) available to customers on Checkout.
               </p>
+              <p className="text-[11px] text-amber-400/90 mt-1">
+                Note: changes here save in this browser only. Customers see the payment number set in the app code — ask Kavi to change the live number.
+              </p>
             </div>
           </div>
 
@@ -341,7 +344,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
         {savedSuccess && (
           <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-400 text-xs font-bold flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>✓ Local Payment settings updated and synchronized with Checkout successfully!</span>
+            <span>✓ Local Payment settings saved in this browser. (Customers see the number set in the app code.)</span>
           </div>
         )}
 

@@ -285,7 +285,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? 'কাস্টমার ও সাপ্লায়ার বাকী খাতা' : 'Customer & Supplier Ledger',
         isBn ? 'স্টক ও মেয়ার্দ উত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার রোলস' : 'Multi-Staff Manager Roles',
-        isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর' : 'AI Profit & Sales Predictor',
+        isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Profit & Sales Predictor (coming soon)',
         isBn ? 'কাস্টম ডোমেইন ও লোগো ব্র্যান্ডিং' : 'Custom Branding & Domain',
         isBn ? '২৪/৭ সাপোর্ট ও ডিডিকেটেড সাপোর্ট' : '24/7 Priority Support',
       ],

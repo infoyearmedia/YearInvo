@@ -252,7 +252,7 @@ export const acceptInvitation = async (
   const memberEmail = (opts.email || details.invitedEmail).trim().toLowerCase();
 
   // Create the membership in public.team_members (owner_id = inviting store owner).
-  // NOTE: the owner's TeamManagementView list is localStorage/Firestore-backed,
+  // NOTE: the owner's TeamManagementView list is localStorage-backed,
   // so this Supabase row is the durable membership record; it is not yet
   // merged into the owner's in-app member list (see report).
   const { error: memberError } = await supabase.from('team_members').insert({
@@ -290,7 +290,7 @@ export const acceptInvitation = async (
  *
  * acceptInvitation() inserts one row per accepted invitation (owner_id =
  * inviting store owner, role lowercased, status 'active'). The owner's
- * TeamManagementView list is Firestore/localStorage-backed, so it merges
+ * TeamManagementView list is localStorage-backed, so it merges
  * these rows into that list by email — see TeamManagementView.
  *
  * Rows are returned as TeamMember objects with a stable `team-supabase-<id>`

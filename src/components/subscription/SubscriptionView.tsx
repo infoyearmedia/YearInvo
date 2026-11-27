@@ -610,7 +610,7 @@ export const SubscriptionView: React.FC = () => {
   const getBangladeshNumberForProvider = (providerId: string) => {
     const methodCfg = getBangladeshMethodConfig(providerId);
     if (methodCfg?.number) return methodCfg.number;
-    return settings.paymentSettings?.paymentNumber || settings.paymentSettings?.accountNumber || selectedProvider?.instructions?.accountNumber || '01700000000';
+    return settings.paymentSettings?.paymentNumber || settings.paymentSettings?.accountNumber || selectedProvider?.instructions?.accountNumber || '01913181309';
   };
 
   const getPlanAmount = (

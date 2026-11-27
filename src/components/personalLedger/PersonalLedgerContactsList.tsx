@@ -118,11 +118,11 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
     const cleanPhone = phone.replace(/[^0-9]/g, '');
     let msg = '';
     if (balance > 0) {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ৳${balance.toLocaleString()}.\nধন্যবাদ।`;
+      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(balance)}.\nধন্যবাদ।`;
     } else if (balance < 0) {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ৳${Math.abs(balance).toLocaleString()}.\nধন্যবাদ।`;
+      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(balance))}.\nধন্যবাদ।`;
     } else {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ৳0).\nধন্যবাদ।`;
+      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ${formatCurrency(0)}).\nধন্যবাদ।`;
     }
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
@@ -201,7 +201,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
           }`}
         >
-          {language === 'bn' ? 'পরিশোধিত (০ স্থিতি)' : 'Settled (৳0)'} (
+          {language === 'bn' ? 'পরিশোধিত (০ স্থিতি)' : `Settled (${formatCurrency(0)})`} (
           {contactStats.filter((c) => c.netBalance === 0).length})
         </button>
       </div>
