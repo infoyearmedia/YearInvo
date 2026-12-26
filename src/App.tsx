@@ -1,54 +1,77 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { MobileNav } from './components/layout/MobileNav';
 
-import { DashboardView } from './components/dashboard/DashboardView';
-import { PosSystem } from './components/pos/PosSystem';
-import { ProductList } from './components/products/ProductList';
-import { CategoryBrandView } from './components/category/CategoryBrandView';
-import { StockManagement } from './components/stock/StockManagement';
-import { PurchasesView } from './components/purchases/PurchasesView';
-import { ExpiredProductsView } from './components/stock/ExpiredProductsView';
-import { SalesModule } from './components/sales/SalesModule';
-import { SalesHistoryView } from './components/sales/SalesHistoryView';
-import { DueManagement } from './components/due/DueManagement';
-import { ExpenseList } from './components/expenses/ExpenseList';
-import { CustomerDirectoryView } from './components/customers/CustomerDirectoryView';
-import { SupplierDirectoryView } from './components/suppliers/SupplierDirectoryView';
-import { ReportsView } from './components/reports/ReportsView';
-import { BarcodeGeneratorView } from './components/barcode/BarcodeGeneratorView';
-import { AiInsightsView } from './components/ai/AiInsightsView';
-import { SettingsView } from './components/settings/SettingsView';
-import { BrandingView } from './components/settings/BrandingView';
-import { CustomizeDashboardView } from './components/settings/CustomizeDashboardView';
-import { ProfileView } from './components/profile/ProfileView';
-import { SubscriptionView } from './components/subscription/SubscriptionView';
-import { HelpSupportView } from './components/help/HelpSupportView';
-import { AboutView } from './components/about/AboutView';
-import { OwnerDashboard } from './components/owner/OwnerDashboard';
-import { LoginView } from './components/auth/LoginView';
-import { ResetPasswordView } from './components/auth/ResetPasswordView';
-import { LivePublicView } from './components/public/LivePublicView';
-import { TeamManagementView } from './components/team/TeamManagementView';
-import { PayrollView } from './components/payroll/PayrollView';
-import { SmartReorderView } from './components/stock/SmartReorderView';
-import { CustomerLoyaltyView } from './components/customers/CustomerLoyaltyView';
-import { SalesCalendarView } from './components/sales/SalesCalendarView';
-import { AuditLogView } from './components/audit/AuditLogView';
-import { CapitalInvestmentView } from './components/capital/CapitalInvestmentView';
-import { OnlineBusinessModule } from './components/online/OnlineBusinessModule';
-import { PersonalLedgerModule } from './components/personalLedger/PersonalLedgerModule';
 import { BusinessTypeSetupModal } from './components/common/BusinessTypeSetupModal';
-import { AcceptInvitationView } from './components/team/AcceptInvitationView';
 import { PremiumFeatureGuard } from './components/common/PremiumFeatureGuard';
 import { ShoppingCart, BookOpen, QrCode, ShieldCheck, ShieldAlert, Banknote, Sparkles, Award, Activity } from 'lucide-react';
 
 import { getDisplayBrandName } from './utils/brand';
+import { canAccessTab } from './components/common/permissions';
+
+// Code-split every major view (audit 24): each becomes its own chunk,
+// loaded on first navigation instead of in the initial bundle.
+const lazyNamed = <T extends Record<string, React.ComponentType<any>>>(
+  load: () => Promise<T>,
+  name: keyof T,
+) => React.lazy(async () => ({ default: (await load())[name] }));
+
+const ViewFallback: React.FC = () => (
+  <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-busy="true" aria-label="Loading">
+    <div className="w-8 h-8 rounded-full border-2 border-slate-300 border-t-[#ff5c01] animate-spin" />
+  </div>
+);
+
+const DashboardView = lazyNamed(() => import('./components/dashboard/DashboardView'), 'DashboardView');
+const PosSystem = lazyNamed(() => import('./components/pos/PosSystem'), 'PosSystem');
+const ProductList = lazyNamed(() => import('./components/products/ProductList'), 'ProductList');
+const CategoryBrandView = lazyNamed(() => import('./components/category/CategoryBrandView'), 'CategoryBrandView');
+const StockManagement = lazyNamed(() => import('./components/stock/StockManagement'), 'StockManagement');
+const PurchasesView = lazyNamed(() => import('./components/purchases/PurchasesView'), 'PurchasesView');
+const ExpiredProductsView = lazyNamed(() => import('./components/stock/ExpiredProductsView'), 'ExpiredProductsView');
+const SalesModule = lazyNamed(() => import('./components/sales/SalesModule'), 'SalesModule');
+const SalesHistoryView = lazyNamed(() => import('./components/sales/SalesHistoryView'), 'SalesHistoryView');
+const DueManagement = lazyNamed(() => import('./components/due/DueManagement'), 'DueManagement');
+const ExpenseList = lazyNamed(() => import('./components/expenses/ExpenseList'), 'ExpenseList');
+const CustomerDirectoryView = lazyNamed(() => import('./components/customers/CustomerDirectoryView'), 'CustomerDirectoryView');
+const SupplierDirectoryView = lazyNamed(() => import('./components/suppliers/SupplierDirectoryView'), 'SupplierDirectoryView');
+const ReportsView = lazyNamed(() => import('./components/reports/ReportsView'), 'ReportsView');
+const BarcodeGeneratorView = lazyNamed(() => import('./components/barcode/BarcodeGeneratorView'), 'BarcodeGeneratorView');
+const AiInsightsView = lazyNamed(() => import('./components/ai/AiInsightsView'), 'AiInsightsView');
+const SettingsView = lazyNamed(() => import('./components/settings/SettingsView'), 'SettingsView');
+const BrandingView = lazyNamed(() => import('./components/settings/BrandingView'), 'BrandingView');
+const CustomizeDashboardView = lazyNamed(() => import('./components/settings/CustomizeDashboardView'), 'CustomizeDashboardView');
+const ProfileView = lazyNamed(() => import('./components/profile/ProfileView'), 'ProfileView');
+const SubscriptionView = lazyNamed(() => import('./components/subscription/SubscriptionView'), 'SubscriptionView');
+const HelpSupportView = lazyNamed(() => import('./components/help/HelpSupportView'), 'HelpSupportView');
+const AboutView = lazyNamed(() => import('./components/about/AboutView'), 'AboutView');
+const OwnerDashboard = lazyNamed(() => import('./components/owner/OwnerDashboard'), 'OwnerDashboard');
+const LoginView = lazyNamed(() => import('./components/auth/LoginView'), 'LoginView');
+const ResetPasswordView = lazyNamed(() => import('./components/auth/ResetPasswordView'), 'ResetPasswordView');
+const LivePublicView = lazyNamed(() => import('./components/public/LivePublicView'), 'LivePublicView');
+const TeamManagementView = lazyNamed(() => import('./components/team/TeamManagementView'), 'TeamManagementView');
+const PayrollView = lazyNamed(() => import('./components/payroll/PayrollView'), 'PayrollView');
+const SmartReorderView = lazyNamed(() => import('./components/stock/SmartReorderView'), 'SmartReorderView');
+const CustomerLoyaltyView = lazyNamed(() => import('./components/customers/CustomerLoyaltyView'), 'CustomerLoyaltyView');
+const SalesCalendarView = lazyNamed(() => import('./components/sales/SalesCalendarView'), 'SalesCalendarView');
+const AuditLogView = lazyNamed(() => import('./components/audit/AuditLogView'), 'AuditLogView');
+const CapitalInvestmentView = lazyNamed(() => import('./components/capital/CapitalInvestmentView'), 'CapitalInvestmentView');
+const OnlineBusinessModule = lazyNamed(() => import('./components/online/OnlineBusinessModule'), 'OnlineBusinessModule');
+const PersonalLedgerModule = lazyNamed(() => import('./components/personalLedger/PersonalLedgerModule'), 'PersonalLedgerModule');
+const AcceptInvitationView = lazyNamed(() => import('./components/team/AcceptInvitationView'), 'AcceptInvitationView');
 
 const MainLayout: React.FC = () => {
-  const { user, activeTab, setActiveTab, theme, settings, isDemoMode, exitDemoMode, accountBlocked, clearAccountBlocked, passwordRecoveryRequired } = useApp();
+  const ctx = useApp() as ReturnType<typeof useApp> & {
+    authChecked?: boolean;
+    currentUser?: ReturnType<typeof useApp>['user'];
+  };
+  const { activeTab, setActiveTab, theme, settings, isDemoMode, exitDemoMode, accountBlocked, clearAccountBlocked, passwordRecoveryRequired } = ctx;
+  // Auth gate (audit 18): once the context reports authChecked/currentUser,
+  // trust only the server-verified user; until then fall back to `user`.
+  const user = ctx.currentUser ?? ctx.user;
+  const authChecked = ctx.authChecked;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showFirstTimeBizModal, setShowFirstTimeBizModal] = useState(() => {
     if (!user) return false;
@@ -75,26 +98,42 @@ const MainLayout: React.FC = () => {
   // If team invitation token is present in URL, present AcceptInvitationView directly
   if (invitationToken) {
     return (
+      <Suspense fallback={<ViewFallback />}>
       <AcceptInvitationView
         token={invitationToken}
         onSuccess={handleClearLiveView}
       />
+      </Suspense>
     );
   }
 
   // If live statement parameter is present in URL, present LivePublicView directly
   if (dueCustomerId || invoiceNo) {
     return (
+      <Suspense fallback={<ViewFallback />}>
       <LivePublicView
         dueCustomerId={dueCustomerId}
         invoiceNo={invoiceNo}
         onExitLiveView={handleClearLiveView}
       />
+      </Suspense>
+    );
+  }
+
+  if (authChecked === false) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0f19]" role="status" aria-busy="true" aria-label="Checking sign-in">
+        <div className="w-10 h-10 rounded-full border-2 border-slate-700 border-t-[#ff5c01] animate-spin" />
+      </div>
     );
   }
 
   if (passwordRecoveryRequired) {
-    return <ResetPasswordView />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <ResetPasswordView />
+      </Suspense>
+    );
   }
 
   // Suspended/blocked account: show a notice instead of the app or login.
@@ -129,7 +168,11 @@ const MainLayout: React.FC = () => {
   }
 
   if (!user) {
-    return <LoginView />;
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <LoginView />
+      </Suspense>
+    );
   }
 
   // Email verification gate removed (audit b.3): the old /api/auth/* Resend
@@ -137,6 +180,9 @@ const MainLayout: React.FC = () => {
   // so new signups never need a verification screen. Users pass through.
 
   const renderActiveView = () => {
+    // Exact role + customPermissions (audit 7): a tab the staff member
+    // may not open falls back to the dashboard even if set directly.
+    if (!canAccessTab(user, activeTab)) return <DashboardView />;
     switch (activeTab) {
       case 'dashboard':
         return <DashboardView />;
@@ -419,7 +465,7 @@ const MainLayout: React.FC = () => {
 
         {/* Scrollable Content Container */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full custom-scrollbar pb-24 lg:pb-8">
-          {renderActiveView()}
+          <Suspense fallback={<ViewFallback />}>{renderActiveView()}</Suspense>
         </main>
       </div>
 

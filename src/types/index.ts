@@ -2,6 +2,18 @@ export type Language = 'en' | 'bn' | 'hi' | 'ar' | 'es' | 'fr' | 'ur';
 export type ThemeMode = 'light' | 'dark';
 export type UserRole = 'Owner' | 'Manager' | 'Staff' | 'Accountant' | 'PlatformOwner' | 'Cashier' | 'Inventory Manager' | 'Custom Role';
 export type SubscriptionPlan = 'Starter' | 'Tier2' | 'Lifetime' | 'Free' | 'Pro' | 'Premium' | 'Business';
+/** Canonical plan names (audit 29). Legacy values above stay in the
+ * union only so old stored data type-checks; always normalize. */
+export type CanonicalSubscriptionPlan = 'Free' | 'Pro' | 'Premium' | 'Lifetime';
+export const CANONICAL_PLANS: CanonicalSubscriptionPlan[] = ['Free', 'Pro', 'Premium', 'Lifetime'];
+export const normalizePlanName = (raw: unknown): CanonicalSubscriptionPlan => {
+  switch (String(raw ?? '').trim().toLowerCase()) {
+    case 'lifetime': return 'Lifetime';
+    case 'premium': case 'business': case 'enterprise': return 'Premium';
+    case 'pro': case 'tier2': case 'tier 2': return 'Pro';
+    default: return 'Free'; // free / starter / unknown
+  }
+};
 export type BillingCycle = 'monthly' | 'six_months' | 'yearly' | 'five_year';
 
 export type BusinessType =
@@ -645,6 +657,13 @@ export interface UserProfile {
   currency: string; // e.g. "৳" or "$" or "€"
   timeZone: string;
   role: UserRole;
+  /** Set when this account is a team member of another store:
+   * all store data is read/written under this owner id. */
+  storeOwnerId?: string;
+  teamRole?: TeamRole;
+  customPermissions?: Partial<TeamPermissions>;
+  trialStartedAt?: string;
+  planExpiresAt?: string;
   subscriptionPlan: SubscriptionPlan;
   ownedPlans?: SubscriptionPlan[];
   subscriptionStatus?: 'active' | 'pending' | 'suspended' | 'blocked' | 'deleted' | 'cancelled' | 'expired';
@@ -770,6 +789,7 @@ export interface SaleItem {
   unit: string;
   total: number;
   image?: string;
+  imageUrl?: string;
 }
 
 export interface Sale {
@@ -790,7 +810,7 @@ export interface Sale {
   cashierName: string;
   date: string; // ISO date string
   note?: string;
-  syncStatus?: 'PENDING_SYNC' | 'SYNCED';
+  syncStatus?: 'PENDING_SYNC' | 'SYNCED' | 'FAILED';
   opId?: string;
 }
 

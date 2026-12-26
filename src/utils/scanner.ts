@@ -9,6 +9,51 @@ export function normalizeCode(raw: string): string {
 }
 
 /**
+ * Structured product identity encoded in YearInvo QR labels.
+ * The scanner (findProductWithStoreCheck below) parses this exact shape,
+ * so a printed label always resolves back to its own product instead of
+ * encoding only the store/brand name (which matched nothing).
+ */
+export interface ProductQrPayload {
+  type: 'yearinvo-product';
+  id: string;
+  sku: string;
+  barcode: string;
+}
+
+export function buildProductQrPayload(product: Pick<Product, 'id' | 'sku' | 'barcode'>): string {
+  const payload: ProductQrPayload = {
+    type: 'yearinvo-product',
+    id: (product.id || '').trim(),
+    sku: (product.sku || '').trim(),
+    barcode: (product.barcode || '').trim(),
+  };
+  return JSON.stringify(payload);
+}
+
+/**
+ * Parses a scanned YearInvo product QR payload. Returns null for anything
+ * that is not our structured payload (plain barcodes/SKUs are handled by
+ * the direct-match fallbacks in findProductWithStoreCheck).
+ */
+export function parseProductQrPayload(raw: string): ProductQrPayload | null {
+  const code = normalizeCode(raw);
+  if (!code.startsWith('{') || !code.endsWith('}')) return null;
+  try {
+    const parsed = JSON.parse(code);
+    if (!parsed || typeof parsed !== 'object' || parsed.type !== 'yearinvo-product') return null;
+    return {
+      type: 'yearinvo-product',
+      id: parsed.id ? String(parsed.id).trim() : '',
+      sku: parsed.sku ? String(parsed.sku).trim() : '',
+      barcode: parsed.barcode ? String(parsed.barcode).trim() : '',
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
  * Searches the products array for a product matching the scanned code.
  * Supporting:
  * 1. YearInvo Structured JSON payloads (with productId, sku, barcode, storeId)
@@ -36,8 +81,16 @@ export function findProductWithStoreCheck(
   let targetBarcode: string | undefined = undefined;
   let cleanCode = code;
 
-  // 1. Try JSON payload parsing (YearInvo QR code format or third-party POS QR)
-  if ((code.startsWith('{') && code.endsWith('}')) || code.includes('"productId"') || code.includes('"sku"') || code.includes('"barcode"')) {
+  // 1a. YearInvo structured QR payload: {"type":"yearinvo-product","id":...,"sku":...,"barcode":...}
+  const qrPayload = parseProductQrPayload(code);
+  if (qrPayload) {
+    if (qrPayload.id) targetId = qrPayload.id;
+    if (qrPayload.sku) targetSku = qrPayload.sku;
+    if (qrPayload.barcode) targetBarcode = qrPayload.barcode;
+  }
+
+  // 1b. Try other JSON payload parsing (legacy YearInvo QR or third-party POS QR)
+  if (!qrPayload && ((code.startsWith('{') && code.endsWith('}')) || code.includes('"productId"') || code.includes('"sku"') || code.includes('"barcode"'))) {
     try {
       const parsed = JSON.parse(code);
       if (parsed && typeof parsed === 'object') {
@@ -179,6 +232,34 @@ export function findProductByCode(
 ): Product | undefined {
   const result = findProductWithStoreCheck(products, rawCode, currentStoreId);
   return result.product;
+}
+
+/**
+ * Finds another product whose barcode OR sku equals the given barcode.
+ * The scanner matches scanned codes against both fields, so a manual
+ * barcode colliding with another product's SKU would resolve to the
+ * wrong product just as surely as a duplicate barcode would.
+ */
+export function findBarcodeConflict(
+  products: Product[],
+  barcode: string,
+  excludeProductId?: string
+): Product | undefined {
+  const norm = normalizeCode(barcode).toLowerCase();
+  if (!norm) return undefined;
+  return products.find(
+    (p) =>
+      p.id !== excludeProductId &&
+      ((p.barcode || '').trim().toLowerCase() === norm ||
+        (p.sku || '').trim().toLowerCase() === norm)
+  );
+}
+
+/**
+ * Validates barcode uniqueness across existing products.
+ */
+export function isBarcodeUnique(products: Product[], barcode: string, excludeProductId?: string): boolean {
+  return !findBarcodeConflict(products, barcode, excludeProductId);
 }
 
 /**

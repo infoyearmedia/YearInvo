@@ -1,4 +1,5 @@
 import { AppNotification, Customer, Language, Product, Sale, NotificationType, NotificationPriority } from '../types';
+import { supabase } from '../lib/supabase';
 
 export interface GenerateNotificationsParams {
   products: Product[];
@@ -652,4 +653,100 @@ export function generateSystemNotifications({
   }
 
   return sorted;
+}
+
+// ========================================================
+// Persistence (audit 30): manual/system notifications live in
+// public.notifications so an approval notice reaches the
+// customer's device, not only the approver's browser. The
+// store_records copy (cloudSyncService 'notifications') keeps
+// the read-map; these helpers mirror the notices themselves.
+// All are best-effort: pre-migration they quietly no-op.
+// ========================================================
+
+const toNotificationRow = (ownerId: string, userId: string | null, n: AppNotification) => ({
+  id: n.id,
+  owner_id: ownerId,
+  user_id: userId,
+  title: n.title,
+  message: n.message,
+  type: n.type,
+  priority: n.priority,
+  is_read: Boolean(n.read),
+  data: n,
+  updated_at: new Date().toISOString(),
+});
+
+/** Persist one store's manual notifications. */
+export async function saveNotificationsToCloud(
+  ownerId: string,
+  notifications: AppNotification[]
+): Promise<boolean> {
+  if (!ownerId || !notifications.length) return Boolean(ownerId);
+  try {
+    const { error } = await supabase
+      .from('notifications')
+      .upsert(notifications.map((n) => toNotificationRow(ownerId, null, n)));
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** Send a notice to a specific user (e.g. subscription approved). */
+export async function createNotificationForUser(
+  targetUserId: string,
+  notification: AppNotification
+): Promise<boolean> {
+  if (!targetUserId) return false;
+  try {
+    const { error } = await supabase
+      .from('notifications')
+      .upsert([toNotificationRow(targetUserId, targetUserId, notification)]);
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** Notices addressed to this user or their store, newest first. */
+export async function fetchNotificationsFromCloud(
+  ownerId: string,
+  userId?: string
+): Promise<AppNotification[]> {
+  try {
+    let query = supabase
+      .from('notifications')
+      .select('data, is_read, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    query = userId && userId !== ownerId
+      ? query.or(`owner_id.eq.${ownerId},user_id.eq.${userId}`)
+      : query.eq('owner_id', ownerId);
+    const { data, error } = await query;
+    if (error || !data) return [];
+    return data
+      .map((row: any) => {
+        const n = row.data as AppNotification;
+        return n && n.id ? { ...n, read: Boolean(row.is_read || n.read) } : null;
+      })
+      .filter(Boolean) as AppNotification[];
+  } catch {
+    return [];
+  }
+}
+
+export async function markNotificationReadInCloud(
+  ownerId: string,
+  notificationId: string
+): Promise<void> {
+  try {
+    await supabase
+      .from('notifications')
+      .update({ is_read: true, updated_at: new Date().toISOString() })
+      .eq('owner_id', ownerId)
+      .eq('id', notificationId);
+  } catch {
+    /* best-effort */
+  }
 }

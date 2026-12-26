@@ -15,8 +15,17 @@ import {
   saveSupabaseCategory,
   getSupabaseOnlineOrders,
   saveSupabaseOnlineOrder,
+  getSupabaseUser,
+  updateSupabaseStoreSettings,
+  deleteSupabaseRows,
+  listSupabaseRowIds,
+  fetchStoreCollection,
+  saveStoreCollection,
+  saveStoreSingleton,
+  touchStoreCollectionMeta,
+  hasStoreCollectionMeta,
+  isMissingTableError,
 } from './supabaseDbService';
-import { supabase } from '../lib/supabase';
 import { offlineDb } from './offlineDb';
 import { syncQueueService } from './syncQueueService';
 import {
@@ -77,14 +86,146 @@ export interface CloudBusinessDataCallbacks {
   onOnlineCustomersLoaded?: (customers: OnlineCustomer[], fromCloud: boolean) => void;
   onOnlineSettingsLoaded?: (settings: OnlineBusinessSettings, fromCloud: boolean) => void;
   onSyncStatusChanged?: (status: 'synced' | 'syncing' | 'offline' | 'error') => void;
+  /** A collection failed to load (cache is kept, not cleared). */
+  onLoadError?: (collectionKey: string, error: unknown) => void;
 }
 
 /**
- * Helper to write a business-data collection for a user.
- * Supabase is the cloud store; the local offline DB is the fallback.
- * (Removed 2026-11-28 with the Firebase cleanup: the old step-2 Firestore
- * write never ran — no Firebase Auth session exists, so every write was
- * rejected by the Firestore rules and swallowed by the catch.)
+ * Cloud sync (audit 4, 5, 8, 13, 20, 30).
+ *
+ * - Mapped collections live in their Supabase tables; saving a
+ *   whole array upserts its rows AND deletes rows that were
+ *   known at last load/save but are gone now, so deletions
+ *   stick. Rows created on another device after our load are
+ *   not in the known set and are never deleted by a stale save.
+ * - Local-only collections (brands, adjustments, due history,
+ *   investments, withdrawals, payroll, audit, loyalty, online
+ *   products/customers/settings, personal ledger, devices,
+ *   notifications, qr tracking, team list) persist in
+ *   public.store_records, one row per record.
+ * - Settings persist in users.store_settings.
+ * - Load callbacks fire for empty-but-authoritative cloud data
+ *   too (fromCloud=true with []), so stale cache is cleared.
+ *   fromCloud=false means "never migrated yet" — the caller
+ *   may push its account-scoped local copy up once. A load
+ *   ERROR fires no data callback at all (cache kept) and is
+ *   reported through onLoadError + the sync indicator.
+ */
+
+const MAPPED_TABLES: Record<string, { table: string; save: (uid: string, item: any) => Promise<boolean> }> = {
+  products: { table: 'products', save: saveSupabaseProduct },
+  categories: { table: 'categories', save: saveSupabaseCategory },
+  sales: { table: 'sales', save: saveSupabaseSale },
+  customers: { table: 'customers', save: saveSupabaseCustomer },
+  suppliers: { table: 'suppliers', save: saveSupabaseSupplier },
+  expenses: { table: 'expenses', save: saveSupabaseExpense },
+  purchases: { table: 'purchases', save: saveSupabasePurchase },
+  onlineOrders: { table: 'online_orders', save: saveSupabaseOnlineOrder },
+};
+
+/** Collections stored as records in store_records. */
+const RECORD_COLLECTIONS = new Set([
+  'brands',
+  'adjustments',
+  'dueCollections',
+  'investments',
+  'capitalWithdrawals',
+  'team',
+  'devices',
+  'auditLogs',
+  'onlineProducts',
+  'onlineCustomers',
+  'personalLedgerContacts',
+  'personalLedgerTransactions',
+]);
+
+/** Object-shaped collections stored as one store_records row. */
+const SINGLETON_COLLECTIONS = new Set([
+  'payroll',
+  'loyalty',
+  'qrTracking',
+  'onlineSettings',
+  'notifications',
+]);
+
+/** Ids known to exist in the cloud per store+collection. */
+const knownIds = new Map<string, Set<string>>();
+const knownKey = (userId: string, collection: string) => `${userId}:${collection}`;
+const rememberIds = (userId: string, collection: string, ids: string[]) => {
+  knownIds.set(knownKey(userId, collection), new Set(ids.map(String)));
+};
+const getKnownIds = (userId: string, collection: string) =>
+  knownIds.get(knownKey(userId, collection));
+
+const itemIds = (items: any[]): string[] =>
+  items.filter((i) => i && i.id !== undefined && i.id !== null).map((i) => String(i.id));
+
+async function saveMappedCollection(
+  userId: string,
+  collectionKey: string,
+  items: any[]
+): Promise<boolean> {
+  const { table, save } = MAPPED_TABLES[collectionKey];
+  let ok = true;
+  for (const item of items) {
+    if (!(await save(userId, item))) ok = false;
+  }
+  // Delete-diff: only ids we knew about, so another device's
+  // newer records survive a stale whole-array save.
+  const known = getKnownIds(userId, collectionKey);
+  if (known && known.size) {
+    const keep = new Set(itemIds(items));
+    const removed = [...known].filter((id) => !keep.has(id));
+    if (removed.length && !(await deleteSupabaseRows(table, userId, removed))) {
+      ok = false;
+    }
+  }
+  if (ok) {
+    rememberIds(userId, collectionKey, itemIds(items));
+    await touchStoreCollectionMeta(userId, collectionKey, items.length);
+  }
+  return ok;
+}
+
+/**
+ * Record-level upsert WITHOUT delete-diff (audit 20): used by
+ * checkout/purchase/stock paths so one sale never rewrites —
+ * or deletes from — the whole collection.
+ */
+export async function saveUserCloudRecords(
+  userId: string,
+  collectionKey: string,
+  items: any[]
+): Promise<boolean> {
+  if (!userId || !items.length) return Boolean(userId);
+  let ok = true;
+  const mapped = MAPPED_TABLES[collectionKey];
+  if (mapped) {
+    for (const item of items) {
+      if (!(await mapped.save(userId, item))) ok = false;
+    }
+    const known = getKnownIds(userId, collectionKey) || new Set<string>();
+    itemIds(items).forEach((id) => known.add(id));
+    knownIds.set(knownKey(userId, collectionKey), known);
+  } else if (RECORD_COLLECTIONS.has(collectionKey)) {
+    // Merge into the known set; saveStoreCollection deletes
+    // known-but-absent, so pass the union as the item list is
+    // not possible here — upsert records directly instead.
+    ok = await saveStoreCollection(userId, collectionKey, items, undefined);
+    const known = getKnownIds(userId, collectionKey) || new Set<string>();
+    itemIds(items).forEach((id) => known.add(id));
+    knownIds.set(knownKey(userId, collectionKey), known);
+  }
+  syncQueueService.reportCloudResult(
+    ok,
+    ok ? undefined : `Could not save ${collectionKey} to the cloud database.`
+  );
+  return ok;
+}
+
+/**
+ * Write a whole business-data collection for a store.
+ * Returns the real cloud outcome (false = not synced).
  */
 export async function saveUserCloudCollection(
   userId: string,
@@ -96,528 +237,289 @@ export async function saveUserCloudCollection(
     return false;
   }
 
-  // 1. Primary persistence directly into Supabase PostgreSQL tables.
-  // The real outcome is reported to syncQueueService — it is what drives
-  // the sync indicator, so a failed Supabase write must not be swallowed
-  // here (the old code returned true no matter what).
-  let supabaseOk = true;
-  let hadMappedWrites = false;
+  let ok = true;
+  let migrationPending = false;
   try {
-    const items = data.items || [];
-    const rowResults: boolean[] = [];
-    if (collectionKey === 'products' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const p of items) {
-        rowResults.push(await saveSupabaseProduct(userId, p));
+    if (collectionKey === 'settings') {
+      const settings = data.settings || data;
+      ok = await updateSupabaseStoreSettings(userId, {
+        settings,
+        ...(settings?.onlineBusiness ? { onlineBusiness: settings.onlineBusiness } : {}),
+      });
+    } else if (MAPPED_TABLES[collectionKey]) {
+      ok = await saveMappedCollection(userId, collectionKey, data.items || []);
+    } else if (RECORD_COLLECTIONS.has(collectionKey)) {
+      const items = data.items || [];
+      ok = await saveStoreCollection(
+        userId,
+        collectionKey,
+        items,
+        getKnownIds(userId, collectionKey)
+      );
+      if (ok) rememberIds(userId, collectionKey, itemIds(items));
+    } else if (SINGLETON_COLLECTIONS.has(collectionKey)) {
+      ok = await saveStoreSingleton(userId, collectionKey, data);
+      if (collectionKey === 'onlineSettings') {
+        // Also mirror into store_settings so settings load sees it.
+        const settings = data.settings || data;
+        await updateSupabaseStoreSettings(userId, { onlineBusiness: settings }).catch(() => false);
       }
-    } else if (collectionKey === 'categories' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const c of items) {
-        rowResults.push(await saveSupabaseCategory(userId, c));
-      }
-    } else if (collectionKey === 'sales' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const s of items) {
-        rowResults.push(await saveSupabaseSale(userId, s));
-      }
-    } else if (collectionKey === 'customers' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const c of items) {
-        rowResults.push(await saveSupabaseCustomer(userId, c));
-      }
-    } else if (collectionKey === 'suppliers' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const sp of items) {
-        rowResults.push(await saveSupabaseSupplier(userId, sp));
-      }
-    } else if (collectionKey === 'expenses' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const exp of items) {
-        rowResults.push(await saveSupabaseExpense(userId, exp));
-      }
-    } else if (collectionKey === 'purchases' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const pur of items) {
-        rowResults.push(await saveSupabasePurchase(userId, pur));
-      }
-    } else if (collectionKey === 'onlineOrders' && Array.isArray(items)) {
-      hadMappedWrites = true;
-      for (const o of items) {
-        rowResults.push(await saveSupabaseOnlineOrder(userId, o));
-      }
+    } else {
+      // Unknown collection: persist generically rather than drop it.
+      const items = data.items;
+      ok = Array.isArray(items)
+        ? await saveStoreCollection(userId, collectionKey, items, getKnownIds(userId, collectionKey))
+        : await saveStoreSingleton(userId, collectionKey, data);
+      if (ok && Array.isArray(items)) rememberIds(userId, collectionKey, itemIds(items));
     }
-    if (rowResults.some((r) => r === false)) supabaseOk = false;
-
-    // Touch user updated_at in Supabase
-    const { error: touchError } = await supabase.from('users').upsert({
-      id: userId,
-      updated_at: new Date().toISOString(),
-    });
-    // The touch is the only Supabase signal for collections with no table
-    // mapping; for mapped collections the row writes are the verdict.
-    if (!hadMappedWrites && touchError) supabaseOk = false;
-    if (supabaseOk) {
-      console.log(`[Supabase DB Sync] Successfully saved ${collectionKey} to Supabase.`);
-    }
-  } catch (sbErr) {
-    supabaseOk = false;
-    console.warn(`[Supabase DB Sync] Notice saving ${collectionKey}:`, sbErr);
+  } catch (err) {
+    ok = false;
+    migrationPending = isMissingTableError(err);
+    console.warn(`[CloudSync] Notice saving ${collectionKey}:`, err);
   }
-  syncQueueService.reportCloudResult(
-    supabaseOk,
-    supabaseOk ? undefined : `Could not save ${collectionKey} to the cloud database.`
-  );
 
-  // 2. Local offline DB storage
+  // Pre-migration store_records saves stay local; don't pin a
+  // permanent sync-error banner on every account for that.
+  if (!migrationPending) {
+    syncQueueService.reportCloudResult(
+      ok,
+      ok ? undefined : `Could not save ${collectionKey} to the cloud database.`
+    );
+  }
+
   try {
     if (Array.isArray(data.items)) {
       offlineDb.setCollection(userId, collectionKey, data.items).catch(() => {});
     }
   } catch (e) {}
 
-  return true;
+  return ok;
 }
 
-/**
- * Atomically writes multiple businessData collections into Supabase
- */
 export async function saveUserCloudCollectionsBatch(
   userId: string,
   collections: Record<string, Record<string, any>>
 ): Promise<boolean> {
-  if (!userId || !userId.trim()) {
-    return false;
-  }
+  if (!userId || !userId.trim()) return false;
+  let ok = true;
   for (const [collectionKey, data] of Object.entries(collections)) {
-    await saveUserCloudCollection(userId, collectionKey, data);
+    if (!(await saveUserCloudCollection(userId, collectionKey, data))) ok = false;
   }
-  return true;
-}
-
-function extractItems<T = any>(data: any, fieldName: string): T[] {
-  if (!data) return [];
-  if (Array.isArray(data.items)) return data.items;
-  if (Array.isArray(data[fieldName])) return data[fieldName];
-  if (Array.isArray(data.list)) return data.list;
-  if (Array.isArray(data.data)) return data.data;
-  return [];
+  return ok;
 }
 
 /**
- * Loads all store business collections from Supabase (mapped tables) and
- * local storage. (Firestore realtime listeners were removed 2026-11-28;
- * see the note inside.)
+ * Load every store collection once (no realtime listeners —
+ * polling/reload covers other devices). Returns an
+ * unsubscribe no-op kept for call-site compatibility.
  */
 export function subscribeToUserBusinessData(
   userId: string,
-  callbacks: CloudBusinessDataCallbacks
+  callbacks: CloudBusinessDataCallbacks,
+  options?: { personalUserId?: string }
 ): () => void {
+  // Personal ledger belongs to the signed-in person, never to
+  // the store a team member was invited into.
+  const personalUserId = options?.personalUserId || userId;
   if (!userId || !userId.trim()) return () => {};
+  let cancelled = false;
+  callbacks.onSyncStatusChanged?.('syncing');
 
-  console.log(`[AUTH] Supabase dashboard data loading started: userId=${userId}`);
-
-  // Load latest data directly from Supabase PostgreSQL
-  (async () => {
-    try {
-      const [prods, cats, sales, custs, supps, exps, purs, orders] = await Promise.all([
-        getSupabaseProducts(userId),
-        getSupabaseCategories(userId),
-        getSupabaseSales(userId),
-        getSupabaseCustomers(userId),
-        getSupabaseSuppliers(userId),
-        getSupabaseExpenses(userId),
-        getSupabasePurchases(userId),
-        getSupabaseOnlineOrders(userId),
-      ]);
-
-      if (prods && prods.length > 0) callbacks.onProductsLoaded?.(prods, true);
-      if (cats && cats.length > 0) callbacks.onCategoriesLoaded?.(cats, true);
-      if (sales && sales.length > 0) callbacks.onSalesLoaded?.(sales, true);
-      if (custs && custs.length > 0) callbacks.onCustomersLoaded?.(custs, true);
-      if (supps && supps.length > 0) callbacks.onSuppliersLoaded?.(supps, true);
-      if (exps && exps.length > 0) callbacks.onExpensesLoaded?.(exps, true);
-      if (purs && purs.length > 0) callbacks.onPurchasesLoaded?.(purs, true);
-      if (orders && orders.length > 0) callbacks.onOnlineOrdersLoaded?.(orders, true);
-
-      callbacks.onSyncStatusChanged?.('synced');
-      // Real Supabase load outcome — this is what clears / sets the sync
-      // indicator's error state at login.
-      syncQueueService.reportCloudResult(true);
-    } catch (sbLoadErr) {
-      console.warn('[Supabase DB Initial Load Notice]:', sbLoadErr);
-      syncQueueService.reportCloudResult(false, 'Could not load data from the cloud database.');
+  const fail = (collectionKey: string, error: unknown) => {
+    if (cancelled) return;
+    if (isMissingTableError(error)) {
+      // Migration not applied yet: treat as never-migrated so
+      // the caller keeps (and tries to push) its local copy,
+      // without a permanent sync-error banner.
+      console.warn(`[CloudSync] ${collectionKey}: cloud table missing (migration pending)`);
+      return 'missing' as const;
     }
-  })();
-
-  // NOTE (2026-11-28, Firebase cleanup): the old Firestore onSnapshot
-  // listeners are gone. They never delivered data — no Firebase Auth
-  // session exists, so every listener errored and its data callback never
-  // fired. Collections load from the Supabase initial load above (mapped
-  // tables) or from local storage. The attachListener call sites below are
-  // kept so the callback contract stays intact for a future Supabase
-  // realtime migration; until then they are intentional no-ops.
-  const unsubscribers: Array<() => void> = [];
-
-  const attachListener = (
-    _collectionKey: string,
-    _onData: (data: any, exists: boolean) => void
-  ) => {
-    // Intentional no-op — see the note above.
+    console.warn(`[CloudSync] Load failed for ${collectionKey}:`, error);
+    callbacks.onLoadError?.(collectionKey, error);
+    return 'error' as const;
   };
 
-  // 1. Products
-  attachListener('products', (data, exists) => {
-    const items = extractItems(data, 'products');
-    if (exists && items.length > 0) {
-      console.log(`[AUTH] dashboard data loading completed: products=${items.length}`);
-      offlineDb.setCollection(userId, 'products', items).catch(() => {});
-      callbacks.onProductsLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'products', items).catch(() => {});
-      callbacks.onProductsLoaded?.(items, true);
-    } else {
-      callbacks.onProductsLoaded?.([], false);
+  const loadMapped = async (
+    collectionKey: string,
+    getter: (uid: string) => Promise<any[]>,
+    emit: (items: any[], fromCloud: boolean) => void
+  ): Promise<boolean> => {
+    try {
+      const items = await getter(userId);
+      if (cancelled) return true;
+      let authoritative = items.length > 0;
+      if (!authoritative) {
+        try {
+          authoritative = await hasStoreCollectionMeta(userId, collectionKey);
+        } catch {
+          authoritative = false; // pre-migration: allow one-time local migration
+        }
+      }
+      if (authoritative) rememberIds(userId, collectionKey, itemIds(items));
+      offlineDb.setCollection(userId, collectionKey, items).catch(() => {});
+      emit(items, authoritative);
+      return true;
+    } catch (err) {
+      return fail(collectionKey, err) === 'missing';
     }
-  });
+  };
 
-  // 2. Categories
-  attachListener('categories', (data, exists) => {
-    const items = extractItems(data, 'categories');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'categories', items).catch(() => {});
-      callbacks.onCategoriesLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'categories', items).catch(() => {});
-      callbacks.onCategoriesLoaded?.(items, true);
-    } else {
-      callbacks.onCategoriesLoaded?.([], false);
+  const loadRecords = async (
+    collectionKey: string,
+    emit: (items: any[], fromCloud: boolean) => void,
+    ownerId: string = userId
+  ): Promise<boolean> => {
+    try {
+      const result = await fetchStoreCollection(ownerId, collectionKey);
+      if (cancelled) return true;
+      if (result.authoritative) {
+        rememberIds(ownerId, collectionKey, itemIds(result.items));
+      }
+      offlineDb.setCollection(ownerId, collectionKey, result.items).catch(() => {});
+      emit(result.items, result.authoritative);
+      return true;
+    } catch (err) {
+      if (fail(collectionKey, err) === 'missing' && !cancelled) {
+        emit([], false);
+        return true;
+      }
+      return false;
     }
-  });
+  };
 
-  // 3. Brands
-  attachListener('brands', (data, exists) => {
-    const items = extractItems(data, 'brands');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'brands', items).catch(() => {});
-      callbacks.onBrandsLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'brands', items).catch(() => {});
-      callbacks.onBrandsLoaded?.(items, true);
-    } else {
-      callbacks.onBrandsLoaded?.([], false);
+  const loadSingleton = async (
+    collectionKey: string,
+    emit: (data: any, fromCloud: boolean) => void
+  ): Promise<boolean> => {
+    try {
+      const result = await fetchStoreCollection(userId, collectionKey);
+      if (cancelled) return true;
+      emit(result.singleton, result.authoritative);
+      return true;
+    } catch (err) {
+      if (fail(collectionKey, err) === 'missing' && !cancelled) {
+        emit(null, false);
+        return true;
+      }
+      return false;
     }
-  });
+  };
 
-  // 4. Customers
-  attachListener('customers', (data, exists) => {
-    const items = extractItems(data, 'customers');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'customers', items).catch(() => {});
-      callbacks.onCustomersLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'customers', items).catch(() => {});
-      callbacks.onCustomersLoaded?.(items, true);
-    } else {
-      callbacks.onCustomersLoaded?.([], false);
-    }
-  });
+  (async () => {
+    const results = await Promise.all([
+      loadMapped('products', getSupabaseProducts, (i, f) => callbacks.onProductsLoaded?.(i, f)),
+      loadMapped('categories', getSupabaseCategories, (i, f) => callbacks.onCategoriesLoaded?.(i, f)),
+      loadMapped('sales', getSupabaseSales, (i, f) => callbacks.onSalesLoaded?.(i, f)),
+      loadMapped('customers', getSupabaseCustomers, (i, f) => callbacks.onCustomersLoaded?.(i, f)),
+      loadMapped('suppliers', getSupabaseSuppliers, (i, f) => callbacks.onSuppliersLoaded?.(i, f)),
+      loadMapped('expenses', getSupabaseExpenses, (i, f) => callbacks.onExpensesLoaded?.(i, f)),
+      loadMapped('purchases', getSupabasePurchases, (i, f) => callbacks.onPurchasesLoaded?.(i, f)),
+      loadMapped('onlineOrders', getSupabaseOnlineOrders, (i, f) => callbacks.onOnlineOrdersLoaded?.(i, f)),
+      loadRecords('brands', (i, f) => callbacks.onBrandsLoaded?.(i, f)),
+      loadRecords('adjustments', (i, f) => callbacks.onAdjustmentsLoaded?.(i, f)),
+      loadRecords('dueCollections', (i, f) => callbacks.onDueCollectionsLoaded?.(i, f)),
+      loadRecords('investments', (i, f) => callbacks.onInvestmentsLoaded?.(i, f)),
+      loadRecords('capitalWithdrawals', (i, f) => callbacks.onCapitalWithdrawalsLoaded?.(i, f)),
+      loadRecords('team', (i, f) => callbacks.onTeamLoaded?.(i, f)),
+      loadRecords('devices', (i, f) => callbacks.onDevicesLoaded?.(i, f)),
+      loadRecords('auditLogs', (i, f) => callbacks.onAuditLogsLoaded?.(i, f)),
+      loadRecords('onlineProducts', (i, f) => callbacks.onOnlineProductsLoaded?.(i, f)),
+      loadRecords('onlineCustomers', (i, f) => callbacks.onOnlineCustomersLoaded?.(i, f)),
+      loadRecords('personalLedgerContacts', (i, f) => callbacks.onPersonalContactsLoaded?.(i, f), personalUserId),
+      loadRecords('personalLedgerTransactions', (i, f) => callbacks.onPersonalTransactionsLoaded?.(i, f), personalUserId),
+      loadSingleton('payroll', (data, f) =>
+        callbacks.onPayrollLoaded?.(
+          {
+            employees: Array.isArray(data?.employees) ? data.employees : [],
+            payments: Array.isArray(data?.payments) ? data.payments : [],
+            adjustments: Array.isArray(data?.adjustments) ? data.adjustments : [],
+          },
+          f
+        )
+      ),
+      loadSingleton('loyalty', (data, f) => {
+        const settings = data?.settings || data;
+        if (settings && typeof settings === 'object') {
+          callbacks.onLoyaltyLoaded?.(settings, f);
+        } else {
+          callbacks.onLoyaltyLoaded?.(
+            {
+              enabled: true,
+              pointsPerAmount: 1,
+              spendingAmountUnit: 100,
+              pointRedemptionValue: 1,
+              minPointsToRedeem: 50,
+            },
+            false
+          );
+        }
+      }),
+      loadSingleton('qrTracking', (data, f) =>
+        callbacks.onQrTrackingLoaded?.(
+          {
+            generatedCodes: Array.isArray(data?.generatedCodes) ? data.generatedCodes : [],
+            productQRCounts:
+              data?.productQRCounts && typeof data.productQRCounts === 'object'
+                ? data.productQRCounts
+                : {},
+          },
+          f
+        )
+      ),
+      loadSingleton('notifications', (data, f) =>
+        callbacks.onNotificationsLoaded?.(
+          {
+            manual: Array.isArray(data?.manual) ? data.manual : [],
+            readMap: data?.readMap && typeof data.readMap === 'object' ? data.readMap : {},
+          },
+          f
+        )
+      ),
+      loadSingleton('onlineSettings', (data, f) => {
+        const settings = data?.settings || data;
+        if (settings && typeof settings === 'object' && settings.enabled !== undefined) {
+          callbacks.onOnlineSettingsLoaded?.(settings, f);
+        }
+      }),
+      // Settings from users.store_settings (audit 13).
+      (async (): Promise<boolean> => {
+        try {
+          const row = await getSupabaseUser(userId);
+          if (cancelled) return true;
+          const storeSettings =
+            row?.store_settings && typeof row.store_settings === 'object'
+              ? row.store_settings
+              : {};
+          if (storeSettings.settings && typeof storeSettings.settings === 'object') {
+            callbacks.onSettingsLoaded?.(
+              {
+                ...storeSettings.settings,
+                ...(storeSettings.onlineBusiness
+                  ? { onlineBusiness: storeSettings.onlineBusiness }
+                  : {}),
+              },
+              true
+            );
+          } else {
+            callbacks.onSettingsLoaded?.({}, false);
+          }
+          return true;
+        } catch (err) {
+          return fail('settings', err) === 'missing';
+        }
+      })(),
+    ]);
 
-  // 5. Suppliers
-  attachListener('suppliers', (data, exists) => {
-    const items = extractItems(data, 'suppliers');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'suppliers', items).catch(() => {});
-      callbacks.onSuppliersLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'suppliers', items).catch(() => {});
-      callbacks.onSuppliersLoaded?.(items, true);
-    } else {
-      callbacks.onSuppliersLoaded?.([], false);
-    }
-  });
-
-  // 6. Expenses
-  attachListener('expenses', (data, exists) => {
-    const items = extractItems(data, 'expenses');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'expenses', items).catch(() => {});
-      callbacks.onExpensesLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'expenses', items).catch(() => {});
-      callbacks.onExpensesLoaded?.(items, true);
-    } else {
-      callbacks.onExpensesLoaded?.([], false);
-    }
-  });
-
-  // 7. Sales
-  attachListener('sales', (data, exists) => {
-    const items = extractItems(data, 'sales');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'sales', items).catch(() => {});
-      callbacks.onSalesLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'sales', items).catch(() => {});
-      callbacks.onSalesLoaded?.(items, true);
-    } else {
-      callbacks.onSalesLoaded?.([], false);
-    }
-  });
-
-  // 8. Purchases
-  attachListener('purchases', (data, exists) => {
-    const items = extractItems(data, 'purchases');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'purchases', items).catch(() => {});
-      callbacks.onPurchasesLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'purchases', items).catch(() => {});
-      callbacks.onPurchasesLoaded?.(items, true);
-    } else {
-      callbacks.onPurchasesLoaded?.([], false);
-    }
-  });
-
-  // 9. Stock Adjustments
-  attachListener('adjustments', (data, exists) => {
-    const items = extractItems(data, 'adjustments');
-    if (exists && items.length > 0) {
-      callbacks.onAdjustmentsLoaded?.(items, true);
-    } else if (exists && data) {
-      callbacks.onAdjustmentsLoaded?.(items, true);
-    } else {
-      callbacks.onAdjustmentsLoaded?.([], false);
-    }
-  });
-
-  // 10. Due Collections
-  attachListener('dueCollections', (data, exists) => {
-    const items = extractItems(data, 'dueCollections');
-    if (exists && items.length > 0) {
-      callbacks.onDueCollectionsLoaded?.(items, true);
-    } else if (exists && data) {
-      callbacks.onDueCollectionsLoaded?.(items, true);
-    } else {
-      callbacks.onDueCollectionsLoaded?.([], false);
-    }
-  });
-
-  // 10b. Investments (Capital & Investment)
-  attachListener('investments', (data, exists) => {
-    const items = extractItems<Investment>(data, 'investments');
-    if (exists && items.length > 0) {
-      callbacks.onInvestmentsLoaded?.(items, true);
-    } else if (exists && data) {
-      callbacks.onInvestmentsLoaded?.(items, true);
-    } else {
-      callbacks.onInvestmentsLoaded?.([], false);
-    }
-  });
-
-  // 10c. Capital Withdrawals
-  attachListener('capitalWithdrawals', (data, exists) => {
-    const items = extractItems<CapitalWithdrawal>(data, 'capitalWithdrawals');
-    if (exists && items.length > 0) {
-      callbacks.onCapitalWithdrawalsLoaded?.(items, true);
-    } else if (exists && data) {
-      callbacks.onCapitalWithdrawalsLoaded?.(items, true);
-    } else {
-      callbacks.onCapitalWithdrawalsLoaded?.([], false);
-    }
-  });
-
-  // 11. Team Members
-  attachListener('team', (data, exists) => {
-    const items = extractItems(data, 'team');
-    if (exists && items.length > 0) {
-      callbacks.onTeamLoaded?.(items, true);
-    } else if (exists && data) {
-      callbacks.onTeamLoaded?.(items, true);
-    } else {
-      callbacks.onTeamLoaded?.([], false);
-    }
-  });
-
-  // 11b. Employee Registered Devices
-  attachListener('devices', (data, exists) => {
-    const items = extractItems<EmployeeDevice>(data, 'devices');
-    if (exists && items.length > 0) {
-      callbacks.onDevicesLoaded?.(items, true);
-    } else if (exists && data) {
-      callbacks.onDevicesLoaded?.(items, true);
-    } else {
-      callbacks.onDevicesLoaded?.([], false);
-    }
-  });
-
-  // 12. Payroll
-  attachListener('payroll', (data, exists) => {
-    if (exists && data) {
-      callbacks.onPayrollLoaded?.(
-        {
-          employees: Array.isArray(data.employees) ? data.employees : [],
-          payments: Array.isArray(data.payments) ? data.payments : [],
-          adjustments: Array.isArray(data.adjustments) ? data.adjustments : [],
-        },
-        true
-      );
-    } else {
-      callbacks.onPayrollLoaded?.({ employees: [], payments: [], adjustments: [] }, false);
-    }
-  });
-
-  // 13. Audit Logs
-  attachListener('auditLogs', (data, exists) => {
-    const items = extractItems(data, 'auditLogs');
-    if (exists && items.length > 0) {
-      callbacks.onAuditLogsLoaded?.(items, true);
-    } else if (exists && data) {
-      callbacks.onAuditLogsLoaded?.(items, true);
-    } else {
-      callbacks.onAuditLogsLoaded?.([], false);
-    }
-  });
-
-  // 14. Loyalty
-  attachListener('loyalty', (data, exists) => {
-    if (exists && data && (data.settings || data.enabled !== undefined)) {
-      const settingsObj = data.settings || data;
-      callbacks.onLoyaltyLoaded?.(settingsObj, true);
-    } else {
-      callbacks.onLoyaltyLoaded?.(
-        {
-          enabled: true,
-          pointsPerAmount: 1,
-          spendingAmountUnit: 100,
-          pointRedemptionValue: 1,
-          minPointsToRedeem: 50,
-        },
-        false
-      );
-    }
-  });
-
-  // 15. QR Tracking
-  attachListener('qrTracking', (data, exists) => {
-    if (exists && data) {
-      callbacks.onQrTrackingLoaded?.(
-        {
-          generatedCodes: Array.isArray(data.generatedCodes) ? data.generatedCodes : [],
-          productQRCounts: (data.productQRCounts && typeof data.productQRCounts === 'object') ? data.productQRCounts : {},
-        },
-        true
-      );
-    } else {
-      callbacks.onQrTrackingLoaded?.({ generatedCodes: [], productQRCounts: {} }, false);
-    }
-  });
-
-  // 16. Business Settings
-  attachListener('settings', (data, exists) => {
-    if (exists && data && data.settings) {
-      callbacks.onSettingsLoaded?.(data.settings, true);
-    }
-  });
-
-  // 17. Notifications
-  attachListener('notifications', (data, exists) => {
-    if (exists && data) {
-      callbacks.onNotificationsLoaded?.(
-        {
-          manual: Array.isArray(data.manual) ? data.manual : (Array.isArray(data.items) ? data.items : []),
-          readMap: (data.readMap && typeof data.readMap === 'object') ? data.readMap : {},
-        },
-        true
-      );
-    }
-  });
-
-  // 18. Online Orders
-  attachListener('onlineOrders', (data, exists) => {
-    const items = extractItems<OnlineOrder>(data, 'onlineOrders');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'onlineOrders', items).catch(() => {});
-      callbacks.onOnlineOrdersLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'onlineOrders', items).catch(() => {});
-      callbacks.onOnlineOrdersLoaded?.(items, true);
-    } else {
-      callbacks.onOnlineOrdersLoaded?.([], false);
-    }
-  });
-
-  // 19. Online Customers
-  attachListener('onlineCustomers', (data, exists) => {
-    const items = extractItems<OnlineCustomer>(data, 'onlineCustomers');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'onlineCustomers', items).catch(() => {});
-      callbacks.onOnlineCustomersLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'onlineCustomers', items).catch(() => {});
-      callbacks.onOnlineCustomersLoaded?.(items, true);
-    } else {
-      callbacks.onOnlineCustomersLoaded?.([], false);
-    }
-  });
-
-  // 20. Online Products
-  attachListener('onlineProducts', (data, exists) => {
-    const items = extractItems<OnlineProduct>(data, 'onlineProducts');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'onlineProducts', items).catch(() => {});
-      callbacks.onOnlineProductsLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'onlineProducts', items).catch(() => {});
-      callbacks.onOnlineProductsLoaded?.(items, true);
-    } else {
-      callbacks.onOnlineProductsLoaded?.([], false);
-    }
-  });
-
-  // 21. Online Business Settings
-  attachListener('onlineSettings', (data, exists) => {
-    if (exists && data && data.settings) {
-      offlineDb.setCollection(userId, 'onlineSettings', [data.settings]).catch(() => {});
-      callbacks.onOnlineSettingsLoaded?.(data.settings, true);
-    } else if (exists && data && data.enabled !== undefined) {
-      offlineDb.setCollection(userId, 'onlineSettings', [data as OnlineBusinessSettings]).catch(() => {});
-      callbacks.onOnlineSettingsLoaded?.(data as OnlineBusinessSettings, true);
-    }
-  });
-
-  // 22. Personal Ledger Contacts ("ব্যক্তিগত খাতা" পরিচিতি)
-  attachListener('personalLedgerContacts', (data, exists) => {
-    const items = extractItems<PersonalContact>(data, 'personalLedgerContacts');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'personalLedgerContacts', items).catch(() => {});
-      callbacks.onPersonalContactsLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'personalLedgerContacts', items).catch(() => {});
-      callbacks.onPersonalContactsLoaded?.(items, true);
-    } else {
-      callbacks.onPersonalContactsLoaded?.([], false);
-    }
-  });
-
-  // 23. Personal Ledger Transactions ("ব্যক্তিগত খাতা" লেনদেন)
-  attachListener('personalLedgerTransactions', (data, exists) => {
-    const items = extractItems<PersonalTransaction>(data, 'personalLedgerTransactions');
-    if (exists && items.length > 0) {
-      offlineDb.setCollection(userId, 'personalLedgerTransactions', items).catch(() => {});
-      callbacks.onPersonalTransactionsLoaded?.(items, true);
-    } else if (exists && data) {
-      offlineDb.setCollection(userId, 'personalLedgerTransactions', items).catch(() => {});
-      callbacks.onPersonalTransactionsLoaded?.(items, true);
-    } else {
-      callbacks.onPersonalTransactionsLoaded?.([], false);
-    }
-  });
+    if (cancelled) return;
+    const allOk = results.every(Boolean);
+    callbacks.onSyncStatusChanged?.(allOk ? 'synced' : 'error');
+    syncQueueService.reportCloudResult(
+      allOk,
+      allOk ? undefined : 'Could not load data from the cloud database.'
+    );
+  })();
 
   return () => {
-    unsubscribers.forEach((unsub) => {
-      try {
-        unsub();
-      } catch (e) {}
-    });
+    cancelled = true;
   };
 }

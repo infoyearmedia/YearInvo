@@ -14,7 +14,16 @@ import {
   updateSupabaseUserStatus,
   deleteSupabaseUserRow,
   upsertSupabaseUser,
+  updateSupabaseStoreSettings,
+  isPlatformOwnerEmail,
 } from '../services/supabaseDbService';
+import { findMyTeamMembership, upsertTeamMemberByEmail, removeTeamMember } from '../services/teamInvitations';
+import {
+  createNotificationForUser,
+  fetchNotificationsFromCloud,
+  saveNotificationsToCloud,
+  markNotificationReadInCloud,
+} from '../services/notificationService';
 import {
   UserProfile,
   Product,
@@ -62,6 +71,11 @@ import {
   PersonalContact,
   PersonalTransaction,
   PersonalTransactionType,
+  TeamPermissions,
+  TeamRole,
+  roleDefaultPermissions,
+  normalizePlanName,
+  CanonicalSubscriptionPlan,
 } from '../types';
 import {
   getCurrentDeviceInfo,
@@ -71,6 +85,7 @@ import {
 import {
   saveUserCloudCollection,
   saveUserCloudCollectionsBatch,
+  saveUserCloudRecords,
   subscribeToUserBusinessData,
 } from '../services/cloudSyncService';
 import { offlineDb } from '../services/offlineDb';
@@ -85,7 +100,6 @@ import {
   initialSales,
   initialPurchases,
   initialNotifications,
-  initialActivityLogs,
   initialInvestments,
   initialCapitalWithdrawals,
 } from '../data/mockData';
@@ -119,18 +133,48 @@ import {
 import { isBangladeshCountry, getPlanLimits, PLAN_LIMITS } from '../config/pricing';
 import { generateSystemNotifications } from '../services/notificationService';
 
-export const normalizePlan = (rawPlan: any): SubscriptionPlan => {
-  if (!rawPlan) return 'Free';
-  const str = String(rawPlan).trim();
-  if (/^lifetime$/i.test(str)) return 'Lifetime';
-  if (/^pro$/i.test(str)) return 'Pro';
-  if (/^premium$/i.test(str)) return 'Premium';
-  if (/^business$/i.test(str)) return 'Business';
-  if (/^tier2$/i.test(str)) return 'Tier2';
-  if (/^starter$/i.test(str)) return 'Starter';
-  if (/^free$/i.test(str)) return 'Free';
-  return (str as SubscriptionPlan) || 'Free';
+/** Canonical plans only: Free / Pro / Premium / Lifetime (audit 29).
+ * Legacy Business/Enterprise -> Premium, Tier2 -> Pro, Starter -> Free. */
+export const normalizePlan = (rawPlan: any): CanonicalSubscriptionPlan =>
+  normalizePlanName(rawPlan);
+
+/** Local calendar date (YYYY-MM-DD) in a timezone — dashboard
+ * "today" must follow the store's day, not UTC (audit 32). */
+export const localDateString = (date: Date = new Date(), timeZone?: string): string => {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: timeZone || undefined,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
 };
+
+/** Calendar-day key for a stored date value in the store timezone.
+ * Plain YYYY-MM-DD values are already calendar days. */
+export const dateKeyInTimeZone = (value: string, timeZone?: string): string => {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const parsed = new Date(value);
+  if (isNaN(parsed.getTime())) return value.slice(0, 10);
+  return localDateString(parsed, timeZone);
+};
+
+const randomToken = (length: number): string => {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+};
+
+/** High-entropy document number (audit 38): date + 8 random
+ * chars, so public invoice links cannot be guessed/enumerated. */
+export const generateDocumentNumber = (prefix: string): string =>
+  `${prefix}-${localDateString().replace(/-/g, '')}-${randomToken(8)}`;
 
 export const calculateSubscriptionExpiry = (startDate: Date | string, billingPeriod: BillingCycle | string): string => {
   const start = new Date(startDate);
@@ -151,6 +195,18 @@ export const calculateSubscriptionExpiry = (startDate: Date | string, billingPer
 interface AppContextType {
   // Auth & Profile
   user: UserProfile | null;
+  /** Alias of `user` (only set after the session is verified). */
+  currentUser: UserProfile | null;
+  /** False until the Supabase session check finishes; gated UI
+   * must not render from a cached profile before this (audit 18). */
+  authChecked: boolean;
+  isPlatformOwner: boolean;
+  /** Store whose data is loaded (own id, or inviting owner's). */
+  storeOwnerId: string | null;
+  teamPermissions: TeamPermissions;
+  hasPermission: (permission: keyof TeamPermissions) => boolean;
+  /** Sync state of the most recent checkout (audit 21). */
+  lastCheckoutSyncStatus: 'PENDING_SYNC' | 'SYNCED' | 'FAILED' | null;
   isEmailVerified: boolean;
   login: (email: string, pass: string) => Promise<{ success: boolean; message?: string; requiresEmailVerification?: boolean }>;
   signup: (data: Partial<UserProfile> & { password?: string }) => Promise<{ success: boolean; message?: string; requiresEmailVerification?: boolean }>;
@@ -471,10 +527,17 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
   const bdData = pData?.bangladesh || {};
   const bdMethods = bdData?.methods || {};
 
-  const defaultBkashNum = bdMethods?.bkash?.number ?? pData?.paymentNumber ?? pData?.accountNumber ?? '01913181309';
-  const defaultNagadNum = bdMethods?.nagad?.number ?? pData?.paymentNumber ?? pData?.accountNumber ?? '01700000000';
-  const defaultRocketNum = bdMethods?.rocket?.number ?? pData?.paymentNumber ?? pData?.accountNumber ?? '01700000000';
-  const defaultBankNum = bdMethods?.bank?.number ?? bdMethods?.bank?.accountNumber ?? '1501203948501001';
+  // Placeholder numbers from before the audit must never resurface
+  // from old saved settings (audit 9): they become empty+disabled.
+  const PLACEHOLDERS = new Set(['01800000000', '01900000000-1', '01700000000', '1501203948501001']);
+  const cleanNum = (value: any, fallback: string) => {
+    const num = typeof value === 'string' ? value.trim() : '';
+    return !num || PLACEHOLDERS.has(num) ? fallback : num;
+  };
+  const defaultBkashNum = cleanNum(bdMethods?.bkash?.number ?? pData?.paymentNumber ?? pData?.accountNumber, '01913181309');
+  const defaultNagadNum = cleanNum(bdMethods?.nagad?.number, '');
+  const defaultRocketNum = cleanNum(bdMethods?.rocket?.number, '');
+  const defaultBankNum = cleanNum(bdMethods?.bank?.number ?? bdMethods?.bank?.accountNumber, '');
 
   const bangladeshConfig: BangladeshPaymentConfig = {
     enabled: bdData?.enabled ?? pData?.localPaymentEnabled ?? true,
@@ -486,25 +549,25 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
         instructions: bdMethods?.bkash?.instructions || '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
       },
       nagad: {
-        enabled: bdMethods?.nagad?.enabled ?? true,
+        enabled: Boolean(bdMethods?.nagad?.enabled) && Boolean(defaultNagadNum),
         number: defaultNagadNum,
         type: bdMethods?.nagad?.type || 'Personal',
         instructions: bdMethods?.nagad?.instructions || '1. Open Nagad App or dial *167#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
       },
       rocket: {
-        enabled: bdMethods?.rocket?.enabled ?? true,
+        enabled: Boolean(bdMethods?.rocket?.enabled) && Boolean(defaultRocketNum),
         number: defaultRocketNum,
         type: bdMethods?.rocket?.type || 'Personal',
         instructions: bdMethods?.rocket?.instructions || '1. Open Rocket App or dial *322#\n2. Select "Send Money"\n3. Enter the Rocket Account & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
       },
       bank: {
-        enabled: bdMethods?.bank?.enabled ?? true,
+        enabled: Boolean(bdMethods?.bank?.enabled) && Boolean(defaultBankNum),
         number: defaultBankNum,
         type: bdMethods?.bank?.type || 'Bank Account',
-        bankName: bdMethods?.bank?.bankName || 'BRAC Bank PLC',
-        branchName: bdMethods?.bank?.branchName || 'Gulshan Branch',
-        accountName: bdMethods?.bank?.accountName || 'YearInvo Software Solution',
-        routingNumber: bdMethods?.bank?.routingNumber || '060261325',
+        bankName: defaultBankNum ? bdMethods?.bank?.bankName || '' : '',
+        branchName: defaultBankNum ? bdMethods?.bank?.branchName || '' : '',
+        accountName: defaultBankNum ? bdMethods?.bank?.accountName || '' : '',
+        routingNumber: defaultBankNum ? bdMethods?.bank?.routingNumber || '' : '',
         instructions: bdMethods?.bank?.instructions || '1. Transfer via BEFTN / NPSB / EFT to the company bank account\n2. Mention your Store Name or Email in the transfer note\n3. Enter the transaction reference / slip number below',
       },
     },
@@ -563,25 +626,25 @@ const defaultSettings: BusinessSettings = {
           instructions: '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
         },
         nagad: {
-          enabled: true,
-          number: '01800000000',
+          enabled: false,
+          number: '',
           type: 'Personal',
           instructions: '1. Open Nagad App or dial *167#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
         },
         rocket: {
-          enabled: true,
-          number: '01900000000-1',
+          enabled: false,
+          number: '',
           type: 'Personal',
           instructions: '1. Open Rocket App or dial *322#\n2. Select "Send Money"\n3. Enter the Rocket Account & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
         },
         bank: {
-          enabled: true,
-          number: '1501203948501001',
+          enabled: false,
+          number: '',
           type: 'Bank Account',
-          bankName: 'BRAC Bank PLC',
-          branchName: 'Gulshan Branch',
-          accountName: 'YearInvo Software Solution',
-          routingNumber: '060261325',
+          bankName: '',
+          branchName: '',
+          accountName: '',
+          routingNumber: '',
           instructions: '1. Transfer via BEFTN / NPSB / EFT to the company bank account\n2. Mention your Store Name or Email in the transfer note\n3. Enter the transaction reference / slip number below',
         },
       },
@@ -611,7 +674,7 @@ const initialRegisteredUsers: UserProfile[] = [
     currency: '৳',
     timeZone: 'Asia/Dhaka',
     role: 'Manager',
-    subscriptionPlan: 'Business',
+    subscriptionPlan: 'Premium',
     subscriptionStatus: 'active',
     status: 'active',
     verifiedEmail: true,
@@ -642,33 +705,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return (saved as ThemeMode) || 'light';
   });
 
-  // Dashboard Preferences
-  const [dashboardPreferences, setDashboardPreferences] = useState<DashboardPreferences>(() => {
-    try {
-      const saved = localStorage.getItem('biz_dashboard_preferences');
-      if (saved) {
-        return { ...defaultDashboardPreferences, ...JSON.parse(saved) };
-      }
-    } catch (e) {}
-    return defaultDashboardPreferences;
-  });
+  // Dashboard Preferences (loaded per-account from store_settings
+  // after login; never from a global cache — audit 6)
+  const [dashboardPreferences, setDashboardPreferences] =
+    useState<DashboardPreferences>(defaultDashboardPreferences);
 
   // Demo Mode: guest preview session with clearly-labelled sample data.
   // While true, no data is written to the cloud and the demo user is
   // never persisted to localStorage, so a page reload ends the demo.
   const [isDemoMode, setIsDemoMode] = useState(false);
 
-  // Strictly default user to NULL for unauthenticated landing view
-  const [user, setUser] = useState<UserProfile | null>(() => {
-    const saved = localStorage.getItem('biz_user');
-    if (!saved || saved === 'null') return null;
-    try {
-      const parsed = JSON.parse(saved);
-      return parsed && parsed.email ? parsed : null;
-    } catch (e) {
-      return null;
-    }
-  });
+  // Never trust a cached profile for the first render (audit 18):
+  // user stays null until the Supabase session is verified and
+  // syncSupabaseProfile/login completes. authChecked flips true
+  // once that check finishes either way.
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
+  const [lastCheckoutSyncStatus, setLastCheckoutSyncStatus] =
+    useState<'PENDING_SYNC' | 'SYNCED' | 'FAILED' | null>(null);
 
   // Track Auth emailVerified status
   const [isEmailVerified, setIsEmailVerified] = useState<boolean>(true);
@@ -692,58 +746,91 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPasswordRecoveryRequired(value);
   };
 
-  useEffect(() => {
-    // Never persist the demo guest user: a reload must end the demo
-    // instead of restoring it as if it were a real signed-in account.
-    if (isDemoMode) return;
-    try {
-      if (user) {
-        localStorage.setItem('biz_user', JSON.stringify(user));
-        if (user.id) {
-          localStorage.setItem(`biz_user_${user.id}`, JSON.stringify(user));
-        }
-      } else {
-        localStorage.setItem('biz_user', 'null');
-      }
-    } catch (e) {
-      console.warn('Notice persisting user to storage:', e);
-    }
-  }, [user]);
-
   // Helper to check if user is Platform Admin (yearinvo@gmail.com)
-  const isTeamStockAdmin = (emailStr?: string | null) => {
-    if (!emailStr) return false;
-    return emailStr.trim().toLowerCase() === 'yearinvo@gmail.com';
+  const isTeamStockAdmin = (emailStr?: string | null) => isPlatformOwnerEmail(emailStr);
+
+  const isPlatformOwner =
+    isPlatformOwnerEmail(user?.email) || user?.role === 'PlatformOwner';
+  /** Store whose data is loaded: own store, or the inviting
+   * owner's store for team members (audit 7). */
+  const storeOwnerId: string | null = user ? user.storeOwnerId || user.id : null;
+  const getStoreId = (): string | undefined => user?.storeOwnerId || user?.id;
+
+  const teamPermissions: TeamPermissions = (() => {
+    if (!user || isPlatformOwner || !user.storeOwnerId) {
+      return roleDefaultPermissions.Owner;
+    }
+    const role = (user.teamRole || user.role || 'Custom Role') as TeamRole;
+    const defaults = roleDefaultPermissions[role] || roleDefaultPermissions['Custom Role'];
+    return { ...defaults, ...(user.customPermissions || {}) };
+  })();
+  const hasPermission = (permission: keyof TeamPermissions): boolean =>
+    isPlatformOwner || !user?.storeOwnerId || Boolean(teamPermissions[permission]);
+  const requirePermission = (permission: keyof TeamPermissions, label: string) => {
+    if (!hasPermission(permission)) {
+      const msg = `Your team role does not allow ${label}. Ask the store owner for access.`;
+      alert(msg);
+      throw new Error(msg);
+    }
   };
 
-  // Helper to load and sync authenticated user profile from Supabase
+  /** Account-scoped cache write; no global biz_* fallbacks (audit 6). */
+  const scopedSet = (key: string, value: string) => {
+    const sid = getStoreId();
+    if (!sid || isDemoMode) return;
+    try {
+      localStorage.setItem(`${key}_${sid}`, value);
+    } catch (e) {}
+  };
+  const scopedGet = (key: string, scopeId?: string): string | null => {
+    const sid = scopeId || getStoreId();
+    if (!sid) return null;
+    try {
+      return localStorage.getItem(`${key}_${sid}`);
+    } catch (e) {
+      return null;
+    }
+  };
+  /** Remove every biz_* key (logout / account switch). Language
+   * and theme are device UI prefs and are restored after. */
+  const clearAllBizStorage = () => {
+    try {
+      const keep: Record<string, string> = {};
+      for (const key of ['biz_language', 'biz_landing_language', 'biz_theme']) {
+        const value = localStorage.getItem(key);
+        if (value) keep[key] = value;
+      }
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('biz_')) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+      Object.entries(keep).forEach(([key, value]) => localStorage.setItem(key, value));
+    } catch (e) {}
+  };
+
+  /**
+   * Build the signed-in profile from the Supabase session:
+   * own users row, or — for team members — the inviting
+   * store's plan/brand/settings with their exact role and
+   * permissions attached (audit 7). Only called with a real
+   * verified session, so `user` is never a cached guess.
+   */
   const syncSupabaseProfile = async (sbUser: any) => {
     try {
       const userEmail = (sbUser.email || '').toLowerCase();
       const isAdmin = isTeamStockAdmin(userEmail);
+      const meta = sbUser.user_metadata || {};
 
-      console.log(`[Supabase Auth] Syncing user profile: ${userEmail || sbUser.id}`);
-
-      // 1. Fetch user data from Supabase PostgreSQL users table
-      let uData = await getSupabaseUser(sbUser.id);
-      if (!uData && userEmail) {
-        uData = await getSupabaseUserByEmail(userEmail);
+      let uData: any = null;
+      try {
+        uData = await getSupabaseUser(sbUser.id);
+        if (!uData && userEmail) uData = await getSupabaseUserByEmail(userEmail);
+      } catch (e) {
+        console.warn('[Supabase Auth] Profile load notice:', e);
       }
 
-      const meta = sbUser.user_metadata || {};
-      const roleRaw = uData?.role || meta.role || 'Owner';
-      const normalizedRole: UserRole =
-        isAdmin ||
-        !roleRaw ||
-        roleRaw.toString().toLowerCase() === 'owner' ||
-        roleRaw.toString().toLowerCase() === 'admin' ||
-        roleRaw.toString().toLowerCase() === 'platformowner'
-          ? 'Owner'
-          : 'Manager';
-
-      // Suspended/blocked accounts cannot use the app. Never blocks the
-      // super-admin (yearinvo@gmail.com) or the demo user, which never
-      // reaches this sync with a Supabase row anyway.
       const accountStatus = (uData?.status || '').toString().toLowerCase();
       if (
         (accountStatus === 'suspended' || accountStatus === 'blocked') &&
@@ -753,159 +840,234 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setAccountBlocked({ email: userEmail, status: accountStatus as 'suspended' | 'blocked' });
         await supabase.auth.signOut();
         setUser(null);
+        setAuthChecked(true);
         return;
       }
 
-      let savedBrand = '';
-      try {
-        const savedSet = localStorage.getItem('biz_settings');
-        if (savedSet) {
-          const pSet = JSON.parse(savedSet);
-          if (pSet && pSet.brandName && pSet.brandName !== 'My Store') {
-            savedBrand = pSet.brandName;
-          }
+      // Team membership in someone else's store?
+      const membership = isAdmin
+        ? null
+        : await findMyTeamMembership(userEmail, sbUser.id).catch(() => null);
+      let ownerData: any = null;
+      if (membership) {
+        try {
+          ownerData = await getSupabaseUser(membership.ownerId);
+        } catch (e) {
+          console.warn('[Supabase Auth] Store owner profile notice:', e);
         }
-        if (!savedBrand) {
-          const savedU = localStorage.getItem('biz_user');
-          if (savedU && savedU !== 'null') {
-            const pU = JSON.parse(savedU);
-            if (pU && pU.brandName && pU.brandName !== 'My Store') {
-              savedBrand = pU.brandName;
-            }
-          }
-        }
-      } catch (e) {}
+      }
+      const storeData = ownerData || uData;
+      const storeSettings =
+        storeData?.store_settings && typeof storeData.store_settings === 'object'
+          ? storeData.store_settings
+          : {};
+      const ownStoreSettings =
+        uData?.store_settings && typeof uData.store_settings === 'object'
+          ? uData.store_settings
+          : {};
+      const signupFields = ownStoreSettings.signup || {};
 
-      const effectiveBrandName =
-        uData?.brand_name ||
-        uData?.brandName ||
-        uData?.storeName ||
-        meta.brand_name ||
-        savedBrand ||
-        'My Store';
+      const roleRaw = (uData?.role || meta.role || 'owner').toString().toLowerCase();
+      const normalizedRole: UserRole = isAdmin
+        ? 'PlatformOwner'
+        : membership
+        ? (membership.role as UserRole)
+        : roleRaw === 'manager'
+        ? 'Manager'
+        : roleRaw === 'staff'
+        ? 'Staff'
+        : roleRaw === 'accountant'
+        ? 'Accountant'
+        : roleRaw === 'cashier'
+        ? 'Cashier'
+        : roleRaw === 'inventory manager' || roleRaw === 'inventory_manager'
+        ? 'Inventory Manager'
+        : 'Owner';
 
-      const userPreferredLang = uData?.preferredLanguage || uData?.language || meta.preferredLanguage;
-      const rawPlan = (uData?.plan || uData?.subscriptionPlan || meta.plan || 'Free').toString();
       const subPlan: SubscriptionPlan = isAdmin
         ? 'Lifetime'
-        : rawPlan.toLowerCase() === 'lifetime'
-        ? 'Lifetime'
-        : rawPlan.toLowerCase() === 'premium'
-        ? 'Premium'
-        : rawPlan.toLowerCase() === 'pro'
-        ? 'Pro'
-        : 'Free';
-
-      const subStatus = (uData?.subscription_status || uData?.subscriptionStatus || 'active') as any;
-      const subPending = uData?.pendingPlan || undefined;
-      const subStartDate = uData?.startDate || uData?.created_at || undefined;
-      const subExpiryDate = uData?.subscription_expires_at || uData?.expiryDate || uData?.currentPeriodEnd || undefined;
-      const subBillingPeriod = (uData?.billing_duration || uData?.billingPeriod || 'monthly') as BillingCycle;
-
+        : normalizePlan(storeData?.plan || meta.plan || 'Free');
+      const subExpiryDate =
+        storeData?.plan_expires_at ||
+        storeData?.subscription_expires_at ||
+        undefined;
       const fullName =
         uData?.full_name ||
-        uData?.fullName ||
-        uData?.ownerName ||
         meta.full_name ||
+        signupFields.fullName ||
         (isAdmin ? 'Admin Owner' : 'Store Owner');
+      const effectiveBrandName =
+        storeData?.brand_name ||
+        meta.brand_name ||
+        signupFields.brandName ||
+        'My Store';
+      const userPreferredLang =
+        ownStoreSettings.profile?.preferredLanguage ||
+        signupFields.preferredLanguage ||
+        meta.preferred_language ||
+        meta.preferredLanguage;
 
       const profile: UserProfile = {
         id: sbUser.id,
+        storeOwnerId: membership?.ownerId,
+        teamRole: membership?.role,
+        customPermissions: membership?.permissions,
         brandName: effectiveBrandName,
         ownerName: fullName,
-        fullName: fullName,
+        fullName,
         name: fullName,
-        mobile: uData?.phone || uData?.mobile || meta.phone || '',
+        mobile: uData?.phone || meta.phone || signupFields.mobile || '',
         email: userEmail,
-        businessType: uData?.business_type || uData?.businessType || meta.business_type || 'General Retail & Grocery',
-        country: uData?.country || meta.country || 'Bangladesh',
+        businessType:
+          storeData?.business_type || meta.business_type || signupFields.businessType || 'General Retail & Grocery',
+        country:
+          ownStoreSettings.profile?.country || signupFields.country || meta.country || 'Bangladesh',
         preferredLanguage:
           userPreferredLang && SUPPORTED_LANGUAGES.some((l) => l.code === userPreferredLang)
             ? (userPreferredLang as Language)
             : undefined,
-        currency: uData?.currency || '৳',
-        timeZone: uData?.timeZone || 'Asia/Dhaka',
+        currency: storeData?.currency || signupFields.currency || '৳',
+        timeZone:
+          ownStoreSettings.profile?.timeZone || signupFields.timeZone || 'Asia/Dhaka',
         role: normalizedRole,
         subscriptionPlan: subPlan,
-        subscriptionStatus: subStatus,
-        pendingPlan: subPending,
-        startDate: subStartDate,
+        ownedPlans: Array.isArray(storeSettings.ownedPlans)
+          ? storeSettings.ownedPlans.map((plan: any) => normalizePlan(plan))
+          : undefined,
+        subscriptionStatus: (storeData?.subscription_status || 'active') as any,
+        pendingPlan: signupFields.pendingPlan
+          ? normalizePlan(signupFields.pendingPlan)
+          : undefined,
+        startDate: storeData?.created_at || undefined,
         expiryDate: subExpiryDate,
         subscriptionExpiresAt: subExpiryDate,
-        billingPeriod: subBillingPeriod,
+        planExpiresAt: subExpiryDate,
+        trialStartedAt: storeData?.trial_started_at || storeData?.created_at || undefined,
+        billingPeriod: (storeData?.billing_duration || 'monthly') as BillingCycle,
         status: uData?.status || 'active',
-        storeAddress: uData?.storeAddress || uData?.address || '',
-        affiliateCode: uData?.affiliateCode || '',
-        affiliateProgram: uData?.affiliateProgram || '',
-        verifiedEmail: true,
+        storeAddress:
+          ownStoreSettings.profile?.storeAddress || signupFields.storeAddress || '',
+        affiliateCode: signupFields.affiliateCode || '',
+        photoUrl: ownStoreSettings.profile?.photoUrl || undefined,
+        avatarUrl: ownStoreSettings.profile?.photoUrl || undefined,
+        profilePhotoUrl: ownStoreSettings.profile?.photoUrl || undefined,
+        verifiedEmail: Boolean(sbUser.email_confirmed_at || sbUser.confirmed_at || true),
         verifiedPhone: true,
         createdAt: uData?.created_at
           ? new Date(uData.created_at).toISOString().split('T')[0]
           : new Date().toISOString().split('T')[0],
-        dashboardPreferences: uData?.dashboardPreferences
-          ? { ...defaultDashboardPreferences, ...uData.dashboardPreferences }
+        dashboardPreferences: storeSettings.dashboardPreferences
+          ? { ...defaultDashboardPreferences, ...storeSettings.dashboardPreferences }
           : defaultDashboardPreferences,
       };
 
       setIsEmailVerified(true);
 
-      // If missing in Supabase users table, sync now
       if (!uData) {
-        upsertSupabaseUser({
+        // First login (incl. after email confirmation): create
+        // the profile row from auth metadata / signup fields.
+        await upsertSupabaseUser({
           id: sbUser.id,
           email: userEmail,
           ownerName: fullName,
-          brandName: effectiveBrandName,
+          brandName: membership ? (meta.brand_name || signupFields.brandName || 'My Store') : effectiveBrandName,
           businessType: profile.businessType,
           mobile: profile.mobile,
-          role: normalizedRole,
-          subscriptionPlan: subPlan,
-          subscriptionStatus: subStatus,
+          role: isAdmin ? 'PlatformOwner' : 'Owner',
+          subscriptionPlan: isAdmin ? 'Lifetime' : 'Free',
+          subscriptionStatus: 'active',
           currency: profile.currency,
+          country: profile.country,
+          timeZone: profile.timeZone,
+          storeAddress: profile.storeAddress,
+          preferredLanguage: profile.preferredLanguage,
+          trialStartedAt: new Date().toISOString(),
+          ...({
+            storeSettings: {
+              signup: {
+                fullName,
+                brandName: meta.brand_name || signupFields.brandName || '',
+                businessType: profile.businessType,
+                mobile: profile.mobile,
+                country: profile.country,
+                currency: profile.currency,
+                timeZone: profile.timeZone,
+                storeAddress: profile.storeAddress,
+                preferredLanguage: profile.preferredLanguage,
+                pendingPlan: signupFields.pendingPlan || meta.pending_plan,
+              },
+            },
+          } as any),
         }).catch((err) => console.warn('[Supabase Sync User Notice]:', err));
       }
 
       setAccountBlocked(null);
       setUser(profile);
+      setAuthChecked(true);
 
-      if (userPreferredLang && SUPPORTED_LANGUAGES.some((l) => l.code === userPreferredLang)) {
-        setLanguageState(userPreferredLang as Language);
-        localStorage.setItem('biz_language', userPreferredLang);
+      if (profile.dashboardPreferences) {
+        setDashboardPreferences(profile.dashboardPreferences);
       }
-      if (profile.brandName) {
+      if (storeSettings.settings && typeof storeSettings.settings === 'object') {
+        setSettings((prev) => ({
+          ...prev,
+          ...storeSettings.settings,
+          paymentSettings: parseOwnerPaymentSettings(storeSettings.settings.paymentSettings),
+          ...(storeSettings.onlineBusiness
+            ? { onlineBusiness: storeSettings.onlineBusiness }
+            : {}),
+        }));
+      } else if (profile.brandName) {
         setSettings((prev) => ({ ...prev, brandName: profile.brandName }));
       }
-      if (normalizedRole === 'Owner') {
-        setActiveTabState('owner');
+      if (userPreferredLang && SUPPORTED_LANGUAGES.some((l) => l.code === userPreferredLang)) {
+        setLanguageState(userPreferredLang as Language);
+        try { localStorage.setItem('biz_language', userPreferredLang); } catch (e) {}
       }
+      // Normal owners land on Dashboard; only the platform
+      // owner lands on the Owner Panel (audit 33).
+      setActiveTabState(isAdmin ? 'owner' : 'dashboard');
     } catch (err) {
       console.warn('Error syncing Supabase user profile:', err);
+      setAuthChecked(true);
     }
   };
 
   // Listen to Supabase Auth state changes & sync session
   useEffect(() => {
-    // 1. Initial active session check
+    let settled = false;
+    const settleNoSession = () => {
+      if (!settled) {
+        settled = true;
+        setAuthChecked(true);
+      }
+    };
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user && !passwordRecoveryRef.current) {
+        settled = true;
         syncSupabaseProfile(session.user);
+      } else {
+        settleNoSession();
       }
     }).catch((err) => {
       console.warn('[Supabase Auth] Session fetch notice:', err);
+      settleNoSession();
     });
 
-    // 2. Real-time auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log(`[Supabase Auth Event] ${event}`, session?.user?.email);
       if (event === 'PASSWORD_RECOVERY') {
         setPasswordRecovery(true);
         setUser(null);
+        setAuthChecked(true);
         return;
       }
       if (session?.user && !passwordRecoveryRef.current) {
         syncSupabaseProfile(session.user);
       } else if (event === 'SIGNED_OUT') {
         setUser(null);
+        setAuthChecked(true);
+      } else if (event === 'INITIAL_SESSION' && !session?.user) {
+        settleNoSession();
       }
     });
 
@@ -925,56 +1087,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Registered Users Directory
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
 
-  // Registered Users Directory (Supabase public.users, realtime + polling).
-  // Previously Firestore-only, so real Supabase signups never appeared
-  // here and the Owner Dashboard showed 0 users.
+  // Registered Users Directory — PLATFORM OWNER ONLY (audit 2).
+  // Ordinary clients never load or poll other accounts.
   useEffect(() => {
+    if (!user || !isPlatformOwner) {
+      setAllUsers([]);
+      return;
+    }
     let isMounted = true;
-
     const loadSupabaseUsers = async () => {
       try {
         const list = await getSupabaseAllUsers();
-        if (!isMounted) return;
-        setAllUsers(list);
-
-        // Keep the signed-in user's own profile in sync with the directory
-        // (role / plan / status changes made by the owner). The uid comes
-        // from the live Supabase session, not a stale closure.
-        const { data: { session } } = await supabase.auth.getSession();
-        const currentUid = session?.user?.id;
-        if (currentUid) {
-          const currentInList = list.find((u) => u.id === currentUid);
-          if (currentInList) {
-            setUser((prev) => {
-              if (!prev) return currentInList;
-              const hasChanged =
-                prev.role !== currentInList.role ||
-                prev.status !== currentInList.status ||
-                prev.subscriptionPlan !== currentInList.subscriptionPlan ||
-                prev.subscriptionStatus !== currentInList.subscriptionStatus ||
-                prev.pendingPlan !== currentInList.pendingPlan ||
-                prev.expiryDate !== currentInList.expiryDate ||
-                prev.billingPeriod !== currentInList.billingPeriod ||
-                prev.brandName !== currentInList.brandName;
-
-              if (hasChanged) {
-                if (currentInList.role === 'Owner' && prev.role !== 'Owner') {
-                  setActiveTabState('owner');
-                }
-                return {
-                  ...prev,
-                  ...currentInList,
-                };
-              }
-              return prev;
-            });
-          }
-        }
+        if (isMounted) setAllUsers(list);
       } catch (err) {
         console.warn('Notice loading users from Supabase:', err);
       }
     };
-
     loadSupabaseUsers();
     const pollInterval = setInterval(loadSupabaseUsers, 15000);
     const channel = supabase
@@ -987,92 +1115,70 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       )
       .subscribe();
-
     return () => {
       isMounted = false;
       clearInterval(pollInterval);
       supabase.removeChannel(channel);
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, isPlatformOwner]);
 
   // Update Offline Sync Queue Service with current user ID & network lifecycle
   useEffect(() => {
-    const currentUid = user?.id || null;
-    syncQueueService.setUserId(currentUid);
-  }, [user?.id]);
+    syncQueueService.setUserId(isDemoMode ? null : storeOwnerId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeOwnerId, isDemoMode]);
 
-  // Subscription Approval Requests Directory (Supabase & Realtime Synchronization)
+  // Subscription requests: platform owner sees all; everyone
+  // else only their own (audit 2). No all-requests polling.
   const [subscriptionRequests, setSubscriptionRequests] = useState<SubscriptionRequest[]>([]);
-
   useEffect(() => {
+    if (!user) {
+      setSubscriptionRequests([]);
+      return;
+    }
     let isMounted = true;
-
     const loadSubRequests = async () => {
       try {
-        const sbReqs = await getSupabaseSubscriptionRequests();
-        if (isMounted && sbReqs) {
-          setSubscriptionRequests(sbReqs);
-        }
+        const sbReqs = await getSupabaseSubscriptionRequests(
+          isPlatformOwner ? undefined : user.id
+        );
+        if (isMounted) setSubscriptionRequests(sbReqs);
       } catch (err) {
         console.warn('Notice loading subscription requests from Supabase:', err);
       }
     };
-
-    // Initial load
     loadSubRequests();
-
-    // Polling interval
-    const pollInterval = setInterval(loadSubRequests, 12000);
-
-    // Supabase Realtime channel
-    const channel = supabase
-      .channel('subscription_requests_changes')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'subscription_requests' },
-        () => {
-          loadSubRequests();
-        }
-      )
-      .subscribe();
-
+    const pollInterval = setInterval(loadSubRequests, isPlatformOwner ? 12000 : 30000);
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    if (isPlatformOwner) {
+      channel = supabase
+        .channel('subscription_requests_changes')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'subscription_requests' },
+          () => {
+            loadSubRequests();
+          }
+        )
+        .subscribe();
+    }
     return () => {
       isMounted = false;
       clearInterval(pollInterval);
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
     };
-  }, []);
-  const [settings, setSettings] = useState<BusinessSettings>(() => {
-    const saved = localStorage.getItem('biz_settings');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') {
-          return { ...defaultSettings, ...parsed, logoUrl: parsed.logoUrl || '/logo.svg', siteLogoUrl: parsed.siteLogoUrl || '/logo.svg' };
-        }
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    const savedUser = localStorage.getItem('biz_user');
-    if (savedUser && savedUser !== 'null') {
-      try {
-        const parsedUser = JSON.parse(savedUser);
-        if (parsedUser && parsedUser.brandName) {
-          return { ...defaultSettings, brandName: parsedUser.brandName };
-        }
-      } catch (e) {}
-    }
-    return defaultSettings;
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, isPlatformOwner]);
 
-  useEffect(() => {
-    localStorage.setItem('biz_settings', JSON.stringify(settings));
-  }, [settings]);
+  const [settings, setSettings] = useState<BusinessSettings>(defaultSettings);
+
   const [activeTab, setActiveTabState] = useState<string>('dashboard');
 
   const setActiveTab = (tab: string) => {
-    if (tab === 'owner' && user?.role !== 'Owner') {
+    // Owner Panel is the platform owner's tab; a normal store
+    // owner goes to Dashboard (audit 33).
+    if (tab === 'owner' && !isPlatformOwner) {
       setActiveTabState('dashboard');
       return;
     }
@@ -1080,198 +1186,85 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
   const [globalSearch, setGlobalSearch] = useState<string>('');
 
-  // Main Data Repositories - Safe load with user-scoped storage fallback
-  const getStoredData = <T,>(key: string, fallback: T): T => {
-    try {
-      const savedUser = localStorage.getItem('biz_user');
-      const uid = savedUser && savedUser !== 'null' ? JSON.parse(savedUser)?.id : '';
-      const userScoped = uid ? localStorage.getItem(`${key}_${uid}`) : null;
-      const globalScoped = localStorage.getItem(key);
-      const saved = userScoped || globalScoped;
-      return saved ? JSON.parse(saved) : fallback;
-    } catch (e) {
-      return fallback;
-    }
-  };
+  // Main data repositories start EMPTY. Account-scoped cache
+  // is loaded in the cloud-sync effect once the verified user
+  // (and store) is known; there is no global fallback that
+  // could leak another account's data (audit 5/6).
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
 
-  const [products, setProducts] = useState<Product[]>(() => getStoredData('biz_products', []));
-  const [categories, setCategories] = useState<Category[]>(() => getStoredData('biz_categories', []));
-  const [brands, setBrands] = useState<Brand[]>(() => getStoredData('biz_brands', []));
-  const [customers, setCustomers] = useState<Customer[]>(() => getStoredData('biz_customers', []));
-  const [suppliers, setSuppliers] = useState<Supplier[]>(() => getStoredData('biz_suppliers', []));
-  const [expenses, setExpenses] = useState<Expense[]>(() => getStoredData('biz_expenses', []));
-  const [sales, setSales] = useState<Sale[]>(() => getStoredData('biz_sales', []));
-  const [purchases, setPurchases] = useState<Purchase[]>(() => getStoredData('biz_purchases', []));
-
-  // Notifications state: Manual/system notifications + Read status map
-  const [manualNotifications, setManualNotifications] = useState<AppNotification[]>(() => {
-    const saved = localStorage.getItem('biz_manual_notifications');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [readNotificationIds, setReadNotificationIds] = useState<Record<string, boolean>>(() => {
-    const saved = localStorage.getItem('biz_read_notifs_' + (user?.id || 'default'));
-    return saved ? JSON.parse(saved) : {};
-  });
-
-  // Re-sync read map when user profile ID changes
-  useEffect(() => {
-    const storageKey = 'biz_read_notifs_' + (user?.id || 'default');
-    const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      try {
-        setReadNotificationIds(JSON.parse(saved));
-      } catch (e) {}
-    }
-  }, [user?.id]);
+  const [manualNotifications, setManualNotifications] = useState<AppNotification[]>([]);
+  const [readNotificationIds, setReadNotificationIds] = useState<Record<string, boolean>>({});
 
   const addManualNotification = (notif: AppNotification) => {
     setManualNotifications((prev) => {
       const updated = [notif, ...prev.filter((m) => m.id !== notif.id)];
-      localStorage.setItem('biz_manual_notifications', JSON.stringify(updated));
+      const sid = getStoreId();
+      if (sid && !isDemoMode) {
+        try {
+          localStorage.setItem(`biz_manual_notifications_${sid}`, JSON.stringify(updated));
+        } catch (e) {}
+        saveUserCloudCollection(sid, 'notifications', {
+          manual: updated,
+          readMap: readNotificationIds,
+        }).catch(() => {});
+        saveNotificationsToCloud(sid, [notif]).catch(() => {});
+      }
       return updated;
     });
   };
 
-  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>(initialActivityLogs);
+  /** Notify a specific user (their device), not just this browser. */
+  const notifyUser = (targetUserId: string | undefined, notif: AppNotification) => {
+    if (targetUserId && targetUserId !== user?.id) {
+      createNotificationForUser(targetUserId, notif).catch(() => {});
+    } else {
+      addManualNotification(notif);
+    }
+  };
+
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [adjustments, setAdjustments] = useState<StockAdjustment[]>([]);
   const [dueCollections, setDueCollections] = useState<DueCollection[]>([]);
-  const [investments, setInvestments] = useState<Investment[]>(() => getStoredData('biz_investments', []));
-  const [capitalWithdrawals, setCapitalWithdrawals] = useState<CapitalWithdrawal[]>(() => getStoredData('biz_capital_withdrawals', []));
-
-  // Cloud Synchronized State Repositories
-  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_team_members_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
+  const [investments, setInvestments] = useState<Investment[]>([]);
+  const [capitalWithdrawals, setCapitalWithdrawals] = useState<CapitalWithdrawal[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [devices, setDevices] = useState<EmployeeDevice[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [payrollPayments, setPayrollPayments] = useState<PayrollPayment[]>([]);
+  const [salaryAdjustments, setSalaryAdjustments] = useState<SalaryAdjustment[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [loyaltySettings, setLoyaltySettings] = useState<CustomerLoyaltySettings>({
+    enabled: true,
+    pointsPerAmount: 1,
+    spendingAmountUnit: 100,
+    pointRedemptionValue: 1,
+    minPointsToRedeem: 50,
   });
-
-  const [devices, setDevices] = useState<EmployeeDevice[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_devices_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [employees, setEmployees] = useState<Employee[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_employees_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [payrollPayments, setPayrollPayments] = useState<PayrollPayment[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_payroll_payments_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [salaryAdjustments, setSalaryAdjustments] = useState<SalaryAdjustment[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_salary_adjustments_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_audit_logs_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [loyaltySettings, setLoyaltySettings] = useState<CustomerLoyaltySettings>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_loyalty_settings_${user?.id || 'default'}`);
-      return saved
-        ? JSON.parse(saved)
-        : {
-            enabled: true,
-            pointsPerAmount: 1,
-            spendingAmountUnit: 100,
-            pointRedemptionValue: 1,
-            minPointsToRedeem: 50,
-          };
-    } catch (e) {
-      return {
-        enabled: true,
-        pointsPerAmount: 1,
-        spendingAmountUnit: 100,
-        pointRedemptionValue: 1,
-        minPointsToRedeem: 50,
-      };
-    }
-  });
-
-  // Online Business Mode State
-  const [onlineProducts, setOnlineProducts] = useState<OnlineProduct[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_online_products_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [onlineOrders, setOnlineOrders] = useState<OnlineOrder[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_online_orders_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [onlineCustomers, setOnlineCustomers] = useState<OnlineCustomer[]>(() => {
-    try {
-      const saved = localStorage.getItem(`biz_online_customers_${user?.id || 'default'}`);
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  // Personal Ledger State ("ব্যক্তিগত খাতা" - Completely Isolated from Business Metrics)
-  const [personalContacts, setPersonalContacts] = useState<PersonalContact[]>(() => {
-    try {
-      const currentUserId = user?.id || 'default';
-      const saved = localStorage.getItem(`biz_personal_contacts_${currentUserId}`) || localStorage.getItem('biz_personal_contacts');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
-
-  const [personalTransactions, setPersonalTransactions] = useState<PersonalTransaction[]>(() => {
-    try {
-      const currentUserId = user?.id || 'default';
-      const saved = localStorage.getItem(`biz_personal_transactions_${currentUserId}`) || localStorage.getItem('biz_personal_transactions');
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+  const [onlineProducts, setOnlineProducts] = useState<OnlineProduct[]>([]);
+  const [onlineOrders, setOnlineOrders] = useState<OnlineOrder[]>([]);
+  const [onlineCustomers, setOnlineCustomers] = useState<OnlineCustomer[]>([]);
+  const [personalContacts, setPersonalContacts] = useState<PersonalContact[]>([]);
+  const [personalTransactions, setPersonalTransactions] = useState<PersonalTransaction[]>([]);
 
   const [isCloudSynced, setIsCloudSynced] = useState<boolean>(false);
 
-  // Real-time Cloud Synchronization (Single Account = Single Cloud Data across all PC & Mobile devices)
+  // Cloud synchronization for the verified store.
+  // - Scoped cache paints first (offline), then cloud replaces it.
+  // - Empty-but-authoritative cloud CLEARS state + cache (audit 5).
+  // - Never-migrated collections (fromCloud=false) push the
+  //   account-scoped local copy up once.
+  // - Load errors fire no callback: cache stays, sync shows error.
   useEffect(() => {
-    const currentUserId = user?.id;
-    if (!currentUserId) {
+    const sid = storeOwnerId;
+    const personalId = user?.id;
+    if (!sid || !personalId) {
       setIsCloudSynced(false);
       setProducts([]);
       setCategories([]);
@@ -1283,6 +1276,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setPurchases([]);
       setAdjustments([]);
       setDueCollections([]);
+      setInvestments([]);
+      setCapitalWithdrawals([]);
       setTeamMembers([]);
       setDevices([]);
       setEmployees([]);
@@ -1294,12 +1289,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setOnlineCustomers([]);
       setPersonalContacts([]);
       setPersonalTransactions([]);
+      setManualNotifications([]);
+      setReadNotificationIds({});
+      setSettings(defaultSettings);
       return;
     }
 
     if (isDemoMode) {
-      // Demo session: local sample data only. Never subscribe to the
-      // cloud and never write demo data to any real account.
       setIsCloudSynced(false);
       setProducts(demoProducts);
       setCategories(demoCategories);
@@ -1325,440 +1321,268 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
-    const unsubscribe = subscribeToUserBusinessData(currentUserId, {
-      onProductsLoaded: (cloudProducts, fromCloud) => {
-        if (fromCloud) {
-          setProducts(cloudProducts);
-          try {
-            localStorage.setItem('biz_products', JSON.stringify(cloudProducts));
-            localStorage.setItem(`biz_products_${currentUserId}`, JSON.stringify(cloudProducts));
-          } catch (e) {}
-        } else {
-          // Cloud empty for this user: only migrate local items if they exist specifically for this user
-          try {
-            const localSaved = localStorage.getItem(`biz_products_${currentUserId}`);
-            const localItems: Product[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setProducts(localItems);
-              saveUserCloudCollection(currentUserId, 'products', { items: localItems });
-            } else {
-              setProducts([]);
-            }
-          } catch (e) {
-            setProducts([]);
+    const readScoped = <T,>(key: string, scopeId: string = sid): T | null => {
+      try {
+        const raw = localStorage.getItem(`${key}_${scopeId}`);
+        return raw ? (JSON.parse(raw) as T) : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const writeScoped = (key: string, value: unknown, scopeId: string = sid) => {
+      try {
+        localStorage.setItem(`${key}_${scopeId}`, JSON.stringify(value));
+      } catch (e) {}
+    };
+
+    // Paint account-scoped cache while cloud loads.
+    const cachedSettings = readScoped<BusinessSettings>('biz_settings');
+    if (cachedSettings) {
+      setSettings({
+        ...defaultSettings,
+        ...cachedSettings,
+        paymentSettings: parseOwnerPaymentSettings(cachedSettings.paymentSettings),
+      });
+    }
+    const paint = <T,>(key: string, setter: (items: T[]) => void, scopeId: string = sid) => {
+      const cached = readScoped<T[]>(key, scopeId);
+      if (Array.isArray(cached)) setter(cached);
+    };
+    paint<Product>('biz_products', setProducts);
+    paint<Category>('biz_categories', setCategories);
+    paint<Brand>('biz_brands', setBrands);
+    paint<Customer>('biz_customers', setCustomers);
+    paint<Supplier>('biz_suppliers', setSuppliers);
+    paint<Expense>('biz_expenses', setExpenses);
+    paint<Sale>('biz_sales', setSales);
+    paint<Purchase>('biz_purchases', setPurchases);
+    paint<Investment>('biz_investments', setInvestments);
+    paint<CapitalWithdrawal>('biz_capital_withdrawals', setCapitalWithdrawals);
+    paint<TeamMember>('biz_team_members', setTeamMembers);
+    paint<EmployeeDevice>('biz_devices', setDevices);
+    paint<Employee>('biz_employees', setEmployees);
+    paint<PayrollPayment>('biz_payroll_payments', setPayrollPayments);
+    paint<SalaryAdjustment>('biz_salary_adjustments', setSalaryAdjustments);
+    paint<AuditLogEntry>('biz_audit_logs', setAuditLogs);
+    paint<OnlineProduct>('biz_online_products', setOnlineProducts);
+    paint<OnlineOrder>('biz_online_orders', setOnlineOrders);
+    paint<OnlineCustomer>('biz_online_customers', setOnlineCustomers);
+    paint<PersonalContact>('biz_personal_contacts', setPersonalContacts, personalId);
+    paint<PersonalTransaction>('biz_personal_transactions', setPersonalTransactions, personalId);
+    paint<AppNotification>('biz_manual_notifications', setManualNotifications);
+    const cachedReadMap = readScoped<Record<string, boolean>>('biz_read_notifs', personalId);
+    if (cachedReadMap) setReadNotificationIds(cachedReadMap);
+    const cachedLoyalty = readScoped<CustomerLoyaltySettings>('biz_loyalty_settings');
+    if (cachedLoyalty) setLoyaltySettings(cachedLoyalty);
+
+    // Generic collection handler.
+    const handle = <T,>(
+      collectionKey: string,
+      cacheKey: string,
+      setter: (items: T[]) => void,
+      scopeId: string = sid
+    ) => (cloudItems: T[], fromCloud: boolean) => {
+      if (fromCloud) {
+        setter(cloudItems);
+        writeScoped(cacheKey, cloudItems, scopeId);
+        return;
+      }
+      // Never migrated: push account-scoped local copy up once.
+      const localItems = readScoped<T[]>(cacheKey, scopeId);
+      if (Array.isArray(localItems) && localItems.length > 0) {
+        setter(localItems);
+        saveUserCloudCollection(scopeId, collectionKey, { items: localItems }).catch(() => {});
+      } else {
+        setter([]);
+        writeScoped(cacheKey, [], scopeId);
+      }
+    };
+
+    const unsubscribe = subscribeToUserBusinessData(
+      sid,
+      {
+        onProductsLoaded: handle('products', 'biz_products', setProducts),
+        onCategoriesLoaded: handle('categories', 'biz_categories', setCategories),
+        onBrandsLoaded: handle('brands', 'biz_brands', setBrands),
+        onCustomersLoaded: handle('customers', 'biz_customers', setCustomers),
+        onSuppliersLoaded: handle('suppliers', 'biz_suppliers', setSuppliers),
+        onExpensesLoaded: handle('expenses', 'biz_expenses', setExpenses),
+        onSalesLoaded: handle('sales', 'biz_sales', setSales),
+        onPurchasesLoaded: handle('purchases', 'biz_purchases', setPurchases),
+        onAdjustmentsLoaded: handle('adjustments', 'biz_adjustments', setAdjustments),
+        onDueCollectionsLoaded: handle('dueCollections', 'biz_due_collections', setDueCollections),
+        onInvestmentsLoaded: handle('investments', 'biz_investments', setInvestments),
+        onCapitalWithdrawalsLoaded: handle(
+          'capitalWithdrawals',
+          'biz_capital_withdrawals',
+          setCapitalWithdrawals
+        ),
+        onDevicesLoaded: handle('devices', 'biz_devices', setDevices),
+        onAuditLogsLoaded: handle('auditLogs', 'biz_audit_logs', setAuditLogs),
+        onOnlineProductsLoaded: handle('onlineProducts', 'biz_online_products', setOnlineProducts),
+        onOnlineOrdersLoaded: handle('onlineOrders', 'biz_online_orders', setOnlineOrders),
+        onOnlineCustomersLoaded: handle('onlineCustomers', 'biz_online_customers', setOnlineCustomers),
+        onPersonalContactsLoaded: handle(
+          'personalLedgerContacts',
+          'biz_personal_contacts',
+          setPersonalContacts,
+          personalId
+        ),
+        onPersonalTransactionsLoaded: handle(
+          'personalLedgerTransactions',
+          'biz_personal_transactions',
+          setPersonalTransactions,
+          personalId
+        ),
+
+        onTeamLoaded: (cloudTeam, fromCloud) => {
+          if (fromCloud) {
+            // Cloud list + locally-invited members not yet accepted.
+            const localTeam = readScoped<TeamMember[]>('biz_team_members') || [];
+            const cloudEmails = new Set(cloudTeam.map((m) => (m.email || '').toLowerCase()));
+            const invitedOnly = localTeam.filter(
+              (m) => m.status === 'Invited' && !cloudEmails.has((m.email || '').toLowerCase())
+            );
+            const merged = [...cloudTeam, ...invitedOnly];
+            setTeamMembers(merged);
+            writeScoped('biz_team_members', merged);
+          } else {
+            handle<TeamMember>('team', 'biz_team_members', setTeamMembers)(cloudTeam, fromCloud);
           }
-        }
-      },
+        },
 
-      onCategoriesLoaded: (cloudCategories, fromCloud) => {
-        if (fromCloud) {
-          setCategories(cloudCategories);
-          try {
-            localStorage.setItem('biz_categories', JSON.stringify(cloudCategories));
-            localStorage.setItem(`biz_categories_${currentUserId}`, JSON.stringify(cloudCategories));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_categories_${currentUserId}`);
-            const localItems: Category[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setCategories(localItems);
-              saveUserCloudCollection(currentUserId, 'categories', { items: localItems });
-            } else {
-              setCategories([]);
+        onPayrollLoaded: (cloudPayroll, fromCloud) => {
+          if (fromCloud) {
+            setEmployees(cloudPayroll.employees);
+            setPayrollPayments(cloudPayroll.payments);
+            setSalaryAdjustments(cloudPayroll.adjustments);
+            writeScoped('biz_employees', cloudPayroll.employees);
+            writeScoped('biz_payroll_payments', cloudPayroll.payments);
+            writeScoped('biz_salary_adjustments', cloudPayroll.adjustments);
+          } else {
+            const localEmp = readScoped<Employee[]>('biz_employees') || [];
+            const localPay = readScoped<PayrollPayment[]>('biz_payroll_payments') || [];
+            const localAdj = readScoped<SalaryAdjustment[]>('biz_salary_adjustments') || [];
+            if (localEmp.length || localPay.length || localAdj.length) {
+              saveUserCloudCollection(sid, 'payroll', {
+                employees: localEmp,
+                payments: localPay,
+                adjustments: localAdj,
+              }).catch(() => {});
             }
-          } catch (e) {
-            setCategories([]);
           }
-        }
-      },
+        },
 
-      onBrandsLoaded: (cloudBrands, fromCloud) => {
-        if (fromCloud) {
-          setBrands(cloudBrands);
-          try {
-            localStorage.setItem('biz_brands', JSON.stringify(cloudBrands));
-            localStorage.setItem(`biz_brands_${currentUserId}`, JSON.stringify(cloudBrands));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_brands_${currentUserId}`);
-            const localItems: Brand[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setBrands(localItems);
-              saveUserCloudCollection(currentUserId, 'brands', { items: localItems });
-            } else {
-              setBrands([]);
-            }
-          } catch (e) {
-            setBrands([]);
+        onLoyaltyLoaded: (cloudLoyalty, fromCloud) => {
+          if (fromCloud) {
+            setLoyaltySettings(cloudLoyalty);
+            writeScoped('biz_loyalty_settings', cloudLoyalty);
+          } else if (cachedLoyalty) {
+            saveUserCloudCollection(sid, 'loyalty', { settings: cachedLoyalty }).catch(() => {});
           }
-        }
-      },
+        },
 
-      onCustomersLoaded: (cloudCustomers, fromCloud) => {
-        if (fromCloud) {
-          setCustomers(cloudCustomers);
-          try {
-            localStorage.setItem('biz_customers', JSON.stringify(cloudCustomers));
-            localStorage.setItem(`biz_customers_${currentUserId}`, JSON.stringify(cloudCustomers));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_customers_${currentUserId}`);
-            const localItems: Customer[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setCustomers(localItems);
-              saveUserCloudCollection(currentUserId, 'customers', { items: localItems });
-            } else {
-              setCustomers([]);
-            }
-          } catch (e) {
-            setCustomers([]);
+        onQrTrackingLoaded: (cloudQr, fromCloud) => {
+          if (fromCloud) {
+            setGeneratedProductCodes(cloudQr.generatedCodes);
+            setProductQRCounts(cloudQr.productQRCounts);
+            writeScoped('biz_generated_codes', cloudQr.generatedCodes);
+            writeScoped('biz_product_qr_counts', cloudQr.productQRCounts);
           }
-        }
-      },
+        },
 
-      onSuppliersLoaded: (cloudSuppliers, fromCloud) => {
-        if (fromCloud) {
-          setSuppliers(cloudSuppliers);
-          try {
-            localStorage.setItem('biz_suppliers', JSON.stringify(cloudSuppliers));
-            localStorage.setItem(`biz_suppliers_${currentUserId}`, JSON.stringify(cloudSuppliers));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_suppliers_${currentUserId}`);
-            const localItems: Supplier[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setSuppliers(localItems);
-              saveUserCloudCollection(currentUserId, 'suppliers', { items: localItems });
-            } else {
-              setSuppliers([]);
-            }
-          } catch (e) {
-            setSuppliers([]);
+        onSettingsLoaded: (cloudSettings, fromCloud) => {
+          if (fromCloud) {
+            setSettings((prev) => {
+              const next: BusinessSettings = {
+                ...prev,
+                ...cloudSettings,
+                logoUrl: cloudSettings.logoUrl || prev.logoUrl || '/logo.svg',
+                siteLogoUrl: cloudSettings.siteLogoUrl || prev.siteLogoUrl || '/logo.svg',
+                paymentSettings: parseOwnerPaymentSettings(
+                  cloudSettings.paymentSettings || prev.paymentSettings
+                ),
+              };
+              writeScoped('biz_settings', next);
+              return next;
+            });
+          } else if (cachedSettings) {
+            // One-time migration of scoped local settings to cloud.
+            saveUserCloudCollection(sid, 'settings', { settings: cachedSettings }).catch(() => {});
           }
-        }
-      },
+        },
 
-      onExpensesLoaded: (cloudExpenses, fromCloud) => {
-        if (fromCloud) {
-          setExpenses(cloudExpenses);
-          try {
-            localStorage.setItem('biz_expenses', JSON.stringify(cloudExpenses));
-            localStorage.setItem(`biz_expenses_${currentUserId}`, JSON.stringify(cloudExpenses));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_expenses_${currentUserId}`);
-            const localItems: Expense[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setExpenses(localItems);
-              saveUserCloudCollection(currentUserId, 'expenses', { items: localItems });
-            } else {
-              setExpenses([]);
-            }
-          } catch (e) {
-            setExpenses([]);
-          }
-        }
-      },
-
-      onSalesLoaded: (cloudSales, fromCloud) => {
-        if (fromCloud) {
-          setSales(cloudSales);
-          try {
-            localStorage.setItem('biz_sales', JSON.stringify(cloudSales));
-            localStorage.setItem(`biz_sales_${currentUserId}`, JSON.stringify(cloudSales));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_sales_${currentUserId}`);
-            const localItems: Sale[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setSales(localItems);
-              saveUserCloudCollection(currentUserId, 'sales', { items: localItems });
-            } else {
-              setSales([]);
-            }
-          } catch (e) {
-            setSales([]);
-          }
-        }
-      },
-
-      onPurchasesLoaded: (cloudPurchases, fromCloud) => {
-        if (fromCloud) {
-          setPurchases(cloudPurchases);
-          try {
-            localStorage.setItem('biz_purchases', JSON.stringify(cloudPurchases));
-            localStorage.setItem(`biz_purchases_${currentUserId}`, JSON.stringify(cloudPurchases));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_purchases_${currentUserId}`);
-            const localItems: Purchase[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setPurchases(localItems);
-              saveUserCloudCollection(currentUserId, 'purchases', { items: localItems });
-            } else {
-              setPurchases([]);
-            }
-          } catch (e) {
-            setPurchases([]);
-          }
-        }
-      },
-
-      onAdjustmentsLoaded: (cloudAdjustments, fromCloud) => {
-        if (fromCloud) {
-          setAdjustments(cloudAdjustments);
-        }
-      },
-
-      onDueCollectionsLoaded: (cloudDue, fromCloud) => {
-        if (fromCloud) {
-          setDueCollections(cloudDue);
-        }
-      },
-
-      onInvestmentsLoaded: (cloudInvestments, fromCloud) => {
-        if (fromCloud) {
-          setInvestments(cloudInvestments);
-          try {
-            localStorage.setItem('biz_investments', JSON.stringify(cloudInvestments));
-            localStorage.setItem(`biz_investments_${currentUserId}`, JSON.stringify(cloudInvestments));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_investments_${currentUserId}`);
-            const localItems: Investment[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setInvestments(localItems);
-              saveUserCloudCollection(currentUserId, 'investments', { items: localItems });
-            } else {
-              setInvestments([]);
-            }
-          } catch (e) {
-            setInvestments([]);
-          }
-        }
-      },
-
-      onCapitalWithdrawalsLoaded: (cloudWithdrawals, fromCloud) => {
-        if (fromCloud) {
-          setCapitalWithdrawals(cloudWithdrawals);
-          try {
-            localStorage.setItem('biz_capital_withdrawals', JSON.stringify(cloudWithdrawals));
-            localStorage.setItem(`biz_capital_withdrawals_${currentUserId}`, JSON.stringify(cloudWithdrawals));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_capital_withdrawals_${currentUserId}`);
-            const localItems: CapitalWithdrawal[] = localSaved ? JSON.parse(localSaved) : [];
-            if (localItems.length > 0) {
-              setCapitalWithdrawals(localItems);
-              saveUserCloudCollection(currentUserId, 'capitalWithdrawals', { items: localItems });
-            } else {
-              setCapitalWithdrawals([]);
-            }
-          } catch (e) {
-            setCapitalWithdrawals([]);
-          }
-        }
-      },
-
-      onTeamLoaded: (cloudTeam, fromCloud) => {
-        if (fromCloud) {
-          setTeamMembers(cloudTeam);
-          try {
-            localStorage.setItem(`biz_team_members_${currentUserId}`, JSON.stringify(cloudTeam));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_team_members_${currentUserId}`);
-            if (localSaved) {
-              const localItems = JSON.parse(localSaved);
-              if (Array.isArray(localItems) && localItems.length > 0) {
-                saveUserCloudCollection(currentUserId, 'team', { items: localItems });
-              }
-            }
-          } catch (e) {}
-        }
-      },
-
-      onDevicesLoaded: (cloudDevices, fromCloud) => {
-        if (fromCloud) {
-          setDevices(cloudDevices);
-          try {
-            localStorage.setItem(`biz_devices_${currentUserId}`, JSON.stringify(cloudDevices));
-          } catch (e) {}
-        } else {
-          try {
-            const localSaved = localStorage.getItem(`biz_devices_${currentUserId}`);
-            if (localSaved) {
-              const localItems = JSON.parse(localSaved);
-              if (Array.isArray(localItems) && localItems.length > 0) {
-                saveUserCloudCollection(currentUserId, 'devices', { items: localItems });
-              }
-            }
-          } catch (e) {}
-        }
-      },
-
-      onPayrollLoaded: (cloudPayroll, fromCloud) => {
-        if (fromCloud) {
-          setEmployees(cloudPayroll.employees);
-          setPayrollPayments(cloudPayroll.payments);
-          setSalaryAdjustments(cloudPayroll.adjustments);
-          try {
-            localStorage.setItem(`biz_employees_${currentUserId}`, JSON.stringify(cloudPayroll.employees));
-            localStorage.setItem(`biz_payroll_payments_${currentUserId}`, JSON.stringify(cloudPayroll.payments));
-            localStorage.setItem(`biz_salary_adjustments_${currentUserId}`, JSON.stringify(cloudPayroll.adjustments));
-          } catch (e) {}
-        } else {
-          try {
-            const localEmp = localStorage.getItem(`biz_employees_${currentUserId}`);
-            const localPay = localStorage.getItem(`biz_payroll_payments_${currentUserId}`);
-            const localAdj = localStorage.getItem(`biz_salary_adjustments_${currentUserId}`);
-            if (localEmp || localPay || localAdj) {
-              saveUserCloudCollection(currentUserId, 'payroll', {
-                employees: localEmp ? JSON.parse(localEmp) : [],
-                payments: localPay ? JSON.parse(localPay) : [],
-                adjustments: localAdj ? JSON.parse(localAdj) : [],
-              });
-            }
-          } catch (e) {}
-        }
-      },
-
-      onAuditLogsLoaded: (cloudLogs, fromCloud) => {
-        if (fromCloud) {
-          setAuditLogs(cloudLogs);
-          try {
-            localStorage.setItem(`biz_audit_logs_${currentUserId}`, JSON.stringify(cloudLogs));
-          } catch (e) {}
-        }
-      },
-
-      onLoyaltyLoaded: (cloudLoyalty, fromCloud) => {
-        if (fromCloud) {
-          setLoyaltySettings(cloudLoyalty);
-          try {
-            localStorage.setItem(`biz_loyalty_settings_${currentUserId}`, JSON.stringify(cloudLoyalty));
-          } catch (e) {}
-        }
-      },
-
-      onQrTrackingLoaded: (cloudQr, fromCloud) => {
-        if (fromCloud) {
-          setGeneratedProductCodes(cloudQr.generatedCodes);
-          setProductQRCounts(cloudQr.productQRCounts);
-          try {
-            localStorage.setItem(`biz_generated_codes_${currentUserId}`, JSON.stringify(cloudQr.generatedCodes));
-            localStorage.setItem(`biz_product_qr_counts_${currentUserId}`, JSON.stringify(cloudQr.productQRCounts));
-          } catch (e) {}
-        }
-      },
-
-      onSettingsLoaded: (cloudSettings, fromCloud) => {
-        if (fromCloud && cloudSettings) {
-          setSettings((prev) => ({ ...prev, ...cloudSettings, logoUrl: cloudSettings.logoUrl || prev.logoUrl || '/logo.svg', siteLogoUrl: cloudSettings.siteLogoUrl || prev.siteLogoUrl || '/logo.svg' }));
-          try {
-            localStorage.setItem('biz_settings', JSON.stringify({ ...settings, ...cloudSettings }));
-          } catch (e) {}
-        }
-      },
-
-      onNotificationsLoaded: (cloudNotifs, fromCloud) => {
-        if (fromCloud && cloudNotifs) {
-          if (Array.isArray(cloudNotifs.manual)) {
+        onNotificationsLoaded: (cloudNotifs, fromCloud) => {
+          if (fromCloud) {
             setManualNotifications(cloudNotifs.manual);
-            try {
-              localStorage.setItem('biz_manual_notifications', JSON.stringify(cloudNotifs.manual));
-            } catch (e) {}
-          }
-          if (cloudNotifs.readMap && typeof cloudNotifs.readMap === 'object') {
+            writeScoped('biz_manual_notifications', cloudNotifs.manual);
             setReadNotificationIds((prev) => {
-              const merged = { ...prev, ...cloudNotifs.readMap };
-              try {
-                localStorage.setItem(`biz_read_notifs_${currentUserId}`, JSON.stringify(merged));
-              } catch (e) {}
+              const merged = { ...cloudNotifs.readMap, ...prev };
+              writeScoped('biz_read_notifs', merged, personalId);
               return merged;
             });
           }
-        }
-      },
+          // Notices addressed to this user (e.g. approval) live
+          // in the notifications table; merge them in.
+          fetchNotificationsFromCloud(sid, personalId)
+            .then((remote) => {
+              if (!remote.length) return;
+              setManualNotifications((prev) => {
+                const byId = new Map<string, AppNotification>(prev.map((n) => [n.id, n]));
+                remote.forEach((n) => byId.set(n.id, { ...byId.get(n.id), ...n }));
+                const merged = [...byId.values()].sort((a, b) =>
+                  String(b.date || '').localeCompare(String(a.date || ''))
+                );
+                writeScoped('biz_manual_notifications', merged);
+                return merged;
+              });
+            })
+            .catch(() => {});
+        },
 
-      onOnlineProductsLoaded: (cloudOnlineProducts, fromCloud) => {
-        if (fromCloud) {
-          setOnlineProducts(cloudOnlineProducts);
-          try {
-            localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(cloudOnlineProducts));
-          } catch (e) {}
-        }
-      },
+        onOnlineSettingsLoaded: (cloudOnlineSettings, fromCloud) => {
+          if (fromCloud) {
+            setSettings((prev) => ({
+              ...prev,
+              onlineBusiness: {
+                ...(prev.onlineBusiness || defaultOnlineBusinessSettings),
+                ...cloudOnlineSettings,
+              },
+            }));
+          }
+        },
 
-      onOnlineOrdersLoaded: (cloudOrders, fromCloud) => {
-        if (fromCloud) {
-          setOnlineOrders(cloudOrders);
-          try {
-            localStorage.setItem(`biz_online_orders_${currentUserId}`, JSON.stringify(cloudOrders));
-          } catch (e) {}
-        }
+        onSyncStatusChanged: (status) => {
+          setIsCloudSynced(status === 'synced');
+        },
       },
-
-      onOnlineCustomersLoaded: (cloudCustomers, fromCloud) => {
-        if (fromCloud) {
-          setOnlineCustomers(cloudCustomers);
-          try {
-            localStorage.setItem(`biz_online_customers_${currentUserId}`, JSON.stringify(cloudCustomers));
-          } catch (e) {}
-        }
-      },
-
-      onOnlineSettingsLoaded: (cloudOnlineSettings, fromCloud) => {
-        if (fromCloud && cloudOnlineSettings) {
-          setSettings((prev) => ({
-            ...prev,
-            onlineBusiness: {
-              ...(prev.onlineBusiness || defaultOnlineBusinessSettings),
-              ...cloudOnlineSettings,
-            },
-          }));
-        }
-      },
-
-      onPersonalContactsLoaded: (cloudContacts, fromCloud) => {
-        if (fromCloud) {
-          setPersonalContacts(cloudContacts);
-          try {
-            localStorage.setItem(`biz_personal_contacts_${currentUserId}`, JSON.stringify(cloudContacts));
-          } catch (e) {}
-        }
-      },
-
-      onPersonalTransactionsLoaded: (cloudTransactions, fromCloud) => {
-        if (fromCloud) {
-          setPersonalTransactions(cloudTransactions);
-          try {
-            localStorage.setItem(`biz_personal_transactions_${currentUserId}`, JSON.stringify(cloudTransactions));
-          } catch (e) {}
-        }
-      },
-
-      onSyncStatusChanged: (status) => {
-        setIsCloudSynced(status === 'synced');
-      },
-    });
-
-    setIsCloudSynced(true);
+      { personalUserId: personalId }
+    );
 
     return () => {
       unsubscribe();
     };
-  }, [user?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeOwnerId, user?.id, isDemoMode]);
+
+  // Checkout sync outcome -> sale + context status (audit 21).
+  useEffect(() => {
+    return syncQueueService.onResult((result) => {
+      if (result.operationType !== 'CREATE_SALE') return;
+      const saleId = result.payload?.sale?.id;
+      if (!saleId) return;
+      const status = result.ok ? 'SYNCED' : 'FAILED';
+      setLastCheckoutSyncStatus(status);
+      setSales((prev) => {
+        const next = prev.map((sale) =>
+          sale.id === saleId ? { ...sale, syncStatus: status as Sale['syncStatus'] } : sale
+        );
+        scopedSet('biz_sales', JSON.stringify(next));
+        return next;
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeOwnerId]);
 
   // POS Cart
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -1781,33 +1605,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     // Demo data must never overwrite a real store's local cache.
     if (isDemoMode) return;
-    localStorage.setItem('biz_products', JSON.stringify(products));
+    scopedSet('biz_products', JSON.stringify(products));
   }, [products]);
 
   useEffect(() => {
     if (isDemoMode) return;
-    localStorage.setItem('biz_sales', JSON.stringify(sales));
+    scopedSet('biz_sales', JSON.stringify(sales));
   }, [sales]);
 
   useEffect(() => {
     if (isDemoMode) return;
-    localStorage.setItem('biz_customers', JSON.stringify(customers));
+    scopedSet('biz_customers', JSON.stringify(customers));
   }, [customers]);
 
   useEffect(() => {
     if (isDemoMode) return;
-    localStorage.setItem('biz_suppliers', JSON.stringify(suppliers));
+    scopedSet('biz_suppliers', JSON.stringify(suppliers));
   }, [suppliers]);
 
   useEffect(() => {
     if (isDemoMode) return;
-    localStorage.setItem('biz_expenses', JSON.stringify(expenses));
+    scopedSet('biz_expenses', JSON.stringify(expenses));
   }, [expenses]);
 
   // Generated Product POS / QR Code Limit Tracking State (Store Isolated)
   const [generatedProductCodes, setGeneratedProductCodes] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem(`biz_generated_codes_${user?.id || 'default'}`);
+      const saved = storeOwnerId ? localStorage.getItem(`biz_generated_codes_${storeOwnerId}`) : null;
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       return [];
@@ -1817,7 +1641,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Re-sync when store/user changes
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(`biz_generated_codes_${user?.id || 'default'}`);
+      const saved = storeOwnerId ? localStorage.getItem(`biz_generated_codes_${storeOwnerId}`) : null;
       setGeneratedProductCodes(saved ? JSON.parse(saved) : []);
     } catch (e) {
       setGeneratedProductCodes([]);
@@ -1827,9 +1651,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Persist to LocalStorage per store
   useEffect(() => {
     try {
-      localStorage.setItem(`biz_generated_codes_${user?.id || 'default'}`, JSON.stringify(generatedProductCodes));
+      scopedSet('biz_generated_codes', JSON.stringify(generatedProductCodes));
     } catch (e) {}
-  }, [generatedProductCodes, user?.id]);
+  }, [generatedProductCodes, storeOwnerId]);
 
   // Real-time cleanup: automatically remove orphaned product codes when a product is deleted
   useEffect(() => {
@@ -1845,7 +1669,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Generated Product Unit QR Code Count Tracking (Store Isolated)
   const [productQRCounts, setProductQRCounts] = useState<Record<string, number>>(() => {
     try {
-      const saved = localStorage.getItem(`biz_product_qr_counts_${user?.id || 'default'}`);
+      const saved = storeOwnerId ? localStorage.getItem(`biz_product_qr_counts_${storeOwnerId}`) : null;
       return saved ? JSON.parse(saved) : {};
     } catch (e) {
       return {};
@@ -1855,7 +1679,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Re-sync productQRCounts when store/user changes
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(`biz_product_qr_counts_${user?.id || 'default'}`);
+      const saved = storeOwnerId ? localStorage.getItem(`biz_product_qr_counts_${storeOwnerId}`) : null;
       setProductQRCounts(saved ? JSON.parse(saved) : {});
     } catch (e) {
       setProductQRCounts({});
@@ -1865,9 +1689,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Persist productQRCounts to LocalStorage per store
   useEffect(() => {
     try {
-      localStorage.setItem(`biz_product_qr_counts_${user?.id || 'default'}`, JSON.stringify(productQRCounts));
+      scopedSet('biz_product_qr_counts', JSON.stringify(productQRCounts));
     } catch (e) {}
-  }, [productQRCounts, user?.id]);
+  }, [productQRCounts, storeOwnerId]);
 
   // Real-time cleanup for unit QR code counts
   useEffect(() => {
@@ -1918,8 +1742,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setGeneratedProductCodes(nextCodes);
     }
 
-    const uid = user?.id;
-    if (uid) {
+    const uid = getStoreId();
+    if (uid && !isDemoMode) {
       saveUserCloudCollection(uid, 'qrTracking', {
         generatedCodes: nextCodes,
         productQRCounts: nextCounts,
@@ -1947,8 +1771,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setGeneratedProductCodes(nextCodes);
     setProductQRCounts(nextCounts);
 
-    const uid = user?.id;
-    if (uid) {
+    const uid = getStoreId();
+    if (uid && !isDemoMode) {
       saveUserCloudCollection(uid, 'qrTracking', {
         generatedCodes: nextCodes,
         productQRCounts: nextCounts,
@@ -1958,19 +1782,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Team, Payroll, Audit & Loyalty Cloud Handlers
   const saveTeamMembers = (updated: TeamMember[]) => {
+    requirePermission('teamManagement', 'managing team members');
+    const previous = teamMembers;
     setTeamMembers(updated);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       saveUserCloudCollection(uid, 'team', { items: updated });
       try {
         localStorage.setItem(`biz_team_members_${uid}`, JSON.stringify(updated));
       } catch (e) {}
+      // Member edits must reach public.team_members (audit 7),
+      // not only the local list. Invited members are excluded:
+      // they gain access only by accepting the invitation.
+      if (!user?.storeOwnerId || isPlatformOwner) {
+        updated
+          .filter((m) => m.status === 'Active' || m.status === 'Disabled')
+          .forEach((m) => {
+            upsertTeamMemberByEmail(uid, m).catch((err) =>
+              console.warn('[Team] Member sync notice:', err)
+            );
+          });
+        const updatedEmails = new Set(updated.map((m) => (m.email || '').toLowerCase()));
+        previous
+          .filter(
+            (m) =>
+              m.id.startsWith('team-supabase-') &&
+              !updatedEmails.has((m.email || '').toLowerCase())
+          )
+          .forEach((m) => {
+            removeTeamMember(m.id.replace('team-supabase-', '')).catch((err) =>
+              console.warn('[Team] Member removal notice:', err)
+            );
+          });
+      }
     }
   };
 
   const saveEmployees = (updated: Employee[]) => {
+    requirePermission('payroll', 'payroll changes');
     setEmployees(updated);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       saveUserCloudCollection(uid, 'payroll', {
         employees: updated,
@@ -1984,8 +1835,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const savePayrollPayments = (updated: PayrollPayment[]) => {
+    requirePermission('payroll', 'payroll changes');
     setPayrollPayments(updated);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       saveUserCloudCollection(uid, 'payroll', {
         employees,
@@ -1999,8 +1851,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const saveSalaryAdjustments = (updated: SalaryAdjustment[]) => {
+    requirePermission('payroll', 'payroll changes');
     setSalaryAdjustments(updated);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       saveUserCloudCollection(uid, 'payroll', {
         employees,
@@ -2015,7 +1868,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveAuditLogs = (updated: AuditLogEntry[]) => {
     setAuditLogs(updated);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       saveUserCloudCollection(uid, 'auditLogs', { items: updated });
       try {
@@ -2026,7 +1879,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveLoyaltySettings = (updated: CustomerLoyaltySettings) => {
     setLoyaltySettings(updated);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       saveUserCloudCollection(uid, 'loyalty', { settings: updated });
       try {
@@ -2229,24 +2082,89 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActivityLogs((prev) => [newLog, ...prev]);
   };
 
+  // ---- Plan enforcement (audit 19) ----
+  const planExpiryTime = (): number | null => {
+    const expiry = user?.planExpiresAt || user?.expiryDate || user?.subscriptionExpiresAt;
+    if (!expiry) return null;
+    const t = new Date(expiry).getTime();
+    return isNaN(t) ? null : t;
+  };
+  const isPaidPlanExpired = (): boolean => {
+    if (!user || isPlatformOwner || isDemoMode) return false;
+    const plan = normalizePlan(user.subscriptionPlan);
+    if (plan === 'Free' || plan === 'Lifetime') return false;
+    if (user.subscriptionStatus === 'expired') return true;
+    const expiry = planExpiryTime();
+    return expiry !== null && expiry < Date.now();
+  };
+  const isTrialExpired = (): boolean => {
+    if (!user || isPlatformOwner || isDemoMode) return false;
+    if (normalizePlan(user.subscriptionPlan) !== 'Free') return false;
+    const startRaw = user.trialStartedAt || user.createdAt;
+    if (!startRaw) return false;
+    const start = new Date(startRaw).getTime();
+    if (isNaN(start)) return false;
+    return Date.now() > start + PLAN_LIMITS.Free.trialDays * 24 * 60 * 60 * 1000;
+  };
+  /** Limits for the effective plan: expired paid -> Free limits. */
+  const effectivePlanLimits = () =>
+    getPlanLimits(
+      isPlatformOwner ? 'Premium' : user?.subscriptionPlan,
+      isPaidPlanExpired()
+    );
+  const assertPlanAllows = (actionLabel: string) => {
+    if (!user || isPlatformOwner || isDemoMode) return;
+    if (isTrialExpired()) {
+      const msg = `Your ${PLAN_LIMITS.Free.trialDays}-day free trial has ended. Please upgrade to Pro or Premium to continue ${actionLabel}.`;
+      alert(msg);
+      throw new Error(msg);
+    }
+    if (user.subscriptionStatus === 'suspended' || user.subscriptionStatus === 'blocked') {
+      const msg = 'Your account is suspended. Please contact the platform owner.';
+      alert(msg);
+      throw new Error(msg);
+    }
+  };
+  const assertStockCapacity = (nextTotalStock: number) => {
+    if (!user || isPlatformOwner || isDemoMode) return;
+    const limits = effectivePlanLimits();
+    if (
+      limits.maxStockTotal !== Number.POSITIVE_INFINITY &&
+      nextTotalStock > limits.maxStockTotal
+    ) {
+      const msg = `Plan inventory capacity limit reached (${limits.maxStockTotal} total units max). Please upgrade for unlimited stock storage.`;
+      alert(msg);
+      throw new Error(msg);
+    }
+  };
+  const totalStockUnits = (list: Product[] = products) =>
+    list.reduce((sum, prod) => sum + (Number(prod.currentStock) || 0), 0);
+  const assertDailySalesLimit = () => {
+    if (!user || isPlatformOwner || isDemoMode) return;
+    const limits = effectivePlanLimits();
+    if (limits.maxSalesPerDay === Number.POSITIVE_INFINITY) return;
+    const tz = settings.timeZone || user.timeZone;
+    const today = localDateString(new Date(), tz);
+    const todayCount = sales.filter((sale) => dateKeyInTimeZone(sale.date, tz) === today).length;
+    if (todayCount >= limits.maxSalesPerDay) {
+      const msg = `Daily sales limit reached (${limits.maxSalesPerDay} sales/day on your plan). Please upgrade for unlimited sales.`;
+      alert(msg);
+      throw new Error(msg);
+    }
+  };
+
   // Auth methods using Supabase Auth & PostgreSQL
   const login = async (emailInput: string, passInput: string): Promise<{ success: boolean; message?: string; requiresEmailVerification?: boolean }> => {
     const cleanEmail = emailInput.trim().toLowerCase();
     if (!cleanEmail || !passInput) {
       return { success: false, message: 'Please enter both email and password.' };
     }
-
-    const tStart = performance.now();
-    console.log(`[Supabase Auth] Login started: ${cleanEmail}`);
-
     try {
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
         password: passInput,
       });
-
       if (authError) {
-        console.warn('[Supabase Auth Error]:', authError.message);
         let message = authError.message;
         if (
           authError.message.includes('Invalid login credentials') ||
@@ -2254,105 +2172,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ) {
           message = 'ভুল ইমেইল বা পাসওয়ার্ড প্রদান করেছেন। অনুগ্রহ করে সঠিক তথ্য দিন অথবা নতুন অ্যাকাউন্ট তৈরি করুন।';
         } else if (authError.message.includes('Email not confirmed')) {
-          message = 'আপনার ইমেইলটি এখনো নিশ্চিত করা হয়নি। দয়া করে ইনবক্স চেক করুন।';
+          return {
+            success: false,
+            requiresEmailVerification: true,
+            message: 'আপনার ইমেইলটি এখনো নিশ্চিত করা হয়নি। দয়া করে ইনবক্স চেক করুন।',
+          };
         }
         return { success: false, message };
       }
-
-      const sbUser = authData.user;
-      if (!sbUser) {
+      if (!authData.session || !authData.user) {
         return { success: false, message: 'Failed to retrieve authenticated user session.' };
       }
-
-      console.log(`[Supabase Auth] Login successful for: ${cleanEmail} in ${(performance.now() - tStart).toFixed(1)}ms`);
-
-      const isAdmin = isTeamStockAdmin(cleanEmail);
-      let uData = await getSupabaseUser(sbUser.id);
-      if (!uData && cleanEmail) {
-        uData = await getSupabaseUserByEmail(cleanEmail);
-      }
-
-      const meta = sbUser.user_metadata || {};
-      const fullName = uData?.full_name || uData?.ownerName || meta.full_name || cleanEmail.split('@')[0] || (isAdmin ? 'Admin Owner' : 'Store Owner');
-      const brandName = uData?.brand_name || uData?.storeName || meta.brand_name || 'My Store';
-      const roleRaw = uData?.role || meta.role || 'Owner';
-      const normalizedRole: UserRole = (isAdmin || !roleRaw || roleRaw.toString().toLowerCase() === 'owner' || roleRaw.toString().toLowerCase() === 'admin' || roleRaw.toString().toLowerCase() === 'platformowner') ? 'Owner' : 'Manager';
-
-      const loginAccountStatus = (uData?.status || '').toString().toLowerCase();
-      if (
-        (loginAccountStatus === 'suspended' || loginAccountStatus === 'blocked') &&
-        !isAdmin &&
-        sbUser.id !== 'usr-demo-merchant-01'
-      ) {
-        setAccountBlocked({ email: cleanEmail, status: loginAccountStatus as 'suspended' | 'blocked' });
-        await supabase.auth.signOut();
-        setUser(null);
-        return {
-          success: false,
-          message:
-            loginAccountStatus === 'blocked'
-              ? 'Your account has been blocked by the platform administrator.'
-              : 'Your account has been suspended by the platform administrator.',
-        };
-      }
-
-      const rawPlan = (uData?.plan || meta.plan || 'Free').toString();
-      const subPlan: SubscriptionPlan = isAdmin ? 'Lifetime' : (
-        rawPlan.toLowerCase() === 'lifetime' ? 'Lifetime' :
-        rawPlan.toLowerCase() === 'premium' ? 'Premium' :
-        rawPlan.toLowerCase() === 'pro' ? 'Pro' : 'Free'
-      );
-
-      const foundUser: UserProfile = {
-        id: sbUser.id,
-        brandName: brandName,
-        ownerName: fullName,
-        fullName: fullName,
-        name: fullName,
-        mobile: uData?.phone || meta.phone || '',
-        email: cleanEmail,
-        businessType: uData?.business_type || meta.business_type || 'General Retail & Grocery',
-        country: uData?.country || meta.country || 'Bangladesh',
-        currency: uData?.currency || '৳',
-        timeZone: 'Asia/Dhaka',
-        role: normalizedRole,
-        subscriptionPlan: subPlan,
-        subscriptionStatus: (uData?.subscription_status || 'active') as any,
-        status: 'active',
-        storeAddress: uData?.store_address || '',
-        affiliateCode: uData?.affiliate_code || '',
-        verifiedEmail: true,
-        verifiedPhone: true,
-        createdAt: uData?.created_at ? new Date(uData.created_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-      };
-
-      // Ensure record in Supabase PostgreSQL
-      await upsertSupabaseUser({
-        id: sbUser.id,
-        email: cleanEmail,
-        ownerName: fullName,
-        brandName: brandName,
-        businessType: foundUser.businessType,
-        mobile: foundUser.mobile,
-        role: normalizedRole,
-        subscriptionPlan: subPlan,
-        subscriptionStatus: 'active',
-        currency: foundUser.currency,
-      });
-
-      setAccountBlocked(null);
-      setUser(foundUser);
-      setIsEmailVerified(true);
-      if (foundUser.brandName) {
-        setSettings((prev) => ({ ...prev, brandName: foundUser.brandName }));
-      }
-
-      if (foundUser.role === 'Owner') {
-        setActiveTab('owner');
-      } else {
-        setActiveTab('dashboard');
-      }
-
+      // Shared profile sync: team attachment, exact role,
+      // store plan/settings, blocked-account handling.
+      await syncSupabaseProfile(authData.user);
       logActivity('User Logged In', 'ব্যবহারকারী লগইন করেছে', cleanEmail);
       return { success: true };
     } catch (error: any) {
@@ -2364,16 +2197,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const signup = async (data: Partial<UserProfile> & { password?: string }): Promise<{ success: boolean; message?: string; requiresEmailVerification?: boolean }> => {
     const cleanEmail = (data.email || '').trim().toLowerCase();
     const pass = data.password || '';
-
     if (!cleanEmail || !pass) {
-      return {
-        success: false,
-        message: 'Please provide both email and password.',
-      };
+      return { success: false, message: 'Please provide both email and password.' };
     }
-
     try {
-      console.log('[Supabase Auth] Attempting signUp...', { email: cleanEmail });
       const fullName = data.ownerName || data.fullName || 'Store Owner';
       const storeName = data.brandName || 'My Store';
       const storeType = data.businessType || 'General Retail & Grocery';
@@ -2381,8 +2208,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const userCountry = data.country || 'Bangladesh';
       const userPrefLang = data.preferredLanguage || language || 'en';
       const isAdmin = isTeamStockAdmin(cleanEmail);
-      const assignedRole: UserRole = 'Owner';
       const assignedPlan: SubscriptionPlan = isAdmin ? 'Lifetime' : 'Free';
+      const currency = data.currency || (userCountry === 'Bangladesh' ? '৳' : '$');
+      const timeZone = data.timeZone || (userCountry === 'Bangladesh' ? 'Asia/Dhaka' : 'UTC');
+      // Every signup field rides in auth metadata so it survives
+      // email confirmation and is persisted on first login
+      // (audit 17) — nothing is kept only in this browser.
+      const signupFields = {
+        fullName,
+        brandName: storeName,
+        businessType: storeType,
+        mobile: phone,
+        country: userCountry,
+        currency,
+        timeZone,
+        storeAddress: data.storeAddress || '',
+        affiliateCode: data.affiliateCode || '',
+        preferredLanguage: userPrefLang,
+        pendingPlan: data.pendingPlan ? normalizePlan(data.pendingPlan) : undefined,
+      };
 
       const { data: authData, error: authErr } = await supabase.auth.signUp({
         email: cleanEmail,
@@ -2392,15 +2236,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             full_name: fullName,
             brand_name: storeName,
             business_type: storeType,
-            phone: phone,
-            role: assignedRole,
+            phone,
+            country: userCountry,
+            currency,
+            time_zone: timeZone,
+            store_address: data.storeAddress || '',
+            preferred_language: userPrefLang,
+            pending_plan: signupFields.pendingPlan,
+            role: 'Owner',
             plan: assignedPlan,
           },
         },
       });
 
       if (authErr) {
-        console.warn('[Supabase Auth SignUp Error]:', authErr.message);
         let message = authErr.message;
         if (
           authErr.message.includes('User already registered') ||
@@ -2414,59 +2263,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const sbUser = authData.user;
-      const userId = sbUser?.id || `user_${Date.now()}`;
-
-      // Persist user record in Supabase users table
-      await upsertSupabaseUser({
-        id: userId,
-        email: cleanEmail,
-        ownerName: fullName,
-        brandName: storeName,
-        businessType: storeType,
-        mobile: phone,
-        role: assignedRole,
-        subscriptionPlan: assignedPlan,
-        subscriptionStatus: 'active',
-        currency: data.currency || (userCountry === 'Bangladesh' ? '৳' : '$'),
-      });
-
-      const newUser: UserProfile = {
-        id: userId,
-        brandName: storeName,
-        ownerName: fullName,
-        fullName: fullName,
-        name: fullName,
-        mobile: phone,
-        email: cleanEmail,
-        businessType: storeType,
-        country: userCountry,
-        preferredLanguage: userPrefLang as Language,
-        currency: data.currency || (userCountry === 'Bangladesh' ? '৳' : '$'),
-        timeZone: data.timeZone || (userCountry === 'Bangladesh' ? 'Asia/Dhaka' : 'UTC'),
-        role: assignedRole,
-        subscriptionPlan: assignedPlan,
-        subscriptionStatus: 'active',
-        storeAddress: data.storeAddress || '',
-        affiliateCode: data.affiliateCode || '',
-        // Remember the plan the visitor picked on the pricing page so the
-        // subscription view can offer it after the account is created.
-        pendingPlan: data.pendingPlan,
-        verifiedEmail: true,
-        verifiedPhone: true,
-        createdAt: new Date().toISOString().split('T')[0],
-      };
+      // Supabase returns an obfuscated user with no identities
+      // when the email is already registered.
+      if (sbUser && Array.isArray(sbUser.identities) && sbUser.identities.length === 0) {
+        return {
+          success: false,
+          message: 'An account with this email address already exists. Please log in.',
+        };
+      }
 
       setLanguageState(userPrefLang as Language);
-      localStorage.setItem('biz_language', userPrefLang);
-      localStorage.setItem('biz_language_manually_set', 'true');
-      setUser(newUser);
-      setIsEmailVerified(true);
-      if (storeName) {
-        setSettings((prev) => ({ ...prev, brandName: storeName }));
-      }
-      setActiveTab('owner');
+      try {
+        localStorage.setItem('biz_language', userPrefLang);
+        localStorage.setItem('biz_language_manually_set', 'true');
+      } catch (e) {}
 
-      logActivity('User Registered Account', `নতুন অ্যাকাউন্ট তৈরি করা হয়েছে (Supabase)`, cleanEmail);
+      if (!authData.session || !sbUser) {
+        // Email confirmation is on: do NOT enter the app
+        // without a real session (audit 17).
+        setUser(null);
+        setIsEmailVerified(false);
+        return {
+          success: true,
+          requiresEmailVerification: true,
+          message:
+            'Account created. Please check your email and confirm your account, then sign in.',
+        };
+      }
+
+      await upsertSupabaseUser({
+        id: sbUser.id,
+        email: cleanEmail,
+        ownerName: fullName,
+        brandName: storeName,
+        businessType: storeType,
+        mobile: phone,
+        role: isAdmin ? 'PlatformOwner' : 'Owner',
+        subscriptionPlan: assignedPlan,
+        subscriptionStatus: 'active',
+        currency,
+        country: userCountry,
+        timeZone,
+        storeAddress: data.storeAddress || '',
+        preferredLanguage: userPrefLang as Language,
+        trialStartedAt: new Date().toISOString(),
+        ...({ storeSettings: { signup: signupFields } } as any),
+      });
+
+      await syncSupabaseProfile(sbUser);
+      logActivity('User Registered Account', 'নতুন অ্যাকাউন্ট তৈরি করা হয়েছে (Supabase)', cleanEmail);
       return {
         success: true,
         requiresEmailVerification: false,
@@ -2474,8 +2319,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     } catch (error: any) {
       console.warn('[Supabase Auth Notice] Signup notice:', error?.message || error);
-      let message = error.message || 'Failed to create account.';
-      return { success: false, message };
+      return { success: false, message: error.message || 'Failed to create account.' };
     }
   };
 
@@ -2562,8 +2406,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (sbErr) {
       console.warn('Supabase signOut notice:', sbErr);
     }
+    syncQueueService.setUserId(null);
     setUser(null);
+    setAllUsers([]);
+    setSubscriptionRequests([]);
     setProducts([]);
+    setCategories([]);
+    setBrands([]);
     setSales([]);
     setCustomers([]);
     setSuppliers([]);
@@ -2571,16 +2420,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPurchases([]);
     setAdjustments([]);
     setDueCollections([]);
+    setInvestments([]);
+    setCapitalWithdrawals([]);
     setTeamMembers([]);
+    setDevices([]);
     setEmployees([]);
     setPayrollPayments([]);
     setSalaryAdjustments([]);
     setAuditLogs([]);
+    setOnlineProducts([]);
+    setOnlineOrders([]);
+    setOnlineCustomers([]);
+    setPersonalContacts([]);
+    setPersonalTransactions([]);
+    setManualNotifications([]);
+    setReadNotificationIds({});
+    setGeneratedProductCodes([]);
+    setProductQRCounts({});
+    setSettings(defaultSettings);
+    setDashboardPreferences(defaultDashboardPreferences);
     setCart([]);
     setIsCloudSynced(false);
-    try {
-      localStorage.setItem('biz_user', 'null');
-    } catch (e) {}
+    setLastCheckoutSyncStatus(null);
+    setActiveTabState('dashboard');
+    // Every biz_* key goes (audit 6): the next account on this
+    // browser must not inherit anything from this one.
+    clearAllBizStorage();
     logActivity('User Logged Out', 'ব্যবহারকারী লগআউট করেছে');
   };
 
@@ -2590,6 +2455,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const enterDemoMode = () => {
     const demoUser = initialRegisteredUsers[0];
     setIsDemoMode(true);
+    setAuthChecked(true);
     setIsEmailVerified(true);
     setUser({ ...demoUser });
     setProducts(demoProducts);
@@ -2608,8 +2474,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await logout();
   };
 
-  // Owner Panel User Management Handlers
+  // Owner Panel User Management Handlers — platform owner only
+  // in the action layer, not just the UI (audit 3).
+  const requirePlatform = (action: string): boolean => {
+    if (isPlatformOwner) return true;
+    console.warn(`[Security] Blocked non-platform attempt: ${action}`);
+    return false;
+  };
+  const persistOwnedPlans = (targetUserId: string, plans: SubscriptionPlan[]) => {
+    updateSupabaseStoreSettings(targetUserId, {
+      ownedPlans: plans.map((plan) => normalizePlan(plan)),
+    }).catch(() => {});
+  };
+
   const updateUserRole = (userId: string, newRole: UserRole) => {
+    if (!requirePlatform('updateUserRole')) return;
     setAllUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
     );
@@ -2681,6 +2560,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const suspendUser = async (userId: string) => {
+    if (!requirePlatform('suspendUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'suspended');
     if (!ok) {
       console.warn('[Supabase DB] suspendUser failed for', userId);
@@ -2698,6 +2578,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const activateUser = async (userId: string) => {
+    if (!requirePlatform('activateUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'active');
     if (!ok) {
       console.warn('[Supabase DB] activateUser failed for', userId);
@@ -2713,6 +2594,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const blockUser = async (userId: string) => {
+    if (!requirePlatform('blockUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'blocked');
     if (!ok) {
       console.warn('[Supabase DB] blockUser failed for', userId);
@@ -2730,6 +2612,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const unblockUser = async (userId: string) => {
+    if (!requirePlatform('unblockUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'active');
     if (!ok) {
       console.warn('[Supabase DB] unblockUser failed for', userId);
@@ -2745,6 +2628,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteUser = async (userId: string) => {
+    if (!requirePlatform('deleteUser')) return;
     const ok = await deleteSupabaseUserRow(userId);
     if (!ok) {
       console.warn('[Supabase DB] deleteUser failed for', userId);
@@ -2762,6 +2646,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateUserData = async (userId: string, data: Partial<UserProfile>) => {
+    // Platform owner edits anyone; a user may edit only their
+    // own non-privileged fields (plan/role/status stripped).
+    const isSelf = Boolean(user && (user.id === userId || user.email === data.email));
+    if (!isPlatformOwner && !isSelf) {
+      console.warn('[Security] Blocked non-platform attempt: updateUserData');
+      return;
+    }
+    if (!isPlatformOwner) {
+      data = { ...data };
+      delete data.subscriptionPlan;
+      delete data.role;
+      delete data.status;
+      delete data.subscriptionStatus;
+      delete data.ownedPlans;
+    }
     setAllUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, ...data } : u))
     );
@@ -2774,7 +2673,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (data.dashboardPreferences !== undefined) {
       if (user && (user.id === userId || user.email === data.email)) {
         setDashboardPreferences(data.dashboardPreferences);
-        localStorage.setItem('biz_dashboard_preferences', JSON.stringify(data.dashboardPreferences));
+        scopedSet('biz_dashboard_preferences', JSON.stringify(data.dashboardPreferences));
         localStorage.setItem(`biz_dashboard_preferences_${userId}`, JSON.stringify(data.dashboardPreferences));
       }
     }
@@ -2794,6 +2693,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const refreshUsers = async (): Promise<void> => {
+    if (!requirePlatform('refreshUsers')) {
+      setAllUsers([]);
+      return;
+    }
     try {
       const list = await getSupabaseAllUsers();
       setAllUsers(list);
@@ -2803,6 +2706,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetUserPassword = (userId: string, _newPass?: string) => {
+    if (!requirePlatform('resetUserPassword')) return;
     // The frontend cannot set an arbitrary password for another user.
     // Send a Supabase password-reset email to the account instead; the
     // typed new password is intentionally never stored anywhere.
@@ -2843,7 +2747,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return false;
   };
 
-  const updateUserPlan = async (userId: string, newPlan: SubscriptionPlan, billingPeriod: BillingCycle = 'monthly') => {
+  const updateUserPlan = async (userId: string, rawNewPlan: SubscriptionPlan, billingPeriod: BillingCycle = 'monthly') => {
+    if (!requirePlatform('updateUserPlan')) return;
+    const newPlan = normalizePlan(rawNewPlan);
     const startDate = new Date().toISOString();
     const expiryDate = newPlan === 'Lifetime' || newPlan === 'Free' ? undefined : calculateSubscriptionExpiry(startDate, billingPeriod);
 
@@ -2852,7 +2758,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? targetUser.ownedPlans
       : [targetUser?.subscriptionPlan || 'Free'];
     const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, newPlan, 'Free']);
-    if (newPlan === 'Premium' || newPlan === 'Business') {
+    if (newPlan === 'Premium') {
       newOwnedSet.add('Pro');
     }
     const newOwnedPlans = Array.from(newOwnedSet);
@@ -2886,12 +2792,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setUser(updatedUser);
       try {
-        localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+        localStorage.removeItem('biz_user');
       } catch (e) {}
     }
 
     try {
       await updateSupabaseUserPlan(userId, newPlan, 'active', expiryDate, targetUser?.email);
+      persistOwnedPlans(targetUser?.id || userId, newOwnedPlans);
     } catch (e) {}
 
     logActivity('Directly Updated User Plan', 'ব্যবহারকারীর প্ল্যান রেনু/আপগ্রেড করা হয়েছে', `${userId} -> ${newPlan}`);
@@ -2908,7 +2815,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     amount?: number;
     currency?: string;
   }): Promise<void> => {
-    const { userId, plan, billingPeriod, paymentMethod, paymentProvider, paymentRegion, transactionId, amount, currency } = params;
+    if (!requirePlatform('activateUserSubscription')) return;
+    const { userId, billingPeriod, paymentMethod, paymentProvider, paymentRegion, transactionId, amount, currency } = params;
+    const plan = normalizePlan(params.plan);
     const startDate = new Date().toISOString();
     const expiryDate = plan === 'Lifetime' || plan === 'Free' ? undefined : calculateSubscriptionExpiry(startDate, billingPeriod);
 
@@ -2919,7 +2828,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? targetUser.ownedPlans
       : [targetUser?.subscriptionPlan || 'Free'];
     const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, plan, 'Free']);
-    if (plan === 'Premium' || plan === 'Business') {
+    if (plan === 'Premium') {
       newOwnedSet.add('Pro');
     }
     const newOwnedPlans = Array.from(newOwnedSet);
@@ -2927,6 +2836,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Update Supabase
     try {
       await updateSupabaseUserPlan(userId, plan, 'active', expiryDate, targetUser?.email);
+      persistOwnedPlans(targetUser?.id || userId, newOwnedPlans);
     } catch (e) {}
 
     // 1. (Removed 2026-11-28 with the Firebase cleanup: the old Firestore
@@ -2987,7 +2897,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setUser(updatedUser);
       try {
-        localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+        localStorage.removeItem('biz_user');
       } catch (e) {}
     }
 
@@ -3004,7 +2914,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       read: false,
       linkTab: 'subscription',
     };
-    addManualNotification(notif);
+    notifyUser(userId, notif);
     logActivity('Activated Subscription', 'সাবস্ক্রিপশন সক্রিয় করা হয়েছে', `${plan} (${billingPeriod})`);
   };
 
@@ -3023,7 +2933,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw new Error('User must be logged in to submit a request.');
     }
 
-    const targetUid = user.id || user.uid || '';
+    const targetUid = user.id;
     const userEmail = user.email || '';
     const generatedId = `sub_req_${Date.now()}`;
 
@@ -3035,8 +2945,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userEmail: userEmail,
         userName: user.ownerName || user.fullName || 'Merchant',
         brandName: user.brandName || user.storeName || 'My Store',
-        currentPlan: user.subscriptionPlan || 'Free',
-        requestedPlan: data.requestedPlan || 'Pro',
+        currentPlan: normalizePlan(user.subscriptionPlan),
+        requestedPlan: normalizePlan(data.requestedPlan || 'Pro'),
         billingCycle: data.billingCycle || 'monthly',
         paymentMethod: data.paymentMethod || 'Manual',
         paymentProvider: data.paymentProvider || data.paymentMethod || 'Manual',
@@ -3082,8 +2992,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userName: user.ownerName || user.fullName || 'Merchant',
         userEmail: userEmail,
         brandName: user.brandName || user.storeName || 'My Store',
-        currentPlan: user.subscriptionPlan || 'Free',
-        requestedPlan: data.requestedPlan || 'Pro',
+        currentPlan: normalizePlan(user.subscriptionPlan),
+        requestedPlan: normalizePlan(data.requestedPlan || 'Pro'),
         billingCycle: data.billingCycle || 'monthly',
         paymentMethod: data.paymentMethod || 'Manual',
         paymentProvider: data.paymentProvider || data.paymentMethod || 'Manual',
@@ -3121,6 +3031,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const approveSubscriptionRequest = async (requestId: string): Promise<void> => {
+    if (!requirePlatform('approveSubscriptionRequest')) return;
     const req = subscriptionRequests.find((r) => r.id === requestId);
     if (!req) return;
 
@@ -3135,7 +3046,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? targetUser.ownedPlans
       : [targetUser?.subscriptionPlan || 'Free'];
     const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, req.requestedPlan, 'Free']);
-    if (req.requestedPlan === 'Premium' || req.requestedPlan === 'Business') {
+    if (normalizePlan(req.requestedPlan) === 'Premium') {
       newOwnedSet.add('Pro');
     }
     const newOwnedPlans = Array.from(newOwnedSet);
@@ -3152,7 +3063,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       // 2. Update merchant user plan in Supabase users table (by both id and email)
-      await updateSupabaseUserPlan(req.userId, req.requestedPlan, 'active', expiryDate, req.userEmail);
+      await updateSupabaseUserPlan(req.userId, normalizePlan(req.requestedPlan), 'active', expiryDate, req.userEmail);
+      persistOwnedPlans(req.userId, newOwnedPlans);
 
       // (Removed 2026-11-28 with the Firebase cleanup: the Firestore
       // fallback never ran — no Firebase Auth session exists. The Supabase
@@ -3210,7 +3122,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         setUser(updatedUser);
         try {
-          localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+          localStorage.removeItem('biz_user');
         } catch (e) {}
       }
 
@@ -3226,7 +3138,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         read: false,
         linkTab: 'subscription',
       };
-      addManualNotification(notif);
+      notifyUser(req.userId, notif);
       logActivity('Approved Subscription Request', 'সাবস্ক্রিপশন আবেদন অনুমোদন করা হয়েছে', req.userEmail || req.userId);
     } catch (error: any) {
       console.error('[Error approving subscription request]:', error);
@@ -3234,6 +3146,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const cancelSubscriptionRequest = async (requestId: string, notes?: string): Promise<void> => {
+    if (!requirePlatform('cancelSubscriptionRequest')) return;
     const req = subscriptionRequests.find((r) => r.id === requestId);
     if (!req) return;
 
@@ -3283,7 +3196,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         setUser(updatedUser);
         try {
-          localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+          localStorage.removeItem('biz_user');
         } catch (e) {}
       }
 
@@ -3299,13 +3212,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         read: false,
         linkTab: 'subscription',
       };
-      addManualNotification(notif);
+      notifyUser(req.userId, notif);
     } catch (error: any) {
       console.warn('Error cancelling subscription request:', error);
     }
   };
 
   const cancelUserSubscription = async (userId: string, notes?: string): Promise<void> => {
+    if (!requirePlatform('cancelUserSubscription')) return;
     const targetUser = allUsers.find((u) => isMatchingUser(u, userId)) || (isMatchingUser(user, userId) ? user : null);
     if (!targetUser) return;
 
@@ -3349,7 +3263,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         setUser(updatedUser);
         try {
-          localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+          localStorage.removeItem('biz_user');
         } catch (e) {}
       }
     } catch (error: any) {
@@ -3358,6 +3272,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const rejectSubscriptionRequest = async (requestId: string, notes?: string): Promise<void> => {
+    if (!requirePlatform('rejectSubscriptionRequest')) return;
     const req = subscriptionRequests.find((r) => r.id === requestId);
     if (!req) return;
 
@@ -3401,7 +3316,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         setUser(updatedUser);
         try {
-          localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+          localStorage.removeItem('biz_user');
         } catch (e) {}
       }
 
@@ -3417,22 +3332,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         read: false,
         linkTab: 'subscription',
       };
-      addManualNotification(notif);
+      notifyUser(req.userId, notif);
       logActivity('Rejected Subscription Request', 'সাবস্ক্রিপশন আবেদন প্রত্যাখ্যান করা হয়েছে', req.userEmail || req.userId);
     } catch (error) {
       console.error('Error rejecting subscription request:', error);
     }
   };
 
-  const switchActivePlan = async (targetPlan: SubscriptionPlan): Promise<boolean> => {
+  const switchActivePlan = async (rawTargetPlan: SubscriptionPlan): Promise<boolean> => {
     if (!user) return false;
+    const targetPlan = normalizePlan(rawTargetPlan);
+    const owned = (user.ownedPlans || [user.subscriptionPlan || 'Free']).map((plan) =>
+      normalizePlan(plan)
+    );
+    if (!isPlatformOwner && targetPlan !== 'Free' && !owned.includes(targetPlan)) {
+      console.warn('[Security] Blocked switch to unowned plan:', targetPlan);
+      return false;
+    }
 
     // Maintain and union all owned plans
     const existingOwned = Array.isArray(user.ownedPlans) && user.ownedPlans.length > 0
       ? user.ownedPlans
       : [user.subscriptionPlan || 'Free'];
     const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, targetPlan, 'Free']);
-    if (targetPlan === 'Premium' || targetPlan === 'Business') {
+    if (targetPlan === 'Premium') {
       newOwnedSet.add('Pro');
     }
     const newOwnedPlans = Array.from(newOwnedSet);
@@ -3460,12 +3383,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     );
     try {
-      localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+      localStorage.removeItem('biz_user');
     } catch (e) {}
 
-    // Persist to Supabase
+    // Persist the active-plan choice in store_settings; the
+    // paid plan column itself is platform-controlled.
     try {
-      await updateSupabaseUserPlan(user.id, targetPlan, 'active', undefined, user.email);
+      await updateSupabaseStoreSettings(user.id, { activePlan: targetPlan });
+      if (isPlatformOwner) {
+        await updateSupabaseUserPlan(user.id, targetPlan, 'active', undefined, user.email);
+      }
     } catch (sbErr) {
       console.warn('[Supabase DB] Error in switchActivePlan:', sbErr);
     }
@@ -3524,7 +3451,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         )
       );
       try {
-        localStorage.setItem('biz_user', JSON.stringify(updatedUser));
+        localStorage.removeItem('biz_user');
       } catch (e) {}
 
       try {
@@ -3543,6 +3470,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updateProfile = async (data: Partial<UserProfile>) => {
     if (!user) return;
     let processedData = { ...data };
+    if (!isPlatformOwner) {
+      delete processedData.subscriptionPlan;
+      delete processedData.role;
+      delete processedData.status;
+      delete processedData.subscriptionStatus;
+      delete processedData.ownedPlans;
+      delete processedData.storeOwnerId;
+    }
     if (data.photoUrl && data.photoUrl.startsWith('data:image') && data.photoUrl.length > 50000) {
       try {
         const compressed = await compressImage(data.photoUrl, { maxWidth: 320, maxHeight: 320, quality: 0.82 });
@@ -3554,7 +3489,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = { ...user, ...processedData };
     setUser(updated);
     try {
-      localStorage.setItem('biz_user', JSON.stringify(updated));
+      localStorage.removeItem('biz_user');
     } catch (e) {
       console.warn('Storage quota notice in updateProfile:', e);
     }
@@ -3562,7 +3497,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSettings((prev) => {
         const next = { ...prev, brandName: data.brandName! };
         try {
-          localStorage.setItem('biz_settings', JSON.stringify(next));
+          scopedSet('biz_settings', JSON.stringify(next));
         } catch (e) {}
         return next;
       });
@@ -3575,12 +3510,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       email: data.email,
       businessType: data.businessType,
     }).catch((err) => console.warn('Sync profile error:', err));
+    updateSupabaseStoreSettings(user.id, {
+      profile: {
+        ...(data.country ? { country: data.country } : {}),
+        ...(data.timeZone ? { timeZone: data.timeZone } : {}),
+        ...(data.storeAddress !== undefined ? { storeAddress: data.storeAddress } : {}),
+        ...(data.preferredLanguage ? { preferredLanguage: data.preferredLanguage } : {}),
+        ...(processedData.photoUrl && processedData.photoUrl.length < 200000
+          ? { photoUrl: processedData.photoUrl }
+          : {}),
+      },
+    }).catch(() => {});
     logActivity('Updated Profile', 'প্রোফাইল আপডেট করা হয়েছে');
   };
 
   const updateUser = async (data: Partial<UserProfile>) => {
     if (!user) return;
     let processedData = { ...data };
+    if (!isPlatformOwner) {
+      delete processedData.subscriptionPlan;
+      delete processedData.role;
+      delete processedData.status;
+      delete processedData.subscriptionStatus;
+      delete processedData.ownedPlans;
+      delete processedData.storeOwnerId;
+    }
     if (data.photoUrl && data.photoUrl.startsWith('data:image') && data.photoUrl.length > 50000) {
       try {
         const compressed = await compressImage(data.photoUrl, { maxWidth: 320, maxHeight: 320, quality: 0.82 });
@@ -3592,7 +3546,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = { ...user, ...processedData };
     setUser(updated);
     try {
-      localStorage.setItem('biz_user', JSON.stringify(updated));
+      localStorage.removeItem('biz_user');
     } catch (e) {
       console.warn('Storage quota notice in updateUser:', e);
     }
@@ -3600,7 +3554,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSettings((prev) => {
         const next = { ...prev, brandName: data.brandName! };
         try {
-          localStorage.setItem('biz_settings', JSON.stringify(next));
+          scopedSet('biz_settings', JSON.stringify(next));
         } catch (e) {}
         return next;
       });
@@ -3613,6 +3567,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       email: data.email,
       businessType: data.businessType,
     }).catch((err) => console.warn('Sync user error:', err));
+    updateSupabaseStoreSettings(user.id, {
+      profile: {
+        ...(data.country ? { country: data.country } : {}),
+        ...(data.timeZone ? { timeZone: data.timeZone } : {}),
+        ...(data.storeAddress !== undefined ? { storeAddress: data.storeAddress } : {}),
+        ...(data.preferredLanguage ? { preferredLanguage: data.preferredLanguage } : {}),
+        ...(processedData.photoUrl && processedData.photoUrl.length < 200000
+          ? { photoUrl: processedData.photoUrl }
+          : {}),
+      },
+    }).catch(() => {});
   };
 
   const uploadProfilePhoto = async (photoInput: string | File | Blob): Promise<void> => {
@@ -3633,7 +3598,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
       setUser(updated);
       try {
-        localStorage.setItem('biz_user', JSON.stringify(updated));
+        localStorage.removeItem('biz_user');
       } catch (e) {
         console.warn('Storage quota notice in uploadProfilePhoto:', e);
       }
@@ -3656,7 +3621,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     setUser(updated);
     try {
-      localStorage.setItem('biz_user', JSON.stringify(updated));
+      localStorage.removeItem('biz_user');
     } catch (e) {
       console.warn('Storage quota notice in removeProfilePhoto:', e);
     }
@@ -3666,36 +3631,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateSettings = (newSettings: Partial<BusinessSettings>) => {
+    requirePermission('settings', 'changing store settings');
+    let nextSettings: BusinessSettings | null = null;
     setSettings((prev) => {
-      const next = { ...prev, ...newSettings };
-      localStorage.setItem('biz_settings', JSON.stringify(next));
+      // Deep-merge payment/online settings so a branding save
+      // cannot wipe payment fields and vice versa (audit 13).
+      const next: BusinessSettings = {
+        ...prev,
+        ...newSettings,
+        paymentSettings: newSettings.paymentSettings
+          ? parseOwnerPaymentSettings({
+              ...prev.paymentSettings,
+              ...newSettings.paymentSettings,
+              bangladesh: {
+                ...prev.paymentSettings?.bangladesh,
+                ...newSettings.paymentSettings.bangladesh,
+                methods: {
+                  ...prev.paymentSettings?.bangladesh?.methods,
+                  ...newSettings.paymentSettings.bangladesh?.methods,
+                },
+              },
+            })
+          : prev.paymentSettings,
+        onlineBusiness: newSettings.onlineBusiness
+          ? { ...(prev.onlineBusiness || defaultOnlineBusinessSettings), ...newSettings.onlineBusiness }
+          : prev.onlineBusiness,
+      };
+      nextSettings = next;
+      scopedSet('biz_settings', JSON.stringify(next));
       return next;
     });
 
-    // Persist brand name to Supabase. Payment settings have no Supabase
-    // store yet — they stay local-only (see the note in
-    // LocalPaymentManagement); the old Firestore settings/payment write
-    // never ran, no Firebase Auth session exists.
-    if (newSettings.brandName && user?.id) {
-      updateSupabaseUserProfile(user.id, { brandName: newSettings.brandName }).catch((err) =>
-        console.warn('Sync settings error:', err)
-      );
+    const sid = isDemoMode ? undefined : getStoreId();
+    if (sid && nextSettings) {
+      // Settings/branding persist to users.store_settings so a
+      // device change keeps them (audit 13).
+      saveUserCloudCollection(sid, 'settings', { settings: nextSettings }).catch(() => {});
+      if (newSettings.brandName && !user?.storeOwnerId) {
+        updateSupabaseUserProfile(sid, { brandName: newSettings.brandName }).catch((err) =>
+          console.warn('Sync settings error:', err)
+        );
+      }
     }
-
     if (newSettings.brandName) {
-      setUser((prev) => {
-        if (!prev) return prev;
-        const updatedUser = { ...prev, brandName: newSettings.brandName! };
-        localStorage.setItem('biz_user', JSON.stringify(updatedUser));
-        return updatedUser;
-      });
+      setUser((prev) => (prev ? { ...prev, brandName: newSettings.brandName! } : prev));
     }
     logActivity('Settings Updated', 'সেটিংস সেভ করা হয়েছে');
   };
 
   // POS Cart management
   const addToCart = (product: Product) => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateString(new Date(), settings.timeZone || user?.timeZone);
     if (product.expiryDate && product.expiryDate <= todayStr) {
       alert('This product has expired and cannot be sold.');
       return;
@@ -3728,7 +3714,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       removeFromCart(productId);
       return;
     }
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateString(new Date(), settings.timeZone || user?.timeZone);
     const targetItem = cart.find((i) => i.product.id === productId);
     if (targetItem && targetItem.product.expiryDate && targetItem.product.expiryDate <= todayStr) {
       alert('This product has expired and cannot be sold.');
@@ -3760,15 +3746,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     cashReceived: number;
     note?: string;
   }, options?: { skipPosGate?: boolean }): Promise<Sale> => {
-    // Subscription feature enforcement — skipped for Quick Sale, which is
-    // free for all plans (QuickSaleView passes skipPosGate). POS Register
-    // (PosSystem) never skips, so it stays Premium-only.
-    const isOwner = isTeamStockAdmin(user?.email) || user?.role === 'PlatformOwner';
-    const planLimits = getPlanLimits(user?.subscriptionPlan, user?.subscriptionStatus === 'expired');
-    if (!options?.skipPosGate && !isOwner && !planLimits.isPosAllowed) {
-      const upgradeMsg = user?.subscriptionPlan === 'Pro'
-        ? 'POS & Sell is a Premium feature. Please upgrade to Premium to use the POS register.'
-        : 'POS & Sell is locked on Free Trial. Please upgrade to Pro or Premium to use POS.';
+    requirePermission(options?.skipPosGate ? 'quickSale' : 'pos', 'making sales');
+    assertPlanAllows('making sales');
+    assertDailySalesLimit();
+
+    // Subscription feature enforcement — skipped for Quick Sale,
+    // which is free for all plans. POS Register stays Premium.
+    const planLimits = effectivePlanLimits();
+    if (!options?.skipPosGate && !isPlatformOwner && !planLimits.isPosAllowed) {
+      const upgradeMsg =
+        normalizePlan(user?.subscriptionPlan) === 'Pro'
+          ? 'POS & Sell is a Premium feature. Please upgrade to Premium to use the POS register.'
+          : 'POS & Sell is locked on Free Trial. Please upgrade to Pro or Premium to use POS.';
       alert(upgradeMsg);
       throw new Error(upgradeMsg);
     }
@@ -3777,7 +3766,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       throw new Error('Cart is empty. Please add products to complete the sale.');
     }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateString(new Date(), settings.timeZone || user?.timeZone);
     const expiredItem = cart.find(
       (item) => item.product.expiryDate && item.product.expiryDate <= todayStr
     );
@@ -3785,12 +3774,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       alert(`Expired Product (${expiredItem.product.name}). Sale is not allowed.`);
       throw new Error('This product has expired and cannot be sold.');
     }
+    const overStockItem = cart.find(
+      (item) => (Number(item.quantity) || 0) > (Number(item.product.currentStock) || 0)
+    );
+    if (overStockItem) {
+      const msg = `Not enough stock for ${overStockItem.product.name} (available ${overStockItem.product.currentStock}).`;
+      alert(msg);
+      throw new Error(msg);
+    }
 
-    const subtotal = roundMoney(cart.reduce((acc, item) => {
-      const price = Number(item.product.sellingPrice) || 0;
-      const qty = Number(item.quantity) || 1;
-      return acc + price * qty;
-    }, 0));
+    // Line totals honour per-item custom price and discount
+    // (audit 39): unit price = customPrice ?? sellingPrice,
+    // minus per-unit discount, floored at 0.
+    const lineUnitPrice = (item: CartItem) =>
+      Math.max(
+        0,
+        (item.customPrice !== undefined && item.customPrice !== null
+          ? Number(item.customPrice) || 0
+          : Number(item.product.sellingPrice) || 0) -
+          (Number(item.discount) || 0)
+      );
+    const subtotal = roundMoney(
+      cart.reduce((acc, item) => acc + lineUnitPrice(item) * (Number(item.quantity) || 1), 0)
+    );
 
     const taxPercent = Number(saleData.tax) || 0;
     const taxAmount = Math.round((subtotal * taxPercent) / 100);
@@ -3798,44 +3804,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const grandTotal = roundMoney(Math.max(0, subtotal - discountAmount + taxAmount));
 
     let paidAmount = roundMoney(Number(saleData.cashReceived) || 0);
-    if (saleData.paymentMethod === 'Due/Credit') {
-      paidAmount = roundMoney(Number(saleData.cashReceived) || 0);
-    } else {
-      paidAmount = roundMoney(Math.min(
-        saleData.cashReceived !== undefined ? Number(saleData.cashReceived) || 0 : grandTotal,
-        grandTotal
-      ));
+    if (saleData.paymentMethod !== 'Due/Credit') {
+      paidAmount = roundMoney(
+        Math.min(
+          saleData.cashReceived !== undefined ? Number(saleData.cashReceived) || 0 : grandTotal,
+          grandTotal
+        )
+      );
     }
-
     const dueAmount = roundMoney(Math.max(0, grandTotal - paidAmount));
     const changeAmount = roundMoney(Math.max(0, (Number(saleData.cashReceived) || 0) - grandTotal));
 
-    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const timeStr = Date.now().toString().slice(-6);
-    const randStr = Math.floor(100 + Math.random() * 900);
-    const invoiceNo = `ORD-${dateStr}-${timeStr}-${randStr}`;
-
-    console.log('[QUICK SALE] creating sale items', { itemCount: cart.length });
+    const invoiceNo = generateDocumentNumber('ORD');
     const saleItems = cart.map((item) => {
-      const buyingPrice = Number(item.product.buyingPrice) || 0;
-      const sellingPrice = Number(item.product.sellingPrice) || 0;
       const quantity = Number(item.quantity) || 1;
+      const unitPrice = lineUnitPrice(item);
       return {
         productId: item.product.id,
         productName: item.product.name || 'Item',
         sku: (item.product.sku || '').trim(),
-        buyingPrice,
-        sellingPrice,
+        buyingPrice: Number(item.product.buyingPrice) || 0,
+        sellingPrice: unitPrice,
         quantity,
         unit: item.product.unit || 'pcs',
-        total: roundMoney(sellingPrice * quantity),
-        image: item.product.image || '',
+        total: roundMoney(unitPrice * quantity),
+        image: item.product.imageUrl || '',
+        imageUrl: item.product.imageUrl || '',
       };
     });
 
-    console.log('[QUICK SALE] creating sale', { invoiceNo, total: grandTotal, paymentMethod: saleData.paymentMethod });
     const newSale: Sale = {
-      id: `sale-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: `sale-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
       invoiceNo,
       customerId: saleData.customerId || '',
       customerName: saleData.customerName || 'Walk-in Customer',
@@ -3849,64 +3848,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       dueAmount,
       changeAmount,
       paymentMethod: saleData.paymentMethod,
-      cashierName: user ? (user.ownerName || user.fullName || 'Cashier') : 'Cashier',
+      cashierName: user ? user.ownerName || user.fullName || 'Cashier' : 'Cashier',
       date: new Date().toISOString(),
       note: saleData.note || '',
+      // Honest sync state (audit 21): PENDING until the queue
+      // confirms the cloud write, FAILED if it cannot.
+      syncStatus: isDemoMode ? 'SYNCED' : 'PENDING_SYNC',
     };
 
-    console.log('[QUICK SALE] updating stock');
-    // 1. Calculate stock deductions
-    const nextProducts = products.map((p) => {
-      const cartMatch = cart.find((c) => c.product.id === p.id);
-      if (cartMatch) {
-        const current = Number(p.currentStock) || 0;
-        const deduct = Number(cartMatch.quantity) || 1;
-        const newStock = Math.max(0, current - deduct);
-        let newStatus: Product['status'] = 'active';
-        if (newStock === 0) newStatus = 'out_of_stock';
-        else if (newStock <= (Number(p.minStockAlert) || 5)) newStatus = 'low';
-
-        return { ...p, currentStock: newStock, status: newStatus };
-      }
-      return p;
+    const changedProducts: Product[] = [];
+    const nextProducts = products.map((prod) => {
+      const cartMatch = cart.find((c) => c.product.id === prod.id);
+      if (!cartMatch) return prod;
+      const newStock = Math.max(0, (Number(prod.currentStock) || 0) - (Number(cartMatch.quantity) || 1));
+      let newStatus: Product['status'] = 'active';
+      if (newStock === 0) newStatus = 'out_of_stock';
+      else if (newStock <= (Number(prod.minStockAlert) || 5)) newStatus = 'low';
+      const updated = { ...prod, currentStock: newStock, status: newStatus };
+      changedProducts.push(updated);
+      return updated;
     });
 
-    // 2. Calculate updated customers
     let nextCustomers = customers;
+    const changedCustomers: Customer[] = [];
     if (saleData.customerId) {
       nextCustomers = customers.map((c) => {
-        if (c.id === saleData.customerId) {
-          const currentSpent = Number(c.totalSpent) || 0;
-          const currentDue = Number(c.dueAmount) || 0;
-          const currentCount = Number(c.lifetimePurchasesCount) || 0;
-          return {
-            ...c,
-            totalSpent: currentSpent + grandTotal,
-            dueAmount: currentDue + dueAmount,
-            lifetimePurchasesCount: currentCount + 1,
-          };
-        }
-        return c;
+        if (c.id !== saleData.customerId) return c;
+        const updated = {
+          ...c,
+          totalSpent: (Number(c.totalSpent) || 0) + grandTotal,
+          dueAmount: (Number(c.dueAmount) || 0) + dueAmount,
+          lifetimePurchasesCount: (Number(c.lifetimePurchasesCount) || 0) + 1,
+          lastPurchaseDate: new Date().toISOString(),
+        };
+        changedCustomers.push(updated);
+        return updated;
       });
     }
 
     const nextSales = [newSale, ...sales];
-
-    // Update local React state and storage IMMEDIATELY
     setProducts(nextProducts);
     setCustomers(nextCustomers);
     setSales(nextSales);
-    const uid = user?.id;
-    try {
-      localStorage.setItem('biz_products', JSON.stringify(nextProducts));
-      if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
-      localStorage.setItem('biz_sales', JSON.stringify(nextSales));
-      if (uid) localStorage.setItem(`biz_sales_${uid}`, JSON.stringify(nextSales));
-      localStorage.setItem('biz_customers', JSON.stringify(nextCustomers));
-      if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
-    } catch (e) {}
-
-    // Update local IndexedDB storage
+    const uid = isDemoMode ? undefined : getStoreId();
+    scopedSet('biz_products', JSON.stringify(nextProducts));
+    scopedSet('biz_sales', JSON.stringify(nextSales));
+    scopedSet('biz_customers', JSON.stringify(nextCustomers));
     if (uid) {
       offlineDb.setCollection(uid, 'sales', nextSales).catch(() => {});
       offlineDb.setCollection(uid, 'products', nextProducts).catch(() => {});
@@ -3916,17 +3903,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     clearCart();
     logActivity('Completed POS Sale', 'নতুন বিক্রয় ইনভয়েস সম্পন্ন', `${invoiceNo} - Total: ${formatCurrency(grandTotal)}`);
 
-    // Enqueue operation in robust Offline Sync Queue
     if (uid) {
-      syncQueueService
-        .enqueue('CREATE_SALE', {
+      setLastCheckoutSyncStatus('PENDING_SYNC');
+      try {
+        const opId = await syncQueueService.enqueue('CREATE_SALE', {
           sale: newSale,
-          products: nextProducts,
-          customers: nextCustomers,
-        })
-        .catch((err) => {
-          console.warn('[SyncQueue] Notice enqueuing sale:', err);
+          // Changed records only — never the whole array (audit 20).
+          products: changedProducts,
+          customers: changedCustomers,
         });
+        newSale.opId = opId;
+        // If already online the queue flushes immediately; the
+        // onResult listener flips the sale to SYNCED/FAILED.
+        syncQueueService.triggerSync().catch(() => {});
+      } catch (err) {
+        console.warn('[SyncQueue] Notice enqueuing sale:', err);
+        setLastCheckoutSyncStatus('FAILED');
+        setSales((prev) =>
+          prev.map((sale) => (sale.id === newSale.id ? { ...sale, syncStatus: 'FAILED' } : sale))
+        );
+      }
     }
 
     return newSale;
@@ -3934,15 +3930,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync categories and brands to localStorage
   useEffect(() => {
-    localStorage.setItem('biz_categories', JSON.stringify(categories));
+    scopedSet('biz_categories', JSON.stringify(categories));
   }, [categories]);
 
   useEffect(() => {
-    localStorage.setItem('biz_brands', JSON.stringify(brands));
+    scopedSet('biz_brands', JSON.stringify(brands));
   }, [brands]);
 
   // Categories & Brands CRUD Methods
   const addCategory = async (name: string, description?: string): Promise<void> => {
+    requirePermission('categories', 'managing categories');
     if (!name || !name.trim()) return;
     const trimmed = name.trim();
     const exists = categories.find((c) => c.name.toLowerCase() === trimmed.toLowerCase());
@@ -3954,7 +3951,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       productCount: 0,
     };
     const next = [...categories, newCat];
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'categories', { items: next });
     }
@@ -3962,8 +3959,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteCategory = async (id: string): Promise<void> => {
+    requirePermission('categories', 'managing categories');
     const next = categories.filter((c) => c.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'categories', { items: next });
     }
@@ -3971,6 +3969,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addBrand = async (name: string, description?: string): Promise<void> => {
+    requirePermission('categories', 'managing brands');
     if (!name || !name.trim()) return;
     const trimmed = name.trim();
     const exists = brands.find((b) => b.name.toLowerCase() === trimmed.toLowerCase());
@@ -3981,7 +3980,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       description: description || '',
     };
     const next = [...brands, newBrand];
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'brands', { items: next });
     }
@@ -3989,8 +3988,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteBrand = async (id: string): Promise<void> => {
+    requirePermission('categories', 'managing brands');
     const next = brands.filter((b) => b.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'brands', { items: next });
     }
@@ -3999,27 +3999,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Product CRUD
   const addProduct = async (data: Omit<Product, 'id' | 'createdAt' | 'status'>): Promise<Product> => {
-    // Check product limits based on authoritative subscription plan limits
-    const isOwner = isTeamStockAdmin(user?.email) || user?.role === 'PlatformOwner';
-    const planLimits = getPlanLimits(user?.subscriptionPlan, user?.subscriptionStatus === 'expired');
-    
-    if (!isOwner && planLimits.maxProducts !== Number.POSITIVE_INFINITY) {
+    requirePermission('createProduct', 'adding products');
+    assertPlanAllows('adding products');
+    const planLimits = effectivePlanLimits();
+    if (!isPlatformOwner && !isDemoMode && planLimits.maxProducts !== Number.POSITIVE_INFINITY) {
       if (products.length >= planLimits.maxProducts) {
         const msg = `Free Trial plan limit reached (Max ${planLimits.maxProducts} products). Please upgrade to Pro or Premium for unlimited product catalogue.`;
         alert(msg);
         throw new Error(msg);
       }
     }
-
-    if (!isOwner && planLimits.maxStockTotal !== Number.POSITIVE_INFINITY) {
-      const currentTotalStock = products.reduce((sum, p) => sum + (Number(p.currentStock) || 0), 0);
-      const newStock = Number(data.currentStock) || 0;
-      if (currentTotalStock + newStock > planLimits.maxStockTotal) {
-        const msg = `Free Trial inventory capacity limit reached (${planLimits.maxStockTotal} total units max). Please upgrade to Pro or Premium for unlimited stock storage.`;
-        alert(msg);
-        throw new Error(msg);
-      }
-    }
+    assertStockCapacity(totalStockUnits() + (Number(data.currentStock) || 0));
 
     // Auto add category & brand if new
     if (data.category) await addCategory(data.category);
@@ -4042,7 +4032,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const nextProducts = [newProd, ...products];
 
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting product ${newProd.name} to Supabase...`);
       await saveUserCloudCollection(uid, 'products', { items: nextProducts });
@@ -4051,7 +4041,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setProducts(nextProducts);
     try {
-      localStorage.setItem('biz_products', JSON.stringify(nextProducts));
+      scopedSet('biz_products', JSON.stringify(nextProducts));
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
     } catch (e) {}
 
@@ -4060,6 +4050,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateProduct = async (id: string, updatedFields: Partial<Product>): Promise<void> => {
+    requirePermission('editProduct', 'editing products');
+    const existingProduct = products.find((prod) => prod.id === id);
+    if (existingProduct && updatedFields.currentStock !== undefined) {
+      assertStockCapacity(
+        totalStockUnits() -
+          (Number(existingProduct.currentStock) || 0) +
+          (Number(updatedFields.currentStock) || 0)
+      );
+    }
     const nextProducts = products.map((p) => {
       if (p.id === id) {
         const sku = (updatedFields.sku || p.sku || '').trim() || generateUniqueSku(products);
@@ -4076,7 +4075,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return p;
     });
 
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting updated product ${id} to Supabase...`);
       await saveUserCloudCollection(uid, 'products', { items: nextProducts });
@@ -4085,7 +4084,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setProducts(nextProducts);
     try {
-      localStorage.setItem('biz_products', JSON.stringify(nextProducts));
+      scopedSet('biz_products', JSON.stringify(nextProducts));
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
     } catch (e) {}
 
@@ -4093,8 +4092,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteProduct = async (id: string): Promise<void> => {
+    requirePermission('deleteProduct', 'deleting products');
     const nextProducts = products.filter((p) => p.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting deleted product ${id} to Supabase...`);
       await saveUserCloudCollection(uid, 'products', { items: nextProducts });
@@ -4103,7 +4103,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setProducts(nextProducts);
     try {
-      localStorage.setItem('biz_products', JSON.stringify(nextProducts));
+      scopedSet('biz_products', JSON.stringify(nextProducts));
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
     } catch (e) {}
 
@@ -4111,7 +4111,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const clearAllProducts = async (): Promise<void> => {
-    const uid = user?.id;
+    requirePermission('deleteProduct', 'deleting products');
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'products', { items: [] });
     }
@@ -4119,7 +4120,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setProducts([]);
     setCart([]);
     try {
-      localStorage.setItem('biz_products', JSON.stringify([]));
+      scopedSet('biz_products', JSON.stringify([]));
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify([]));
     } catch (e) {}
 
@@ -4133,8 +4134,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     reason: string,
     type: 'addition' | 'reduction' | 'damage_writeoff' | 'audit_correction'
   ): Promise<void> => {
+    requirePermission('stockAdjustment', 'adjusting stock');
     const prod = products.find((p) => p.id === productId);
     if (!prod) return;
+    assertStockCapacity(totalStockUnits() + Math.max(0, quantityDelta));
 
     const newStock = Math.max(0, prod.currentStock + quantityDelta);
     let newStatus: Product['status'] = 'active';
@@ -4157,7 +4160,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const nextAdjustments = [newAdj, ...adjustments];
 
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting stock adjustment for product ${productId} to Supabase...`);
       await saveUserCloudCollectionsBatch(uid, {
@@ -4170,7 +4173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setProducts(nextProducts);
     setAdjustments(nextAdjustments);
     try {
-      localStorage.setItem('biz_products', JSON.stringify(nextProducts));
+      scopedSet('biz_products', JSON.stringify(nextProducts));
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
     } catch (e) {}
 
@@ -4179,6 +4182,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Customers & Suppliers
   const addCustomer = async (custData: Omit<Customer, 'id' | 'createdAt' | 'dueAmount' | 'totalSpent' | 'lifetimePurchasesCount'>): Promise<Customer> => {
+    requirePermission('customers', 'managing customers');
     const newCust: Customer = {
       ...custData,
       id: `cust-${Date.now()}`,
@@ -4189,14 +4193,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const nextCustomers = [newCust, ...customers];
 
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
     }
 
     setCustomers(nextCustomers);
     try {
-      localStorage.setItem('biz_customers', JSON.stringify(nextCustomers));
+      scopedSet('biz_customers', JSON.stringify(nextCustomers));
       if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
     } catch (e) {}
 
@@ -4205,15 +4209,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateCustomer = async (id: string, custData: Partial<Customer>): Promise<void> => {
+    requirePermission('customers', 'managing customers');
     const nextCustomers = customers.map((c) => (c.id === id ? { ...c, ...custData } : c));
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
     }
 
     setCustomers(nextCustomers);
     try {
-      localStorage.setItem('biz_customers', JSON.stringify(nextCustomers));
+      scopedSet('biz_customers', JSON.stringify(nextCustomers));
       if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
     } catch (e) {}
 
@@ -4221,15 +4226,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteCustomer = async (id: string): Promise<void> => {
+    requirePermission('customers', 'managing customers');
     const nextCustomers = customers.filter((c) => c.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
     }
 
     setCustomers(nextCustomers);
     try {
-      localStorage.setItem('biz_customers', JSON.stringify(nextCustomers));
+      scopedSet('biz_customers', JSON.stringify(nextCustomers));
       if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
     } catch (e) {}
 
@@ -4237,6 +4243,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addSupplier = async (suppData: Omit<Supplier, 'id' | 'createdAt' | 'dueAmount' | 'totalPurchasesCount'>): Promise<Supplier> => {
+    requirePermission('suppliers', 'managing suppliers');
     const newSupp: Supplier = {
       ...suppData,
       id: `supp-${Date.now()}`,
@@ -4245,14 +4252,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString().split('T')[0],
     };
     const nextSuppliers = [newSupp, ...suppliers];
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
     }
 
     setSuppliers(nextSuppliers);
     try {
-      localStorage.setItem('biz_suppliers', JSON.stringify(nextSuppliers));
+      scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
       if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
     } catch (e) {}
 
@@ -4261,15 +4268,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateSupplier = async (id: string, suppData: Partial<Supplier>): Promise<void> => {
+    requirePermission('suppliers', 'managing suppliers');
     const nextSuppliers = suppliers.map((s) => (s.id === id ? { ...s, ...suppData } : s));
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
     }
 
     setSuppliers(nextSuppliers);
     try {
-      localStorage.setItem('biz_suppliers', JSON.stringify(nextSuppliers));
+      scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
       if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
     } catch (e) {}
 
@@ -4277,15 +4285,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteSupplier = async (id: string): Promise<void> => {
+    requirePermission('suppliers', 'managing suppliers');
     const nextSuppliers = suppliers.filter((s) => s.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
     }
 
     setSuppliers(nextSuppliers);
     try {
-      localStorage.setItem('biz_suppliers', JSON.stringify(nextSuppliers));
+      scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
       if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
     } catch (e) {}
 
@@ -4310,15 +4319,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSalaryAdjustments([]);
     setGeneratedProductCodes([]);
     setProductQRCounts({});
-    localStorage.setItem('biz_products', JSON.stringify([]));
-    localStorage.setItem('biz_customers', JSON.stringify([]));
-    localStorage.setItem('biz_suppliers', JSON.stringify([]));
-    localStorage.setItem('biz_sales', JSON.stringify([]));
-    localStorage.setItem('biz_expenses', JSON.stringify([]));
-    localStorage.setItem('biz_purchases', JSON.stringify([]));
-    localStorage.setItem('biz_investments', JSON.stringify([]));
-    localStorage.setItem('biz_capital_withdrawals', JSON.stringify([]));
-    const uid = user?.id;
+    scopedSet('biz_products', JSON.stringify([]));
+    scopedSet('biz_customers', JSON.stringify([]));
+    scopedSet('biz_suppliers', JSON.stringify([]));
+    scopedSet('biz_sales', JSON.stringify([]));
+    scopedSet('biz_expenses', JSON.stringify([]));
+    scopedSet('biz_purchases', JSON.stringify([]));
+    scopedSet('biz_investments', JSON.stringify([]));
+    scopedSet('biz_capital_withdrawals', JSON.stringify([]));
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'products', { items: [] });
       await saveUserCloudCollection(uid, 'sales', { items: [] });
@@ -4344,7 +4353,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSales(initialSales);
     setExpenses(initialExpenses);
     setPurchases(initialPurchases);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'products', { items: initialProducts });
       await saveUserCloudCollection(uid, 'sales', { items: initialSales });
@@ -4358,19 +4367,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Expenses & Purchases
   const addExpense = async (expData: Omit<Expense, 'id'>): Promise<Expense> => {
+    requirePermission('expenses', 'managing expenses');
     const newExp: Expense = {
       ...expData,
       id: `exp-${Date.now()}`,
     };
     const next = [newExp, ...expenses];
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'expenses', { items: next });
     }
 
     setExpenses(next);
     try {
-      localStorage.setItem('biz_expenses', JSON.stringify(next));
+      scopedSet('biz_expenses', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_expenses_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4379,15 +4389,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateExpense = async (id: string, expData: Partial<Expense>): Promise<void> => {
+    requirePermission('expenses', 'managing expenses');
     const next = expenses.map((e) => (e.id === id ? { ...e, ...expData } : e));
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'expenses', { items: next });
     }
 
     setExpenses(next);
     try {
-      localStorage.setItem('biz_expenses', JSON.stringify(next));
+      scopedSet('biz_expenses', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_expenses_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4398,16 +4409,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteExpense = async (id: string): Promise<void> => {
+    requirePermission('expenses', 'managing expenses');
     const removed = expenses.find((e) => e.id === id);
     const next = expenses.filter((e) => e.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'expenses', { items: next });
     }
 
     setExpenses(next);
     try {
-      localStorage.setItem('biz_expenses', JSON.stringify(next));
+      scopedSet('biz_expenses', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_expenses_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4417,7 +4429,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addPurchase = async (pData: Omit<Purchase, 'id' | 'purchaseNo'>): Promise<Purchase> => {
-    const purchaseNo = `PUR-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    requirePermission('purchases', 'recording purchases');
+    assertPlanAllows('recording purchases');
+    assertStockCapacity(
+      totalStockUnits() +
+        pData.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)
+    );
+    const purchaseNo = generateDocumentNumber('PUR');
     const newPurchase: Purchase = {
       ...pData,
       id: `pur-${Date.now()}`,
@@ -4458,26 +4476,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const nextPurchases = [newPurchase, ...purchases];
 
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      console.log(`[CloudSync] Persisting purchase ${purchaseNo} to Supabase...`);
-      await saveUserCloudCollectionsBatch(uid, {
-        products: { items: nextProducts },
-        suppliers: { items: nextSuppliers },
-        purchases: { items: nextPurchases },
-      });
-      console.log(`[CloudSync] Purchase ${purchaseNo} persisted.`);
+      // Record-level writes only (audit 20): the purchase, the
+      // changed products and the changed supplier.
+      const changedProductIds = new Set(pData.items.map((item) => item.productId));
+      await saveUserCloudRecords(uid, 'purchases', [newPurchase]);
+      await saveUserCloudRecords(
+        uid,
+        'products',
+        nextProducts.filter((prod) => changedProductIds.has(prod.id))
+      );
+      await saveUserCloudRecords(
+        uid,
+        'suppliers',
+        nextSuppliers.filter((sup) => sup.id === pData.supplierId)
+      );
     }
 
     setProducts(nextProducts);
     setSuppliers(nextSuppliers);
     setPurchases(nextPurchases);
     try {
-      localStorage.setItem('biz_products', JSON.stringify(nextProducts));
+      scopedSet('biz_products', JSON.stringify(nextProducts));
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
-      localStorage.setItem('biz_purchases', JSON.stringify(nextPurchases));
+      scopedSet('biz_purchases', JSON.stringify(nextPurchases));
       if (uid) localStorage.setItem(`biz_purchases_${uid}`, JSON.stringify(nextPurchases));
-      localStorage.setItem('biz_suppliers', JSON.stringify(nextSuppliers));
+      scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
       if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
     } catch (e) {}
 
@@ -4493,13 +4518,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     paymentMethod: string;
     note?: string;
   }): Promise<DueCollection | undefined> => {
-    const uid = user?.id;
+    requirePermission('customerDue', 'collecting due payments');
+    const uid = isDemoMode ? undefined : getStoreId();
     if (data.type === 'customer') {
       const target = customers.find((c) => c.id === data.entityId);
       if (!target) return;
 
       const previousDue = target.dueAmount;
-      const remainingDue = Math.max(0, previousDue - data.amountPaid);
+      const appliedAmount = Math.min(Math.max(0, data.amountPaid), Math.max(0, previousDue));
+      const remainingDue = Math.max(0, previousDue - appliedAmount);
 
       const nextCustomers = customers.map((c) => (c.id === data.entityId ? { ...c, dueAmount: remainingDue } : c));
 
@@ -4508,7 +4535,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         type: 'customer',
         entityId: data.entityId,
         entityName: target.name,
-        amountPaid: data.amountPaid,
+        amountPaid: appliedAmount,
         previousDue,
         remainingDue,
         date: new Date().toISOString(),
@@ -4528,7 +4555,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCustomers(nextCustomers);
       setDueCollections(nextDueCollections);
       try {
-        localStorage.setItem('biz_customers', JSON.stringify(nextCustomers));
+        scopedSet('biz_customers', JSON.stringify(nextCustomers));
         if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
       } catch (e) {}
 
@@ -4539,7 +4566,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!target) return;
 
       const previousDue = target.dueAmount;
-      const remainingDue = Math.max(0, previousDue - data.amountPaid);
+      const appliedAmount = Math.min(Math.max(0, data.amountPaid), Math.max(0, previousDue));
+      const remainingDue = Math.max(0, previousDue - appliedAmount);
 
       const nextSuppliers = suppliers.map((s) => (s.id === data.entityId ? { ...s, dueAmount: remainingDue } : s));
 
@@ -4548,7 +4576,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         type: 'supplier',
         entityId: data.entityId,
         entityName: target.name,
-        amountPaid: data.amountPaid,
+        amountPaid: appliedAmount,
         previousDue,
         remainingDue,
         date: new Date().toISOString(),
@@ -4568,7 +4596,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSuppliers(nextSuppliers);
       setDueCollections(nextDueCollections);
       try {
-        localStorage.setItem('biz_suppliers', JSON.stringify(nextSuppliers));
+        scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
         if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
       } catch (e) {}
 
@@ -4579,6 +4607,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Capital & Investment Management
   const addInvestment = async (invData: Omit<Investment, 'id' | 'createdAt' | 'updatedAt'>): Promise<Investment> => {
+    requirePermission('capitalInvestment', 'capital changes');
     const newInv: Investment = {
       ...invData,
       id: `inv-${Date.now()}`,
@@ -4586,14 +4615,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedAt: new Date().toISOString(),
     };
     const next = [newInv, ...investments];
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'investments', { items: next });
     }
 
     setInvestments(next);
     try {
-      localStorage.setItem('biz_investments', JSON.stringify(next));
+      scopedSet('biz_investments', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_investments_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4602,17 +4631,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateInvestment = async (id: string, invData: Partial<Investment>): Promise<void> => {
+    requirePermission('capitalInvestment', 'capital changes');
     const next = investments.map((item) =>
       item.id === id ? { ...item, ...invData, updatedAt: new Date().toISOString() } : item
     );
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'investments', { items: next });
     }
 
     setInvestments(next);
     try {
-      localStorage.setItem('biz_investments', JSON.stringify(next));
+      scopedSet('biz_investments', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_investments_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4620,15 +4650,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteInvestment = async (id: string): Promise<void> => {
+    requirePermission('capitalInvestment', 'capital changes');
     const next = investments.filter((item) => item.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'investments', { items: next });
     }
 
     setInvestments(next);
     try {
-      localStorage.setItem('biz_investments', JSON.stringify(next));
+      scopedSet('biz_investments', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_investments_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4638,6 +4669,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addCapitalWithdrawal = async (
     wData: Omit<CapitalWithdrawal, 'id' | 'createdAt' | 'updatedAt'>
   ): Promise<CapitalWithdrawal> => {
+    requirePermission('capitalInvestment', 'capital changes');
     const newWithdrawal: CapitalWithdrawal = {
       ...wData,
       id: `cap-wth-${Date.now()}`,
@@ -4645,14 +4677,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedAt: new Date().toISOString(),
     };
     const next = [newWithdrawal, ...capitalWithdrawals];
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
     }
 
     setCapitalWithdrawals(next);
     try {
-      localStorage.setItem('biz_capital_withdrawals', JSON.stringify(next));
+      scopedSet('biz_capital_withdrawals', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_capital_withdrawals_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4661,17 +4693,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateCapitalWithdrawal = async (id: string, wData: Partial<CapitalWithdrawal>): Promise<void> => {
+    requirePermission('capitalInvestment', 'capital changes');
     const next = capitalWithdrawals.map((item) =>
       item.id === id ? { ...item, ...wData, updatedAt: new Date().toISOString() } : item
     );
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
     }
 
     setCapitalWithdrawals(next);
     try {
-      localStorage.setItem('biz_capital_withdrawals', JSON.stringify(next));
+      scopedSet('biz_capital_withdrawals', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_capital_withdrawals_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4679,15 +4712,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteCapitalWithdrawal = async (id: string): Promise<void> => {
+    requirePermission('capitalInvestment', 'capital changes');
     const next = capitalWithdrawals.filter((item) => item.id !== id);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
     }
 
     setCapitalWithdrawals(next);
     try {
-      localStorage.setItem('biz_capital_withdrawals', JSON.stringify(next));
+      scopedSet('biz_capital_withdrawals', JSON.stringify(next));
       if (uid) localStorage.setItem(`biz_capital_withdrawals_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
@@ -4696,7 +4730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Notifications
   const markNotificationRead = (id: string) => {
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     const nextReadMap: Record<string, boolean> = { ...readNotificationIds, [id]: true };
     const updatedManual = manualNotifications.map((n) => (n.id === id ? { ...n, read: true } : n));
 
@@ -4705,10 +4739,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setManualNotifications(updatedManual);
 
     // 2. Persist to localStorage for current user
-    const storageKey = 'biz_read_notifs_' + (uid || 'default');
+    const storageKey = 'biz_read_notifs_' + (user?.id || 'default');
     try {
       localStorage.setItem(storageKey, JSON.stringify(nextReadMap));
-      localStorage.setItem('biz_manual_notifications', JSON.stringify(updatedManual));
+      scopedSet('biz_manual_notifications', JSON.stringify(updatedManual));
     } catch (e) {}
 
     // 3. Persist to cloud (Supabase via saveUserCloudCollection; the old
@@ -4721,11 +4755,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }).catch((err) => {
         console.warn('[Notification] Cloud sync save notice:', err);
       });
+      markNotificationReadInCloud(uid, id).catch(() => {});
     }
   };
 
   const markAllNotificationsRead = () => {
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     const nextReadMap: Record<string, boolean> = { ...readNotificationIds };
 
     // Mark every active notification as read in the map
@@ -4743,10 +4778,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setManualNotifications(updatedManual);
 
     // 2. Persist to localStorage for current user
-    const storageKey = 'biz_read_notifs_' + (uid || 'default');
+    const storageKey = 'biz_read_notifs_' + (user?.id || 'default');
     try {
       localStorage.setItem(storageKey, JSON.stringify(nextReadMap));
-      localStorage.setItem('biz_manual_notifications', JSON.stringify(updatedManual));
+      scopedSet('biz_manual_notifications', JSON.stringify(updatedManual));
     } catch (e) {}
 
     // 3. Cloud persistence via saveUserCloudCollection (Supabase; the old
@@ -4805,7 +4840,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const saveDevices = async (updated: EmployeeDevice[]) => {
     setDevices(updated);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(updated));
       await saveUserCloudCollection(uid, 'devices', { items: updated });
@@ -4859,7 +4894,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       : [newDevice, ...devices];
 
     setDevices(nextDevices);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -4881,7 +4916,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : d
     );
     setDevices(nextDevices);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -4900,7 +4935,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : d
     );
     setDevices(nextDevices);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -4911,7 +4946,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const deleteDevice = async (deviceIdToDelete: string): Promise<void> => {
     const nextDevices = devices.filter((d) => d.deviceId !== deviceIdToDelete && d.id !== deviceIdToDelete);
     setDevices(nextDevices);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -4926,7 +4961,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : d
     );
     setDevices(nextDevices);
-    const uid = user?.id;
+    const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
@@ -4936,16 +4971,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Calculations for Metrics
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Calculations for Metrics — store-local calendar day (audit 32)
+  const metricsTimeZone = settings.timeZone || user?.timeZone;
+  const todayStr = localDateString(new Date(), metricsTimeZone);
+  const inToday = (value: string) => dateKeyInTimeZone(value, metricsTimeZone) === todayStr;
+  const inCurrentMonth = (value: string) =>
+    dateKeyInTimeZone(value, metricsTimeZone).startsWith(todayStr.substring(0, 7));
 
-  const todaySalesArr = sales.filter((s) => s.date.startsWith(todayStr));
+  const todaySalesArr = sales.filter((s) => inToday(s.date));
   const todaySales = todaySalesArr.reduce((acc, s) => acc + s.total, 0);
 
   // ONLY new due created today from today's sales (previous dues and paid dues excluded)
   const todayDue = todaySalesArr.reduce((acc, s) => acc + (Number(s.dueAmount) || 0), 0);
 
-  const todayPurchasesArr = purchases.filter((p) => p.date.startsWith(todayStr));
+  const todayPurchasesArr = purchases.filter((p) => inToday(p.date));
   const todayDueSuppliers = todayPurchasesArr.reduce((acc, p) => acc + (Number(p.dueAmount) || 0), 0);
 
   const todayBuyingCost = todaySalesArr.reduce((acc, s) => {
@@ -4956,7 +4995,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const todayGrossProfit = todaySales - todayBuyingCost;
 
   const todayExpense = expenses
-    .filter((e) => e.date.startsWith(todayStr))
+    .filter((e) => inToday(e.date))
     .reduce((acc, e) => acc + e.amount, 0);
 
   const todayNetResult = todayGrossProfit - todayExpense;
@@ -4970,11 +5009,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const totalDueCustomers = customers.reduce((acc, c) => acc + c.dueAmount, 0);
   const totalDueSuppliers = suppliers.reduce((acc, s) => acc + s.dueAmount, 0);
 
-  const currentMonthStr = todayStr.substring(0, 7);
-  const monthSalesArr = sales.filter((s) => s.date.startsWith(currentMonthStr));
+  const monthSalesArr = sales.filter((s) => inCurrentMonth(s.date));
   const monthlySales = monthSalesArr.reduce((acc, s) => acc + s.total, 0);
   const monthlyExpense = expenses
-    .filter((e) => e.date.startsWith(currentMonthStr))
+    .filter((e) => inCurrentMonth(e.date))
     .reduce((acc, e) => acc + e.amount, 0);
 
   const monthBuyingCost = monthSalesArr.reduce((acc, s) => {
@@ -4994,7 +5032,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const expiredCount = products.filter((p) => {
     if (!p.expiryDate) return false;
-    return new Date(p.expiryDate) < new Date();
+    return p.expiryDate <= todayStr;
   }).length;
 
   // Capital & Investment calculations (kept strictly isolated from sales, expenses, and profit/loss)
@@ -5011,12 +5049,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...newPrefs,
     };
     setDashboardPreferences(updated);
-    localStorage.setItem('biz_dashboard_preferences', JSON.stringify(updated));
-    if (user?.id) {
-      localStorage.setItem(`biz_dashboard_preferences_${user.id}`, JSON.stringify(updated));
+    scopedSet('biz_dashboard_preferences', JSON.stringify(updated));
+    const sid = isDemoMode ? undefined : getStoreId();
+    if (sid) {
       setUser((prev) => (prev ? { ...prev, dashboardPreferences: updated } : prev));
-      // Dashboard preferences live in localStorage only (Supabase has no
-      // column for them; the old Firestore write never ran).
+      updateSupabaseStoreSettings(sid, { dashboardPreferences: updated }).catch(() => {});
     }
   };
 
@@ -5056,9 +5093,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setSettings(updatedSettings);
-    localStorage.setItem('biz_settings', JSON.stringify(updatedSettings));
+    scopedSet('biz_settings', JSON.stringify(updatedSettings));
 
-    const currentUserId = user?.id;
+    const currentUserId = isDemoMode ? undefined : getStoreId();
     if (currentUserId) {
       localStorage.setItem(`biz_settings_${currentUserId}`, JSON.stringify(updatedSettings));
       try {
@@ -5085,9 +5122,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setSettings(updatedSettings);
-    localStorage.setItem('biz_settings', JSON.stringify(updatedSettings));
+    scopedSet('biz_settings', JSON.stringify(updatedSettings));
 
-    const currentUserId = user?.id;
+    const currentUserId = isDemoMode ? undefined : getStoreId();
     if (currentUserId) {
       localStorage.setItem(`biz_settings_${currentUserId}`, JSON.stringify(updatedSettings));
       try {
@@ -5103,7 +5140,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createOnlineCustomer = async (
     customerData: Partial<OnlineCustomer>
   ): Promise<OnlineCustomer> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const newCustomer: OnlineCustomer = {
       id: `cust_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
       name: customerData.name || 'Unnamed Customer',
@@ -5140,7 +5177,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     customerId: string,
     updates: Partial<OnlineCustomer>
   ) => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const updated = onlineCustomers.map((c) =>
       c.id === customerId ? { ...c, ...updates } : c
     );
@@ -5161,8 +5198,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createOnlineOrder = async (
     orderData: Partial<OnlineOrder>
   ): Promise<OnlineOrder> => {
-    const currentUserId = user?.id || 'default';
-    const orderNumber = `ORD-${Date.now().toString().slice(-6)}`;
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
+    const orderNumber = generateDocumentNumber('ONL');
 
     // Normalize and compute items list with valid numbers
     const items: OnlineOrderItem[] = (orderData.items || []).map((item) => {
@@ -5308,11 +5345,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineOrders', { items: updatedOrders });
-      } catch (cloudErr: any) {
-        console.error('[CreateOnlineOrder] Cloud sync failed:', cloudErr);
-        throw new Error(`Failed to save order to database: ${cloudErr?.message || cloudErr}`);
+      const saved = await saveUserCloudCollection(currentUserId, 'onlineOrders', {
+        items: updatedOrders,
+      }).catch(() => false);
+      if (!saved) {
+        throw new Error('Failed to save order to the cloud database. Please check your connection and try again.');
       }
 
       await syncQueueService.enqueue('CREATE_ONLINE_ORDER', newOrder);
@@ -5325,7 +5362,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     orderId: string,
     updates: Partial<OnlineOrder>
   ) => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const updated = onlineOrders.map((o) =>
       o.id === orderId ? { ...o, ...updates, updatedAt: new Date().toISOString() } : o
     );
@@ -5366,7 +5403,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notes?: string;
     }
   ) => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const existing = onlineOrders.find((o) => o.id === orderId);
     if (!existing) return;
 
@@ -5505,7 +5542,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteOnlineOrder = async (orderId: string) => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const updated = onlineOrders.filter((o) => o.id !== orderId);
     setOnlineOrders(updated);
     localStorage.setItem(`biz_online_orders_${currentUserId}`, JSON.stringify(updated));
@@ -5538,7 +5575,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createOnlineProduct = async (
     productData: Partial<OnlineProduct> & { name: string; sellingPrice: number }
   ): Promise<OnlineProduct> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const newProduct: OnlineProduct = {
       id: `onl_prod_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
       name: productData.name,
@@ -5578,7 +5615,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     productIdOrData: string | OnlineProduct,
     updates?: Partial<OnlineProduct>
   ) => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const targetId = typeof productIdOrData === 'string' ? productIdOrData : productIdOrData.id;
     const targetUpdates = typeof productIdOrData === 'string' ? (updates || {}) : productIdOrData;
 
@@ -5600,7 +5637,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteOnlineProduct = async (productId: string) => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const updated = onlineProducts.filter((p) => p.id !== productId);
     setOnlineProducts(updated);
     localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updated));
@@ -5622,7 +5659,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ==============================================================
 
   const addPersonalContact = async (contactData: Omit<PersonalContact, 'id' | 'createdAt'>): Promise<PersonalContact> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && user?.id) || 'default';
     const newContact: PersonalContact = {
       id: `pcon-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       name: contactData.name.trim(),
@@ -5637,7 +5674,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = [newContact, ...personalContacts];
     setPersonalContacts(updated);
     localStorage.setItem(`biz_personal_contacts_${currentUserId}`, JSON.stringify(updated));
-    localStorage.setItem('biz_personal_contacts', JSON.stringify(updated));
 
     try {
       await offlineDb.setCollection(currentUserId, 'personalLedgerContacts', updated);
@@ -5653,13 +5689,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updatePersonalContact = async (id: string, updates: Partial<PersonalContact>): Promise<void> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && user?.id) || 'default';
     const updated = personalContacts.map((c) =>
       c.id === id ? { ...c, ...updates, updatedAt: new Date().toISOString() } : c
     );
     setPersonalContacts(updated);
     localStorage.setItem(`biz_personal_contacts_${currentUserId}`, JSON.stringify(updated));
-    localStorage.setItem('biz_personal_contacts', JSON.stringify(updated));
 
     try {
       await offlineDb.setCollection(currentUserId, 'personalLedgerContacts', updated);
@@ -5673,7 +5708,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deletePersonalContact = async (id: string): Promise<void> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && user?.id) || 'default';
     const updatedContacts = personalContacts.filter((c) => c.id !== id);
     const updatedTxs = personalTransactions.filter((tx) => tx.contactId !== id);
 
@@ -5681,9 +5716,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPersonalTransactions(updatedTxs);
 
     localStorage.setItem(`biz_personal_contacts_${currentUserId}`, JSON.stringify(updatedContacts));
-    localStorage.setItem('biz_personal_contacts', JSON.stringify(updatedContacts));
     localStorage.setItem(`biz_personal_transactions_${currentUserId}`, JSON.stringify(updatedTxs));
-    localStorage.setItem('biz_personal_transactions', JSON.stringify(updatedTxs));
 
     try {
       await offlineDb.setCollection(currentUserId, 'personalLedgerContacts', updatedContacts);
@@ -5701,7 +5734,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addPersonalTransaction = async (
     txData: Omit<PersonalTransaction, 'id' | 'createdAt'>
   ): Promise<PersonalTransaction> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && user?.id) || 'default';
     const newTx: PersonalTransaction = {
       id: `ptx-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       contactId: txData.contactId,
@@ -5721,7 +5754,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = [newTx, ...personalTransactions];
     setPersonalTransactions(updated);
     localStorage.setItem(`biz_personal_transactions_${currentUserId}`, JSON.stringify(updated));
-    localStorage.setItem('biz_personal_transactions', JSON.stringify(updated));
 
     try {
       await offlineDb.setCollection(currentUserId, 'personalLedgerTransactions', updated);
@@ -5737,13 +5769,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updatePersonalTransaction = async (id: string, updates: Partial<PersonalTransaction>): Promise<void> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && user?.id) || 'default';
     const updated = personalTransactions.map((tx) =>
       tx.id === id ? { ...tx, ...updates, updatedAt: new Date().toISOString() } : tx
     );
     setPersonalTransactions(updated);
     localStorage.setItem(`biz_personal_transactions_${currentUserId}`, JSON.stringify(updated));
-    localStorage.setItem('biz_personal_transactions', JSON.stringify(updated));
 
     try {
       await offlineDb.setCollection(currentUserId, 'personalLedgerTransactions', updated);
@@ -5757,11 +5788,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deletePersonalTransaction = async (id: string): Promise<void> => {
-    const currentUserId = user?.id || 'default';
+    const currentUserId = (!isDemoMode && user?.id) || 'default';
     const updated = personalTransactions.filter((tx) => tx.id !== id);
     setPersonalTransactions(updated);
     localStorage.setItem(`biz_personal_transactions_${currentUserId}`, JSON.stringify(updated));
-    localStorage.setItem('biz_personal_transactions', JSON.stringify(updated));
 
     try {
       await offlineDb.setCollection(currentUserId, 'personalLedgerTransactions', updated);
@@ -5805,6 +5835,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         user,
+        currentUser: user,
+        authChecked,
+        isPlatformOwner,
+        storeOwnerId,
+        teamPermissions,
+        hasPermission,
+        lastCheckoutSyncStatus,
         isEmailVerified,
         login,
         signup,

@@ -20,3 +20,8 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 });
 
 export default supabase;
+
+/** Platform owner identity (mirrors is_platform_owner() in SQL). */
+export const PLATFORM_OWNER_EMAIL = 'yearinvo@gmail.com';
+export const isPlatformOwnerEmail = (email?: string | null): boolean =>
+  (email || '').trim().toLowerCase() === PLATFORM_OWNER_EMAIL;
