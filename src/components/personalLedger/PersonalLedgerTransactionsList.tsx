@@ -220,7 +220,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
                       <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                         <span className="font-semibold">{tx.date}</span>
                         {tx.dueDate && (
-                          <span className="block text-[10px] text-amber-400">
+                          <span className="block text-[11px] text-amber-400">
                             ফেরত: {tx.dueDate}
                           </span>
                         )}
@@ -236,7 +236,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
                           <span>{tx.contactName}</span>
                         </button>
                         {tx.contactPhone && (
-                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                          <span className="text-[11px] text-slate-400 block mt-0.5">
                             {tx.contactPhone}
                           </span>
                         )}
@@ -299,7 +299,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
                       </td>
 
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <button
+                        <button aria-label="মুছুন"
                           type="button"
                           onClick={() => handleDelete(tx.id)}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"

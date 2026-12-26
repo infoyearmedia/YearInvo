@@ -232,7 +232,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                             <span className="truncate">{order.deliveryCity || 'Inside City'}</span>
                           </div>
                           {order.courierName && (
-                            <div className="text-purple-600 dark:text-purple-400 font-semibold text-[10px] truncate">
+                            <div className="text-purple-600 dark:text-purple-400 font-semibold text-[11px] truncate">
                               🚚 {order.courierName}
                               {order.trackingNumber ? ` (${order.trackingNumber})` : ''}
                             </div>
@@ -240,7 +240,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                         </div>
 
                         {/* Item counts & payment note */}
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-100 dark:border-slate-700/60 pt-1.5">
+                        <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 dark:border-slate-700/60 pt-1.5">
                           <span>
                             {order.items?.reduce((s, i) => s + i.quantity, 0) || 1} items
                           </span>
@@ -365,7 +365,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenReturnModal(order)}
-                              className="px-2 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 rounded-lg transition-colors"
+                              className="px-2 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 rounded-lg transition-colors"
                             >
                               Return / Refund
                             </button>
@@ -377,7 +377,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                           <div className="pt-2 border-t border-slate-100 dark:border-slate-700/60 space-y-1">
                             <div className="flex items-center justify-between">
                               <span
-                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                className={`px-2 py-0.5 rounded text-[11px] font-bold ${
                                   isCancelled
                                     ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
                                     : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
@@ -386,12 +386,12 @@ export const OnlineOrderStatusView: React.FC = () => {
                                 {isCancelled ? 'CANCELLED' : 'RETURNED'}
                               </span>
                               {order.financialImpact !== undefined && order.financialImpact < 0 && (
-                                <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400">
+                                <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400">
                                   Loss: {formatCurrency(order.financialImpact)}
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] text-slate-500 dark:text-slate-400 italic truncate">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 italic truncate">
                               {order.cancellationReason || order.returnReason || 'No reason recorded'}
                             </p>
                           </div>
@@ -437,7 +437,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={handleCloseModal}
                 className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
@@ -498,7 +498,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                     key={tag}
                     type="button"
                     onClick={() => setActionReason(tag)}
-                    className="px-2 py-0.5 text-[10px] rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
+                    className="px-2 py-0.5 text-[11px] rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors"
                   >
                     {tag}
                   </button>
@@ -519,7 +519,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                   onChange={(e) => setIncurredCost(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 font-semibold"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 mt-1">
                   Amount paid or owed to courier partner.
                 </p>
               </div>
@@ -535,7 +535,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                   onChange={(e) => setAdditionalCost(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 font-semibold"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 mt-1">
                   Packaging/handling loss (optional).
                 </p>
               </div>
@@ -600,7 +600,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                   Placed on {formatDate(viewDetailOrder.createdAt)}
                 </span>
               </div>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setViewDetailOrder(null)}
                 className="p-1 text-slate-400 hover:text-slate-600"

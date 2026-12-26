@@ -131,7 +131,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
               <Printer className="w-4 h-4" />
               <span className="hidden sm:inline">প্রিন্ট</span>
             </button>
-            <button
+            <button aria-label="Close"
               onClick={onClose}
               className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
             >
@@ -285,7 +285,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
                         <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap print:text-gray-800">
                           {tx.date}
                           {tx.dueDate && (
-                            <span className="block text-[10px] text-amber-400">
+                            <span className="block text-[11px] text-amber-400">
                               ফেরত: {tx.dueDate}
                             </span>
                           )}
@@ -293,22 +293,22 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
                         <td className="py-2.5 px-3">
                           <div className="font-semibold text-white print:text-gray-900 flex items-center gap-1.5">
                             {isReceivableTx && (
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px]">
                                 টাকা দিয়েছি (আমি পাব)
                               </span>
                             )}
                             {isPayableTx && (
-                              <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[11px]">
                                 টাকা নিয়েছি (আমি দেব)
                               </span>
                             )}
                             {isSettleRec && (
-                              <span className="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400 text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-400 text-[11px]">
                                 আদায় পেলাম
                               </span>
                             )}
                             {isSettlePaid && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[11px]">
                                 পরিশোধ দিয়েছি
                               </span>
                             )}
@@ -349,7 +349,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
                           {!isPayableTx && !isSettlePaid && <span className="text-slate-600">-</span>}
                         </td>
                         <td className="py-2.5 px-3 text-center print:hidden whitespace-nowrap">
-                          <button
+                          <button aria-label="Delete Transaction"
                             type="button"
                             onClick={() => {
                               if (window.confirm('এই লেনদেনটি মুছে ফেলতে চান?')) {

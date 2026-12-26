@@ -274,7 +274,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
 
                     <div className="flex items-center gap-1">
                       {contact.phone && (
-                        <button
+                        <button aria-label="WhatsApp"
                           type="button"
                           onClick={() => handleWhatsApp(contact.phone, contact.name, netBalance)}
                           title="WhatsApp"
@@ -283,7 +283,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                           <MessageSquare className="w-4 h-4" />
                         </button>
                       )}
-                      <button
+                      <button aria-label="Edit Details"
                         type="button"
                         onClick={() => onOpenEditContact(contact)}
                         title="Edit Details"
@@ -291,7 +291,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button
+                      <button aria-label="Delete Person"
                         type="button"
                         onClick={() => handleDelete(contact.id, contact.name)}
                         title="Delete Person"
@@ -326,7 +326,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                         {isPayable && (language === 'bn' ? 'আমি দেব' : 'I Will Pay')}
                         {isSettled && (language === 'bn' ? 'হিসাব ক্লিয়ার' : 'Settled')}
                       </span>
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[11px] text-slate-500">
                         {txCount} {language === 'bn' ? 'টি লেনদেন' : 'txs'}
                       </span>
                     </div>
@@ -370,7 +370,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                     <span>{language === 'bn' ? 'লেনদেন' : 'Add Tx'}</span>
                   </button>
 
-                  <button
+                  <button aria-label="খতিয়ান / বিবরণী"
                     type="button"
                     onClick={() => onOpenStatement(contact)}
                     className="py-2 px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white text-xs font-bold transition-colors"

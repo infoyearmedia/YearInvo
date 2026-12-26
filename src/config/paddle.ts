@@ -1,4 +1,4 @@
-import { BillingCycle } from '../types';
+import { BillingCycle, normalizePlanName } from '../types';
 
 export type PaddleBillingDuration = 'monthly' | '6_month' | 'yearly' | '5_year';
 
@@ -111,10 +111,12 @@ const hasAnyPaddlePriceId = [
 export const PADDLE_CONFIG = {
   environment,
   clientToken,
-  checkoutEnabled: hasAnyPaddlePriceId as boolean,
-  checkoutStatusReason: (hasAnyPaddlePriceId
+  // Disabled until BOTH a client token and real price IDs exist
+  // (audit 11): PayPal/Card ride on Paddle, so they inherit this.
+  checkoutEnabled: (hasAnyPaddlePriceId && Boolean(clientToken)) as boolean,
+  checkoutStatusReason: (hasAnyPaddlePriceId && clientToken
     ? ''
-    : 'Card checkout is not available yet — no Paddle price IDs are configured. Please pay manually (bKash / Nagad / Rocket / bank) and submit your transaction ID below for approval.') as string,
+    : 'Card / PayPal checkout is not available yet. Please pay manually with an enabled local method below and submit your transaction ID for approval.') as string,
 
   priceIds: {
     // Pro Tier (4 Durations)
@@ -158,7 +160,7 @@ export const getPaddlePriceId = (
   plan: 'Pro' | 'Business' | 'Premium' | 'Lifetime' | string,
   billingCycle: BillingCycle | string
 ): string => {
-  const normPlan = plan === 'Premium' || plan === 'Business' || plan === 'Lifetime' ? 'Premium' : 'Pro';
+  const normPlan = normalizePlanName(plan) === 'Pro' ? 'Pro' : 'Premium';
   const normCycle = (billingCycle || 'monthly').toString().toLowerCase();
 
   const isSixMonths = normCycle === 'six_months' || normCycle === '6_month' || normCycle === '6months';

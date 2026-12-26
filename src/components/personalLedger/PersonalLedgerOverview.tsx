@@ -426,7 +426,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-white truncate">{tx.contactName}</span>
-                        <span className="text-[10px] text-slate-500">({tx.date})</span>
+                        <span className="text-[11px] text-slate-500">({tx.date})</span>
                       </div>
                       <p className="text-[11px] text-slate-400 truncate">
                         {isReceivable && (language === 'bn' ? 'টাকা ঋণ দিয়েছি (আমি পাব)' : 'Lent Money')}
@@ -455,7 +455,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
                       {isSettleRec && `-${formatCurrency(tx.amount)} (আদায়)`}
                       {isSettlePaid && `-${formatCurrency(tx.amount)} (শোধ)`}
                     </span>
-                    <span className="text-[10px] text-slate-500">{tx.paymentMethod || 'Cash'}</span>
+                    <span className="text-[11px] text-slate-500">{tx.paymentMethod || 'Cash'}</span>
                   </div>
                 </div>
               );

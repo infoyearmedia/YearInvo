@@ -155,7 +155,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                 : 'Lending, borrowing, or repayment record'}
             </p>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
@@ -193,7 +193,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                   <div className="text-xs font-bold text-white">
                     {language === 'bn' ? 'আমি পাব (ঋণ দিলাম)' : 'I Will Receive'}
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[11px] text-slate-400">
                     {language === 'bn' ? 'অন্যকে টাকা দিয়েছি' : 'Lent money to contact'}
                   </div>
                 </div>
@@ -215,7 +215,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                   <div className="text-xs font-bold text-white">
                     {language === 'bn' ? 'আমি দেব (ঋণ নিলাম)' : 'I Will Pay'}
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[11px] text-slate-400">
                     {language === 'bn' ? 'অন্যের থেকে টাকা নিয়েছি' : 'Borrowed from contact'}
                   </div>
                 </div>
@@ -235,7 +235,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                   <div className="text-xs font-bold text-white">
                     {language === 'bn' ? 'আদায় পেলাম' : 'Received Back'}
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[11px] text-slate-400">
                     {language === 'bn' ? 'পাওনা টাকা ফেরত পেয়েছি' : 'Settlement of receivable'}
                   </div>
                 </div>
@@ -255,7 +255,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                   <div className="text-xs font-bold text-white">
                     {language === 'bn' ? 'পরিশোধ দিলাম' : 'Paid Back'}
                   </div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[11px] text-slate-400">
                     {language === 'bn' ? 'দেনা টাকা পরিশোধ করেছি' : 'Settlement of payable'}
                   </div>
                 </div>

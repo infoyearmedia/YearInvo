@@ -330,7 +330,7 @@ export const OnlineProductsView: React.FC = () => {
                         {formatCurrency(prod.sellingPrice)}
                       </div>
                       {prod.buyingPrice > 0 && (
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[11px] text-slate-400">
                           Cost: {formatCurrency(prod.buyingPrice)}
                         </div>
                       )}
@@ -347,7 +347,7 @@ export const OnlineProductsView: React.FC = () => {
                           {prod.stock} {prod.unit || 'pcs'}
                         </span>
                         {prod.stock <= (prod.minStockAlert || 3) && (
-                          <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                          <span className="px-1.5 py-0.5 text-[11px] font-bold rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
                             Low
                           </span>
                         )}
@@ -366,7 +366,7 @@ export const OnlineProductsView: React.FC = () => {
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
-                        <button
+                        <button aria-label="Edit"
                           type="button"
                           onClick={() => handleOpenEditModal(prod)}
                           className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950 rounded-lg transition-colors"
@@ -374,7 +374,7 @@ export const OnlineProductsView: React.FC = () => {
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button
+                        <button aria-label="Delete"
                           type="button"
                           onClick={() => setDeleteConfirmId(prod.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg transition-colors"
@@ -401,7 +401,7 @@ export const OnlineProductsView: React.FC = () => {
                 <Package className="w-5 h-5 text-indigo-600" />
                 <span>{editingProduct ? t('editOnlineProduct') || 'Edit Online Product' : t('addOnlineProduct') || 'Add Online Product'}</span>
               </h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"

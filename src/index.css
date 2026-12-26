@@ -273,3 +273,24 @@
 
 
 
+
+/* Accessibility (audit 36): visible keyboard focus everywhere, even where
+   components use outline-none; minimum readable text size. */
+:focus-visible {
+  outline: 2px solid #ff5c01 !important;
+  outline-offset: 2px;
+}
+[class*="text-[9px]"],
+[class*="text-[10px]"] {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+.text-readable { font-size: 0.8125rem; line-height: 1.45; }
+.text-readable-sm { font-size: 0.75rem; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

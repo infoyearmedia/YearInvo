@@ -55,6 +55,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
 
       if (initialContact) {
         await updatePersonalContact(initialContact.id, {
+          ...initialContact,
           name: name.trim(),
           phone: phone.trim(),
           address: address.trim(),
@@ -108,7 +109,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
@@ -152,7 +153,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder={language === 'bn' ? '০১৭xxxxxxxx' : '+880 1700 000000'}
+                placeholder={language === 'bn' ? '০১৭xxxxxxxx' : '01XXXXXXXXX'}
                 className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
               />
             </div>

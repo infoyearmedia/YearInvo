@@ -1,5 +1,7 @@
 import { BillingCycle } from '../types';
 import { PRICING_CONFIG, calculatePlanPricing } from './pricing';
+import { PADDLE_CONFIG } from './paddle';
+import type { PlatformPaymentSettings } from '../services/platformSettings';
 
 export type PaymentRegionId = 'international' | 'bangladesh';
 
@@ -47,7 +49,7 @@ export const PAYMENT_REGIONS: PaymentRegionConfig[] = [
   {
     id: 'bangladesh',
     title: 'Bangladesh',
-    subtitle: 'bKash, Nagad, Rocket, Bank Transfer (৳)',
+    subtitle: 'Local mobile & bank payment (৳)',
     currency: 'BDT',
     currencySymbol: '৳',
   },
@@ -99,7 +101,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     id: 'paddle_checkout',
     name: 'Paddle Checkout',
     region: 'international',
-    enabled: true,
+    enabled: PADDLE_CONFIG.checkoutEnabled,
     currency: 'USD',
     currencySymbol: '$',
     description: 'Official secure global checkout with Card, PayPal, Google Pay & local methods',
@@ -111,7 +113,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     id: 'paypal',
     name: 'PayPal',
     region: 'international',
-    enabled: true,
+    enabled: PADDLE_CONFIG.checkoutEnabled,
     currency: 'USD',
     currencySymbol: '$',
     description: 'Fast & secure checkout with PayPal via Paddle Checkout',
@@ -122,7 +124,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     id: 'card',
     name: 'Credit / Debit Card',
     region: 'international',
-    enabled: true,
+    enabled: PADDLE_CONFIG.checkoutEnabled,
     currency: 'USD',
     currencySymbol: '$',
     description: 'Visa, Mastercard, American Express & major cards via Paddle',
@@ -152,15 +154,15 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     id: 'nagad',
     name: 'Nagad',
     region: 'bangladesh',
-    enabled: true,
+    enabled: false,
     currency: 'BDT',
     currencySymbol: '৳',
     description: 'Send Money or Payment using Nagad App or USSD *167#',
     logoType: 'nagad',
     instructions: {
-      accountName: 'YearInvo POS Ltd',
-      accountNumber: '01800000000',
-      note: '1. Go to Nagad App -> Send Money\n2. Enter Number: 01800000000\n3. Enter Amount & Reference (Store Name)\n4. Copy TrxID and enter below.',
+      accountName: '',
+      accountNumber: '',
+      note: '',
     },
     supportedPlans: bdSupportedPlans,
   },
@@ -168,15 +170,15 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     id: 'rocket',
     name: 'Rocket',
     region: 'bangladesh',
-    enabled: true,
+    enabled: false,
     currency: 'BDT',
     currencySymbol: '৳',
     description: 'Dutch-Bangla Bank Rocket mobile banking transfer (*322#)',
     logoType: 'rocket',
     instructions: {
-      accountName: 'YearInvo POS Ltd',
-      accountNumber: '01900000000-1',
-      note: '1. Dial *322# or open Rocket App -> Send Money\n2. Enter Account: 01900000000-1\n3. Enter Amount & Reference\n4. Copy TrxID and enter below.',
+      accountName: '',
+      accountNumber: '',
+      note: '',
     },
     supportedPlans: bdSupportedPlans,
   },
@@ -184,23 +186,59 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     id: 'bank_transfer',
     name: 'Bank Transfer',
     region: 'bangladesh',
-    enabled: true,
+    enabled: false,
     currency: 'BDT',
     currencySymbol: '৳',
     description: 'Direct EFT / NPSB / BEFTN bank transfer to company account',
     logoType: 'bank',
     instructions: {
-      accountName: 'YearInvo Software Solution',
-      accountNumber: '1501203948501001',
-      branch: 'Gulshan Branch, BRAC Bank PLC',
-      note: 'Please include your Store Name or Email as reference in the bank transfer note/slip.',
+      accountName: '',
+      accountNumber: '',
+      branch: '',
+      note: '',
     },
     supportedPlans: bdSupportedPlans,
   },
 ];
 
 export const getEnabledProviders = (region?: PaymentRegionId): PaymentProviderConfig[] => {
-  return PAYMENT_PROVIDERS.filter((p) => p.enabled && (!region || p.region === region));
+  return PAYMENT_PROVIDERS.filter(
+    (p) =>
+      p.enabled &&
+      (!region || p.region === region) &&
+      // A Bangladesh method with no number is a placeholder, never show it.
+      (p.region !== 'bangladesh' || Boolean(p.instructions?.accountNumber))
+  );
+};
+
+/**
+ * Overlay the Owner Panel's global payment settings
+ * (platform_settings) onto the static provider list, so what
+ * Boss edits is what customers see (audit 10).
+ */
+export const withPlatformPaymentSettings = (
+  settings: PlatformPaymentSettings
+): PaymentProviderConfig[] => {
+  const byId: Record<string, { enabled: boolean; number: string; accountName?: string; bankName?: string; branchName?: string; instructions?: string }> = {
+    bkash: settings.bkash,
+    nagad: settings.nagad,
+    rocket: settings.rocket,
+    bank_transfer: settings.bank,
+  };
+  return PAYMENT_PROVIDERS.map((p) => {
+    const m = byId[p.id];
+    if (!m) return p;
+    return {
+      ...p,
+      enabled: Boolean(m.enabled && m.number),
+      instructions: {
+        accountName: m.accountName || settings.receiverName || '',
+        accountNumber: m.number || '',
+        branch: m.branchName || m.bankName || '',
+        note: m.instructions || settings.transactionIdInstruction || '',
+      },
+    };
+  });
 };
 
 export const getProviderById = (id: string): PaymentProviderConfig | undefined => {
@@ -212,15 +250,15 @@ export const getProviderById = (id: string): PaymentProviderConfig | undefined =
 // deliberately NOT read from a customer's store settings.
 export const PLATFORM_BANGLADESH_PAYMENT: Record<string, any> = {
   bkash: { enabled: true, number: '01913181309', type: 'Personal' },
-  nagad: { enabled: true, number: '01800000000', type: 'Personal' },
-  rocket: { enabled: true, number: '01900000000-1', type: 'Personal' },
+  nagad: { enabled: false, number: '', type: 'Personal' },
+  rocket: { enabled: false, number: '', type: 'Personal' },
   bank: {
-    enabled: true,
-    number: '1501203948501001',
+    enabled: false,
+    number: '',
     type: 'Bank Account',
-    bankName: 'BRAC Bank PLC',
-    branchName: 'Gulshan Branch',
-    accountName: 'YearInvo Software Solution',
-    routingNumber: '060261325',
+    bankName: '',
+    branchName: '',
+    accountName: '',
+    routingNumber: '',
   },
 };

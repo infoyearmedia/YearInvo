@@ -12,7 +12,7 @@
  * - Authoritative Plan Limits and Feature Restrictions
  */
 
-import { BillingCycle, SubscriptionPlan, Language } from '../types';
+import { BillingCycle, SubscriptionPlan, Language, normalizePlanName } from '../types';
 import {
   convertCurrency,
   formatMoney,
@@ -21,6 +21,8 @@ import {
 } from '../services/currencyService';
 
 export type { BillingCycle, SubscriptionPlan };
+export { normalizePlanName, CANONICAL_PLANS } from '../types';
+export type { CanonicalSubscriptionPlan } from '../types';
 
 export interface PlanPricingDefinition {
   monthly: number;
@@ -194,13 +196,8 @@ export const getPlanLimits = (
   rawPlan: SubscriptionPlan | string | undefined | null,
   isExpired: boolean = false
 ): PlanLimits => {
-  const norm = (
-    rawPlan === 'Lifetime' || rawPlan === 'Business' || rawPlan === 'Premium'
-      ? 'Premium'
-      : rawPlan === 'Pro' || rawPlan === 'Tier2'
-      ? 'Pro'
-      : 'Free'
-  ) as 'Free' | 'Pro' | 'Premium';
+  const canonical = normalizePlanName(rawPlan);
+  const norm = (canonical === 'Lifetime' ? 'Premium' : canonical) as 'Free' | 'Pro' | 'Premium';
 
   const base = PLAN_LIMITS[norm];
   if (isExpired && norm !== 'Free') {
@@ -290,7 +287,8 @@ export const calculatePlanPricing = (
   const isBDT = displayCurrency === 'BDT';
   const baseCurrency = isBDT ? PRICING_CONFIG.bangladesh.currency : PRICING_CONFIG.international.currency;
 
-  const normPlan = (plan === 'Business' || plan === 'Premium' ? 'Premium' : plan === 'Pro' ? 'Pro' : 'Free') as
+  const canonicalPlan = normalizePlanName(plan);
+  const normPlan = (canonicalPlan === 'Lifetime' ? 'Premium' : canonicalPlan) as
     | 'Free'
     | 'Pro'
     | 'Premium';

@@ -8,6 +8,8 @@ import { OnlineCustomersView } from './OnlineCustomersView';
 import { DeliverySettingsView } from './DeliverySettingsView';
 import { CodManagementView } from './CodManagementView';
 import { OnlineReportsView } from './OnlineReportsView';
+import { OnlineUpgradeModal } from './OnlineUpgradeModal';
+import { isOnlineBusinessEligible } from '../../types';
 import {
   ShoppingBag,
   LayoutDashboard,
@@ -41,7 +43,8 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
   initialSubTab,
   initialTab,
 }) => {
-  const { t, activeTab, setActiveTab } = useApp();
+  const { t, activeTab, setActiveTab, user, settings } = useApp();
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<string>(() =>
     normalizeSubTab(initialTab || initialSubTab || activeTab)
   );
@@ -63,6 +66,57 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
       setActiveTab(correspondingGlobalTab);
     }
   };
+
+  // Honest plan gate: Online Business is a Pro/Premium feature and must also
+  // be switched on in Settings. Never render the module views otherwise.
+  const eligibility = isOnlineBusinessEligible(user || null);
+  if (!eligibility.eligible) {
+    return (
+      <div className="max-w-xl mx-auto text-center space-y-4 py-16 px-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+        <ShoppingBag className="w-10 h-10 mx-auto text-indigo-600 dark:text-indigo-400" />
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          {eligibility.reason === 'expired' ? 'Subscription expired' : 'Online Business is a Pro / Premium feature'}
+        </h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {eligibility.reason === 'expired'
+            ? 'Your subscription has expired, so Online Business is locked until you renew. Your existing orders and data are not deleted.'
+            : `Your current plan (${user?.subscriptionPlan || 'Free'}) does not include Online Business. Upgrade to Pro or Premium to use online orders, courier tracking and COD management.`}
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowUpgradeModal(true)}
+          className="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors"
+        >
+          {eligibility.reason === 'expired' ? 'Renew Subscription' : 'Upgrade to Pro / Premium'}
+        </button>
+        <OnlineUpgradeModal
+          isOpen={showUpgradeModal}
+          onClose={() => setShowUpgradeModal(false)}
+          reason={eligibility.reason || 'free'}
+        />
+      </div>
+    );
+  }
+
+  if (!settings.onlineBusiness?.enabled) {
+    return (
+      <div className="max-w-xl mx-auto text-center space-y-4 py-16 px-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+        <ShoppingBag className="w-10 h-10 mx-auto text-indigo-600 dark:text-indigo-400" />
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Online Business is not switched on yet</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Your plan includes Online Business, but it is currently disabled for this store. Turn on
+          Online Business Mode in Settings to open online orders, delivery and COD tools.
+        </p>
+        <button
+          type="button"
+          onClick={() => setActiveTab('settings')}
+          className="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors"
+        >
+          Open Settings
+        </button>
+      </div>
+    );
+  }
 
   const navItems = [
     { id: 'dashboard', label: t('onlineDashboard') || 'Online Dashboard', icon: LayoutDashboard },
