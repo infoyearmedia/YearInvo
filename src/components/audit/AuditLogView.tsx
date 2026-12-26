@@ -38,7 +38,7 @@ export const AuditLogView: React.FC = () => {
     }
   });
 
-  // Synced with Supabase cloud state
+  // Context logs when available; clearing is remembered on this device.
   const auditLogs = (contextAuditLogs && contextAuditLogs.length > 0)
     ? contextAuditLogs
     : (activityLogs || [])
@@ -138,7 +138,7 @@ export const AuditLogView: React.FC = () => {
               <span>Audit Trail & Activity Log</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              Chronological log of critical store actions: payroll disbursements, staff permission changes, inventory edits, and administrative operations.
+              Chronological log of store actions recorded on this device: payroll disbursements, staff permission changes, inventory edits, and administrative operations. Until sync confirms, entries may not appear on another device yet.
             </p>
           </div>
 
@@ -223,7 +223,7 @@ export const AuditLogView: React.FC = () => {
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-slate-800/80 text-slate-400 uppercase text-[10px] font-bold border-y border-slate-700/60">
+            <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
               <tr>
                 <th className="py-3 px-4">Timestamp</th>
                 <th className="py-3 px-4">User</th>
@@ -241,12 +241,12 @@ export const AuditLogView: React.FC = () => {
                   <td className="py-3.5 px-4">
                     <div>
                       <span className="font-bold text-white block">{log.userName}</span>
-                      <span className="text-[10px] text-slate-500">{log.userRole || 'Admin'}</span>
+                      <span className="text-[11px] text-slate-500">{log.userRole || 'Admin'}</span>
                     </div>
                   </td>
                   <td className="py-3.5 px-4">
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full capitalize ${
                         log.category === 'payroll'
                           ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                           : log.category === 'team'

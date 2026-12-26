@@ -22,25 +22,25 @@ export const AiInsightsView: React.FC = () => {
     {
       icon: TrendingUp,
       title: 'Smart Sales & Revenue Forecasting',
-      desc: 'Predict upcoming demand spikes, seasonal sales trends, and profit margins automatically.',
+      desc: 'Planned: help spot demand spikes, seasonal sales trends, and profit margins.',
       color: 'bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400',
     },
     {
       icon: Boxes,
-      title: 'Automated Restock & Expiry Assistant',
-      desc: 'Receive proactive alerts for low-stock products and items nearing their expiration dates.',
+      title: 'Restock & Expiry Assistant (planned)',
+      desc: 'Planned: alerts for low-stock products and items nearing their expiration dates.',
       color: 'bg-[#ff5c01]/10 text-[#ff5c01] dark:bg-[#ff5c01]/20 dark:text-[#ff8038]',
     },
     {
       icon: Users,
       title: 'Due Recovery & Customer Intelligence',
-      desc: 'Identify overdue customers and generate smart payment reminder recommendations.',
+      desc: 'Planned: highlight overdue customers and suggest payment reminders.',
       color: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
     },
     {
       icon: MessageSquare,
       title: 'Voice & Text Natural Language Advisor',
-      desc: 'Ask business questions in Plain English or Bengali and receive immediate actionable answers.',
+      desc: 'Planned: ask business questions in English or Bengali. Not available yet.',
       color: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
     },
   ];
@@ -61,7 +61,7 @@ export const AiInsightsView: React.FC = () => {
                 Coming Soon
               </span>
             </div>
-            <span className="text-xs text-indigo-300/80 font-mono">v2.0 Next Generation</span>
+            <span className="text-xs text-indigo-300/80 font-mono">Coming soon</span>
           </div>
 
           <div className="space-y-3 max-w-2xl">
@@ -70,7 +70,7 @@ export const AiInsightsView: React.FC = () => {
               AI Business Advisor
             </h1>
             <p className="text-sm text-indigo-100/90 leading-relaxed font-medium">
-              We are building a powerful AI Assistant specifically designed for Bangladeshi merchants and retail stores. Get automated sales predictions, intelligent restock guidance, and instant profit optimization advice.
+              We are building an AI Business Advisor for Bangladeshi merchants and retail stores. It is not available yet — the features below are planned, and no current plan includes AI tools.
             </p>
           </div>
 
@@ -87,12 +87,12 @@ export const AiInsightsView: React.FC = () => {
               {notified ? (
                 <>
                   <CheckCircle2 className="w-4.5 h-4.5" />
-                  <span>You'll be notified on launch!</span>
+                  <span>Interest saved on this device</span>
                 </>
               ) : (
                 <>
                   <Bell className="w-4.5 h-4.5" />
-                  <span>Notify Me On Launch</span>
+                  <span>I'm Interested</span>
                 </>
               )}
             </button>
@@ -113,7 +113,7 @@ export const AiInsightsView: React.FC = () => {
             What to expect in AI Business Advisor
           </h2>
           <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-xl">
-            4 Core Engines
+            Planned features
           </span>
         </div>
 
@@ -146,7 +146,7 @@ export const AiInsightsView: React.FC = () => {
       <div className="p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/20 flex items-center gap-3 text-amber-800 dark:text-amber-300">
         <ShieldAlert className="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400" />
         <p className="text-xs font-semibold leading-normal">
-          AI Business Advisor is coming soon in the next system release. All existing POS, Quick Sale, Inventory, Dues, and Reports features remain 100% active and operational.
+          AI Business Advisor is coming soon and is not part of any current plan. Existing POS, Quick Sale, Inventory, Dues, and Reports features work as before.
         </p>
       </div>
     </div>

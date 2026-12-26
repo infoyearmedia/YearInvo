@@ -27,30 +27,30 @@ export const AboutView: React.FC = () => {
   const [activeModal, setActiveModal] = useState<'privacy' | 'terms' | null>(null);
 
   const brandName = getDisplayBrandName(settings.brandName || user?.brandName);
-  const appVersion = 'v2.5.0 Enterprise';
+  const appVersion = 'v2.5.0';
 
   const features = [
     {
       title: 'Smart POS & Quick Checkout',
-      desc: 'High-speed point of sale with thermal barcode scanning, quick tender, and instant receipt printing.',
+      desc: 'Point of sale with thermal barcode scanning, quick tender, and receipt printing.',
       icon: Zap,
       color: 'text-amber-500 bg-amber-500/10',
     },
     {
       title: 'Real-time Inventory Audit',
-      desc: 'Automated stock count, low-stock warnings, and expiry date management.',
+      desc: 'Stock tracking, low-stock warnings, and expiry date management.',
       icon: Layers,
       color: 'text-indigo-500 bg-indigo-500/10',
     },
     {
       title: 'Customer Due Ledger',
-      desc: 'Full track record of customer credit accounts, SMS reminders, and partial payment history.',
+      desc: 'Track record of customer credit accounts and partial payment history.',
       icon: Shield,
       color: 'text-emerald-500 bg-emerald-500/10',
     },
     {
-      title: 'AI Business Intelligence',
-      desc: 'Smart predictive stock reordering, sales trend analytics, and profit margin optimizations.',
+      title: 'AI Business Advisor (Coming Soon)',
+      desc: 'Planned: sales trend insights and restock guidance. This feature is not available yet.',
       icon: Sparkles,
       color: 'text-purple-500 bg-purple-500/10',
     },
@@ -78,7 +78,7 @@ export const AboutView: React.FC = () => {
                 Version: {appVersion}
               </span>
               <span>Build: #2026.08.01</span>
-              <span>License: Enterprise Registered</span>
+              <span>Plans: Free / Pro / Premium</span>
             </div>
           </div>
 
@@ -177,14 +177,14 @@ export const AboutView: React.FC = () => {
             <div>
               <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Technology Stack</span>
               <p className="font-mono text-[11px] bg-slate-50 dark:bg-slate-800 p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 mt-1">
-                React 19 + Vite • TypeScript • Tailwind CSS • Google GenAI • Cloud Storage
+                React 19 + Vite • TypeScript • Tailwind CSS • Cloud Storage
               </p>
             </div>
             <div>
               <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Security Standards</span>
               <p className="flex items-center gap-1.5 mt-0.5 font-medium text-emerald-600 dark:text-emerald-400">
                 <Lock className="w-3.5 h-3.5" />
-                End-to-end Local Persistence &amp; OAuth 2.0 Encrypted Auth
+                Cloud sync with local cache &amp; account sign-in
               </p>
             </div>
           </div>
@@ -209,7 +209,7 @@ export const AboutView: React.FC = () => {
               <ExternalLink className="w-4 h-4 text-slate-400 group-hover:text-[#ff5c01]" />
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 uppercase font-bold">Official Website</p>
+              <p className="text-[11px] text-slate-400 uppercase font-bold">Official Website</p>
               <p className="font-extrabold text-xs text-slate-900 dark:text-slate-100 mt-0.5">https://yearinvo.vercel.app</p>
             </div>
           </a>
@@ -223,7 +223,7 @@ export const AboutView: React.FC = () => {
               <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-indigo-500" />
             </div>
             <div>
-              <p className="text-[10px] text-slate-400 uppercase font-bold">Support Email</p>
+              <p className="text-[11px] text-slate-400 uppercase font-bold">Support Email</p>
               <p className="font-extrabold text-xs text-slate-900 dark:text-slate-100 mt-0.5">yearinvo@gmail.com</p>
             </div>
           </a>
@@ -288,7 +288,7 @@ export const AboutView: React.FC = () => {
 
               <h4 className="font-bold text-slate-900 dark:text-slate-100 pt-2">1. Data Ownership &amp; Local Storage</h4>
               <p>
-                All your product catalog details, customer directories, sales records, and financial transaction logs are strictly stored in your secured browser storage and local enterprise database instance. We do not sell or rent your business data to third parties.
+                All your product catalog details, customer directories, sales records, and financial transaction logs are strictly stored in your secured browser storage and cloud database. We do not sell or rent your business data to third parties.
               </p>
 
               <h4 className="font-bold text-slate-900 dark:text-slate-100 pt-2">2. Information We Collect</h4>
@@ -351,7 +351,7 @@ export const AboutView: React.FC = () => {
 
               <h4 className="font-bold text-slate-900 dark:text-slate-100 pt-2">2. Subscription Tiers &amp; Features</h4>
               <p>
-                Advanced features including supermarket POS counters, barcode label sticker printing, camera scanning, and QR payments are subject to your subscription plan tier (Pro, Premium, or Enterprise).
+                Advanced features including supermarket POS counters, barcode label sticker printing, camera scanning, and QR payments are subject to your subscription plan tier (Free, Pro, or Premium).
               </p>
 
               <h4 className="font-bold text-slate-900 dark:text-slate-100 pt-2">3. User Responsibility</h4>

@@ -1,0 +1,45 @@
+import React from 'react';
+
+interface ErrorBoundaryState {
+  error: Error | null;
+}
+
+/** Top-level crash guard: a render error shows a reload screen instead of a blank page. */
+export class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
+  declare props: { children: React.ReactNode };
+  state: ErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[YearInvo] Unhandled UI error:', error, info.componentStack);
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0f19] text-slate-200 p-6" role="alert">
+        <div className="max-w-md w-full text-center bg-slate-900 border border-slate-800 rounded-2xl p-8">
+          <h1 className="text-xl font-black text-white">Something went wrong</h1>
+          <p className="mt-2 text-sm text-slate-400">
+            YearInvo hit an unexpected error. Your saved data is not affected — reload the app to continue.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-6 px-5 py-2.5 rounded-xl bg-[#ff5c01] text-white text-sm font-bold hover:bg-[#e65200] transition-colors cursor-pointer"
+          >
+            Reload YearInvo
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+
+export default ErrorBoundary;

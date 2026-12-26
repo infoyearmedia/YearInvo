@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getDisplayBrandName } from '../../utils/brand';
+import { buildProductQrPayload } from '../../utils/scanner';
 import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
@@ -104,7 +105,9 @@ export const BarcodeGeneratorView: React.FC = () => {
     }
   }, [products, selectedProductId]);
 
-  // Core generator function: strictly generates QR with ONLY brand name
+  // Core generator function: QR encodes the structured product identity
+  // ({type:'yearinvo-product',id,sku,barcode}) so the POS scanner resolves
+  // the label back to this exact product. Brand name is print text only.
   const generateLabelData = useCallback(
     async (
       prod = selectedProduct,
@@ -117,7 +120,7 @@ export const BarcodeGeneratorView: React.FC = () => {
       if (!prod) return null;
 
       const copies = Math.max(1, Number(numCopies) || 1);
-      const barcodeValue = (prod.sku || prod.barcode || prod.id || '').trim();
+      const barcodeValue = (prod.barcode || prod.sku || prod.id || '').trim();
 
       let barcodeDataUrl = '';
       if (cType === 'barcode' || cType === 'both') {
@@ -156,8 +159,7 @@ export const BarcodeGeneratorView: React.FC = () => {
       let qrDataUrl = '';
       if (cType === 'qrcode' || cType === 'both') {
         try {
-          // USER DIRECTIVE: "The QR code will only contain the brand name; it will not include our air inventory or air media name."
-          const qrPayload = brandName.trim();
+          const qrPayload = buildProductQrPayload(prod);
 
           qrDataUrl = await QRCode.toDataURL(qrPayload, {
             width: 250,
@@ -191,7 +193,7 @@ export const BarcodeGeneratorView: React.FC = () => {
 
       return config;
     },
-    [selectedProduct, copiesInput, codeType, showPrice, showSKU, showBrand, brandName]
+    [selectedProduct, copiesInput, codeType, showPrice, showSKU, showBrand]
   );
 
   // Manual Generate Action when user clicks "Generate Barcode / QR Code"
@@ -904,7 +906,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {language === 'bn'
                   ? 'প্রোডাক্ট নির্বাচন করুন, কোডের ধরন পছন্দ করুন এবং A4 স্টিকার শিট অথবা থার্মাল রোল (15-30mm / 50×30mm) প্রিন্ট করুন।'
-                  : 'Select a product, configure code type (Barcode, QR code with brand name, or both), and print instantly.'}
+                  : 'Select a product, configure code type (Barcode, product QR code, or both), and print instantly.'}
               </p>
             </div>
           </div>
@@ -916,11 +918,11 @@ export const BarcodeGeneratorView: React.FC = () => {
             type="button"
             onClick={() => triggerPrintJob('a4')}
             className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer hover:scale-[1.02]"
-            title="Print ready A4 sticker sheet (3 columns x 8 rows)"
+            title="Print ready A4 sticker sheet (3 columns x 8 rows)" aria-label="Print ready A4 sticker sheet (3 columns x 8 rows)"
           >
             <Printer className="w-4 h-4" />
             <span>{language === 'bn' ? 'A4 শিট প্রিন্ট' : 'Print A4 Sheet'}</span>
-            <span className="bg-emerald-700 px-1.5 py-0.5 rounded text-[10px]">
+            <span className="bg-emerald-700 px-1.5 py-0.5 rounded text-[11px]">
               {copiesInput}
             </span>
           </button>
@@ -929,7 +931,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             type="button"
             onClick={() => triggerPrintJob('thermal-50x30')}
             className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-slate-900 bg-amber-400 hover:bg-amber-500 rounded-xl shadow-md shadow-amber-400/20 transition-all cursor-pointer hover:scale-[1.02]"
-            title="Print standard 50x30mm thermal roll sticker labels"
+            title="Print standard 50x30mm thermal roll sticker labels" aria-label="Print standard 50x30mm thermal roll sticker labels"
           >
             <Tag className="w-4 h-4" />
             <span>{language === 'bn' ? 'থার্মাল রোল (50×30)' : 'Thermal (50×30mm)'}</span>
@@ -939,7 +941,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             type="button"
             onClick={() => triggerPrintJob('thermal-30x20')}
             className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer hover:scale-[1.02]"
-            title="Print mini thermal label 15 to 30 mm"
+            title="Print mini thermal label 15 to 30 mm" aria-label="Print mini thermal label 15 to 30 mm"
           >
             <Tag className="w-4 h-4" />
             <span>{language === 'bn' ? 'থার্মাল রোল (15-30mm)' : 'Thermal (15–30mm)'}</span>
@@ -1030,7 +1032,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   </strong>
                 </div>
                 <div className="flex justify-between items-center pt-1 border-t border-slate-200/50 dark:border-slate-700/50 text-[11px]">
-                  <span className="text-slate-500">{language === 'bn' ? 'দোকানের নাম (QR এ যাবে):' : 'Brand Name (In QR):'}</span>
+                  <span className="text-slate-500">{language === 'bn' ? 'দোকানের নাম (লেবেলে ছাপা হবে):' : 'Brand Name (printed on label):'}</span>
                   <span className="font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[160px]">
                     {brandName}
                   </span>
@@ -1099,8 +1101,8 @@ export const BarcodeGeneratorView: React.FC = () => {
               <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
                 {language === 'bn'
-                  ? `কিউআর কোডে শুধুমাত্র ব্র্যান্ড নেম "${brandName}" এনকোড হবে।`
-                  : `QR Code will strictly contain the brand name: "${brandName}".`}
+                  ? 'কিউআর কোডে এই পণ্যের পরিচয় (ID, SKU ও বারকোড) এনকোড হবে, যাতে স্ক্যান করলেই POS-এ পণ্যটি পাওয়া যায়। ব্র্যান্ড নেম শুধু লেবেলে ছাপা হবে।'
+                  : 'The QR code encodes this product identity (ID, SKU and barcode) so scanning it finds the product in POS. The brand name is printed on the label only.'}
               </span>
             </div>
 
@@ -1243,7 +1245,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               type="button"
               onClick={() => triggerPrintJob('a4')}
               className="flex-1 sm:flex-none px-5 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-2xl shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
-              title="Print ready A4 sticker sheet (3 columns x 8 rows)"
+              title="Print ready A4 sticker sheet (3 columns x 8 rows)" aria-label="Print ready A4 sticker sheet (3 columns x 8 rows)"
             >
               <Printer className="w-4 h-4" />
               <span>
@@ -1257,7 +1259,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               type="button"
               onClick={() => triggerPrintJob('thermal-50x30')}
               className="flex-1 sm:flex-none px-5 py-3.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-xs rounded-2xl shadow-lg shadow-amber-400/20 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
-              title="Print standard 50x30mm thermal roll sticker labels"
+              title="Print standard 50x30mm thermal roll sticker labels" aria-label="Print standard 50x30mm thermal roll sticker labels"
             >
               <Tag className="w-4 h-4" />
               <span>
@@ -1269,7 +1271,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               type="button"
               onClick={() => triggerPrintJob('thermal-30x20')}
               className="flex-1 sm:flex-none px-4 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-2xl shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.02]"
-              title="Print mini thermal label 15 to 30 mm"
+              title="Print mini thermal label 15 to 30 mm" aria-label="Print mini thermal label 15 to 30 mm"
             >
               <Tag className="w-4 h-4" />
               <span>
@@ -1484,7 +1486,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   className="p-3.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl text-center shadow-xs flex flex-col items-center justify-between space-y-1.5 transition-all hover:border-[#ff5c01] group relative"
                 >
                   {generatedConfig.showBrand && (
-                    <p className="font-extrabold text-[10px] text-slate-800 dark:text-slate-100 uppercase tracking-tight line-clamp-1 border-b border-slate-100 dark:border-slate-800 pb-1 w-full">
+                    <p className="font-extrabold text-[11px] text-slate-800 dark:text-slate-100 uppercase tracking-tight line-clamp-1 border-b border-slate-100 dark:border-slate-800 pb-1 w-full">
                       {brandName}
                     </p>
                   )}
@@ -1518,7 +1520,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                     )}
 
                   {/* Footer */}
-                  <div className="flex items-center justify-between w-full pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[10px]">
+                  <div className="flex items-center justify-between w-full pt-1.5 border-t border-slate-100 dark:border-slate-800 text-[11px]">
                     {generatedConfig.showSKU && (
                       <span className="font-mono text-slate-500 font-bold">
                         #{generatedConfig.sku}
@@ -1597,6 +1599,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 </div>
               </div>
               <button
+                aria-label="Close"
                 type="button"
                 onClick={() => setShowPrintModal(false)}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -1627,7 +1630,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       {activePrintLayout === 'a4' && <Check className="w-4 h-4 text-emerald-600" />}
                     </div>
                     <strong className="text-xs font-black block">A4 Sticker Sheet</strong>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                       3×8 Grid (24 per sheet)
                     </span>
                   </button>
@@ -1646,7 +1649,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       {activePrintLayout === 'thermal-50x30' && <Check className="w-4 h-4 text-amber-600" />}
                     </div>
                     <strong className="text-xs font-black block">Thermal (50×30 mm)</strong>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                       Standard Retail Roll
                     </span>
                   </button>
@@ -1665,7 +1668,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       {activePrintLayout === 'thermal-40x30' && <Check className="w-4 h-4 text-purple-600" />}
                     </div>
                     <strong className="text-xs font-black block">Thermal (40×30 mm)</strong>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                       Compact Retail Roll
                     </span>
                   </button>
@@ -1684,7 +1687,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       {activePrintLayout === 'thermal-30x20' && <Check className="w-4 h-4 text-indigo-600" />}
                     </div>
                     <strong className="text-xs font-black block">Mini (15–30 mm)</strong>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                       Jewelry / Mini Roll
                     </span>
                   </button>
@@ -1702,7 +1705,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       {activePrintLayout === 'thermal-15x30' && <Check className="w-4 h-4 text-teal-600" />}
                     </div>
                     <strong className="text-xs font-black block">Thermal (15×30 mm)</strong>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                       Narrow Roll / Small Labels
                     </span>
                   </button>
@@ -1731,7 +1734,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   }}
                 >
                   {showBrand && (
-                    <span className="text-[9px] font-black uppercase tracking-wider text-slate-800 border-b border-slate-200 pb-0.5 w-full">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-800 border-b border-slate-200 pb-0.5 w-full">
                       {brandName}
                     </span>
                   )}
@@ -1762,7 +1765,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between w-full pt-1 border-t border-slate-200 text-[10px]">
+                  <div className="flex items-center justify-between w-full pt-1 border-t border-slate-200 text-[11px]">
                     {showSKU && (
                       <span className="font-mono font-bold text-slate-600">
                         #{selectedProduct?.sku || selectedProduct?.id.slice(0, 8)}

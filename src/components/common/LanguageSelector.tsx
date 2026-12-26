@@ -91,7 +91,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 bg-[#121829] hover:bg-[#182035] text-white text-xs font-bold py-1.5 px-3 rounded-xl border border-white/15 focus:outline-none transition-colors cursor-pointer shadow-xs"
-        title="Select Language"
+        aria-label="Select Language" title="Select Language"
       >
         <Globe className="w-4 h-4 text-[#ff5c01]" />
         <span className="text-sm leading-none">{currentLangInfo.flag}</span>

@@ -76,7 +76,15 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({
             ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-300'
             : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
         } ${className}`}
-        title={
+        aria-label={
+          !isOnline
+            ? isBn
+              ? 'ইন্টারনেট নেই। আপনি নিশ্চিন্তে বিক্রি ও কাজ চালিয়ে যেতে পারেন, সংযোগ এলে স্বয়ংক্রিয়ভাবে ক্লাউডে সিঙ্ক হবে।'
+              : 'No internet connection. You can keep making sales and edits offline; they will auto-sync once back online.'
+            : isBn
+            ? 'ক্লাউড ডেটাবেস সক্রিয় ও সিঙ্কড।'
+            : 'Cloud database is connected and synchronized.'
+        } title={
           !isOnline
             ? isBn
               ? 'ইন্টারনেট নেই। আপনি নিশ্চিন্তে বিক্রি ও কাজ চালিয়ে যেতে পারেন, সংযোগ এলে স্বয়ংক্রিয়ভাবে ক্লাউডে সিঙ্ক হবে।'
@@ -113,7 +121,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({
             type="button"
             onClick={handleManualSync}
             className="hover:opacity-80 transition-opacity p-0.5"
-            title="Force sync now"
+            aria-label="Force sync now" title="Force sync now"
           >
             <RefreshCw className={`w-3 h-3 ${isManualSyncing ? 'animate-spin' : ''}`} />
           </button>
@@ -136,7 +144,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({
             ? 'text-rose-400 bg-rose-500/10'
             : 'text-emerald-400 bg-emerald-500/10'
         } ${className}`}
-        title={getLabel()}
+        aria-label={getLabel()} title={getLabel()}
       >
         {!isOnline ? (
           <CloudOff className="w-4 h-4" />

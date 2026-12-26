@@ -158,7 +158,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
                 type="button"
                 onClick={handleCopyId}
                 className="p-1 rounded hover:bg-slate-200/50 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-300 transition-colors"
-                title="Copy Full Device ID"
+                aria-label="Copy Full Device ID" title="Copy Full Device ID"
               >
                 {copiedId ? (
                   <Check className="w-4 h-4 text-emerald-500" />

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { bulkDeleteProducts } from '../products/bulkDeleteProducts';
 import { Product } from '../../types';
 import { Tags, Plus, Trash2, Package, Layers, ShieldAlert, ArrowLeft, Folder, ChevronRight, Store } from 'lucide-react';
 
 export const CategoryBrandView: React.FC = () => {
-  const { categories, brands, products, deleteProduct, addCategory, deleteCategory, addBrand, deleteBrand, settings, language, formatCurrency } = useApp();
+  const { categories, brands, products, deleteProduct, addCategory, deleteCategory, addBrand, deleteBrand, language, formatCurrency, user, importDataJSON, isDemoMode } = useApp();
 
   const [newCatName, setNewCatName] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
@@ -241,12 +242,12 @@ export const CategoryBrandView: React.FC = () => {
                     )}
                     <div className="min-w-0">
                       <h4 className="font-bold text-xs text-slate-900 dark:text-slate-100 truncate">{prod.name}</h4>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium truncate">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                         {prod.category} • SKU: {prod.sku}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-xs font-black text-[#ff5c01]">{formatCurrency(prod.sellingPrice)}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
                           prod.currentStock > 10
                             ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                             : prod.currentStock > 0
@@ -262,7 +263,7 @@ export const CategoryBrandView: React.FC = () => {
                   <button
                     onClick={() => setProductToDelete(prod)}
                     className="p-2 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl transition-all shrink-0 border border-transparent hover:border-rose-500/20 cursor-pointer"
-                    title="Delete Product"
+                    title="Delete Product" aria-label="Delete Product"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -279,7 +280,7 @@ export const CategoryBrandView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
             <span>{isBn ? 'ক্যাটাগরি সংযোজন ও ব্যবস্থাপনা' : 'Product Categories (' + categories.length + ')'}</span>
-            <span className="text-[10px] text-slate-400 font-normal">Manage Hierarchy</span>
+            <span className="text-[11px] text-slate-400 font-normal">Manage Hierarchy</span>
           </h3>
 
           <form onSubmit={handleAddCat} className="space-y-2">
@@ -315,16 +316,16 @@ export const CategoryBrandView: React.FC = () => {
                 <div key={c.id} className="py-2.5 flex items-center justify-between group">
                   <div>
                     <h4 className="font-bold text-xs text-slate-800 dark:text-slate-200">{c.name}</h4>
-                    <p className="text-[10px] text-slate-400">{c.description || 'No description'}</p>
+                    <p className="text-[11px] text-slate-400">{c.description || 'No description'}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01]">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01]">
                       {count} items
                     </span>
                     <button
                       type="button"
                       onClick={() => setCategoryToDelete({ id: c.id, name: c.name })}
-                      title="Delete category"
+                      title="Delete category" aria-label="Delete category"
                       className="text-slate-400 hover:text-rose-500 transition-colors p-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -340,7 +341,7 @@ export const CategoryBrandView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
             <span>{isBn ? 'ব্র্যান্ড সমূহের তালিকা' : 'Manufacturer Brands (' + brands.length + ')'}</span>
-            <span className="text-[10px] text-slate-400 font-normal">Brand Partners</span>
+            <span className="text-[11px] text-slate-400 font-normal">Brand Partners</span>
           </h3>
 
           <form onSubmit={handleAddBrand} className="flex gap-2">
@@ -367,7 +368,7 @@ export const CategoryBrandView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setBrandToDelete({ id: b.id, name: b.name })}
-                  title="Delete brand"
+                  title="Delete brand" aria-label="Delete brand"
                   className="text-slate-400 hover:text-rose-500 transition-colors p-1 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -451,8 +452,16 @@ export const CategoryBrandView: React.FC = () => {
         confirmText={isBn ? 'ডিলিট সম্পন্ন করুন' : 'Remove Out-of-Stock'}
         cancelText={isBn ? 'বাতিল' : 'Cancel'}
         type="danger"
-        onConfirm={() => {
-          outOfStockProducts.forEach((p) => deleteProduct(p.id));
+        onConfirm={async () => {
+          // Single filter/update — looping deleteProduct(id) loses all but
+          // the last deletion (each call closes over the same stale list).
+          await bulkDeleteProducts({
+            products,
+            idsToDelete: outOfStockProducts.map((p) => p.id),
+            userId: user?.id,
+            isDemoMode,
+            importDataJSON,
+          });
           setIsRemoveOutOfStockOpen(false);
         }}
         onCancel={() => setIsRemoveOutOfStockOpen(false)}

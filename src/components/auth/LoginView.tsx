@@ -249,7 +249,7 @@ export const LoginView: React.FC = () => {
                     type="button"
                     onClick={() => setMode('landing')}
                     className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
-                    title="Close / Back to Dashboard Overview"
+                    title="Close / Back to Dashboard Overview" aria-label="Close / Back to Dashboard Overview"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -257,7 +257,7 @@ export const LoginView: React.FC = () => {
 
                 <div className="text-center mb-6 pr-16 pt-2">
                   <img src="/logo.svg" alt="YearInvo" className="mx-auto mb-3 h-14 w-14 rounded-2xl object-cover shadow-md" />
-                  <h2 className="text-2xl font-black text-slate-900 dark:text-white">{t('landing.signIn') || t('login')}</h2>
+                  <h2 className="text-2xl font-black text-slate-900 dark:text-white">{isBn ? 'আবার স্বাগতম' : 'Welcome Back'}</h2>
                   <p className="text-xs text-slate-400 mt-1">
                     {isBn
                       ? 'আপনার স্টোর পরিচালনা করতে লগইন করুন'
@@ -470,7 +470,7 @@ export const LoginView: React.FC = () => {
                   type="button"
                   onClick={() => setMode('landing')}
                   className="absolute top-6 right-6 p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
-                  title="Close / Back to Overview"
+                  title="Close / Back to Overview" aria-label="Close / Back to Overview"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -551,7 +551,7 @@ export const LoginView: React.FC = () => {
                     type="button"
                     onClick={() => setMode('landing')}
                     className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
-                    title="Close signup / Back to Dashboard Overview"
+                    title="Close signup / Back to Dashboard Overview" aria-label="Close signup / Back to Dashboard Overview"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -592,7 +592,7 @@ export const LoginView: React.FC = () => {
                         }`}
                       >
                         <span className="block text-xs font-black">{p.label}</span>
-                        <span className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">{p.sub}</span>
+                        <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">{p.sub}</span>
                       </button>
                     ))}
                   </div>

@@ -156,7 +156,7 @@ export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ 
                 'Select your business category so YearInvo can recommend the optimal dashboard layout and modules for your daily workflow.'}
             </p>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors"
           >

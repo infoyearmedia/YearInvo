@@ -123,7 +123,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
               <span
                 onClick={handleClear}
                 className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                title="Clear Selection"
+                aria-label="Clear Selection" title="Clear Selection"
               >
                 <X className="w-3.5 h-3.5" />
               </span>
@@ -138,7 +138,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
             type="button"
             onClick={onQuickAdd}
             className="p-2.5 bg-[#ff5c01]/10 hover:bg-[#ff5c01] text-[#ff5c01] hover:text-white rounded-xl transition-colors cursor-pointer shrink-0 border border-transparent dark:border-slate-800"
-            title="Quick Add Customer"
+            aria-label="Quick Add Customer" title="Quick Add Customer"
           >
             <UserPlus className="w-4 h-4" />
           </button>
