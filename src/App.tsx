@@ -392,7 +392,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className={`h-screen overflow-hidden font-sans ${theme === 'dark' ? 'dark bg-[#0b0f19] text-slate-200' : 'bg-[#f1f5f9] text-slate-900'} bg-grid-pattern antialiased flex flex-col relative`}>
+    <div className={`h-screen overflow-hidden font-sans ${theme === 'dark' ? 'dark bg-[#0b0f19] text-slate-200' : 'bg-[#eef2f7] text-slate-900'} bg-grid-pattern antialiased flex flex-col relative`}>
       {/* Subtle Ambient Radial Highlights */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[350px] bg-gradient-to-b from-orange-500/5 via-amber-500/3 to-transparent blur-3xl rounded-full" />
 

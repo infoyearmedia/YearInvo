@@ -112,7 +112,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-slate-200 dark:border-white/10 flex items-center justify-between px-3 sm:px-6 lg:px-8 bg-white dark:bg-[#0a0e1a] backdrop-blur-xl transition-colors select-none text-slate-900 dark:text-white shadow-md shadow-slate-900/5 dark:shadow-black/10">
+    <header className="sticky top-0 z-30 h-16 shrink-0 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between px-3 sm:px-6 lg:px-8 bg-white/92 dark:bg-[#0a0e1a]/95 backdrop-blur-xl transition-colors select-none text-slate-900 dark:text-white shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:shadow-black/10">
       {/* Hidden File Input for Logo Upload */}
       <input
         type="file"
@@ -130,7 +130,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
           title="Go to Dashboard"
         >
           {/* Main Store Logo Badge */}
-          <div className="relative p-1 bg-slate-100 dark:bg-slate-900/90 rounded-xl border border-slate-200 dark:border-white/15 flex items-center justify-center shadow-xs group-hover:border-[#ff5c01] transition-colors shrink-0">
+          <div className="relative p-1 bg-[#0f172a] rounded-2xl border border-slate-900/10 dark:border-white/15 shadow-md shadow-slate-900/15 flex items-center justify-center shadow-xs group-hover:border-[#ff5c01] transition-colors shrink-0">
             <MainWebsiteLogo
               size={28}
               customUrl={settings.logoUrl}

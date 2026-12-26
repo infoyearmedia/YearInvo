@@ -1450,8 +1450,8 @@ export const SubscriptionView: React.FC = () => {
 
       {/* PLAN UPGRADE PAYMENT SELECTION MODAL */}
       {requestPlan && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 max-w-2xl w-full space-y-5 shadow-2xl text-slate-100 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/85 backdrop-blur-md p-3 sm:p-4 animate-in fade-in duration-200">
+          <div className="mx-auto my-auto bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 max-w-2xl w-full space-y-4 shadow-2xl text-slate-100 overflow-y-auto" style={{ maxHeight: 'calc(100dvh - 24px)' }}>
             {/* YearInvo Brand Top Header */}
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div className="flex items-center gap-3">
@@ -1498,7 +1498,7 @@ export const SubscriptionView: React.FC = () => {
                   const isSelected = selectedProviderId === provider.id;
                   const providerCost = getPlanAmount(provider, requestPlan, billingCycle);
                   return (
-                    <button key={provider.id} type="button" onClick={() => setSelectedProviderId(provider.id)} className={`relative flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-all ${isSelected ? 'border-[#ff5c01] bg-slate-900 ring-2 ring-[#ff5c01]/30' : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'}`}>
+                    <button key={provider.id} type="button" onClick={() => setSelectedProviderId(provider.id)} className={`relative flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-all ${isSelected ? 'border-[#ff5c01] bg-slate-900 ring-2 ring-[#ff5c01]/30' : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'}`}>
                       {isSelected && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#ff5c01] text-[10px] font-black text-white">✓</span>}
                       {provider.logoType === 'bkash' ? <BkashLogo /> : provider.logoType === 'nagad' ? <NagadLogo /> : provider.logoType === 'rocket' ? <RocketLogo /> : provider.logoType === 'bank' ? <BankTransferLogo /> : provider.logoType === 'paypal' ? <PayPalLogoComponent /> : <CardLogosComponent />}
                       <span className="text-xs font-extrabold text-white">{provider.name}</span>
