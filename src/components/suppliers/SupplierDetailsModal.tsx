@@ -367,7 +367,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
             </div>
 
             {/* Close Button */}
-            <button
+            <button aria-label="Close"
               onClick={onClose}
               className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer"
             >
@@ -389,7 +389,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                 <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mt-1">
                   {formatCurrency(totalPurchaseAmount || 0)}
                 </div>
-                <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                   {supplierPurchases.length} invoices recorded
                 </div>
               </div>
@@ -405,7 +405,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                 <div className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                   {formatCurrency(totalPaid || 0)}
                 </div>
-                <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                   {paymentHistory.length} payments completed
                 </div>
               </div>
@@ -429,7 +429,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                 }`}>
                   {formatCurrency(outstandingPayable || 0)}
                 </div>
-                <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                   {outstandingPayable > 0 ? 'Action required' : 'No balance pending'}
                 </div>
               </div>
@@ -504,6 +504,9 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
 
           {/* Tab Content Area */}
           <div className="p-5 sm:p-6 overflow-y-auto flex-1 bg-slate-50/50 dark:bg-slate-900/50">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
+              Due/payment history is shown from this device's saved records. Until sync confirms, recent payments may not appear on another device yet.
+            </p>
             {/* 1. PURCHASE HISTORY TAB */}
             {activeTab === 'purchases' && (
               <div className="space-y-3">
@@ -572,21 +575,21 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                                 </td>
                                 <td className="py-3 px-4 text-center">
                                   {isPaid ? (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                       Paid
                                     </span>
                                   ) : isPartial ? (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                                       Partial Due
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                       Unpaid Due
                                     </span>
                                   )}
                                 </td>
                                 <td className="py-3 px-4 text-center">
-                                  <button
+                                  <button aria-label="View Invoice"
                                     onClick={() => setSelectedInvoice(purchase)}
                                     className="p-1.5 rounded-lg bg-slate-100 hover:bg-[#ff5c01] hover:text-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
                                     title="View Invoice"
@@ -647,7 +650,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                                 {formatDate(item.date)}
                               </td>
                               <td className="py-3 px-4">
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                                   item.type === 'Due Settlement'
                                     ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
                                     : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'

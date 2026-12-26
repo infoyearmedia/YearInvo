@@ -200,7 +200,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             <span>Online Business Financial Dashboard</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Real-time sales, order pipeline status, courier expenses, COD reconciliation, and net profit calculations.
+            Sales, order pipeline status, courier expenses, COD reconciliation, and net profit calculations from your saved orders.
           </p>
         </div>
 
@@ -220,7 +220,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Order Status Pipeline (Real-Time Counters)
+            Order Status Pipeline
           </span>
           <button
             type="button"
@@ -452,7 +452,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
               +{formatCurrency(metrics.deliveredRevenue)}
             </div>
-            <p className="text-[10px] text-emerald-600 dark:text-emerald-500">
+            <p className="text-[11px] text-emerald-600 dark:text-emerald-500">
               {metrics.statusCounts.Delivered} successful orders
             </p>
           </div>
@@ -466,7 +466,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             <div className="text-base font-extrabold text-rose-700 dark:text-rose-400">
               -{formatCurrency(metrics.deliveredProductCost)}
             </div>
-            <p className="text-[10px] text-rose-600 dark:text-rose-500">
+            <p className="text-[11px] text-rose-600 dark:text-rose-500">
               Base wholesale purchase cost
             </p>
           </div>
@@ -480,7 +480,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             <div className="text-base font-extrabold text-purple-700 dark:text-purple-400">
               -{formatCurrency(metrics.ownerFreeShippingPaid)}
             </div>
-            <p className="text-[10px] text-purple-600 dark:text-purple-500">
+            <p className="text-[11px] text-purple-600 dark:text-purple-500">
               Store free shipping promotions
             </p>
           </div>
@@ -494,7 +494,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             <div className="text-base font-extrabold text-amber-700 dark:text-amber-400">
               -{formatCurrency(metrics.cancellationLoss)}
             </div>
-            <p className="text-[10px] text-amber-600 dark:text-amber-500">
+            <p className="text-[11px] text-amber-600 dark:text-amber-500">
               Lost courier fees on cancels/returns
             </p>
           </div>
@@ -526,7 +526,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             >
               {formatCurrency(metrics.netProfit)}
             </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {metrics.profitMargin.toFixed(1)}% net margin
             </p>
           </div>
@@ -583,7 +583,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                       {formatCurrency(order.grandTotal)}
                     </div>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 ${
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 ${
                         order.status === 'Delivered'
                           ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                           : order.status === 'Shipped'

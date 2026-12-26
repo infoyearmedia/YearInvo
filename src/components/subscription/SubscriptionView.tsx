@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Language } from '../../types';
-import { openPaddleCheckout } from '../../utils/paddleCheckout';
-import { PADDLE_CONFIG, syncPaddleRuntimeConfig } from '../../config/paddle';
+import { fetchPlatformPaymentSettings } from '../../services/platformSettings';
 import { calculatePlanPricing, BillingCycle, getPlanPriceFormatted, isBangladeshCountry } from '../../config/pricing';
 import {
   getExchangeRate,
@@ -32,11 +31,10 @@ import {
 } from 'lucide-react';
 import {
   PAYMENT_REGIONS,
+  PAYMENT_PROVIDERS,
   PaymentRegionId,
   PaymentProviderConfig,
-  getEnabledProviders,
   PLATFORM_BANGLADESH_PAYMENT,
-  getProviderById,
 } from '../../config/paymentProviders';
 import {
   YearInvoLogo,
@@ -150,7 +148,7 @@ const subTranslations: Record<string, SubDict> = {
   en: {
     badge: 'Subscription Plans & Pricing',
     title: 'Choose the Right Plan for Your Store',
-    subtitle: 'Unlock features to manage inventory, point-of-sale, team roles, multi-store operations, and business reports.',
+    subtitle: 'Unlock features to manage inventory, point-of-sale, team roles, team roles, and business reports.',
     monthly: '1 Month',
     sixMonths: '6 Months',
     yearly: '1 Year',
@@ -158,27 +156,27 @@ const subTranslations: Record<string, SubDict> = {
     discountBadge: 'Save 15%',
     sixMonthsDiscount: 'Save 10%',
     fiveYearDiscount: 'Save 25%',
-    freePlanTitle: 'Free Trial',
-    freePlanSub: '1 Month Free Trial',
-    freePlanDesc: 'Explore core inventory and store management for a 1-month free trial period.',
-    freeLifetime: '1 Month Free Trial',
+    freePlanTitle: 'Free',
+    freePlanSub: '30-Day Free Trial',
+    freePlanDesc: 'Explore core inventory and store management with a 30-day free trial.',
+    freeLifetime: '30-Day Free Trial',
     proPlanTitle: 'Pro Plan',
     proPlanSub: 'Unlimited Inventory',
-    proPlanDesc: 'Unlimited products, inventory, sales, employee payouts, and AI insights.',
+    proPlanDesc: 'Unlimited products, inventory, sales, and employee payouts.',
     proSpecialOffer: 'Special offer, standard rate applies',
     proFirstMonth: 'Special Rate',
     proSecondMonth: 'Regular',
     proPopularBadge: 'MOST POPULAR',
     premiumPlanTitle: 'Premium Plan',
     premiumPlanSub: 'Complete POS & Team System',
-    premiumPlanDesc: 'Full POS register, Team Management, QR Generator, and Multi-Branch.',
+    premiumPlanDesc: 'Full POS register, Team Management, and QR Generator.',
     recommended: 'RECOMMENDED',
     currentPlanTag: 'CURRENT PLAN',
     activePlanBtn: 'Current Active Plan',
-    switchToFreeBtn: 'Switch to Free Trial',
+    switchToFreeBtn: 'Switch to Free',
     upgradeProBtn: 'Upgrade to Pro',
     upgradePremiumBtn: 'Upgrade to Premium',
-    everythingInFreePlus: 'Everything in Free Trial, plus:',
+    everythingInFreePlus: 'Everything in Free, plus:',
     everythingInProPlus: 'Everything in Pro Plan, plus:',
     perMonth: '/ month',
     perSixMonths: '/ 6 months',
@@ -213,7 +211,7 @@ const subTranslations: Record<string, SubDict> = {
     mobileAppSync: 'Real-time Mobile App Synchronization',
     onlineOrderTracking: 'Online Order Status Tracking',
     payrollIncluded: 'Employee Payroll & Salary Tracking',
-    aiInsightsIncluded: 'AI Business Intelligence & Forecasting',
+    aiInsightsIncluded: 'AI Business Advisor (coming soon)',
 
     sellSystemEnabled: 'Sell System Included',
     sellSystemLocked: 'Sell System Not Included',
@@ -226,10 +224,10 @@ const subTranslations: Record<string, SubDict> = {
 
     barcodePrinting: 'Barcode Generator & Label Printing',
     purchaseSupplierMgmt: 'Purchase Orders & Supplier Management',
-    multiStoreMultiUser: 'Multi-Store & Staff Permissions',
+    multiStoreMultiUser: 'Staff Permissions & Roles',
     cloudBackupExport: 'Cloud Backup & Excel/PDF Data Export',
     profitLossReporting: 'Profit & Loss Financial Reporting',
-    apiPrioritySupport: '24/7 Priority Support & API Access',
+    apiPrioritySupport: 'Email Support',
 
     personalLedgerIncluded: 'Personal Ledger (ব্যক্তিগত খাতা)',
     smartReorderIncluded: 'Smart Reorder System & Stock Alerts',
@@ -237,7 +235,7 @@ const subTranslations: Record<string, SubDict> = {
     auditLogIncluded: 'Audit Log & Security Activity Trail',
 
     matrixTitle: 'Feature Matrix Comparison',
-    matrixSubtitle: 'Detailed comparison of capabilities across Free Trial, Pro, and Premium plans.',
+    matrixSubtitle: 'Detailed comparison of capabilities across Free, Pro, and Premium plans.',
   },
   bn: {
     badge: 'সাবস্ক্রিপশন প্ল্যান ও প্রাইসিং',
@@ -250,27 +248,27 @@ const subTranslations: Record<string, SubDict> = {
     discountBadge: '১৫% ছাড়',
     sixMonthsDiscount: '১০% সাশ্রয়',
     fiveYearDiscount: '২৫% ছাড়',
-    freePlanTitle: 'ফ্রি ট্রায়াল',
-    freePlanSub: '১ মাসের ফ্রি ট্রায়াল',
-    freePlanDesc: '১ মাসের ফ্রি ট্রায়াল মেয়াদে স্টোর ও ইনভেন্টরি টেস্ট করুন।',
-    freeLifetime: '১ মাসের ফ্রি ট্রায়াল',
+    freePlanTitle: 'ফ্রি',
+    freePlanSub: '৩০ দিনের ফ্রি ট্রায়াল',
+    freePlanDesc: '৩০ দিনের ফ্রি ট্রায়ালে স্টোর ও ইনভেন্টরি টেস্ট করুন।',
+    freeLifetime: '৩০ দিনের ফ্রি ট্রায়াল',
     proPlanTitle: 'প্রো প্ল্যান',
     proPlanSub: 'আনলিমিটেড স্টক ও সেলস',
-    proPlanDesc: 'আনলিমিটেড প্রডাক্ট, আনলিমিটেড বিক্রি, কর্মচারী বেতন ও এআই ইনসাইটস।',
+    proPlanDesc: 'আনলিমিটেড প্রডাক্ট, আনলিমিটেড বিক্রি, কর্মচারী বেতন।',
     proSpecialOffer: 'বিশেষ সাশ্রয়ী অফার',
     proFirstMonth: 'স্পেশাল রেট',
     proSecondMonth: 'নিয়মিত',
     proPopularBadge: 'সর্বাধিক জনপ্রিয়',
     premiumPlanTitle: 'প্রিমিয়াম প্ল্যান',
     premiumPlanSub: 'সম্পূর্ণ POS ও টিম সিস্টেম',
-    premiumPlanDesc: 'সম্পূর্ণ POS ক্যাশ কাউন্টার, টিম মেম্বার ম্যানেজমেন্ট, কিউআর ও মাল্টি-ব্রাঞ্চ।',
+    premiumPlanDesc: 'সম্পূর্ণ POS ক্যাশ কাউন্টার, টিম মেম্বার ম্যানেজমেন্ট ও কিউআর।',
     recommended: 'পরামর্শকৃত',
     currentPlanTag: 'বর্তমান প্ল্যান',
     activePlanBtn: 'কারেক্ট অ্যাক্টিভ প্যানেল',
-    switchToFreeBtn: 'ফ্রি ট্রায়ালে যান',
+    switchToFreeBtn: 'ফ্রি প্ল্যানে যান',
     upgradeProBtn: 'প্রো প্ল্যানে আপগ্রেড করুন',
     upgradePremiumBtn: 'প্রিমিয়ামে আপগ্রেড করুন',
-    everythingInFreePlus: 'ফ্রি ট্রায়ালের সকল সুবিধার সাথে:',
+    everythingInFreePlus: 'ফ্রি প্ল্যানের সকল সুবিধার সাথে:',
     everythingInProPlus: 'প্রো প্ল্যানের সকল সুবিধার সাথে:',
     perMonth: '/ মাস',
     perSixMonths: '/ ৬ মাস',
@@ -305,7 +303,7 @@ const subTranslations: Record<string, SubDict> = {
     mobileAppSync: 'রিয়েল-টাইম মোবাইল অ্যাপ সিঙ্ক',
     onlineOrderTracking: 'অনলাইন অর্ডার ট্র্যাকিং',
     payrollIncluded: 'কর্মচারী বেতন ও পে-রোল ট্র্যাকিং',
-    aiInsightsIncluded: 'এআই বিজনেস ইনসাইটস ও পূর্বাভাস',
+    aiInsightsIncluded: 'এআই বিজনেস অ্যাডভাইজর (শীঘ্রই আসছে)',
 
     sellSystemEnabled: 'সেল সিস্টেম সুবিধাসমূহ অন্তর্ভুক্ত',
     sellSystemLocked: 'সেল সিস্টেম উপলব্ধ নয়',
@@ -318,10 +316,10 @@ const subTranslations: Record<string, SubDict> = {
 
     barcodePrinting: 'বারকোড জেনারেটর ও লেবেল প্রিন্ট',
     purchaseSupplierMgmt: 'পারচেজ অর্ডার ও সরবরাহকারী ব্যবস্থাপনা',
-    multiStoreMultiUser: 'মাল্টি-স্টোর চ্যানেল ও স্টাফ পারমিশন',
+    multiStoreMultiUser: 'স্টাফ পারমিশন ও রোল',
     cloudBackupExport: 'ক্লাউড ব্যাকআপ ও ডাটা এক্সপোর্ট',
     profitLossReporting: 'সম্পূর্ণ লাভ-ক্ষতি আর্থিক রিপোর্ট',
-    apiPrioritySupport: '২৪/৭ অগ্রাধিকার সহায়তা',
+    apiPrioritySupport: 'ইমেইল সাপোর্ট',
 
     personalLedgerIncluded: 'ব্যক্তিগত খাতা (Personal Ledger)',
     smartReorderIncluded: 'স্মার্ট রিঅর্ডার সিস্টেম ও স্টক অ্যালার্ট',
@@ -329,7 +327,7 @@ const subTranslations: Record<string, SubDict> = {
     auditLogIncluded: 'অডিট লগ ও সিকিউরিটি অ্যাক্টিভিটি ট্রেইল',
 
     matrixTitle: 'প্ল্যান তুলনামূলক তালিকা',
-    matrixSubtitle: 'ফ্রি ট্রায়াল, প্রো এবং প্রিমিয়াম প্ল্যানের বৈশিষ্ট্যের তুলনা দেখুন।',
+    matrixSubtitle: 'ফ্রি, প্রো এবং প্রিমিয়াম প্ল্যানের বৈশিষ্ট্যের তুলনা দেখুন।',
   },
   ar: {
     badge: 'خطط الاشتراك والأسعار',
@@ -342,20 +340,20 @@ const subTranslations: Record<string, SubDict> = {
     discountBadge: 'وفر 15%',
     sixMonthsDiscount: 'وفّر 10%',
     fiveYearDiscount: 'وفر 25%',
-    freePlanTitle: 'تجربة مجانية',
-    freePlanSub: 'تجربة مجانية لمدة شهر',
-    freePlanDesc: 'أدوات أساسية مجاناً لمدة شهر.',
-    freeLifetime: 'تجربة مجانية لمدة شهر',
+    freePlanTitle: 'Free',
+    freePlanSub: 'تجربة مجانية لمدة 30 يوماً',
+    freePlanDesc: 'أدوات أساسية مع تجربة مجانية لمدة 30 يوماً.',
+    freeLifetime: 'تجربة مجانية لمدة 30 يوماً',
     proPlanTitle: 'الخطة الاحترافية Pro',
     proPlanSub: 'مخزون ومبيعات غير محدودة',
-    proPlanDesc: 'منتجات غير محدودة، فواتير PDF، رواتب الموظفين، ورؤى الذكاء الاصطناعي.',
+    proPlanDesc: 'منتجات غير محدودة، فواتير PDF، ورواتب الموظفين.',
     proSpecialOffer: 'عرض التوفير',
     proFirstMonth: 'السعر المخفض',
     proSecondMonth: 'عادي',
     proPopularBadge: 'الأكثر شعبية',
     premiumPlanTitle: 'الخطة الممتازة Premium',
     premiumPlanSub: 'نقاط بيع وفريق عمل متكامل',
-    premiumPlanDesc: 'نظام نقاط البيع الكامل وإدارة الفروع المتعددة وإدارة الفريق.',
+    premiumPlanDesc: 'نظام نقاط البيع الكامل وإدارة الفريق.',
     recommended: 'موصى به',
     currentPlanTag: 'الخطة الحالية',
     activePlanBtn: 'الخطة النشطة حالياً',
@@ -397,7 +395,7 @@ const subTranslations: Record<string, SubDict> = {
     mobileAppSync: 'مزامنة التطبيق',
     onlineOrderTracking: 'تتبع الطلبات',
     payrollIncluded: 'إدارة رواتب الموظفين',
-    aiInsightsIncluded: 'رؤى الأعمال بالذكاء الاصطناعي',
+    aiInsightsIncluded: 'مساعد الأعمال بالذكاء الاصطناعي (قريباً)',
 
     sellSystemEnabled: 'نظام المبيعات مفعّل',
     sellSystemLocked: 'نظام المبيعات غير متوفر',
@@ -410,10 +408,10 @@ const subTranslations: Record<string, SubDict> = {
 
     barcodePrinting: 'طباعة الباركود والملصقات',
     purchaseSupplierMgmt: 'إدارة المشتريات والموردين',
-    multiStoreMultiUser: 'فروع متعددة وصلاحيات',
+    multiStoreMultiUser: 'صلاحيات وأدوار الموظفين',
     cloudBackupExport: 'نسخ احتياطي وتصدير البيانات',
     profitLossReporting: 'تقارير الأرباح والخسائر',
-    apiPrioritySupport: 'دعم أولوية 24/7',
+    apiPrioritySupport: 'دعم عبر البريد الإلكتروني',
 
     personalLedgerIncluded: 'دفتر الحسابات الشخصي (Personal Ledger)',
     smartReorderIncluded: 'نظام إعادة الطلب الذكي وتنبيهات المخزون',
@@ -434,27 +432,27 @@ const subTranslations: Record<string, SubDict> = {
     discountBadge: '15% छूट',
     sixMonthsDiscount: '10% छूट',
     fiveYearDiscount: '25% छूट',
-    freePlanTitle: 'फ्री ट्रायल',
-    freePlanSub: '1 महीने का फ्री ट्रायल',
-    freePlanDesc: '1 महीने के परीक्षण के लिए बुनियादी इन्वेंट्री और स्टोर टूल्स।',
-    freeLifetime: '1 महीने का निःशुल्क परीक्षण',
+    freePlanTitle: 'Free',
+    freePlanSub: '30-दिन का फ्री ट्रायल',
+    freePlanDesc: '30-दिन के फ्री ट्रायल के साथ बुनियादी इन्वेंट्री और स्टोर टूल्स।',
+    freeLifetime: '30-दिन का फ्री ट्रायल',
     proPlanTitle: 'प्रो प्लान',
     proPlanSub: 'असीमित स्टॉक और बिक्री',
-    proPlanDesc: 'असीमित उत्पाद, असीमित बिक्री, वेतन ट्रैकिंग और AI इनसाइट्स।',
+    proPlanDesc: 'असीमित उत्पाद, असीमित बिक्री और वेतन ट्रैकिंग।',
     proSpecialOffer: 'विशेष ऑफर',
     proFirstMonth: 'विशेष दर',
     proSecondMonth: 'नियमित',
     proPopularBadge: 'सर्वाधिक लोकप्रिय',
     premiumPlanTitle: 'प्रीमियम प्लान',
     premiumPlanSub: 'संपूर्ण POS और टीम सिस्टम',
-    premiumPlanDesc: 'पूर्ण POS काउंटर, टीम प्रबंधन, QR जनरेटर और मल्टी-ब्रांच।',
+    premiumPlanDesc: 'पूर्ण POS काउंटर, टीम प्रबंधन और QR जनरेटर।',
     recommended: 'अनुशंसित',
     currentPlanTag: 'वर्तमान प्लान',
     activePlanBtn: 'सक्रिय प्लान',
-    switchToFreeBtn: 'फ्री ट्रायल पर जाएं',
+    switchToFreeBtn: 'Free प्लान पर जाएं',
     upgradeProBtn: 'प्रो में अपग्रेड करें',
     upgradePremiumBtn: 'प्रीमियम में अपग्रेड करें',
-    everythingInFreePlus: 'फ्री ट्रायल की सभी सुविधाओं के साथ:',
+    everythingInFreePlus: 'Free प्लान की सभी सुविधाओं के साथ:',
     everythingInProPlus: 'प्रो प्लान की सभी सुविधाओं के साथ:',
     perMonth: '/ माह',
     perSixMonths: '/ 6 माह',
@@ -489,7 +487,7 @@ const subTranslations: Record<string, SubDict> = {
     mobileAppSync: 'मोबाइल ऐप सिंक',
     onlineOrderTracking: 'ऑनलाइन ऑर्डर ट्रैकिंग',
     payrollIncluded: 'कर्मचारी वेतन व पे-रोल',
-    aiInsightsIncluded: 'AI व्यापार विश्लेषण',
+    aiInsightsIncluded: 'AI बिज़नेस एडवाइज़र (जल्द आ रहा है)',
 
     sellSystemEnabled: 'बिक्री प्रणाली शामिल',
     sellSystemLocked: 'बिक्री प्रणाली उपलब्ध नहीं',
@@ -502,10 +500,10 @@ const subTranslations: Record<string, SubDict> = {
 
     barcodePrinting: 'बारकोड जनरेटर',
     purchaseSupplierMgmt: 'आपूर्तिकर्ता प्रबंधन',
-    multiStoreMultiUser: 'मल्टी-स्टोर अनुमतियां',
+    multiStoreMultiUser: 'स्टाफ अनुमतियां और भूमिकाएं',
     cloudBackupExport: 'डेटा बैकअप व निर्यात',
     profitLossReporting: 'लाभ-हानि वित्तीय रिपोर्ट',
-    apiPrioritySupport: '24/7 प्राथमिकता सहायता',
+    apiPrioritySupport: 'ईमेल सहायता',
 
     personalLedgerIncluded: 'व्यक्तिगत खाता (Personal Ledger)',
     smartReorderIncluded: 'स्मार्ट री-ऑर्डर सिस्टम व स्टॉक अलर्ट',
@@ -513,12 +511,12 @@ const subTranslations: Record<string, SubDict> = {
     auditLogIncluded: 'ऑडिट लॉग और सुरक्षा गतिविधि रिकॉर्ड',
 
     matrixTitle: 'फीचर तुलना तालिका',
-    matrixSubtitle: 'फ्री ट्रायल, प्रो और प्रीमियम प्लान की विशेषताओं की तुलना करें।',
+    matrixSubtitle: 'Free, Pro और Premium प्लान की विशेषताओं की तुलना करें।',
   },
 };
 
 export const SubscriptionView: React.FC = () => {
-  const { user, updateUser, language, settings, requestSubscription, activateUserSubscription, exchangeRates } = useApp();
+  const { user, updateUser, language, settings, requestSubscription, exchangeRates } = useApp();
   const currentPlan = user?.subscriptionPlan || 'Free';
   const displayCurrency = settings.currency || '৳';
   const normCurrency = normalizeCurrencyCode(displayCurrency);
@@ -542,38 +540,92 @@ export const SubscriptionView: React.FC = () => {
   const [activeRegion, setActiveRegion] = useState<PaymentRegionId>('bangladesh');
   const [selectedProviderId, setSelectedProviderId] = useState<string>('bkash');
   const [transactionId, setTransactionId] = useState('');
-  const [intlManualMode, setIntlManualMode] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [paddleCheckoutEnabled, setPaddleCheckoutEnabled] = useState<boolean>(PADDLE_CONFIG.checkoutEnabled);
-  const [paddleNotice, setPaddleNotice] = useState<string>(PADDLE_CONFIG.checkoutStatusReason || '');
-  const [isRefreshingPaddle, setIsRefreshingPaddle] = useState(false);
 
-  useEffect(() => {
-    syncPaddleRuntimeConfig().then((cfg) => {
-      setPaddleCheckoutEnabled(cfg.checkoutEnabled);
-      if (cfg.checkoutStatusReason) {
-        setPaddleNotice(cfg.checkoutStatusReason);
-      }
-    }).catch(() => {});
-  }, []);
+  // Global platform payment settings (set by the platform owner). Checkout
+  // never reads a customer's own store settings for subscription payment.
+  type PlatformMethod = {
+    enabled: boolean;
+    number: string;
+    type?: string;
+    instructions?: string;
+    accountName?: string;
+    bankName?: string;
+    branchName?: string;
+    routingNumber?: string;
+  };
+  const BD_METHOD_IDS = ['bkash', 'nagad', 'rocket', 'bank'] as const;
+  const isPlaceholderNumber = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    return !digits || /^01[3-9]0+$/.test(digits) || /0{8,}$/.test(digits);
+  };
+  const normalizeMethod = (raw: any): PlatformMethod | null => {
+    if (!raw) return null;
+    const m = typeof raw === 'string' ? { number: raw } : raw;
+    const number = String(m.number || m.accountNumber || '').trim();
+    if (!number || isPlaceholderNumber(number) || m.enabled === false) return null;
+    return {
+      enabled: true,
+      number,
+      type: m.type,
+      instructions: m.instructions,
+      accountName: m.accountName,
+      bankName: m.bankName,
+      branchName: m.branchName,
+      routingNumber: m.routingNumber,
+    };
+  };
+  const normalizePlatformSettings = (raw: any): Record<string, PlatformMethod | null> => {
+    const root = raw?.data ?? raw;
+    if (root?.bangladesh?.enabled === false || root?.localPaymentEnabled === false) {
+      return { bkash: null, nagad: null, rocket: null, bank: null };
+    }
+    const methods =
+      root?.bangladesh?.methods ||
+      root?.paymentSettings?.bangladesh?.methods ||
+      root?.methods ||
+      root;
+    const out: Record<string, PlatformMethod | null> = {};
+    for (const id of BD_METHOD_IDS) {
+      out[id] = normalizeMethod(methods?.[id] ?? (id === 'bank' ? methods?.bank_transfer : undefined));
+    }
+    return out;
+  };
+  // Fallback when global settings cannot be loaded: bKash only.
+  const fallbackMethods = (): Record<string, PlatformMethod | null> => ({
+    bkash: normalizeMethod((PLATFORM_BANGLADESH_PAYMENT as any)?.bkash),
+    nagad: null,
+    rocket: null,
+    bank: null,
+  });
+  const [platformMethods, setPlatformMethods] = useState<Record<string, PlatformMethod | null>>(fallbackMethods);
+  const [platformLoading, setPlatformLoading] = useState(false);
 
-  const handleRefreshPaddleStatus = async () => {
-    setIsRefreshingPaddle(true);
+  const loadPlatformMethods = async () => {
+    setPlatformLoading(true);
     try {
-      const cfg = await syncPaddleRuntimeConfig(true);
-      setPaddleCheckoutEnabled(cfg.checkoutEnabled);
-      setPaddleNotice(cfg.checkoutStatusReason || '');
-      if (cfg.checkoutEnabled) {
-        setSubmitError(null);
-      }
-    } catch (e) {
-      // ignore
+      const data: any = await fetchPlatformPaymentSettings();
+      const root = data?.data ?? data;
+      const hasGlobalRecord = !!(
+        root?.bangladesh || root?.methods || root?.paymentSettings?.bangladesh ||
+        root?.bkash || root?.nagad || root?.rocket || root?.bank
+      );
+      // A saved global record is authoritative, even if every method is
+      // disabled. Only fall back to bKash when nothing is saved yet.
+      setPlatformMethods(hasGlobalRecord ? normalizePlatformSettings(data) : fallbackMethods());
+    } catch {
+      setPlatformMethods(fallbackMethods());
     } finally {
-      setIsRefreshingPaddle(false);
+      setPlatformLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadPlatformMethods();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const langDict = subTranslations[language] || subTranslations['en'];
 
@@ -582,38 +634,43 @@ export const SubscriptionView: React.FC = () => {
   const premiumPricing = calculatePlanPricing('Premium', billingCycle, isBDT, displayCurrency, exchangeRates, language);
   const freePricing = calculatePlanPricing('Free', billingCycle, isBDT, displayCurrency, exchangeRates, language);
 
-  // Active Region Providers & Selection Helpers
-  const rawEnabledProviders = getEnabledProviders(activeRegion);
-  const bgConfig = { enabled: true, methods: PLATFORM_BANGLADESH_PAYMENT };
+  const displayPlanName = (plan?: string | null) =>
+    plan === 'Business' || plan === 'Lifetime' ? 'Premium' : plan === 'Tier2' ? 'Pro' : plan || '';
 
-  const currentEnabledProviders = rawEnabledProviders.filter((provider) => {
-    if (activeRegion === 'bangladesh') {
-      if (provider.id === 'bkash') return bgConfig.methods.bkash?.enabled;
-      if (provider.id === 'nagad') return bgConfig.methods.nagad?.enabled;
-      if (provider.id === 'rocket') return bgConfig.methods.rocket?.enabled;
-      if (provider.id === 'bank' || provider.id === 'bank_transfer') return bgConfig.methods.bank?.enabled;
-    }
-    return true;
-  });
-
+  // Provider cards: Bangladesh methods come from global platform settings;
+  // anything not configured there is shown disabled as coming soon.
+  // International card/PayPal checkout is not live yet: always coming soon.
+  const providerCard = (id: string, name: string, region: PaymentRegionId, logoType: PaymentProviderConfig['logoType']): PaymentProviderConfig => {
+    const found = PAYMENT_PROVIDERS.find((p) => p.id === id || (id === 'bank' && p.id === 'bank_transfer'));
+    if (found) return { ...found, id, name };
+    const base = PAYMENT_PROVIDERS.find((p) => p.id === 'bkash');
+    return {
+      id, name, region, enabled: false,
+      currency: region === 'bangladesh' ? 'BDT' : 'USD',
+      currencySymbol: region === 'bangladesh' ? '৳' : '$',
+      description: '', logoType,
+      supportedPlans: base?.supportedPlans as PaymentProviderConfig['supportedPlans'],
+    };
+  };
+  const bangladeshProviders = [
+    providerCard('bkash', 'bKash', 'bangladesh', 'bkash'),
+    providerCard('nagad', 'Nagad', 'bangladesh', 'nagad'),
+    providerCard('rocket', 'Rocket', 'bangladesh', 'rocket'),
+    providerCard('bank', 'Bank Transfer', 'bangladesh', 'bank'),
+  ];
+  const internationalProviders = [
+    providerCard('card', 'Credit / Debit Card', 'international', 'card'),
+    providerCard('paypal', 'PayPal', 'international', 'paypal'),
+    providerCard('paddle_checkout', 'Paddle Checkout', 'international', 'card'),
+  ];
+  const regionProviders = activeRegion === 'bangladesh' ? bangladeshProviders : internationalProviders;
+  const isProviderAvailable = (provider: PaymentProviderConfig) =>
+    provider.region === 'bangladesh' && !!platformMethods[provider.id]?.enabled;
+  const availableProviders = bangladeshProviders.filter(isProviderAvailable);
   const selectedProvider =
-    currentEnabledProviders.find((p) => p.id === selectedProviderId) || currentEnabledProviders[0];
+    availableProviders.find((p) => p.id === selectedProviderId) || availableProviders[0];
 
-  const getBangladeshMethodConfig = (providerId: string) => {
-    if (true) {
-      if (providerId === 'bkash') return bgConfig.methods.bkash;
-      if (providerId === 'nagad') return bgConfig.methods.nagad;
-      if (providerId === 'rocket') return bgConfig.methods.rocket;
-      if (providerId === 'bank' || providerId === 'bank_transfer') return bgConfig.methods.bank;
-    }
-    return null;
-  };
-
-  const getBangladeshNumberForProvider = (providerId: string) => {
-    const methodCfg = getBangladeshMethodConfig(providerId);
-    if (methodCfg?.number) return methodCfg.number;
-    return selectedProvider?.instructions?.accountNumber || '01913181309';
-  };
+  const getBangladeshMethodConfig = (providerId: string) => platformMethods[providerId] || null;
 
   const getPlanAmount = (
     provider: PaymentProviderConfig | undefined,
@@ -621,10 +678,12 @@ export const SubscriptionView: React.FC = () => {
     cycle: BillingCycle
   ) => {
     if (!provider || !plan) return 0;
-    const costs = provider.supportedPlans[plan];
+    const costs = provider.supportedPlans[plan] || provider.supportedPlans.Premium;
     if (!costs) return 0;
     if (cycle === 'five_year') return costs.fiveYear || costs.five_year || costs.yearly * 4;
-    return cycle === 'yearly' ? costs.yearly : costs.monthly;
+    if (cycle === 'yearly') return costs.yearly;
+    if (cycle === 'six_months') return costs.sixMonths || costs.six_months || costs.monthly * 6;
+    return costs.monthly;
   };
 
   const handleSelectPlan = (planName: 'Free' | 'Pro' | 'Business' | 'Premium') => {
@@ -632,118 +691,49 @@ export const SubscriptionView: React.FC = () => {
       updateUser({ subscriptionPlan: 'Free' });
       return;
     }
-    const targetPlan = planName === 'Premium' ? 'Business' : planName;
-    setRequestPlan(targetPlan);
-    
-    // Bangladesh stores default to local payment, international to Paddle
-    const initialRegion: PaymentRegionId = 'bangladesh';
-    setActiveRegion(initialRegion);
-    const providers = getEnabledProviders(initialRegion);
-    if (providers.length > 0) {
-      setSelectedProviderId(providers[0].id);
-    }
+    setRequestPlan(planName === 'Premium' ? 'Business' : planName);
+    setActiveRegion('bangladesh');
+    setSelectedProviderId('bkash');
     setTransactionId('');
     setSubmitError(null);
+    loadPlatformMethods();
   };
 
   const handleRegionChange = (region: PaymentRegionId) => {
     setActiveRegion(region);
-    const providers = getEnabledProviders(region);
-    if (providers.length > 0) {
-      setSelectedProviderId(providers[0].id);
-    }
-  };
-
-  const handleLaunchPaddleCheckout = async () => {
-    if (!requestPlan || !user || isSubmitting) return;
-
-    setIsSubmitting(true);
     setSubmitError(null);
-
-    if (!paddleCheckoutEnabled) {
-      setSubmitError(
-        paddleNotice ||
-        "Card checkout is not available yet — no Paddle price IDs are configured. Please pay manually (bKash / Nagad / Rocket / bank) and submit your payment transaction reference below for manual activation."
-      );
-      setIntlManualMode(true);
-      setIsSubmitting(false);
-      return;
-    }
-
-    try {
-      await openPaddleCheckout({
-        plan: requestPlan,
-        billingCycle,
-        userId: user.id,
-        userEmail: user.email,
-        brandName: user.brandName,
-        onSuccess: async (data: any) => {
-          setIsSubmitting(false);
-          const txId = data?.transaction_id || data?.id || `PADDLE_${Date.now()}`;
-          try {
-            await activateUserSubscription({
-              userId: user.id,
-              plan: requestPlan,
-              billingPeriod: billingCycle,
-              paymentMethod: 'Paddle Billing (Card/PayPal)',
-              paymentProvider: 'Paddle',
-              paymentRegion: 'international',
-              transactionId: txId,
-              currency: 'USD',
-            });
-            setRequestPlan(null);
-            setSubmittedSuccess(true);
-            setTimeout(() => setSubmittedSuccess(false), 7000);
-          } catch (e: any) {
-            console.warn('[Subscription Activation Notice]:', e);
-          }
-        },
-        onClose: () => setIsSubmitting(false),
-        onError: (err: any) => {
-          setIsSubmitting(false);
-          setSubmitError(err?.message || 'Paddle checkout is not available for this transaction. You can submit your payment transaction reference below for manual approval.');
-          setIntlManualMode(true);
-        },
-      });
-      setIsSubmitting(false);
-    } catch (err: any) {
-      console.warn('[Paddle Checkout Launch Notice]:', err);
-      setSubmitError(err?.message || 'Paddle checkout could not open. You can enter your payment reference / transaction ID below for immediate review.');
-      setIntlManualMode(true);
-      setIsSubmitting(false);
-    }
   };
 
   const handleFormSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!requestPlan || !selectedProvider || isSubmitting) return;
-
-    const planToRequest = requestPlan;
-    const providerToUse = selectedProvider;
-    const trxId = transactionId.trim() || undefined;
-    const currentRegion = activeRegion;
-    const cycle = billingCycle;
-
-    // Immediately close modal window so the user sees the active plan and pending indicator
-    setRequestPlan(null);
-    setSubmittedSuccess(true);
-    setTimeout(() => setSubmittedSuccess(false), 8000);
-
+    if (!requestPlan || isSubmitting) return;
+    if (!selectedProvider) {
+      setSubmitError('No Bangladesh payment method is available right now. Please contact support by email at yearinvo@gmail.com.');
+      return;
+    }
+    const trxId = transactionId.trim();
+    if (!trxId) {
+      setSubmitError('Please enter the Transaction ID from your payment so we can verify it manually.');
+      return;
+    }
+    setIsSubmitting(true);
+    setSubmitError(null);
     try {
-      const amount = getPlanAmount(providerToUse, planToRequest, cycle);
-
       await requestSubscription({
-        requestedPlan: planToRequest,
-        billingCycle: cycle,
-        paymentMethod: providerToUse.name,
-        paymentRegion: currentRegion,
-        paymentProvider: providerToUse.name,
-        currency: providerToUse.currency,
+        requestedPlan: requestPlan,
+        billingCycle,
+        paymentMethod: selectedProvider.name,
+        paymentRegion: 'bangladesh',
+        paymentProvider: selectedProvider.name,
+        currency: selectedProvider.currency,
         transactionId: trxId,
-        amount,
+        amount: getPlanAmount(selectedProvider, requestPlan, billingCycle),
       });
+      setRequestPlan(null);
+      setSubmittedSuccess(true);
+      setTimeout(() => setSubmittedSuccess(false), 8000);
     } catch (err: any) {
-      console.warn('[Payment Request Notice]:', err);
+      setSubmitError(err?.message || 'Could not submit your payment request. Please try again, or email yearinvo@gmail.com with your Transaction ID.');
     } finally {
       setIsSubmitting(false);
     }
@@ -769,7 +759,7 @@ export const SubscriptionView: React.FC = () => {
           <div className="mt-4 p-4 bg-amber-500/10 border border-amber-500/30 text-amber-400 rounded-2xl text-xs font-bold text-center flex items-center justify-center gap-2">
             <Crown className="w-4 h-4 text-amber-400 animate-pulse" />
             <span>
-              Your request to upgrade to the <strong>{user.pendingPlan} Plan</strong> is currently pending approval by the Platform Owner.
+              Your request to upgrade to the <strong>{displayPlanName(user.pendingPlan)} Plan</strong> is currently pending manual verification by the platform owner.
             </span>
           </div>
         )}
@@ -790,7 +780,7 @@ export const SubscriptionView: React.FC = () => {
           <div className="mt-4 p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-2xl text-xs font-bold text-center flex items-center justify-center gap-2">
             <CheckCircle className="w-4 h-4 text-emerald-400" />
             <span>
-              Subscription request submitted successfully! The platform owner will review and activate your plan.
+              Payment request submitted. The platform owner will verify your Transaction ID manually and activate your plan after approval.
             </span>
           </div>
         )}
@@ -819,7 +809,7 @@ export const SubscriptionView: React.FC = () => {
               }`}
             >
               <span>{langDict.sixMonths}</span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase ${
                 billingCycle === 'six_months' ? 'bg-white text-amber-700' : 'bg-amber-500/10 text-amber-500'
               }`}>
                 {langDict.sixMonthsDiscount}
@@ -835,7 +825,7 @@ export const SubscriptionView: React.FC = () => {
               }`}
             >
               <span>{langDict.yearly}</span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase ${
                 billingCycle === 'yearly' ? 'bg-white text-[#ff5c01]' : 'bg-[#ff5c01]/10 text-[#ff5c01]'
               }`}>
                 {langDict.discountBadge}
@@ -851,7 +841,7 @@ export const SubscriptionView: React.FC = () => {
               }`}
             >
               <span>{langDict.fiveYear}</span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase ${
                 billingCycle === 'five_year' ? 'bg-white text-purple-700' : 'bg-purple-500/10 text-purple-500'
               }`}>
                 {langDict.fiveYearDiscount}
@@ -872,7 +862,7 @@ export const SubscriptionView: React.FC = () => {
           }`}
         >
           {currentPlan === 'Free' && (
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[10px] font-extrabold uppercase tracking-wider shadow-xs">
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-[11px] font-extrabold uppercase tracking-wider shadow-xs">
               {langDict.currentPlanTag}
             </div>
           )}
@@ -975,7 +965,7 @@ export const SubscriptionView: React.FC = () => {
               : 'border-[#ff5c01] shadow-lg ring-2 ring-[#ff5c01]/10'
           }`}
         >
-          <div className={`absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-xs ${
+          <div className={`absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider shadow-xs ${
             isProActive
               ? 'bg-emerald-600 text-white'
               : isProPending
@@ -1132,15 +1122,15 @@ export const SubscriptionView: React.FC = () => {
           }`}
         >
           {isPremiumActive ? (
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-xs">
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-xs">
               {isBn ? 'কারেক্ট অ্যাক্টিভ প্যানেল' : langDict.currentPlanTag}
             </div>
           ) : isPremiumPending ? (
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider ring-2 ring-amber-400">
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-black uppercase tracking-wider ring-2 ring-amber-400">
               {isBn ? 'আবেদন পেন্ডিং' : 'PENDING REQUEST'}
             </div>
           ) : (
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider border border-[#ff5c01]/30">
+            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider border border-[#ff5c01]/30">
               {langDict.recommended}
             </div>
           )}
@@ -1414,10 +1404,10 @@ export const SubscriptionView: React.FC = () => {
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">Included</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">AI Business Assistant & Intelligence</td>
-                  <td className="p-3.5 text-center text-slate-400">Locked</td>
-                  <td className="p-3.5 text-center text-slate-400">Locked (Premium Only)</td>
-                  <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">Included</td>
+                  <td className="p-3.5 font-bold">AI Business Advisor</td>
+                  <td className="p-3.5 text-center text-slate-400">Coming soon</td>
+                  <td className="p-3.5 text-center text-slate-400">Coming soon</td>
+                  <td className="p-3.5 text-center text-slate-400">Coming soon</td>
                 </tr>
                 <tr>
                   <td className="p-3.5 font-bold">Customer Loyalty & Rewards Program</td>
@@ -1462,12 +1452,12 @@ export const SubscriptionView: React.FC = () => {
                     <span className="font-black text-lg text-white tracking-tight">
                       YearInvo
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
                       Checkout
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 font-medium">
-                    Upgrade to {requestPlan} Plan ({billingCycle === 'five_year' ? '5-Year' : billingCycle} Billing)
+                    Upgrade to {displayPlanName(requestPlan)} Plan ({billingCycle === 'five_year' ? '5-Year' : billingCycle} Billing)
                   </p>
                 </div>
               </div>
@@ -1480,256 +1470,156 @@ export const SubscriptionView: React.FC = () => {
               </button>
             </div>
 
-            {/* Bangladesh is the default; International stays secondary */}
+            {/* Bangladesh manual payment is live; international checkout is coming soon */}
             <div className="flex items-center justify-between gap-3">
-              <div className="flex rounded-2xl border border-slate-800 bg-slate-950 p-1">
+              <div className="flex rounded-2xl border border-slate-800 bg-slate-950 p-1" role="tablist" aria-label="Payment region">
                 {PAYMENT_REGIONS.map((region) => (
-                  <button key={region.id} type="button" onClick={() => handleRegionChange(region.id)} className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${activeRegion === region.id ? 'bg-[#ff5c01] text-white' : 'text-slate-400 hover:text-white'}`}>
-                    {region.title}
+                  <button key={region.id} type="button" role="tab" aria-selected={activeRegion === region.id} onClick={() => handleRegionChange(region.id)} className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${activeRegion === region.id ? 'bg-[#ff5c01] text-white' : 'text-slate-400 hover:text-white'}`}>
+                    {region.title}{region.id === 'international' ? ' (Coming soon)' : ''}
                   </button>
                 ))}
               </div>
-              <span className="hidden text-[11px] font-semibold text-slate-500 sm:block">{activeRegion === 'bangladesh' ? 'bKash • Nagad • Rocket • Bank' : 'Card / PayPal'}</span>
+              <span className="hidden text-[11px] font-semibold text-slate-500 sm:block">{activeRegion === 'bangladesh' ? 'Manual payment — verified by the platform owner' : 'Card / PayPal — coming soon'}</span>
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">{isBn ? 'পেমেন্ট মাধ্যম বেছে নিন' : 'Select Payment Method'}</label>
+              <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">{isBn ? 'পেমেন্ট মাধ্যম বেছে নিন' : 'Select Payment Method'}</span>
               <div className="grid grid-cols-2 gap-3">
-                {currentEnabledProviders.map((provider) => {
-                  const isSelected = selectedProviderId === provider.id;
+                {regionProviders.map((provider) => {
+                  const available = isProviderAvailable(provider);
+                  const isSelected = available && selectedProvider?.id === provider.id;
                   const providerCost = getPlanAmount(provider, requestPlan, billingCycle);
                   return (
-                    <button key={provider.id} type="button" onClick={() => setSelectedProviderId(provider.id)} className={`relative flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-all ${isSelected ? 'border-[#ff5c01] bg-slate-900 ring-2 ring-[#ff5c01]/30' : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'}`}>
-                      {isSelected && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#ff5c01] text-[10px] font-black text-white">✓</span>}
+                    <button key={provider.id} type="button" disabled={!available} aria-pressed={isSelected} aria-label={available ? `Pay with ${provider.name}` : `${provider.name} — coming soon, contact support`} onClick={() => setSelectedProviderId(provider.id)} className={`relative flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-all ${isSelected ? 'border-[#ff5c01] bg-slate-900 ring-2 ring-[#ff5c01]/30' : 'border-slate-800 bg-slate-950/80'} ${available ? 'hover:border-slate-700 cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}>
+                      {isSelected && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#ff5c01] text-[11px] font-black text-white">✓</span>}
                       {provider.logoType === 'bkash' ? <BkashLogo /> : provider.logoType === 'nagad' ? <NagadLogo /> : provider.logoType === 'rocket' ? <RocketLogo /> : provider.logoType === 'bank' ? <BankTransferLogo /> : provider.logoType === 'paypal' ? <PayPalLogoComponent /> : <CardLogosComponent />}
                       <span className="text-xs font-extrabold text-white">{provider.name}</span>
-                      <span className="text-xs font-black text-emerald-400">{provider.currencySymbol}{providerCost}<span className="text-[10px] font-semibold text-slate-400">/{billingCycle === 'five_year' ? '5yr' : billingCycle === 'yearly' ? 'yr' : 'mo'}</span></span>
+                      {available ? (
+                        <span className="text-xs font-black text-emerald-400">{provider.currencySymbol}{providerCost}<span className="text-[11px] font-semibold text-slate-400">/{billingCycle === 'five_year' ? '5yr' : billingCycle === 'yearly' ? 'yr' : billingCycle === 'six_months' ? '6mo' : 'mo'}</span></span>
+                      ) : (
+                        <span className="text-[11px] font-bold text-amber-400">Coming soon / contact support</span>
+                      )}
                     </button>
                   );
                 })}
               </div>
+              {platformLoading && activeRegion === 'bangladesh' && (
+                <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading payment details…</p>
+              )}
             </div>
 
-            {selectedProvider && selectedProvider.region === 'bangladesh' && (() => {
-              const methodCfg = getBangladeshMethodConfig(selectedProvider.id);
-              const isBank = selectedProvider.id === 'bank' || selectedProvider.id === 'bank_transfer';
-              const number = getBangladeshNumberForProvider(selectedProvider.id);
-              const amount = getPlanAmount(selectedProvider, requestPlan, billingCycle);
-              return (
-                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-slate-400">{isBank ? (isBn ? 'ব্যাংক অ্যাকাউন্ট নম্বর' : 'Bank Account Number') : (isBn ? 'পেমেন্ট নম্বর' : 'Payment Number')}</span>
-                    <button type="button" onClick={() => navigator.clipboard?.writeText(number)} className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-700">{isBn ? 'কপি করুন' : 'Copy'}</button>
-                  </div>
-                  <div className="break-all font-mono text-xl font-black tracking-wide text-amber-400">{number}</div>
-                  {isBank && <div className="text-xs font-semibold text-slate-300">{methodCfg?.bankName || 'Bank'}{methodCfg?.accountName ? ` • ${methodCfg.accountName}` : ''}{methodCfg?.branchName ? ` • ${methodCfg.branchName}` : ''}{methodCfg?.routingNumber ? ` • Routing: ${methodCfg.routingNumber}` : ''}</div>}
-                  <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
-                    <span className="font-bold text-slate-400">{isBn ? 'পরিমাণ' : 'Amount'}</span>
-                    <span className="font-black text-emerald-400">৳{amount}</span>
-                  </div>
-                  <p className="text-[11px] font-semibold text-slate-500">{isBn ? 'পেমেন্ট করে নিচে Transaction ID দিন।' : 'Pay to this number, then enter the Transaction ID below.'}</p>
-                </div>
-              );
-            })()}
-
-            {/* Transaction ID Form Submission or Paddle Checkout */}
-            {activeRegion === 'international' && !intlManualMode && paddleCheckoutEnabled ? (
-              <div className="space-y-4 pt-1">
-                {submitError && (
-                  <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs font-medium">
-                    {submitError}
-                  </div>
-                )}
-
-                {/* Amount Summary */}
-                <div className="p-4 bg-slate-950/90 rounded-2xl border border-slate-800 flex justify-between items-center text-xs shadow-inner">
-                  <div>
-                    <span className="text-slate-200 font-extrabold block text-sm">
-                      {requestPlan} Plan Upgrade
-                    </span>
-                    <span className="text-[11px] text-slate-400 capitalize">
-                      {billingCycle === 'five_year' ? '5-Year' : billingCycle} Billing • {selectedProvider?.name}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-black text-lg text-emerald-400 block">
-                      {selectedProvider?.currencySymbol}
-                      {getPlanAmount(selectedProvider, requestPlan, billingCycle)}{' '}
-                      <span className="text-xs font-bold text-slate-400">{selectedProvider?.currency}</span>
-                    </span>
+            {activeRegion === 'international' ? (
+              <div className="space-y-4">
+                <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-200 text-xs flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-bold">International checkout is coming soon</p>
+                    <p className="leading-relaxed text-amber-300/90">
+                      Card, PayPal and Paddle payments are not available yet. Please pay manually using a Bangladesh payment method, or contact support by email at{' '}
+                      <a href="mailto:yearinvo@gmail.com" className="underline font-bold">yearinvo@gmail.com</a>{' '}
+                      and we will help you upgrade.
+                    </p>
                   </div>
                 </div>
-
-                {/* Security Badge */}
-                <p className="text-[11px] text-slate-400 flex items-center gap-2 justify-center py-1">
-                  <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>256-bit SSL Encrypted • Instant Automated Activation</span>
-                </p>
-
-                {/* Primary Action Button */}
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIntlManualMode(true);
-                      setSubmitError(null);
-                    }}
-                    className="text-xs text-blue-400 hover:text-blue-300 underline cursor-pointer"
-                  >
-                    Or submit transaction ID / reference manually
-                  </button>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => setRequestPlan(null)}
-                      className="px-4 py-3 bg-slate-800/80 text-slate-300 rounded-xl text-xs font-bold cursor-pointer hover:bg-slate-800 disabled:opacity-50 transition-colors"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={handleLaunchPaddleCheckout}
-                      className="px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-lg shadow-blue-600/25 disabled:opacity-50 flex items-center justify-center gap-2 transition-all"
-                    >
-                      {isSubmitting ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <CreditCard className="w-4 h-4" />
-                      )}
-                      <span>
-                        {isSubmitting
-                          ? 'Opening Secure Payment...'
-                          : 'Continue to Secure Payment'}
-                      </span>
-                    </button>
-                  </div>
+                <div className="flex justify-end gap-3">
+                  <button type="button" onClick={() => setRequestPlan(null)} className="px-4 py-2.5 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold cursor-pointer hover:bg-slate-700 transition-colors">Cancel</button>
+                  <button type="button" onClick={() => handleRegionChange('bangladesh')} className="px-5 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white rounded-xl text-xs font-extrabold cursor-pointer transition-colors">Pay with Bangladesh method</button>
                 </div>
               </div>
+            ) : !selectedProvider ? (
+              <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-200 text-xs flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  No Bangladesh payment method is available right now. Please contact support by email at{' '}
+                  <a href="mailto:yearinvo@gmail.com" className="underline font-bold">yearinvo@gmail.com</a>{' '}
+                  to upgrade your plan.
+                </p>
+              </div>
             ) : (
-              <form onSubmit={handleFormSubmitRequest} className="space-y-4">
-                {activeRegion === 'international' && !paddleCheckoutEnabled && (
-                  <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 text-xs flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <p className="font-semibold text-amber-200">
-                          Card Checkout Not Available Yet
-                        </p>
-                        <button
-                          type="button"
-                          disabled={isRefreshingPaddle}
-                          onClick={handleRefreshPaddleStatus}
-                          className="text-[11px] text-amber-400 hover:text-amber-200 underline font-medium ml-2 cursor-pointer disabled:opacity-50"
-                        >
-                          {isRefreshingPaddle ? 'Checking...' : 'Re-check Status'}
-                        </button>
+              <>
+                {(() => {
+                  const methodCfg = getBangladeshMethodConfig(selectedProvider.id);
+                  const isBank = selectedProvider.id === 'bank';
+                  const number = methodCfg?.number || '';
+                  const amount = getPlanAmount(selectedProvider, requestPlan, billingCycle);
+                  return (
+                    <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 p-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-bold text-slate-400">{isBank ? (isBn ? 'ব্যাংক অ্যাকাউন্ট নম্বর' : 'Bank Account Number') : (isBn ? 'পেমেন্ট নম্বর' : 'Payment Number')}{methodCfg?.type ? ` (${methodCfg.type})` : ''}</span>
+                        <button type="button" aria-label={`Copy ${selectedProvider.name} payment number`} onClick={() => navigator.clipboard?.writeText(number)} className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-700">{isBn ? 'কপি করুন' : 'Copy'}</button>
                       </div>
-                      <p className="text-[11px] text-amber-300/80 leading-relaxed">
-                        Card checkout is not available yet because no Paddle price IDs are configured for this plan. Please pay manually (bKash / Nagad / Rocket / bank) and enter your payment reference, transaction ID, or invoice receipt number below for manual activation.
-                      </p>
+                      <div className="break-all font-mono text-xl font-black tracking-wide text-amber-400">{number}</div>
+                      {methodCfg?.accountName && <div className="text-xs font-semibold text-slate-300">{methodCfg.accountName}</div>}
+                      {isBank && (methodCfg?.bankName || methodCfg?.branchName || methodCfg?.routingNumber) && (
+                        <div className="text-xs font-semibold text-slate-300">{[methodCfg?.bankName, methodCfg?.branchName, methodCfg?.routingNumber ? `Routing: ${methodCfg.routingNumber}` : ''].filter(Boolean).join(' • ')}</div>
+                      )}
+                      {methodCfg?.instructions && <p className="whitespace-pre-line text-[11px] font-medium text-slate-400">{methodCfg.instructions}</p>}
+                      <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
+                        <span className="font-bold text-slate-400">{isBn ? 'পরিমাণ' : 'Amount'}</span>
+                        <span className="font-black text-emerald-400">৳{amount}</span>
+                      </div>
+                      <p className="text-[11px] font-semibold text-slate-500">{isBn ? 'পেমেন্ট করে নিচে Transaction ID দিন।' : 'Pay to this number, then enter the Transaction ID below.'}</p>
+                    </div>
+                  );
+                })()}
+
+                <form onSubmit={handleFormSubmitRequest} className="space-y-4">
+                  {submitError && (
+                    <div role="alert" className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs font-medium">
+                      {submitError}
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor="subscription-trxid" className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
+                      <span>Enter Transaction ID / Payment Reference</span>
+                      <span className="text-[11px] text-slate-500 font-normal">Required for manual verification</span>
+                    </label>
+                    <input
+                      id="subscription-trxid"
+                      type="text"
+                      required
+                      value={transactionId}
+                      onChange={(e) => setTransactionId(e.target.value)}
+                      placeholder="e.g. TrxID from your bKash payment"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-[#ff5c01] focus:ring-1 focus:ring-[#ff5c01]"
+                    />
+                  </div>
+
+                  <div className="p-3.5 bg-slate-950 rounded-2xl border border-slate-800 flex justify-between items-center text-xs">
+                    <div>
+                      <span className="text-slate-400 font-bold block">Total Upgrade Amount:</span>
+                      <span className="text-[11px] text-slate-500">
+                        {displayPlanName(requestPlan)} Plan ({billingCycle === 'five_year' ? '5-Year' : billingCycle}) • {selectedProvider.name}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="font-black text-base text-emerald-400 block">
+                        {selectedProvider.currencySymbol}
+                        {getPlanAmount(selectedProvider, requestPlan, billingCycle)}{' '}
+                        <span className="text-xs font-bold text-slate-400">{selectedProvider.currency}</span>
+                      </span>
                     </div>
                   </div>
-                )}
 
-                {submitError && (
-                  <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs font-medium">
-                    {submitError}
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                    <span>3. Enter Transaction ID / Payment Reference</span>
-                    <span className="text-[10px] text-slate-500 font-normal">
-                      Required for manual verification
+                  <p className="text-[11px] text-slate-400 flex items-start gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Manual verification:</strong> this is not an automatic checkout. After you submit, the platform owner checks your Transaction ID and activates your plan after approval. Never share your bKash/Nagad PIN or OTP with anyone.
                     </span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={transactionId}
-                    onChange={(e) => setTransactionId(e.target.value)}
-                    placeholder="e.g. TrxID TRX982347192 or Paddle/PayPal Invoice #"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-[#ff5c01] focus:ring-1 focus:ring-[#ff5c01]"
-                  />
-                </div>
+                  </p>
 
-                {/* Amount Summary */}
-                <div className="p-3.5 bg-slate-950 rounded-2xl border border-slate-800 flex justify-between items-center text-xs">
-                  <div>
-                    <span className="text-slate-400 font-bold block">Total Upgrade Amount:</span>
-                    <span className="text-[10px] text-slate-500">
-                      {requestPlan} Plan ({billingCycle === 'five_year' ? '5-Year' : billingCycle}) • {selectedProvider?.name}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="font-black text-base text-emerald-400 block">
-                      {selectedProvider?.currencySymbol}
-                      {getPlanAmount(selectedProvider, requestPlan, billingCycle)}{' '}
-                      <span className="text-xs font-bold text-slate-400">{selectedProvider?.currency}</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Security Hint */}
-                <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>
-                    <strong>Secure Verification:</strong> Sensitive payment credentials are never stored. Subscription is verified server-side.
-                  </span>
-                </p>
-
-                {/* Modal Buttons */}
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-3 pt-2">
-                  {activeRegion === 'international' ? (
-                    paddleCheckoutEnabled ? (
-                      <button
-                        type="button"
-                        onClick={() => setIntlManualMode(false)}
-                        className="text-xs text-blue-400 hover:text-blue-300 underline cursor-pointer"
-                      >
-                        ← Back to automated checkout
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={isRefreshingPaddle}
-                        onClick={handleRefreshPaddleStatus}
-                        className="text-xs text-amber-400 hover:text-amber-300 underline cursor-pointer flex items-center gap-1 disabled:opacity-50"
-                      >
-                        {isRefreshingPaddle && <Loader2 className="w-3 h-3 animate-spin" />}
-                        <span>Re-check Paddle status</span>
-                      </button>
-                    )
-                  ) : <div />}
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => setRequestPlan(null)}
-                      className="px-4 py-2.5 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold cursor-pointer hover:bg-slate-700 disabled:opacity-50 transition-colors"
-                    >
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button type="button" disabled={isSubmitting} onClick={() => setRequestPlan(null)} className="px-4 py-2.5 bg-slate-800 text-slate-300 rounded-xl text-xs font-bold cursor-pointer hover:bg-slate-700 disabled:opacity-50 transition-colors">
                       Cancel
                     </button>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="px-5 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-lg shadow-[#ff5c01]/20 disabled:opacity-50 flex items-center gap-2 transition-colors"
-                    >
+                    <button type="submit" disabled={isSubmitting} className="px-5 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white rounded-xl text-xs font-extrabold cursor-pointer shadow-lg shadow-[#ff5c01]/20 disabled:opacity-50 flex items-center gap-2 transition-colors">
                       {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      <span>
-                        {isSubmitting
-                          ? 'Submitting Request...'
-                          : 'Submit Payment for Verification'}
-                      </span>
+                      <span>{isSubmitting ? 'Submitting Request...' : 'Submit Payment for Verification'}</span>
                     </button>
                   </div>
-                </div>
-              </form>
+                </form>
+              </>
             )}
           </div>
         </div>

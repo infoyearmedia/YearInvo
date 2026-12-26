@@ -276,7 +276,7 @@ export const CapitalInvestmentView: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/30">
               <ArrowUpRight className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
               {isBn ? 'মোট ইনভেস্টমেন্ট' : 'Total Inflow'}
             </span>
           </div>
@@ -297,7 +297,7 @@ export const CapitalInvestmentView: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-md shadow-amber-500/30">
               <Wallet className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
               {isBn ? 'বর্তমান তহবিল' : 'Net Fund'}
             </span>
           </div>
@@ -318,7 +318,7 @@ export const CapitalInvestmentView: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shadow-md shadow-rose-500/30">
               <ArrowDownLeft className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300">
               {isBn ? 'মোট উত্তোলন' : 'Withdrawals'}
             </span>
           </div>
@@ -339,7 +339,7 @@ export const CapitalInvestmentView: React.FC = () => {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
               <Building2 className="w-5 h-5" />
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
               {isBn ? 'হিসাব' : 'Transactions'}
             </span>
           </div>
@@ -381,7 +381,7 @@ export const CapitalInvestmentView: React.FC = () => {
             }`}
           >
             <span>{isBn ? 'বিনিয়োগ হিস্ট্রি' : 'Investment History'}</span>
-            <span className="ml-1.5 px-1.5 py-0.2 text-[10px] rounded-full bg-emerald-500/15 text-emerald-600 font-extrabold">
+            <span className="ml-1.5 px-1.5 py-0.2 text-[11px] rounded-full bg-emerald-500/15 text-emerald-600 font-extrabold">
               {investments.length}
             </span>
           </button>
@@ -395,7 +395,7 @@ export const CapitalInvestmentView: React.FC = () => {
             }`}
           >
             <span>{isBn ? 'মূলধন উত্তোলন হিস্ট্রি' : 'Withdrawal History'}</span>
-            <span className="ml-1.5 px-1.5 py-0.2 text-[10px] rounded-full bg-rose-500/15 text-rose-600 font-extrabold">
+            <span className="ml-1.5 px-1.5 py-0.2 text-[11px] rounded-full bg-rose-500/15 text-rose-600 font-extrabold">
               {capitalWithdrawals.length}
             </span>
           </button>
@@ -465,7 +465,7 @@ export const CapitalInvestmentView: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">
                         <CreditCard className="w-3 h-3 text-slate-400" />
                         <span>{inv.paymentMethod || 'Cash'}</span>
                       </span>
@@ -484,14 +484,14 @@ export const CapitalInvestmentView: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
+                        <button aria-label="Edit"
                           onClick={() => handleOpenEditInvestment(inv)}
                           className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-500/10 rounded-lg transition-colors cursor-pointer"
                           title="Edit"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button
+                        <button aria-label="Delete"
                           onClick={() => handleDeleteInvestment(inv.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
                           title="Delete"
@@ -557,7 +557,7 @@ export const CapitalInvestmentView: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">
                         <CreditCard className="w-3 h-3 text-slate-400" />
                         <span>{w.paymentMethod || 'Cash'}</span>
                       </span>
@@ -576,14 +576,14 @@ export const CapitalInvestmentView: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
+                        <button aria-label="Edit"
                           onClick={() => handleOpenEditWithdrawal(w)}
                           className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-500/10 rounded-lg transition-colors cursor-pointer"
                           title="Edit"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button
+                        <button aria-label="Delete"
                           onClick={() => handleDeleteWithdrawal(w.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
                           title="Delete"
@@ -641,7 +641,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setIsAddInvestmentModalOpen(false)}
                 className="p-1 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
@@ -790,7 +790,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setIsWithdrawModalOpen(false)}
                 className="p-1 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >

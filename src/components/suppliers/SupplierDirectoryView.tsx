@@ -189,7 +189,8 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
     if (!supplierFormData.name.trim()) return;
 
     if (editingSupplier) {
-      await updateSupplier(editingSupplier.id, supplierFormData);
+      const existingSupplier = suppliers.find((sup) => sup.id === editingSupplier.id) || editingSupplier;
+      await updateSupplier(editingSupplier.id, { ...existingSupplier, ...supplierFormData });
     } else {
       await addSupplier(supplierFormData);
     }
@@ -372,7 +373,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             }`}
           >
             <span>With Due</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/20">
+            <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-white/20">
               {globalKpis.suppliersWithDueCount}
             </span>
           </button>
@@ -481,7 +482,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                         <div className="font-black text-slate-900 dark:text-white">
                           {formatCurrency((m.totalPurchasesAmount || 0))}
                         </div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[11px] text-slate-400">
                           {m.invoiceCount} invoices
                         </div>
                       </td>
@@ -491,7 +492,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                         <div className="font-black text-emerald-600 dark:text-emerald-400">
                           {formatCurrency((m.totalPaid || 0))}
                         </div>
-                        <div className="text-[10px] text-slate-400">
+                        <div className="text-[11px] text-slate-400">
                           {Math.round(((m.totalPaid || 0) / (m.totalPurchasesAmount || 1)) * 100)}% settled
                         </div>
                       </td>
@@ -510,11 +511,11 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                       {/* Status */}
                       <td className="py-3.5 px-4 text-center">
                         {hasDue ? (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                             Due Pending
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 gap-1">
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 gap-1">
                             <CheckCircle2 className="w-3 h-3" /> Settled
                           </span>
                         )}
@@ -524,7 +525,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                       <td className="py-3.5 px-4 text-center">
                         <div className="flex items-center justify-center gap-1.5">
                           {/* View Details Ledger */}
-                          <button
+                          <button aria-label="View Supplier Ledger & Statement"
                             onClick={() => setSelectedSupplierForDetails(sup)}
                             className="p-1.5 rounded-xl bg-slate-100 hover:bg-[#ff5c01] hover:text-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
                             title="View Supplier Ledger & Statement"
@@ -545,7 +546,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                           )}
 
                           {/* Edit */}
-                          <button
+                          <button aria-label="Edit Supplier"
                             onClick={() => handleOpenEditModal(sup)}
                             className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
                             title="Edit Supplier"
@@ -554,7 +555,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                           </button>
 
                           {/* Delete */}
-                          <button
+                          <button aria-label="Delete Supplier"
                             onClick={() => {
                               if (confirm(`Delete supplier "${sup.name}"?`)) {
                                 deleteSupplier(sup.id);
@@ -610,7 +611,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                   <p className="text-[11px] text-slate-400">{payingSupplier.name}</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setIsPayModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
@@ -718,7 +719,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                 <Truck className="w-4 h-4 text-[#ff5c01]" />
                 {editingSupplier ? 'Edit Supplier Details' : 'Add New Wholesale Supplier'}
               </h3>
-              <button
+              <button aria-label="Close"
                 onClick={() => setIsAddEditModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
@@ -762,7 +763,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                   type="text"
                   value={supplierFormData.mobile}
                   onChange={(e) => setSupplierFormData({ ...supplierFormData, mobile: e.target.value })}
-                  placeholder="e.g. 01712345678"
+                  placeholder="e.g. 01XXXXXXXXX"
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>

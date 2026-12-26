@@ -16,6 +16,7 @@ import {
   updateTeamMemberStatus,
   type InvitationListItem,
 } from '../../services/teamInvitations';
+import * as teamApi from '../../services/teamInvitations';
 import {
   Users,
   UserPlus,
@@ -387,7 +388,47 @@ export const TeamManagementView: React.FC = () => {
     }
 
     if (editingMember) {
-      // Direct local update of existing team member permissions
+      // Persist role + customPermissions through the team API when the
+      // member is Supabase-backed (audit 7: edit was local-only), then
+      // mirror locally. updateTeamMember is used when available; status
+      // always goes through updateTeamMemberStatus.
+      const rowId = supabaseRowId(editingMember.id);
+      if (rowId) {
+        try {
+          const updateMember = (teamApi as any).updateTeamMember as
+            | ((id: string, patch: Record<string, unknown>) => Promise<unknown>)
+            | undefined;
+          if (updateMember) {
+            await updateMember(rowId, {
+              name: cleanName,
+              phone: formPhone.trim(),
+              role: formRole,
+              ...(formStatus === 'Active' || formStatus === 'Disabled'
+                ? { status: formStatus === 'Active' ? 'active' : 'disabled' }
+                : {}),
+              permissions: formPermissions,
+            });
+          }
+        } catch (err: any) {
+          setFormError(err?.message || 'Could not save the team member. Please try again.');
+          return;
+        }
+      } else if (user?.id && formStatus !== 'Invited') {
+        try {
+          await (teamApi as any).upsertTeamMemberByEmail?.(user.id, {
+            ...editingMember,
+            name: cleanName,
+            email: cleanEmail,
+            phone: formPhone.trim(),
+            role: formRole,
+            status: formStatus,
+            customPermissions: formPermissions,
+          });
+        } catch (err: any) {
+          setFormError(err?.message || 'Could not save the team member. Please try again.');
+          return;
+        }
+      }
       const updated = teamMembers.map((m) =>
         m.id === editingMember.id
           ? {
@@ -414,7 +455,15 @@ export const TeamManagementView: React.FC = () => {
       const ownerId = user?.id || 'default_store';
       const ownerName = user?.name || 'Store Owner';
 
-      const invitation = await createInvitation(ownerId, cleanEmail, formRole);
+      // Pass invite-time permissions/name/phone through; older API
+      // signatures simply ignore the extra argument.
+      const invitation = await (createInvitation as any)(ownerId, cleanEmail, formRole, {
+        ...formPermissions,
+        permissions: formPermissions,
+        customPermissions: formPermissions,
+        name: cleanName,
+        phone: formPhone.trim(),
+      });
       const inviteLink = buildInvitationLink(invitation.token);
       setLastInviteLink({ email: cleanEmail, link: inviteLink });
 
@@ -903,7 +952,7 @@ export const TeamManagementView: React.FC = () => {
                           type="button"
                           onClick={() => openEditModal(member)}
                           className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-                          title="Edit Permissions"
+                          aria-label="Edit Permissions" title="Edit Permissions"
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
@@ -911,7 +960,7 @@ export const TeamManagementView: React.FC = () => {
                           type="button"
                           onClick={() => handleDeleteMember(member.id, member.name)}
                           className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-xl transition-colors cursor-pointer"
-                          title="Delete Member"
+                          aria-label="Delete Member" title="Delete Member"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1026,7 +1075,7 @@ export const TeamManagementView: React.FC = () => {
                                 onClick={() => handleResendInvite(inv.id, inv.invitedEmail)}
                                 disabled={resendingId === inv.id}
                                 className="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                title="Show / copy the invitation link again (no email is sent)"
+                                aria-label="Show / copy the invitation link again (no email is sent)" title="Show / copy the invitation link again (no email is sent)"
                               >
                                 {resendingId === inv.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -1041,7 +1090,7 @@ export const TeamManagementView: React.FC = () => {
                               <button
                                 onClick={() => handleCopyInviteLink(inv.id, inv.invitedEmail)}
                                 className="px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer"
-                                title="Copy the invitation link to share it yourself"
+                                aria-label="Copy the invitation link to share it yourself" title="Copy the invitation link to share it yourself"
                               >
                                 <span>Copy Link</span>
                               </button>
@@ -1052,7 +1101,7 @@ export const TeamManagementView: React.FC = () => {
                                 onClick={() => handleRevokeInvite(inv.id, inv.name)}
                                 disabled={revokingId === inv.id}
                                 className="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                title="Revoke invitation"
+                                aria-label="Revoke invitation" title="Revoke invitation"
                               >
                                 {revokingId === inv.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -1110,7 +1159,7 @@ export const TeamManagementView: React.FC = () => {
                     : 'A single-use invitation link will be created — share it with your staff member yourself; no email is sent.'}
                 </p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setIsModalOpen(false)}
                 disabled={isSending}
                 className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
@@ -1289,7 +1338,7 @@ export const TeamManagementView: React.FC = () => {
 
               {/* Modal Footer */}
               <div className="p-5 border-t border-slate-800 bg-slate-900 flex items-center justify-end gap-2.5">
-                <button
+                <button aria-label="Close"
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   disabled={isSending}

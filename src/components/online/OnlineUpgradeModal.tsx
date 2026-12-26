@@ -32,7 +32,7 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
       >
         {/* Accent Header Banner */}
         <div className="relative p-6 text-white bg-gradient-to-br from-indigo-600 via-blue-600 to-sky-600">
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="absolute top-4 right-4 p-1.5 text-white/80 hover:text-white rounded-full bg-black/10 hover:bg-black/20 transition-colors"
           >

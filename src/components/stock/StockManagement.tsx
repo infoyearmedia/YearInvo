@@ -294,7 +294,7 @@ export const StockManagement: React.FC = () => {
             </h2>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Real-time stock audit, inventory adjustments, low-stock thresholds, damaged write-offs, and stock movement logs.
+            Stock audit, inventory adjustments, low-stock thresholds, damaged write-offs, and stock movement logs.
           </p>
         </div>
 
@@ -338,7 +338,7 @@ export const StockManagement: React.FC = () => {
           <p className="text-xl font-black text-slate-800 dark:text-slate-100">
             {(totalStockQuantity || 0).toLocaleString()} <span className="text-xs text-slate-400 font-semibold">units</span>
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">{products.length} unique products</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{products.length} unique products</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -353,7 +353,7 @@ export const StockManagement: React.FC = () => {
           <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">
             {formatCurrency((totalCostValuation || 0))}
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">
+          <span className="text-[11px] text-slate-400 font-semibold">
             Selling Val: {formatCurrency((totalSellingValuation || 0))}
           </span>
         </div>
@@ -370,7 +370,7 @@ export const StockManagement: React.FC = () => {
           <p className={`text-xl font-black ${lowStockProducts.length > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-100'}`}>
             {lowStockProducts.length} <span className="text-xs text-slate-400 font-semibold">items</span>
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">Below minimum threshold</span>
+          <span className="text-[11px] text-slate-400 font-semibold">Below minimum threshold</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -385,7 +385,7 @@ export const StockManagement: React.FC = () => {
           <p className="text-xl font-black text-rose-600 dark:text-rose-400">
             {formatCurrency((totalDamagedLoss || 0))}
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">{damagedAdjustments.length} write-off incidents</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{damagedAdjustments.length} write-off incidents</span>
         </div>
       </div>
 
@@ -415,7 +415,7 @@ export const StockManagement: React.FC = () => {
               <span>{tItem.label}</span>
               {typeof tItem.count === 'number' && tItem.count > 0 && (
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                  className={`px-1.5 py-0.2 rounded-full text-[11px] font-black ${
                     tItem.alert
                       ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
@@ -499,11 +499,11 @@ export const StockManagement: React.FC = () => {
                     <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="p-3.5">
                         <span className="font-bold text-slate-800 dark:text-slate-100 block">{p.name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">SKU: {p.sku}</span>
+                        <span className="text-[11px] text-slate-400 font-mono">SKU: {p.sku}</span>
                       </td>
 
                       <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">
                           {p.category}
                         </span>
                       </td>
@@ -564,6 +564,9 @@ export const StockManagement: React.FC = () => {
       {/* VIEW 2: Stock Adjustments History */}
       {subTab === 'adjustments' && (
         <div className="space-y-4">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Adjustment history is shown from this device's saved records. Until sync confirms, recent adjustments may not appear on another device yet.
+          </p>
           <div className="overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
@@ -592,7 +595,7 @@ export const StockManagement: React.FC = () => {
                       <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">{adj.productName}</td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase ${
                             adj.type === 'addition'
                               ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
                               : adj.type === 'damage_writeoff'
@@ -653,7 +656,7 @@ export const StockManagement: React.FC = () => {
                       <tr key={p.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                         <td className="p-3.5">
                           <span className="font-bold text-slate-800 dark:text-slate-100 block">{p.name}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">SKU: {p.sku}</span>
+                          <span className="text-[11px] text-slate-400 font-mono">SKU: {p.sku}</span>
                         </td>
                         <td className="p-3.5 text-center">
                           <span className="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-black text-xs">
@@ -804,7 +807,7 @@ export const StockManagement: React.FC = () => {
                       <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">{m.productName}</td>
                       <td className="p-3.5">
                         <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-black uppercase ${
                             m.type === 'Purchase Restock' || m.type === 'Adjustment Addition'
                               ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400'
                               : m.type === 'Sale'
@@ -840,7 +843,7 @@ export const StockManagement: React.FC = () => {
                 <SlidersHorizontal className="w-5 h-5 text-amber-500" />
                 Adjust Stock Level
               </h4>
-              <button onClick={() => setIsAdjustModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close" onClick={() => setIsAdjustModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 ✕
               </button>
             </div>
@@ -947,7 +950,7 @@ export const StockManagement: React.FC = () => {
                 <PackageX className="w-5 h-5 text-rose-600" />
                 Write-off Damaged Stock
               </h4>
-              <button onClick={() => setIsDamageModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label="Close" onClick={() => setIsDamageModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 ✕
               </button>
             </div>

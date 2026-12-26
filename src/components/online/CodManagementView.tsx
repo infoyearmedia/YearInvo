@@ -280,7 +280,7 @@ export const CodManagementView: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Record Courier COD Remittance
               </h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setSelectedOrderToCollect(null)}
                 className="p-1 text-slate-400 hover:text-slate-600"

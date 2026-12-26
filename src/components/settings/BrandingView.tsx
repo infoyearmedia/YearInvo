@@ -121,7 +121,16 @@ export const BrandingView: React.FC = () => {
     updateSettings({
       brandName: finalStoreName,
       logoUrl: logoUrl,
+      // Merge into existing payment settings — branding/QR edits must not
+      // wipe out the store's other payment configuration.
       paymentSettings: {
+        ...settings.paymentSettings,
+        localPaymentEnabled: settings.paymentSettings?.localPaymentEnabled ?? false,
+        paymentMethod: settings.paymentSettings?.paymentMethod || qrProvider.trim() || 'bKash',
+        paymentNumber: settings.paymentSettings?.paymentNumber || accountNumber.trim(),
+        receiverName: settings.paymentSettings?.receiverName || accountName.trim(),
+        storeName: settings.paymentSettings?.storeName || finalStoreName,
+        transactionIdInstruction: settings.paymentSettings?.transactionIdInstruction || '',
         qrEnabled,
         qrProvider: qrProvider.trim() || 'bKash',
         qrImageUrl,
@@ -224,7 +233,7 @@ export const BrandingView: React.FC = () => {
                   <Eye className="w-4 h-4 text-[#ff5c01]" />
                   <span>{isBn ? 'লাইভ হেডার প্রিভিউ' : 'Live Header Preview'}</span>
                 </div>
-                <span className="text-[10px] px-2.5 py-1 rounded-full bg-[#ff5c01]/10 text-[#ff5c01] border border-[#ff5c01]/30 font-extrabold uppercase">
+                <span className="text-[11px] px-2.5 py-1 rounded-full bg-[#ff5c01]/10 text-[#ff5c01] border border-[#ff5c01]/30 font-extrabold uppercase">
                   {logoUrl ? 'Custom Store Logo' : 'Default Application Logo'}
                 </span>
               </div>
@@ -243,14 +252,14 @@ export const BrandingView: React.FC = () => {
                     <h2 className="font-black text-white text-base leading-tight">
                       {storeName || (isBn ? 'আপনার দোকানের নাম' : 'Your Store Name')}
                     </h2>
-                    <span className="text-[9px] font-semibold text-slate-400 leading-none truncate block mt-0.5">
+                    <span className="text-[11px] font-semibold text-slate-400 leading-none truncate block mt-0.5">
                       Powered by <span className="font-bold text-[#ff5c01]">YearInvo</span>
                     </span>
                   </div>
                 </div>
 
                 <div className="hidden sm:flex items-center gap-2">
-                  <span className="text-[10px] bg-slate-800 text-slate-400 px-2.5 py-1 rounded-lg border border-slate-700 font-bold">
+                  <span className="text-[11px] bg-slate-800 text-slate-400 px-2.5 py-1 rounded-lg border border-slate-700 font-bold">
                     Header Preview Mode
                   </span>
                 </div>
@@ -264,7 +273,7 @@ export const BrandingView: React.FC = () => {
                   <Store className="w-4 h-4 text-[#ff5c01]" />
                   <span>{isBn ? '১. স্টোরের নাম (Store Name)' : '1. Store Name'}</span>
                 </h2>
-                <span className="text-[10px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold px-2 py-0.5 rounded-md uppercase">
+                <span className="text-[11px] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-extrabold px-2 py-0.5 rounded-md uppercase">
                   Displays in Header
                 </span>
               </div>
@@ -297,7 +306,7 @@ export const BrandingView: React.FC = () => {
                   <Image className="w-4 h-4 text-purple-600" />
                   <span>{isBn ? '২. কাস্টম স্টোর লোগো (Store Logo)' : '2. Custom Store Logo'}</span>
                 </h2>
-                <span className="text-[10px] bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-extrabold px-2 py-0.5 rounded-md uppercase">
+                <span className="text-[11px] bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-extrabold px-2 py-0.5 rounded-md uppercase">
                   Header & Invoice Logo
                 </span>
               </div>
@@ -339,7 +348,7 @@ export const BrandingView: React.FC = () => {
                 {/* Current Active Logo Status & Actions */}
                 <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex flex-col justify-between space-y-4">
                   <div>
-                    <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
+                    <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
                       {isBn ? 'বর্তমান একটিভ লোগো স্টেটাস' : 'Current Active Logo'}
                     </span>
 
@@ -527,7 +536,7 @@ export const BrandingView: React.FC = () => {
                     <p className="font-bold text-xs text-slate-800 dark:text-slate-200">
                       {isBn ? 'QR কোড ছবি আপলোড করতে ক্লিক বা ড্রাগ করুন' : 'Click or Drag & Drop QR Code Image'}
                     </p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       Merchant QR Code (bKash, Nagad, Bank, etc.)
                     </p>
                     <button
@@ -567,7 +576,7 @@ export const BrandingView: React.FC = () => {
                     {isBn ? 'POS এবং Quick Sale-এ পেমেন্ট প্রিভিউ' : 'Live Checkout Modal Preview'}
                   </h3>
                 </div>
-                <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] border border-[#ff5c01]/30 font-extrabold uppercase">
+                <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] border border-[#ff5c01]/30 font-extrabold uppercase">
                   {qrEnabled ? 'ACTIVE IN POS' : 'DISABLED'}
                 </span>
               </div>
@@ -579,7 +588,7 @@ export const BrandingView: React.FC = () => {
                       <PaymentMethodIcon method={qrProvider || 'bKash'} className="w-5 h-5" />
                       <span>{qrProvider || 'bKash'} QR Payment</span>
                     </h4>
-                    <span className="text-[10px] font-mono text-emerald-400">STORE SPECIFIC</span>
+                    <span className="text-[11px] font-mono text-emerald-400">STORE SPECIFIC</span>
                   </div>
 
                   <div className="bg-white p-3 rounded-2xl inline-block shadow-inner mx-auto">
@@ -592,8 +601,8 @@ export const BrandingView: React.FC = () => {
                     ) : (
                       <div className="w-40 h-40 bg-slate-100 flex flex-col items-center justify-center text-slate-400 p-2 text-center rounded-xl border border-dashed border-slate-300">
                         <QrCode className="w-10 h-10 mb-1 text-slate-400" />
-                        <span className="text-[10px] font-bold text-slate-600">No Custom Image Uploaded</span>
-                        <span className="text-[9px] text-slate-400">Fallback QR will be used</span>
+                        <span className="text-[11px] font-bold text-slate-600">No Custom Image Uploaded</span>
+                        <span className="text-[11px] text-slate-400">Fallback QR will be used</span>
                       </div>
                     )}
                   </div>

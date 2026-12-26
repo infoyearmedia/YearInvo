@@ -23,28 +23,68 @@ export const OnlineReportsView: React.FC = () => {
 
   const [dateRange, setDateRange] = useState<'all' | '7d' | '30d' | 'today'>('all');
 
-  const filteredOrders = useMemo(() => {
-    const now = new Date().getTime();
-    const list = onlineOrders || [];
-    return list.filter((ord) => {
-      if (dateRange === 'all') return true;
-      const ordTime = new Date(ord.createdAt).getTime();
-      const diffDays = (now - ordTime) / (1000 * 3600 * 24);
+  // Calendar date in the store timezone; future-dated orders are excluded
+  // from bounded ranges.
+  const dateKey = (value?: string | null): string => {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value.split('T')[0];
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: settings.timeZone || undefined,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(d);
+    } catch (e) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  };
 
-      if (dateRange === 'today') return diffDays < 1;
-      if (dateRange === '7d') return diffDays <= 7;
-      if (dateRange === '30d') return diffDays <= 30;
-      return true;
+  const filteredOrders = useMemo(() => {
+    const list = onlineOrders || [];
+    if (dateRange === 'all') return list;
+    const today = dateKey(new Date().toISOString());
+    const start = new Date(`${today}T00:00:00`);
+    start.setDate(start.getDate() - (dateRange === 'today' ? 0 : dateRange === '7d' ? 6 : 29));
+    const startKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+    return list.filter((ord) => {
+      const key = dateKey(ord.createdAt);
+      return key >= startKey && key <= today;
     });
-  }, [onlineOrders, dateRange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onlineOrders, dateRange, settings.timeZone]);
 
   const report = useMemo(() => {
-    let totalSales = 0;
-    let deliveredSales = 0;
+    // Revenue is recognised ONLY for delivered orders that are actually
+    // paid. Cancelled/returned/refunded orders never count, and delivered
+    // but unpaid (e.g. COD not yet collected) orders are receivable, not
+    // revenue. Partially paid orders count only the collected amount.
+    const isCancelledOrReturned = (order: (typeof filteredOrders)[number]) =>
+      order.status === 'Cancelled' ||
+      order.status === 'Returned' ||
+      order.paymentStatus === 'Cancelled' ||
+      order.paymentStatus === 'Refunded';
+
+    const recognizedAmount = (order: (typeof filteredOrders)[number]): number => {
+      if (isCancelledOrReturned(order) || order.status !== 'Delivered') return 0;
+      if (order.paymentStatus === 'Paid') return order.grandTotal || 0;
+      if (order.codCollected) return order.codCollectedAmount || order.grandTotal || 0;
+      if (order.paymentStatus === 'Partially Paid') return order.codCollectedAmount || 0;
+      return 0;
+    };
+
+    let recognizedRevenue = 0;
+    let grossOrderValue = 0; // non-cancelled/returned pipeline value, NOT revenue
+    let excludedValue = 0; // cancelled/returned value kept out of revenue
+    let unpaidDeliveredValue = 0;
+    let unpaidDeliveredCount = 0;
     let shippingBilledToCustomer = 0;
     let shippingAbsorbedByOwner = 0;
     let deliveredCount = 0;
     let cancelledCount = 0;
+    let returnedCount = 0;
     let pendingCount = 0;
 
     const courierMap: Record<string, { totalOrders: number; delivered: number; revenue: number }> = {};
@@ -55,65 +95,82 @@ export const OnlineReportsView: React.FC = () => {
     const productMap: Record<string, { name: string; quantity: number; revenue: number }> = {};
 
     filteredOrders.forEach((order) => {
-      totalSales += order.grandTotal || 0;
+      const recognized = recognizedAmount(order);
+      recognizedRevenue += recognized;
 
-      if (order.status === 'Delivered') {
-        deliveredCount++;
-        deliveredSales += order.grandTotal || 0;
-      } else if (order.status === 'Cancelled' || order.status === 'Returned') {
-        cancelledCount++;
+      if (isCancelledOrReturned(order)) {
+        excludedValue += order.grandTotal || 0;
+        if (order.status === 'Returned') returnedCount++;
+        else cancelledCount++;
       } else {
-        pendingCount++;
+        grossOrderValue += order.grandTotal || 0;
+        if (order.status === 'Delivered') {
+          deliveredCount++;
+          const unpaid = Math.max(0, (order.grandTotal || 0) - recognized);
+          if (unpaid > 0) {
+            unpaidDeliveredValue += unpaid;
+            unpaidDeliveredCount++;
+          }
+          // Shipping figures only for delivered orders.
+          if (order.deliveryPayer === 'Customer') {
+            shippingBilledToCustomer += order.deliveryCharge || 0;
+          } else {
+            shippingAbsorbedByOwner += order.deliveryCharge || 0;
+          }
+        } else {
+          pendingCount++;
+        }
       }
 
-      if (order.deliveryPayer === 'Customer') {
-        shippingBilledToCustomer += order.deliveryCharge || 0;
-      } else {
-        shippingAbsorbedByOwner += order.deliveryCharge || 0;
-      }
-
-      // Courier performance
+      // Courier performance (revenue = recognised only)
       const courier = order.courierName || 'In-House';
       if (!courierMap[courier]) {
         courierMap[courier] = { totalOrders: 0, delivered: 0, revenue: 0 };
       }
       courierMap[courier].totalOrders++;
-      courierMap[courier].revenue += order.grandTotal || 0;
-      if (order.status === 'Delivered') {
+      courierMap[courier].revenue += recognized;
+      if (order.status === 'Delivered' && !isCancelledOrReturned(order)) {
         courierMap[courier].delivered++;
       }
 
-      // City distribution
+      // City distribution (revenue = recognised only)
       const cityKey = order.deliveryCity === 'Outside City' ? 'Outside City' : 'Inside City';
       cityMap[cityKey].orders++;
-      cityMap[cityKey].revenue += order.grandTotal || 0;
+      cityMap[cityKey].revenue += recognized;
 
-      // Product sales
-      (order.items || []).forEach((item) => {
-        if (!productMap[item.productId]) {
-          productMap[item.productId] = { name: item.productName, quantity: 0, revenue: 0 };
-        }
-        productMap[item.productId].quantity += item.quantity || 0;
-        productMap[item.productId].revenue += item.total || 0;
-      });
+      // Top products from recognised (delivered + paid) orders only
+      if (recognized > 0) {
+        (order.items || []).forEach((item) => {
+          if (!productMap[item.productId]) {
+            productMap[item.productId] = { name: item.productName, quantity: 0, revenue: 0 };
+          }
+          productMap[item.productId].quantity += item.quantity || 0;
+          productMap[item.productId].revenue += item.total || 0;
+        });
+      }
     });
 
     const totalOrders = filteredOrders.length;
     const fulfillmentRate = totalOrders > 0 ? (deliveredCount / totalOrders) * 100 : 0;
-    const returnRate = totalOrders > 0 ? (cancelledCount / totalOrders) * 100 : 0;
+    const returnRate =
+      totalOrders > 0 ? ((cancelledCount + returnedCount) / totalOrders) * 100 : 0;
 
     const topProducts = Object.values(productMap)
       .sort((a, b) => b.quantity - a.quantity)
       .slice(0, 5);
 
     return {
-      totalSales,
-      deliveredSales,
+      recognizedRevenue,
+      grossOrderValue,
+      excludedValue,
+      unpaidDeliveredValue,
+      unpaidDeliveredCount,
       shippingBilledToCustomer,
       shippingAbsorbedByOwner,
       totalOrders,
       deliveredCount,
       cancelledCount,
+      returnedCount,
       pendingCount,
       fulfillmentRate,
       returnRate,
@@ -159,13 +216,16 @@ export const OnlineReportsView: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Total Online Sales
+            Recognised Online Revenue
           </span>
           <div className="text-2xl font-black text-slate-900 dark:text-white">
-            {formatCurrency(report.totalSales)}
+            {formatCurrency(report.recognizedRevenue)}
           </div>
           <span className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
-            {report.totalOrders} online orders
+            Delivered &amp; paid only • {report.totalOrders} online orders
+          </span>
+          <span className="block text-[11px] text-slate-400">
+            Gross order value {formatCurrency(report.grossOrderValue)} (excl. cancelled/returned)
           </span>
         </div>
 
@@ -201,6 +261,13 @@ export const OnlineReportsView: React.FC = () => {
           <span className="text-xs text-slate-400">Absorbed for free delivery promotions</span>
         </div>
       </div>
+
+      <p className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+        Revenue counts delivered &amp; paid orders only. Excluded:{' '}
+        {report.cancelledCount} cancelled + {report.returnedCount} returned (
+        {formatCurrency(report.excludedValue)}), and {report.unpaidDeliveredCount} delivered
+        but unpaid order(s) worth {formatCurrency(report.unpaidDeliveredValue)} still receivable.
+      </p>
 
       {/* Detailed Tables Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -263,7 +330,7 @@ export const OnlineReportsView: React.FC = () => {
                   className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-xs"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center text-[10px]">
+                    <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold flex items-center justify-center text-[11px]">
                       {idx + 1}
                     </span>
                     <span className="font-bold text-slate-800 dark:text-slate-200">

@@ -271,7 +271,7 @@ export const CustomizeDashboardView: React.FC = () => {
       key: 'aiAssistant',
       nameKey: 'modAiAssistant',
       descKey: 'modAiAssistantDesc',
-      defaultName: 'AI Business Assistant',
+      defaultName: 'AI Business Assistant (coming soon)',
       defaultDesc: 'Smart business advice, peak hour analytics & restocking tips',
       icon: Sparkles,
       category: 'support',
@@ -498,7 +498,7 @@ export const CustomizeDashboardView: React.FC = () => {
           <button
             onClick={handleEnableAll}
             className="px-3.5 py-2 rounded-2xl bg-[#ff5c01]/10 hover:bg-[#ff5c01]/20 text-[#ff5c01] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Enable all modules"
+            title="Enable all modules" aria-label="Enable all modules"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>{t('enableAll') || 'Enable All'}</span>
@@ -507,7 +507,7 @@ export const CustomizeDashboardView: React.FC = () => {
           <button
             onClick={handleResetDefaults}
             className="px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Reset to default settings"
+            title="Reset to default settings" aria-label="Reset to default settings"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{t('resetDefaults') || 'Reset'}</span>
@@ -560,7 +560,7 @@ export const CustomizeDashboardView: React.FC = () => {
                 <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
                   <span>{t(module.nameKey) || module.defaultName}</span>
                   {!isEnabled && (
-                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 font-semibold uppercase">
+                    <span className="text-[11px] px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 font-semibold uppercase">
                       {t('filterDisabled') || 'Hidden'}
                     </span>
                   )}

@@ -183,7 +183,7 @@ export const OnlineCustomersView: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Add Online Customer
               </h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600"
@@ -214,7 +214,7 @@ export const OnlineCustomersView: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. 01711223344"
+                  placeholder="e.g. 01XXXXXXXXX"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"

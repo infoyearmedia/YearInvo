@@ -73,17 +73,30 @@ export const DeliverySettingsView: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updateOnlineSettings(formState);
+    // Merge onto the CURRENT settings instead of overwriting with this form's
+    // mount-time snapshot, so fields changed elsewhere (enabled, store info,
+    // inventory/approval flags) are preserved.
+    const latest = settings.onlineBusiness || defaultOnlineBusinessSettings;
+    await updateOnlineSettings({
+      ...latest,
+      ...formState,
+      enabled: latest.enabled,
+      delivery: {
+        ...(latest.delivery || {}),
+        ...formState.delivery,
+      },
+    });
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 3000);
   };
 
   const handleResetToDefault = () => {
     if (confirm('Reset delivery settings to default values?')) {
-      setFormState({
-        ...defaultOnlineBusinessSettings,
-        enabled: currentOnlineSettings.enabled,
-      });
+      // Reset only delivery values; keep the store's other online settings.
+      setFormState((prev) => ({
+        ...prev,
+        delivery: { ...defaultOnlineBusinessSettings.delivery },
+      }));
     }
   };
 
@@ -124,7 +137,7 @@ export const DeliverySettingsView: React.FC = () => {
       {isSaved && (
         <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-3 text-emerald-800 dark:text-emerald-300 animate-in fade-in">
           <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <p className="text-sm font-medium">Delivery configurations updated and synced across all devices.</p>
+          <p className="text-sm font-medium">Delivery settings saved on this device. They appear on other devices after sync completes — check the sync status if they do not show yet.</p>
         </div>
       )}
 
@@ -379,7 +392,7 @@ export const DeliverySettingsView: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold border border-slate-200 dark:border-slate-700"
               >
                 <span>{courier}</span>
-                <button
+                <button aria-label={`Remove courier ${courier}`}
                   type="button"
                   onClick={() => handleRemoveCourier(courier)}
                   className="p-0.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"

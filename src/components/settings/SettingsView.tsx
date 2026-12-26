@@ -67,19 +67,146 @@ export const SettingsView: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings(formData);
+    // Merge, never overwrite payment settings from this (possibly stale) form.
+    updateSettings({ ...formData, paymentSettings: settings.paymentSettings });
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
 
+  // Backup scope: ONLY the current account's scoped local data
+  // (keys saved as biz_<collection>_<accountId>). Never dump all of
+  // localStorage, which can contain other accounts' data on this device.
+  const BACKUP_COLLECTIONS = [
+    'products', 'categories', 'brands', 'customers', 'suppliers', 'expenses',
+    'sales', 'purchases', 'investments', 'capital_withdrawals',
+    'team_members', 'devices', 'employees', 'payroll_payments',
+    'salary_adjustments', 'audit_logs', 'loyalty_settings',
+    'online_products', 'online_orders', 'online_customers',
+    'personal_contacts', 'personal_transactions', 'read_notifs',
+  ] as const;
+  const BACKUP_KIND = 'yearinvo-account-backup';
+  const BACKUP_VERSION = 1;
+  const importFileInputRef = useRef<HTMLInputElement>(null);
+  const [backupStatus, setBackupStatus] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+
   const handleExportDatabase = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(localStorage));
+    setBackupError(null);
+    if (!user?.id) {
+      setBackupError('You must be signed in to export a backup for your account.');
+      return;
+    }
+    const data: Record<string, unknown> = {};
+    const counts: Record<string, number> = {};
+    for (const name of BACKUP_COLLECTIONS) {
+      const raw = localStorage.getItem(`biz_${name}_${user.id}`);
+      if (raw === null) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        data[name] = parsed;
+        counts[name] = Array.isArray(parsed) ? parsed.length : 1;
+      } catch {
+        // Skip unreadable entries rather than exporting corrupt data.
+      }
+    }
+    const backup = {
+      manifest: {
+        app: 'YearInvo',
+        kind: BACKUP_KIND,
+        version: BACKUP_VERSION,
+        exportedAt: new Date().toISOString(),
+        accountId: user.id,
+        accountEmail: user.email || null,
+        collections: Object.keys(data),
+        counts,
+        note: 'Current-account local data only. Not encrypted — keep this file private.',
+      },
+      settings: { ...settings, paymentSettings: undefined },
+      data,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
     const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `bizcontrol_backup_${new Date().toISOString().split('T')[0]}.json`);
+    downloadAnchor.setAttribute('href', url);
+    downloadAnchor.setAttribute('download', `yearinvo_backup_${new Date().toISOString().split('T')[0]}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+    URL.revokeObjectURL(url);
+    setBackupStatus(`Backup exported: ${Object.keys(data).length} collection(s) for your account only.`);
+  };
+
+  const handleImportDatabase = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    setBackupStatus(null);
+    setBackupError(null);
+    if (!file) return;
+    if (!user?.id) {
+      setBackupError('You must be signed in to restore a backup into your account.');
+      return;
+    }
+    let parsed: any;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      setBackupError('That file is not valid JSON. Choose a YearInvo backup file exported from Settings.');
+      return;
+    }
+    // Schema validation before anything is written.
+    const manifest = parsed?.manifest;
+    if (!manifest || manifest.kind !== BACKUP_KIND || typeof manifest.version !== 'number') {
+      setBackupError('That file is not a YearInvo account backup (missing or invalid manifest). Nothing was changed.');
+      return;
+    }
+    if (manifest.version > BACKUP_VERSION) {
+      setBackupError(`This backup uses format version ${manifest.version}, which this app version cannot restore yet. Nothing was changed.`);
+      return;
+    }
+    if (!parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+      setBackupError('Backup data section is missing or invalid. Nothing was changed.');
+      return;
+    }
+    const entries = Object.entries(parsed.data).filter(([name]) =>
+      (BACKUP_COLLECTIONS as readonly string[]).includes(name)
+    );
+    const rejected = Object.keys(parsed.data).filter(
+      (name) => !(BACKUP_COLLECTIONS as readonly string[]).includes(name)
+    );
+    if (entries.length === 0 && !parsed.settings) {
+      setBackupError('Backup contains no restorable collections for this app. Nothing was changed.');
+      return;
+    }
+    for (const [name, value] of entries) {
+      if (value === null || (typeof value !== 'object')) {
+        setBackupError(`Backup collection "${name}" has an invalid shape. Nothing was changed.`);
+        return;
+      }
+    }
+    const otherAccount = manifest.accountId && manifest.accountId !== user.id;
+    const summary = entries
+      .map(([name, value]) => `${name}: ${Array.isArray(value) ? value.length : 1}`)
+      .join(', ');
+    const confirmed = confirm(
+      `Restore this backup into your current account?\n\n` +
+      `Exported: ${manifest.exportedAt || 'unknown date'}\n` +
+      (otherAccount ? `WARNING: this backup was exported from a different account (${manifest.accountEmail || manifest.accountId}).\n` : '') +
+      `Collections: ${summary || 'settings only'}\n` +
+      (rejected.length ? `Ignored (not restorable): ${rejected.join(', ')}\n` : '') +
+      `\nThis overwrites the matching local data for your account on this device. The app will reload after restoring.`
+    );
+    if (!confirmed) return;
+
+    for (const [name, value] of entries) {
+      localStorage.setItem(`biz_${name}_${user.id}`, JSON.stringify(value));
+    }
+    if (parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)) {
+      // Merge settings; never let a backup overwrite payment settings.
+      const { paymentSettings: _ignored, ...restoredSettings } = parsed.settings;
+      updateSettings({ ...restoredSettings, paymentSettings: settings.paymentSettings });
+    }
+    setBackupStatus('Backup restored. Reloading…');
+    setTimeout(() => window.location.reload(), 600);
   };
 
   return (
@@ -165,7 +292,7 @@ export const SettingsView: React.FC = () => {
               <div
                 onClick={() => fileInputRef.current?.click()}
                 className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer text-white"
-                title="Upload Photo"
+                title="Upload Photo" aria-label="Upload Photo"
               >
                 <Camera className="w-5 h-5" />
               </div>
@@ -212,17 +339,17 @@ export const SettingsView: React.FC = () => {
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
             <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 flex items-center justify-between">
               <span>Brand Configuration Options</span>
-              <span className="text-[10px] text-[#ff5c01] font-extrabold uppercase">Primary: YearInvo by Year Media</span>
+              <span className="text-[11px] text-[#ff5c01] font-extrabold uppercase">Primary: YearInvo by Year Media</span>
             </h4>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               {/* Option 1: Primary Website Logo & Main Brand (Fixed / Non-Editable) */}
               <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
+                  <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
                     Option 1: Main Website Logo & Brand
                   </span>
-                  <span className="text-[9px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-extrabold">
+                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-extrabold">
                     Fixed System Default
                   </span>
                 </div>
@@ -231,7 +358,7 @@ export const SettingsView: React.FC = () => {
                   <MainWebsiteLogo size={42} />
                   <div>
                     <div className="font-black text-sm text-white leading-tight">YearInvo</div>
-                    <div className="text-[10px] font-extrabold text-[#ff5c01] uppercase tracking-wider">by Year Media</div>
+                    <div className="text-[11px] font-extrabold text-[#ff5c01] uppercase tracking-wider">by Year Media</div>
                   </div>
                 </div>
 
@@ -243,16 +370,16 @@ export const SettingsView: React.FC = () => {
               {/* Option 2: Personal Store / Business Name (Editable) */}
               <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between">
-                  <label className="text-[10px] font-extrabold text-[#ff5c01] uppercase tracking-wider block">
+                  <label className="text-[11px] font-extrabold text-[#ff5c01] uppercase tracking-wider block">
                     Option 2: Personal Store / Account Name *
                   </label>
-                  <span className="text-[9px] px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] font-extrabold uppercase">
+                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] font-extrabold uppercase">
                     Editable Store Title
                   </span>
                 </div>
 
                 <div>
-                  <label className="text-[9px] font-bold text-slate-400 uppercase block mb-1">Store / Business Name</label>
+                  <label className="text-[11px] font-bold text-slate-400 uppercase block mb-1">Store / Business Name</label>
                   <input
                     type="text"
                     required
@@ -424,7 +551,7 @@ export const SettingsView: React.FC = () => {
             <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-indigo-600" />
               <span>Online Business Mode</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
                 PRO & PREMIUM
               </span>
             </h3>
@@ -568,19 +695,44 @@ export const SettingsView: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="font-bold text-xs text-slate-800 dark:text-slate-200">Export Complete Store Backup</p>
-              <p className="text-[11px] text-slate-500">Download backup (JSON) of the data stored on this device — local data only, not encrypted.</p>
+              <p className="font-bold text-xs text-slate-800 dark:text-slate-200">Export My Account Backup</p>
+              <p className="text-[11px] text-slate-500">Download a JSON backup of your current account's data on this device only (with a manifest and version). Not encrypted — keep the file private.</p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportDatabase}
-              className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download Backup</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportDatabase}
+                className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Backup</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => importFileInputRef.current?.click()}
+                className="flex items-center gap-1.5 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl shadow-xs transition-all"
+              >
+                <Upload className="w-4 h-4" />
+                <span>Restore Backup</span>
+              </button>
+              <input
+                ref={importFileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                aria-label="Choose a YearInvo backup file to restore"
+                onChange={handleImportDatabase}
+              />
+            </div>
           </div>
+
+          {backupStatus && (
+            <p role="status" className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{backupStatus}</p>
+          )}
+          {backupError && (
+            <p role="alert" className="text-xs font-bold text-rose-600 dark:text-rose-400">{backupError}</p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div>
