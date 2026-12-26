@@ -535,6 +535,7 @@ export const SubscriptionView: React.FC = () => {
   const isPremiumPending = isPendingStatus && (pendingPlan === 'Business' || pendingPlan === 'Premium');
 
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
+  const [showAllFeatures, setShowAllFeatures] = useState(false);
 
   // Dual Payment System Selection State
   const [requestPlan, setRequestPlan] = useState<'Pro' | 'Business' | null>(null);
@@ -749,11 +750,11 @@ export const SubscriptionView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 pb-12 max-w-6xl mx-auto">
+    <div className="space-y-5 pb-8 max-w-6xl mx-auto">
       {/* Header Section */}
       <div className="text-center max-w-2xl mx-auto space-y-2.5">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff5c01]/10 text-[#ff5c01] border border-[#ff5c01]/20 text-xs font-bold uppercase tracking-wide">
-          <Sparkles className="w-3.5 h-3.5 text-[#ff5c01]" />
+          <Crown className="w-3.5 h-3.5 text-[#ff5c01]" />
           <span>{langDict.badge}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
@@ -861,10 +862,10 @@ export const SubscriptionView: React.FC = () => {
       </div>
 
       {/* Pricing Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         {/* 1. FREE PLAN CARD */}
         <div
-          className={`relative rounded-3xl p-6 transition-all flex flex-col justify-between bg-white dark:bg-slate-900 border ${
+          className={`relative rounded-3xl p-5 transition-all flex flex-col justify-between bg-white dark:bg-slate-900 border ${
             currentPlan === 'Free'
               ? 'border-2 border-slate-700 dark:border-slate-500 shadow-md'
               : 'border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700'
@@ -887,7 +888,7 @@ export const SubscriptionView: React.FC = () => {
               {langDict.freePlanDesc}
             </p>
 
-            <div className="my-5">
+            <div className="my-3">
               <div className="text-3xl font-black text-slate-900 dark:text-slate-100">
                 {freePricing.totalFormatted}
               </div>
@@ -896,7 +897,7 @@ export const SubscriptionView: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
+            <div className={`space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 ${showAllFeatures ? '' : '[&>*:nth-child(n+6)]:hidden'}`}>
               <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-100">
                 <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>{langDict.sellSystemEnabled}</span>
@@ -948,7 +949,7 @@ export const SubscriptionView: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-6">
+          <div className="pt-4">
             <button
               type="button"
               disabled={currentPlan === 'Free'}
@@ -966,7 +967,7 @@ export const SubscriptionView: React.FC = () => {
 
         {/* 2. PRO PLAN CARD */}
         <div
-          className={`relative rounded-3xl p-6 transition-all flex flex-col justify-between bg-white dark:bg-slate-900 border-2 ${
+          className={`relative rounded-3xl p-5 transition-all flex flex-col justify-between bg-white dark:bg-slate-900 border-2 ${
             isProActive
               ? 'border-emerald-500 ring-2 ring-emerald-500/20'
               : isProPending
@@ -999,7 +1000,7 @@ export const SubscriptionView: React.FC = () => {
               {langDict.proPlanDesc}
             </p>
 
-            <div className="my-5">
+            <div className="my-3">
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-black text-[#ff5c01]">
                   {proPricing.totalFormatted}
@@ -1021,7 +1022,7 @@ export const SubscriptionView: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
+            <div className={`space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 ${showAllFeatures ? '' : '[&>*:nth-child(n+6)]:hidden'}`}>
               <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-100">
                 <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>{langDict.unlimitedProducts}</span>
@@ -1093,7 +1094,7 @@ export const SubscriptionView: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-6">
+          <div className="pt-4">
             <button
               type="button"
               disabled={isProActive || isProPending}
@@ -1122,7 +1123,7 @@ export const SubscriptionView: React.FC = () => {
 
         {/* 3. PREMIUM PLAN CARD */}
         <div
-          className={`relative rounded-3xl p-6 transition-all flex flex-col justify-between bg-white dark:bg-slate-900 border ${
+          className={`relative rounded-3xl p-5 transition-all flex flex-col justify-between bg-white dark:bg-slate-900 border ${
             isPremiumActive
               ? 'border-2 border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
               : isPremiumPending
@@ -1155,7 +1156,7 @@ export const SubscriptionView: React.FC = () => {
               {langDict.premiumPlanDesc}
             </p>
 
-            <div className="my-5">
+            <div className="my-3">
               <div className="flex items-baseline gap-1">
                 <span className="text-3xl font-black text-slate-900 dark:text-slate-100">
                   {premiumPricing.totalFormatted}
@@ -1177,7 +1178,7 @@ export const SubscriptionView: React.FC = () => {
               </p>
             </div>
 
-            <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
+            <div className={`space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 ${showAllFeatures ? '' : '[&>*:nth-child(n+6)]:hidden'}`}>
               <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-slate-100">
                 <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>{langDict.unlimitedProducts}</span>
@@ -1297,7 +1298,7 @@ export const SubscriptionView: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-6">
+          <div className="pt-4">
             <button
               type="button"
               disabled={isPremiumActive || isPremiumPending}
@@ -1326,7 +1327,7 @@ export const SubscriptionView: React.FC = () => {
       </div>
 
       {/* Feature Matrix Table */}
-      <div className="pt-6">
+      <div className="pt-4">
         <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5">
           <div className="text-center space-y-1">
             <h2 className="text-lg font-black text-slate-900 dark:text-slate-100">
