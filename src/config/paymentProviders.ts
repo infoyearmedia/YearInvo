@@ -206,3 +206,21 @@ export const getEnabledProviders = (region?: PaymentRegionId): PaymentProviderCo
 export const getProviderById = (id: string): PaymentProviderConfig | undefined => {
   return PAYMENT_PROVIDERS.find((p) => p.id === id);
 };
+
+
+// Subscription money always goes to the platform owner. These values are
+// deliberately NOT read from a customer's store settings.
+export const PLATFORM_BANGLADESH_PAYMENT: Record<string, any> = {
+  bkash: { enabled: true, number: '01913181309', type: 'Personal' },
+  nagad: { enabled: true, number: '01800000000', type: 'Personal' },
+  rocket: { enabled: true, number: '01900000000-1', type: 'Personal' },
+  bank: {
+    enabled: true,
+    number: '1501203948501001',
+    type: 'Bank Account',
+    bankName: 'BRAC Bank PLC',
+    branchName: 'Gulshan Branch',
+    accountName: 'YearInvo Software Solution',
+    routingNumber: '060261325',
+  },
+};

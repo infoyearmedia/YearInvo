@@ -41,8 +41,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
 
   const isPlatformSuperAdmin =
     user?.email?.toLowerCase().trim() === 'yearinvo@gmail.com' ||
-    user?.role === 'PlatformOwner' ||
-    user?.role === 'Owner';
+    user?.role === 'PlatformOwner';
 
   const bdConfig = settings.paymentSettings?.bangladesh;
 

@@ -35,6 +35,7 @@ import {
   PaymentRegionId,
   PaymentProviderConfig,
   getEnabledProviders,
+  PLATFORM_BANGLADESH_PAYMENT,
   getProviderById,
 } from '../../config/paymentProviders';
 import {
@@ -582,10 +583,10 @@ export const SubscriptionView: React.FC = () => {
 
   // Active Region Providers & Selection Helpers
   const rawEnabledProviders = getEnabledProviders(activeRegion);
-  const bgConfig = settings.paymentSettings?.bangladesh;
+  const bgConfig = { enabled: true, methods: PLATFORM_BANGLADESH_PAYMENT };
 
   const currentEnabledProviders = rawEnabledProviders.filter((provider) => {
-    if (activeRegion === 'bangladesh' && bgConfig && bgConfig.enabled && bgConfig.methods) {
+    if (activeRegion === 'bangladesh') {
       if (provider.id === 'bkash') return bgConfig.methods.bkash?.enabled;
       if (provider.id === 'nagad') return bgConfig.methods.nagad?.enabled;
       if (provider.id === 'rocket') return bgConfig.methods.rocket?.enabled;
@@ -598,7 +599,7 @@ export const SubscriptionView: React.FC = () => {
     currentEnabledProviders.find((p) => p.id === selectedProviderId) || currentEnabledProviders[0];
 
   const getBangladeshMethodConfig = (providerId: string) => {
-    if (bgConfig && bgConfig.methods) {
+    if (true) {
       if (providerId === 'bkash') return bgConfig.methods.bkash;
       if (providerId === 'nagad') return bgConfig.methods.nagad;
       if (providerId === 'rocket') return bgConfig.methods.rocket;
@@ -610,7 +611,7 @@ export const SubscriptionView: React.FC = () => {
   const getBangladeshNumberForProvider = (providerId: string) => {
     const methodCfg = getBangladeshMethodConfig(providerId);
     if (methodCfg?.number) return methodCfg.number;
-    return settings.paymentSettings?.paymentNumber || settings.paymentSettings?.accountNumber || selectedProvider?.instructions?.accountNumber || '01913181309';
+    return selectedProvider?.instructions?.accountNumber || '01913181309';
   };
 
   const getPlanAmount = (
