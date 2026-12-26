@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { getEffectivePermissions, isPlatformOwnerUser } from '../common/permissions';
 import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
 import {
   LayoutDashboard,
@@ -59,19 +60,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   };
 
   const plan = user?.subscriptionPlan || 'Free';
-  const role = user?.role || 'Owner';
+  // Exact role + customPermissions (audit 7), not broad role groups:
+  // effective permission = role defaults merged with custom overrides.
+  const perm = getEffectivePermissions(user as any);
+  const canAccessTeam = perm.teamManagement;
+  const canAccessPayroll = perm.payroll;
 
-  // Role based visibility checks
-  const canAccessSales = role === 'Owner' || role === 'Manager' || role === 'Cashier' || role === 'Accountant' || role === 'PlatformOwner';
-  const canAccessInventory = role === 'Owner' || role === 'Manager' || role === 'Inventory Manager' || role === 'PlatformOwner';
-  const canAccessFinance = role === 'Owner' || role === 'Manager' || role === 'Accountant' || role === 'PlatformOwner';
-  const canAccessTeam = role === 'Owner' || role === 'PlatformOwner';
-  const canAccessPayroll = role === 'Owner' || role === 'Accountant' || role === 'PlatformOwner';
-  const canAccessSettings = role === 'Owner' || role === 'Manager' || role === 'PlatformOwner';
-
-  const isPlatformSuperAdmin =
-    user?.email?.toLowerCase().trim() === 'yearinvo@gmail.com' ||
-    user?.role === 'PlatformOwner';
+  const isPlatformSuperAdmin = isPlatformOwnerUser(user as any);
 
   // Feature locking based on exact 3 plans (11 features require Premium).
   // Legacy 'Business' plan is the old Premium name (getPlanLimits maps it to
@@ -117,7 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           },
         ]
       : []),
-    ...(dashboardPreferences?.auditLog !== false && canAccessTeam
+    ...(dashboardPreferences?.auditLog !== false && perm.auditLog
       ? [
           {
             id: 'audit-log',
@@ -150,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   }, [isTeamActive]);
 
   // Online Business Mode Navigation Group (Only shown when Online Business Mode is ON)
-  const isOnlineModeEnabled = Boolean(settings.onlineBusiness?.enabled);
+  const isOnlineModeEnabled = Boolean(settings.onlineBusiness?.enabled) && perm.sales;
   const isOnlineActive = activeTab.startsWith('online');
   const [isOnlineExpanded, setIsOnlineExpanded] = useState<boolean>(true);
 
@@ -175,38 +170,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     ...(isPlatformSuperAdmin
       ? [{ id: 'owner', label: t('navOwnerPanel') || 'Owner Panel', icon: Crown, highlight: true }]
       : []),
-    ...(dashboardPreferences?.dashboard !== false ? [{ id: 'dashboard', label: t('navDashboard') || 'Dashboard', icon: LayoutDashboard }] : []),
-    ...(dashboardPreferences?.quickSale !== false && canAccessSales ? [{ id: 'quicksale', label: t('navQuickSale') || 'Quick Sale', icon: Zap, highlight: true }] : []),
-    ...(dashboardPreferences?.pos !== false && canAccessSales ? [{ 
+    ...(dashboardPreferences?.dashboard !== false && perm.dashboard ? [{ id: 'dashboard', label: t('navDashboard') || 'Dashboard', icon: LayoutDashboard }] : []),
+    ...(dashboardPreferences?.quickSale !== false && perm.quickSale ? [{ id: 'quicksale', label: t('navQuickSale') || 'Quick Sale', icon: Zap, highlight: true }] : []),
+    ...(dashboardPreferences?.pos !== false && perm.pos ? [{ 
       id: 'pos', 
       label: t('navPos') || 'POS & Sell', 
       icon: ShoppingCart, 
       locked: isPosLocked,
       badge: isPosLocked ? 'PREMIUM' : undefined 
     }] : []),
-    ...(dashboardPreferences?.products !== false && canAccessInventory ? [{ id: 'products', label: t('navProducts') || 'Products', icon: Package }] : []),
-    ...(dashboardPreferences?.products !== false && dashboardPreferences?.categories !== false && canAccessInventory ? [{ id: 'categories', label: t('navCategories') || 'Categories', icon: Tags }] : []),
-    ...(dashboardPreferences?.products !== false && dashboardPreferences?.stockManagement !== false && canAccessInventory ? [{ id: 'stock', label: t('navStock') || 'Stock Management', icon: Boxes }] : []),
-    ...(dashboardPreferences?.smartReorder !== false && canAccessInventory ? [{ 
+    ...(dashboardPreferences?.products !== false && perm.products ? [{ id: 'products', label: t('navProducts') || 'Products', icon: Package }] : []),
+    ...(dashboardPreferences?.products !== false && dashboardPreferences?.categories !== false && perm.categories ? [{ id: 'categories', label: t('navCategories') || 'Categories', icon: Tags }] : []),
+    ...(dashboardPreferences?.products !== false && dashboardPreferences?.stockManagement !== false && perm.inventory ? [{ id: 'stock', label: t('navStock') || 'Stock Management', icon: Boxes }] : []),
+    ...(dashboardPreferences?.smartReorder !== false && perm.inventory ? [{ 
       id: 'smart-reorder', 
       label: t('modSmartReorder') || 'Smart Reorder', 
       icon: Sparkles,
       locked: isSmartReorderLocked,
       badge: isSmartReorderLocked ? 'PREMIUM' : undefined
     }] : []),
-    ...(dashboardPreferences?.salesHistory !== false && canAccessSales ? [{ id: 'saleshistory', label: t('navSales') || 'Sales History', icon: History }] : []),
-    ...(dashboardPreferences?.salesCalendar !== false && canAccessSales ? [{ id: 'sales-calendar', label: t('modSalesCalendar') || 'Sales Calendar', icon: Calendar }] : []),
-    ...(dashboardPreferences?.purchases !== false && canAccessInventory ? [{ id: 'purchases', label: t('navPurchases') || 'Purchases', icon: ShoppingBag }] : []),
-    ...(dashboardPreferences?.customers !== false && (canAccessSales || canAccessFinance) ? [{ id: 'customers', label: t('navCustomers') || 'Customers', icon: Users }] : []),
-    ...(dashboardPreferences?.customerLoyalty !== false && canAccessSales ? [{ 
+    ...(dashboardPreferences?.salesHistory !== false && perm.salesHistory ? [{ id: 'saleshistory', label: t('navSales') || 'Sales History', icon: History }] : []),
+    ...(dashboardPreferences?.salesCalendar !== false && perm.salesHistory ? [{ id: 'sales-calendar', label: t('modSalesCalendar') || 'Sales Calendar', icon: Calendar }] : []),
+    ...(dashboardPreferences?.purchases !== false && perm.purchases ? [{ id: 'purchases', label: t('navPurchases') || 'Purchases', icon: ShoppingBag }] : []),
+    ...(dashboardPreferences?.customers !== false && perm.customers ? [{ id: 'customers', label: t('navCustomers') || 'Customers', icon: Users }] : []),
+    ...(dashboardPreferences?.customerLoyalty !== false && perm.customers ? [{ 
       id: 'loyalty', 
       label: t('modCustomerLoyalty') || 'Customer Loyalty', 
       icon: Award,
       locked: isLoyaltyLocked,
       badge: isLoyaltyLocked ? 'PREMIUM' : undefined
     }] : []),
-    ...(dashboardPreferences?.suppliers !== false && canAccessInventory ? [{ id: 'suppliers', label: t('navSuppliers') || 'Suppliers', icon: Truck }] : []),
-    ...(dashboardPreferences?.dueManagement !== false && (canAccessSales || canAccessFinance) ? [{ id: 'due', label: t('navDue') || 'Due Management', icon: CreditCard }] : []),
+    ...(dashboardPreferences?.suppliers !== false && perm.suppliers ? [{ id: 'suppliers', label: t('navSuppliers') || 'Suppliers', icon: Truck }] : []),
+    ...(dashboardPreferences?.dueManagement !== false && perm.customerDue ? [{ id: 'due', label: t('navDue') || 'Due Management', icon: CreditCard }] : []),
     ...(dashboardPreferences?.personalLedger !== false ? [{ 
       id: 'personal-ledger', 
       label: t('navPersonalLedger') || (language === 'bn' ? 'ব্যক্তিগত খাতা' : 'Personal Ledger'), 
@@ -214,15 +209,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       locked: isPersonalLedgerLocked,
       badge: isPersonalLedgerLocked ? 'PREMIUM' : undefined
     }] : []),
-    ...(dashboardPreferences?.expenses !== false && canAccessFinance ? [{ id: 'expenses', label: t('navExpenses') || 'Expenses', icon: Receipt }] : []),
-    ...(dashboardPreferences?.capitalInvestment !== false && canAccessFinance ? [{ id: 'capital-investment', label: t('navCapitalInvestment') || 'Capital & Investment', icon: Coins }] : []),
+    ...(dashboardPreferences?.expenses !== false && perm.expenses ? [{ id: 'expenses', label: t('navExpenses') || 'Expenses', icon: Receipt }] : []),
+    ...(dashboardPreferences?.capitalInvestment !== false && perm.capitalInvestment ? [{ id: 'capital-investment', label: t('navCapitalInvestment') || 'Capital & Investment', icon: Coins }] : []),
   ];
 
   // Secondary menu items after the Team & Payroll group
   const secondaryMenuItems = [
-    ...(dashboardPreferences?.reports !== false && canAccessFinance ? [{ id: 'reports', label: t('navProfit') || 'Profit & Loss', icon: TrendingUp }] : []),
-    ...(dashboardPreferences?.expiryManagement !== false && canAccessInventory ? [{ id: 'expired', label: t('navExpired') || 'Expired Products', icon: AlertTriangle }] : []),
-    ...(dashboardPreferences?.barcode !== false && canAccessInventory ? [{ 
+    ...(dashboardPreferences?.reports !== false && perm.reports ? [{ id: 'reports', label: t('navProfit') || 'Profit & Loss', icon: TrendingUp }] : []),
+    ...(dashboardPreferences?.expiryManagement !== false && perm.inventory ? [{ id: 'expired', label: t('navExpired') || 'Expired Products', icon: AlertTriangle }] : []),
+    ...(dashboardPreferences?.barcode !== false && perm.products ? [{ 
       id: 'barcode', 
       label: t('navBarcode') || 'Barcode & QR Code', 
       icon: QrCode,
@@ -236,8 +231,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       locked: isAiLocked,
       badge: isAiLocked ? 'PREMIUM' : undefined,
     }] : []),
-    ...(canAccessSettings && dashboardPreferences?.storeSettings !== false ? [{ id: 'branding', label: t('branding') || 'Store Branding', icon: Store }] : []),
-    ...(canAccessSettings && dashboardPreferences?.storeSettings !== false ? [{ id: 'settings', label: t('navSettings') || t('settings') || 'Settings', icon: Settings }] : []),
+    ...(perm.storeBranding && dashboardPreferences?.storeSettings !== false ? [{ id: 'branding', label: t('branding') || 'Store Branding', icon: Store }] : []),
+    ...(perm.settings && dashboardPreferences?.storeSettings !== false ? [{ id: 'settings', label: t('navSettings') || t('settings') || 'Settings', icon: Settings }] : []),
     ...(dashboardPreferences?.support !== false ? [{ id: 'help', label: t('navHelp') || 'Help & Support', icon: HelpCircle }] : []),
     { id: 'about', label: t('navAbout') || 'About', icon: Info },
   ];
@@ -284,7 +279,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
@@ -293,7 +288,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Menu Navigation Items */}
-        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto custom-scrollbar">
+        <nav aria-label="Main navigation" className="flex-1 px-3 py-3 space-y-1 overflow-y-auto custom-scrollbar">
           {/* Primary items */}
           {primaryMenuItems.map((item) => {
             const Icon = item.icon;
@@ -302,6 +297,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             return (
               <button
                 key={item.id}
+                aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => {
                   setActiveTab(item.id);
                   onClose();
@@ -380,6 +377,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                       <button
                         key={child.id}
                         type="button"
+                        aria-label={child.label}
+                        aria-current={isChildActive ? 'page' : undefined}
                         onClick={() => {
                           setActiveTab(child.id);
                           onClose();
@@ -435,6 +434,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                       <button
                         key={child.id}
                         type="button"
+                        aria-label={child.label}
+                        aria-current={isChildActive ? 'page' : undefined}
                         onClick={() => {
                           setActiveTab(child.id);
                           onClose();
@@ -463,6 +464,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             return (
               <button
                 key={item.id}
+                aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => {
                   setActiveTab(item.id);
                   onClose();
@@ -483,6 +486,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         </nav>
 
         {/* Subscription Footer Card */}
+        {perm.subscription && (
         <div className="p-3 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0e1a]">
           <button
             type="button"
@@ -500,6 +504,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             </p>
           </button>
         </div>
+        )}
       </aside>
     </>
   );

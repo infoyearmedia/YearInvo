@@ -52,7 +52,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               </div>
             </div>
 
-            <button
+            <button aria-label="Close"
               onClick={onClose}
               className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               title="Close"
@@ -101,7 +101,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               {/* Customer & Cashier Info Bar */}
               <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Customer</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Customer</span>
                   <span className="font-bold text-slate-800 dark:text-slate-100">
                     {sale.customerName || 'Walk-in Customer'}
                   </span>
@@ -112,7 +112,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                   )}
                 </div>
                 <div className="text-right">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Cashier</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Cashier</span>
                   <span className="font-bold text-slate-800 dark:text-slate-100">{cashierName}</span>
                   <span className="block text-[11px] text-slate-500 font-medium">
                     Via {sale.paymentMethod}
@@ -128,7 +128,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               </h4>
               <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-bold uppercase text-[10px]">
+                  <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-bold uppercase text-[11px]">
                     <tr>
                       <th className="p-3">Product</th>
                       <th className="p-3 text-center">Qty</th>
@@ -141,7 +141,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                       <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                         <td className="p-3">
                           <p className="font-bold">{item.productName}</p>
-                          {item.sku && <span className="text-[10px] text-slate-400 font-mono">#{item.sku}</span>}
+                          {item.sku && <span className="text-[11px] text-slate-400 font-mono">#{item.sku}</span>}
                         </td>
                         <td className="p-3 text-center font-extrabold">{item.quantity}</td>
                         <td className="p-3 text-right text-slate-600 dark:text-slate-400">

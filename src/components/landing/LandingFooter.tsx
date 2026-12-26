@@ -54,7 +54,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 : 'Empowering local SME merchants with cloud-native POS terminal, barcode printing, and profit management.'}
             </p>
 
-            <div className="flex items-center gap-2 text-[10px] font-extrabold text-slate-400">
+            <div className="flex items-center gap-2 text-[11px] font-extrabold text-slate-400">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
               <span>Supabase Cloud Encrypted</span>
             </div>
@@ -221,7 +221,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   Welcome to YearInvo by Year Media. By using our SaaS POS &amp; Inventory platform, you agree to these terms:
                 </p>
                 <p>
-                  <strong>1. Fair Usage:</strong> Free starter accounts are limited to single store usage. Pro and Premium subscriptions grant extended catalog limits and priority support.
+                  <strong>1. Fair Usage:</strong> The Free plan includes a 30-day trial with catalog limits. Pro and Premium subscriptions grant extended catalog limits and email support.
                 </p>
                 <p>
                   <strong>2. Service Availability:</strong> We aim to keep the service available for your daily business, but software updates and cloud maintenance may cause occasional downtime.

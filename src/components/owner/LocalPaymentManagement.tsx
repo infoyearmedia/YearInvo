@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { BangladeshMethodConfig, BangladeshPaymentConfig } from '../../types';
+import { PLATFORM_BANGLADESH_PAYMENT } from '../../config/paymentProviders';
+import {
+  fetchPlatformPaymentSettings,
+  savePlatformPaymentSettings,
+} from '../../services/platformSettings';
 import {
   Save,
   CheckCircle2,
@@ -37,144 +41,118 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
   onSaved,
   className = '',
 }) => {
-  const { settings, updateSettings, user, t } = useApp();
+  const { user } = useApp();
 
   const isPlatformSuperAdmin =
     user?.email?.toLowerCase().trim() === 'yearinvo@gmail.com' ||
     user?.role === 'PlatformOwner';
 
-  const bdConfig = settings.paymentSettings?.bangladesh;
-
-  // Master switch
-  const [localPaymentEnabled, setLocalPaymentEnabled] = useState<boolean>(
-    bdConfig?.enabled ?? settings.paymentSettings?.localPaymentEnabled ?? true
-  );
-
-  // Method states: bKash
-  const [bkashEnabled, setBkashEnabled] = useState<boolean>(
-    bdConfig?.methods?.bkash?.enabled ?? true
-  );
-  const [bkashNumber, setBkashNumber] = useState<string>(
-    bdConfig?.methods?.bkash?.number || settings.paymentSettings?.paymentNumber || '01913181309'
-  );
-  const [bkashType, setBkashType] = useState<string>(
-    bdConfig?.methods?.bkash?.type || 'Personal'
-  );
+  // These are GLOBAL platform payment settings: saving here changes the
+  // payment numbers every customer sees at subscription checkout.
+  const [localPaymentEnabled, setLocalPaymentEnabled] = useState<boolean>(true);
+  const [bkashEnabled, setBkashEnabled] = useState<boolean>(true);
+  const [bkashNumber, setBkashNumber] = useState<string>('');
+  const [bkashType, setBkashType] = useState<string>('Personal');
   const [bkashInstructions, setBkashInstructions] = useState<string>(
-    bdConfig?.methods?.bkash?.instructions ||
-      '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
+    '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
-
-  // Method states: Nagad
-  const [nagadEnabled, setNagadEnabled] = useState<boolean>(
-    bdConfig?.methods?.nagad?.enabled ?? true
-  );
-  const [nagadNumber, setNagadNumber] = useState<string>(
-    bdConfig?.methods?.nagad?.number || settings.paymentSettings?.paymentNumber || '01800000000'
-  );
-  const [nagadType, setNagadType] = useState<string>(
-    bdConfig?.methods?.nagad?.type || 'Personal'
-  );
+  const [nagadEnabled, setNagadEnabled] = useState<boolean>(false);
+  const [nagadNumber, setNagadNumber] = useState<string>('');
+  const [nagadType, setNagadType] = useState<string>('Personal');
   const [nagadInstructions, setNagadInstructions] = useState<string>(
-    bdConfig?.methods?.nagad?.instructions ||
-      '1. Open Nagad App or dial *167#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
+    '1. Open Nagad App or dial *167#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
-
-  // Method states: Rocket
-  const [rocketEnabled, setRocketEnabled] = useState<boolean>(
-    bdConfig?.methods?.rocket?.enabled ?? true
-  );
-  const [rocketNumber, setRocketNumber] = useState<string>(
-    bdConfig?.methods?.rocket?.number || settings.paymentSettings?.paymentNumber || '01900000000-1'
-  );
-  const [rocketType, setRocketType] = useState<string>(
-    bdConfig?.methods?.rocket?.type || 'Personal'
-  );
+  const [rocketEnabled, setRocketEnabled] = useState<boolean>(false);
+  const [rocketNumber, setRocketNumber] = useState<string>('');
+  const [rocketType, setRocketType] = useState<string>('Personal');
   const [rocketInstructions, setRocketInstructions] = useState<string>(
-    bdConfig?.methods?.rocket?.instructions ||
-      '1. Open Rocket App or dial *322#\n2. Select "Send Money"\n3. Enter the Rocket Account & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
+    '1. Open Rocket App or dial *322#\n2. Select "Send Money"\n3. Enter the Rocket Account & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
-
-  // Method states: Bank Transfer
-  const [bankEnabled, setBankEnabled] = useState<boolean>(
-    bdConfig?.methods?.bank?.enabled ?? true
-  );
-  const [bankAccountNumber, setBankAccountNumber] = useState<string>(
-    bdConfig?.methods?.bank?.number || (bdConfig?.methods?.bank as any)?.accountNumber || '1501203948501001'
-  );
-  const [bankName, setBankName] = useState<string>(
-    bdConfig?.methods?.bank?.bankName || 'BRAC Bank PLC'
-  );
-  const [bankBranch, setBankBranch] = useState<string>(
-    bdConfig?.methods?.bank?.branchName || 'Gulshan Branch'
-  );
-  const [bankAccountName, setBankAccountName] = useState<string>(
-    bdConfig?.methods?.bank?.accountName || 'YearInvo Software Solution'
-  );
-  const [bankRoutingNumber, setBankRoutingNumber] = useState<string>(
-    bdConfig?.methods?.bank?.routingNumber || '060261325'
-  );
+  const [bankEnabled, setBankEnabled] = useState<boolean>(false);
+  const [bankAccountNumber, setBankAccountNumber] = useState<string>('');
+  const [bankName, setBankName] = useState<string>('');
+  const [bankBranch, setBankBranch] = useState<string>('');
+  const [bankAccountName, setBankAccountName] = useState<string>('');
+  const [bankRoutingNumber, setBankRoutingNumber] = useState<string>('');
   const [bankInstructions, setBankInstructions] = useState<string>(
-    bdConfig?.methods?.bank?.instructions ||
-      '1. Transfer via BEFTN / NPSB / EFT to the company bank account\n2. Mention your Store Name or Email in the transfer note\n3. Enter the transaction reference / slip number below'
+    '1. Transfer via BEFTN / NPSB / EFT to the bank account above\n2. Mention your Store Name or Email in the transfer note\n3. Enter the transaction reference / slip number below'
   );
-
-  // Common information
-  const [receiverName, setReceiverName] = useState<string>(
-    bdConfig?.receiverName || settings.paymentSettings?.receiverName || 'YearInvo Store'
-  );
-  const [storeName, setStoreName] = useState<string>(
-    bdConfig?.storeName || settings.paymentSettings?.storeName || 'YearInvo Store'
-  );
+  const [receiverName, setReceiverName] = useState<string>('');
+  const [storeName, setStoreName] = useState<string>('YearInvo');
   const [transactionIdInstruction, setTransactionIdInstruction] = useState<string>(
-    bdConfig?.transactionIdInstruction ||
-      settings.paymentSettings?.transactionIdInstruction ||
-      'Copy your transaction ID (TrxID) or Bank Reference Number and enter it below.'
+    'Copy your transaction ID (TrxID) or bank reference number and enter it below. Payment is verified manually before your plan is activated.'
   );
 
   const [activePreviewMethod, setActivePreviewMethod] = useState<'bkash' | 'nagad' | 'rocket' | 'bank'>('bkash');
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isLoadingGlobal, setIsLoadingGlobal] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [loadNotice, setLoadNotice] = useState<string | null>(null);
 
-  // Sync state if settings update
+  const isPlaceholderNumber = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    return /^01[3-9]0+$/.test(digits) || /0{8,}$/.test(digits);
+  };
+  const cleanNumber = (value: any) => {
+    const v = String(value || '').trim();
+    return v && !isPlaceholderNumber(v) ? v : '';
+  };
+
+  // Load the current GLOBAL settings (not this browser's store settings).
   useEffect(() => {
-    if (settings.paymentSettings?.bangladesh) {
-      const bd = settings.paymentSettings.bangladesh;
-      setLocalPaymentEnabled(bd.enabled ?? true);
-      if (bd.methods) {
-        if (bd.methods.bkash) {
-          setBkashEnabled(bd.methods.bkash.enabled ?? true);
-          setBkashNumber(bd.methods.bkash.number || '');
-          setBkashType(bd.methods.bkash.type || 'Personal');
-          if (bd.methods.bkash.instructions) setBkashInstructions(bd.methods.bkash.instructions);
+    let cancelled = false;
+    (async () => {
+      try {
+        const data: any = await fetchPlatformPaymentSettings();
+        if (cancelled) return;
+        const root = data?.data ?? data;
+        const bd = root?.bangladesh || root?.paymentSettings?.bangladesh;
+        const methods = bd?.methods || root?.methods || root;
+        const hasGlobal = !!(bd || root?.methods || methods?.bkash || methods?.nagad || methods?.rocket || methods?.bank);
+        if (!hasGlobal) {
+          // Nothing saved globally yet: start from the bKash-only fallback.
+          const fb: any = (PLATFORM_BANGLADESH_PAYMENT as any)?.bkash;
+          setBkashEnabled(fb?.enabled !== false);
+          setBkashNumber(cleanNumber(fb?.number));
+          setBkashType(fb?.type || 'Personal');
+          setLoadNotice('No global payment settings saved yet. Showing the current bKash fallback — save to publish these numbers to all customers.');
+          return;
         }
-        if (bd.methods.nagad) {
-          setNagadEnabled(bd.methods.nagad.enabled ?? true);
-          setNagadNumber(bd.methods.nagad.number || '');
-          setNagadType(bd.methods.nagad.type || 'Personal');
-          if (bd.methods.nagad.instructions) setNagadInstructions(bd.methods.nagad.instructions);
+        setLocalPaymentEnabled(bd?.enabled ?? root?.localPaymentEnabled ?? true);
+        const apply = (m: any, setEnabled: any, setNumber: any, setType?: any, setInstr?: any) => {
+          const number = cleanNumber(m?.number || m?.accountNumber);
+          setEnabled(!!m && m.enabled !== false && !!number);
+          setNumber(number);
+          if (setType && m?.type) setType(m.type);
+          if (setInstr && m?.instructions) setInstr(m.instructions);
+        };
+        apply(methods?.bkash, setBkashEnabled, setBkashNumber, setBkashType, setBkashInstructions);
+        apply(methods?.nagad, setNagadEnabled, setNagadNumber, setNagadType, setNagadInstructions);
+        apply(methods?.rocket, setRocketEnabled, setRocketNumber, setRocketType, setRocketInstructions);
+        const bank = methods?.bank || methods?.bank_transfer;
+        apply(bank, setBankEnabled, setBankAccountNumber, undefined, setBankInstructions);
+        setBankName(bank?.bankName || '');
+        setBankBranch(bank?.branchName || '');
+        setBankAccountName(bank?.accountName || '');
+        setBankRoutingNumber(bank?.routingNumber || '');
+        setReceiverName(bd?.receiverName || root?.receiverName || '');
+        setStoreName(bd?.storeName || root?.storeName || 'YearInvo');
+        if (bd?.transactionIdInstruction || root?.transactionIdInstruction) {
+          setTransactionIdInstruction(bd?.transactionIdInstruction || root?.transactionIdInstruction);
         }
-        if (bd.methods.rocket) {
-          setRocketEnabled(bd.methods.rocket.enabled ?? true);
-          setRocketNumber(bd.methods.rocket.number || '');
-          setRocketType(bd.methods.rocket.type || 'Personal');
-          if (bd.methods.rocket.instructions) setRocketInstructions(bd.methods.rocket.instructions);
-        }
-        if (bd.methods.bank) {
-          setBankEnabled(bd.methods.bank.enabled ?? true);
-          setBankAccountNumber(bd.methods.bank.number || (bd.methods.bank as any).accountNumber || '');
-          setBankName(bd.methods.bank.bankName || 'BRAC Bank PLC');
-          setBankBranch(bd.methods.bank.branchName || 'Gulshan Branch');
-          setBankAccountName(bd.methods.bank.accountName || 'YearInvo Software Solution');
-          setBankRoutingNumber(bd.methods.bank.routingNumber || '060261325');
-          if (bd.methods.bank.instructions) setBankInstructions(bd.methods.bank.instructions);
-        }
+      } catch {
+        if (cancelled) return;
+        const fb: any = (PLATFORM_BANGLADESH_PAYMENT as any)?.bkash;
+        setBkashEnabled(fb?.enabled !== false);
+        setBkashNumber(cleanNumber(fb?.number));
+        setLoadNotice('Could not load global payment settings. Showing the bKash fallback only — check your connection before saving.');
+      } finally {
+        if (!cancelled) setIsLoadingGlobal(false);
       }
-      setReceiverName(bd.receiverName || '');
-      setStoreName(bd.storeName || '');
-      setTransactionIdInstruction(bd.transactionIdInstruction || '');
-    }
-  }, [settings.paymentSettings]);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   if (!isPlatformSuperAdmin) {
     return (
@@ -182,120 +160,95 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
         <Lock className="w-8 h-8 text-rose-500 mx-auto" />
         <h4 className="font-extrabold text-sm text-white">Restricted Access</h4>
         <p className="text-xs text-slate-400">
-          Local Payment Management is exclusively available to the Owner / Admin.
+          Global payment settings are exclusively available to the platform owner.
         </p>
       </div>
     );
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  const BD_MOBILE = /^01[3-9]\d{8}$/;
+  const BD_ROCKET = /^01[3-9]\d{8}(-\d)?$/;
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);
+    setSavedSuccess(false);
 
-    if (localPaymentEnabled) {
-      if (!bkashEnabled && !nagadEnabled && !rocketEnabled && !bankEnabled) {
-        setValidationError('Please enable at least one local payment method (bKash, Nagad, Rocket, or Bank Transfer).');
-        return;
-      }
-      if (bkashEnabled && !bkashNumber.trim()) {
-        setValidationError('bKash account number cannot be empty.');
-        return;
-      }
-      if (nagadEnabled && !nagadNumber.trim()) {
-        setValidationError('Nagad account number cannot be empty.');
-        return;
-      }
-      if (rocketEnabled && !rocketNumber.trim()) {
-        setValidationError('Rocket account number cannot be empty.');
-        return;
-      }
-      if (bankEnabled && !bankAccountNumber.trim()) {
-        setValidationError('Bank account number cannot be empty.');
-        return;
-      }
-      if (!receiverName.trim()) {
-        setValidationError('Receiver name cannot be empty.');
-        return;
-      }
-      if (!storeName.trim()) {
-        setValidationError('Store name cannot be empty.');
-        return;
-      }
-      if (!transactionIdInstruction.trim()) {
-        setValidationError('Transaction ID instructions cannot be empty.');
-        return;
-      }
-    }
-
-    const activeList: string[] = [];
-    if (bkashEnabled) activeList.push('bKash');
-    if (nagadEnabled) activeList.push('Nagad');
-    if (rocketEnabled) activeList.push('Rocket');
-    if (bankEnabled) activeList.push('Bank Transfer');
-
-    const primaryNumber = (bkashEnabled && bkashNumber.trim()) ||
-                          (nagadEnabled && nagadNumber.trim()) ||
-                          (rocketEnabled && rocketNumber.trim()) ||
-                          (bankEnabled && bankAccountNumber.trim()) || '';
-
-    const newBangladeshConfig: BangladeshPaymentConfig = {
-      enabled: localPaymentEnabled,
-      methods: {
-        bkash: {
-          enabled: bkashEnabled,
-          number: bkashNumber.trim(),
-          type: bkashType,
-          instructions: bkashInstructions.trim(),
-        },
-        nagad: {
-          enabled: nagadEnabled,
-          number: nagadNumber.trim(),
-          type: nagadType,
-          instructions: nagadInstructions.trim(),
-        },
-        rocket: {
-          enabled: rocketEnabled,
-          number: rocketNumber.trim(),
-          type: rocketType,
-          instructions: rocketInstructions.trim(),
-        },
-        bank: {
-          enabled: bankEnabled,
-          number: bankAccountNumber.trim(),
-          type: 'Bank Account',
-          bankName: bankName.trim(),
-          branchName: bankBranch.trim(),
-          accountName: bankAccountName.trim(),
-          routingNumber: bankRoutingNumber.trim(),
-          instructions: bankInstructions.trim(),
-        },
-      },
-      receiverName: receiverName.trim(),
-      storeName: storeName.trim(),
-      transactionIdInstruction: transactionIdInstruction.trim(),
+    const checkMobile = (label: string, enabled: boolean, value: string, pattern: RegExp, hint: string) => {
+      const v = value.trim();
+      if (enabled && !v) return `${label} number cannot be empty while ${label} is enabled. Disable it or enter a real number.`;
+      if (v && isPlaceholderNumber(v)) return `${label} number looks like a placeholder. Enter the real number or clear it and disable ${label}.`;
+      if (v && !pattern.test(v)) return `${label} number is not a valid Bangladesh number (${hint}).`;
+      return null;
     };
 
-    updateSettings({
-      paymentSettings: {
-        localPaymentEnabled,
-        paymentMethod: activeList.join(' + ') || 'bKash',
-        paymentNumber: primaryNumber,
+    if (localPaymentEnabled && !bkashEnabled && !nagadEnabled && !rocketEnabled && !bankEnabled) {
+      setValidationError('Enable at least one payment method, or turn off local payments. Customers must have a real way to pay.');
+      return;
+    }
+    const errors = [
+      checkMobile('bKash', bkashEnabled, bkashNumber, BD_MOBILE, '11 digits, e.g. 01XXXXXXXXX'),
+      checkMobile('Nagad', nagadEnabled, nagadNumber, BD_MOBILE, '11 digits, e.g. 01XXXXXXXXX'),
+      checkMobile('Rocket', rocketEnabled, rocketNumber, BD_ROCKET, '11 digits, optionally followed by -1'),
+    ].filter(Boolean);
+    if (errors.length) { setValidationError(errors[0] as string); return; }
+
+    const bankNumber = bankAccountNumber.trim();
+    if (bankEnabled) {
+      if (!bankNumber) { setValidationError('Bank account number cannot be empty while Bank Transfer is enabled. Disable it or enter the real account number.'); return; }
+      if (isPlaceholderNumber(bankNumber) || !/^[0-9][0-9-]{5,24}$/.test(bankNumber)) { setValidationError('Bank account number does not look valid. Enter the real account number (digits and dashes only).'); return; }
+      if (!bankName.trim() || !bankAccountName.trim()) { setValidationError('Bank name and account name are required while Bank Transfer is enabled, so customers can verify where they are sending money.'); return; }
+      if (bankRoutingNumber.trim() && !/^\d{9}$/.test(bankRoutingNumber.trim())) { setValidationError('Routing number must be 9 digits, or leave it empty.'); return; }
+    }
+    if (!receiverName.trim()) { setValidationError('Receiver name cannot be empty — customers see it at checkout.'); return; }
+    if (!storeName.trim()) { setValidationError('Store / platform name cannot be empty.'); return; }
+    if (!transactionIdInstruction.trim()) { setValidationError('Transaction ID instructions cannot be empty.'); return; }
+
+    const methods = {
+      bkash: { enabled: bkashEnabled && !!bkashNumber.trim(), number: bkashNumber.trim(), type: bkashType, instructions: bkashInstructions.trim() },
+      nagad: { enabled: nagadEnabled && !!nagadNumber.trim(), number: nagadNumber.trim(), type: nagadType, instructions: nagadInstructions.trim() },
+      rocket: { enabled: rocketEnabled && !!rocketNumber.trim(), number: rocketNumber.trim(), type: rocketType, instructions: rocketInstructions.trim() },
+      bank: {
+        enabled: bankEnabled && !!bankNumber,
+        number: bankNumber,
+        type: 'Bank Account',
+        bankName: bankName.trim(),
+        branchName: bankBranch.trim(),
+        accountName: bankAccountName.trim(),
+        routingNumber: bankRoutingNumber.trim(),
+        instructions: bankInstructions.trim(),
+      },
+    };
+
+    // Master switch off = every method disabled for customers.
+    const publishMethods = localPaymentEnabled
+      ? methods
+      : {
+          bkash: { ...methods.bkash, enabled: false },
+          nagad: { ...methods.nagad, enabled: false },
+          rocket: { ...methods.rocket, enabled: false },
+          bank: { ...methods.bank, enabled: false },
+        };
+    setIsSaving(true);
+    try {
+      await savePlatformPaymentSettings({
+        bkash: publishMethods.bkash,
+        nagad: publishMethods.nagad,
+        rocket: publishMethods.rocket,
+        bank: publishMethods.bank,
         receiverName: receiverName.trim(),
         storeName: storeName.trim(),
         transactionIdInstruction: transactionIdInstruction.trim(),
-        bangladesh: newBangladeshConfig,
-        qrEnabled: settings.paymentSettings?.qrEnabled ?? true,
-        qrProvider: activeList[0] || 'bKash',
-        qrImageUrl: settings.paymentSettings?.qrImageUrl || '',
-        accountName: receiverName.trim(),
-        accountNumber: primaryNumber,
-        updatedAt: new Date().toISOString(),
-      },
-    });
-
-    setSavedSuccess(true);
-    if (onSaved) onSaved();
-    setTimeout(() => setSavedSuccess(false), 3500);
+      });
+      setSavedSuccess(true);
+      setLoadNotice(null);
+      if (onSaved) onSaved();
+      setTimeout(() => setSavedSuccess(false), 5000);
+    } catch (err: any) {
+      setValidationError(err?.message || 'Could not save global payment settings. Nothing was published — please try again.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -310,17 +263,17 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-extrabold text-base sm:text-lg text-white">
-                  Local Payment Management
+                  Global Payment Settings
                 </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   Owner Control
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Control Bangladeshi local payment methods (bKash, Nagad, Rocket, Bank Transfer) available to customers on Checkout.
+                Bangladesh payment methods (bKash, Nagad, Rocket, Bank Transfer) shown to every customer at subscription checkout.
               </p>
               <p className="text-[11px] text-amber-400/90 mt-1">
-                Note: changes here save in this browser only. Customers see the payment number set in the app code — ask Kavi to change the live number.
+                These settings are GLOBAL: saving here updates the payment numbers for all customers on all devices. Methods that are disabled or have no number are shown to customers as “Coming soon / contact support” with no number. Payment is verified manually — there is no automatic activation.
               </p>
             </div>
           </div>
@@ -340,10 +293,21 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
           </div>
         </div>
 
+        {isLoadingGlobal && (
+          <div className="p-3.5 bg-slate-800/60 border border-slate-700 rounded-2xl text-slate-300 text-xs font-bold" role="status">
+            Loading global payment settings…
+          </div>
+        )}
+        {loadNotice && !isLoadingGlobal && (
+          <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-300 text-xs font-bold flex items-center gap-2" role="status">
+            <Info className="w-4 h-4 shrink-0" />
+            <span>{loadNotice}</span>
+          </div>
+        )}
         {savedSuccess && (
           <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-400 text-xs font-bold flex items-center gap-2 animate-in fade-in">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>✓ Local Payment settings saved in this browser. (Customers see the number set in the app code.)</span>
+            <span>✓ Global payment settings saved. All customers now see these numbers at checkout.</span>
           </div>
         )}
 
@@ -377,11 +341,11 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-extrabold text-sm text-pink-400">bKash</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-pink-500/10 text-pink-300 border border-pink-500/20 font-bold">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-pink-500/10 text-pink-300 border border-pink-500/20 font-bold">
                           বিকাশ
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400">Direct mobile wallet transfer</span>
+                      <span className="text-[11px] text-slate-400">Direct mobile wallet transfer</span>
                     </div>
                   </div>
                   <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold">
@@ -454,11 +418,11 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-extrabold text-sm text-orange-400">Nagad</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-orange-500/10 text-orange-300 border border-orange-500/20 font-bold">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-orange-500/10 text-orange-300 border border-orange-500/20 font-bold">
                           নগদ
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400">Post Office Mobile Financial Service</span>
+                      <span className="text-[11px] text-slate-400">Post Office Mobile Financial Service</span>
                     </div>
                   </div>
                   <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold">
@@ -531,11 +495,11 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-extrabold text-sm text-purple-400">Rocket (DBBL)</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-bold">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-bold">
                           রকেট
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400">Dutch-Bangla Bank Mobile Banking</span>
+                      <span className="text-[11px] text-slate-400">Dutch-Bangla Bank Mobile Banking</span>
                     </div>
                   </div>
                   <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold">
@@ -608,11 +572,11 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-extrabold text-sm text-blue-400">Bank Payment</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20 font-bold">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20 font-bold">
                           ব্যাংক ট্রান্সফার
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400">EFT / NPSB / BEFTN Direct Bank Wire</span>
+                      <span className="text-[11px] text-slate-400">EFT / NPSB / BEFTN Direct Bank Wire</span>
                     </div>
                   </div>
                   <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold">
@@ -639,7 +603,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                           type="text"
                           value={bankName}
                           onChange={(e) => setBankName(e.target.value)}
-                          placeholder="e.g. BRAC Bank PLC"
+                          placeholder="Bank name"
                           className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl font-bold text-white focus:outline-none focus:border-blue-500 text-xs"
                         />
                       </div>
@@ -651,7 +615,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                           type="text"
                           value={bankBranch}
                           onChange={(e) => setBankBranch(e.target.value)}
-                          placeholder="e.g. Gulshan Branch"
+                          placeholder="Branch name"
                           className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl font-bold text-white focus:outline-none focus:border-blue-500 text-xs"
                         />
                       </div>
@@ -663,7 +627,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                           type="text"
                           value={bankAccountName}
                           onChange={(e) => setBankAccountName(e.target.value)}
-                          placeholder="e.g. YearInvo Software Solution"
+                          placeholder="Account holder name"
                           className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl font-bold text-white focus:outline-none focus:border-blue-500 text-xs"
                         />
                       </div>
@@ -675,7 +639,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                           type="text"
                           value={bankAccountNumber}
                           onChange={(e) => setBankAccountNumber(e.target.value)}
-                          placeholder="1501203948501001"
+                          placeholder="Real bank account number"
                           className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl font-mono font-bold text-amber-400 focus:outline-none focus:border-blue-500 text-xs"
                         />
                       </div>
@@ -689,7 +653,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                         type="text"
                         value={bankRoutingNumber}
                         onChange={(e) => setBankRoutingNumber(e.target.value)}
-                        placeholder="060261325"
+                        placeholder="9-digit routing number (optional)"
                         className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl font-mono text-slate-200 focus:outline-none focus:border-blue-500 text-xs"
                       />
                     </div>
@@ -727,7 +691,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                   type="text"
                   value={receiverName}
                   onChange={(e) => setReceiverName(e.target.value)}
-                  placeholder="e.g. YearInvo Software Solution"
+                  placeholder="Account holder name"
                   className="w-full py-2.5 px-3.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-[#ff5c01] text-xs font-bold"
                 />
               </div>
@@ -740,7 +704,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                   type="text"
                   value={storeName}
                   onChange={(e) => setStoreName(e.target.value)}
-                  placeholder="e.g. YearInvo Store"
+                  placeholder="e.g. YearInvo"
                   className="w-full py-2.5 px-3.5 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-[#ff5c01] text-xs font-bold"
                 />
               </div>
@@ -760,18 +724,18 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
             </div>
           </div>
 
-          {/* Live Customer Checkout Preview Card */}
+          {/* Customer Checkout Preview (after saving) Card */}
           <div className="p-5 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-xs text-amber-400 uppercase tracking-wider flex items-center gap-2">
-                <Eye className="w-4 h-4" /> Live Customer Checkout Preview
+                <Eye className="w-4 h-4" /> Customer Checkout Preview (after saving)
               </span>
               <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
                 {bkashEnabled && (
                   <button
                     type="button"
-                    onClick={() => setActivePreviewMethod('bkash')}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                    onClick={() => setActivePreviewMethod('bkash')} aria-pressed={activePreviewMethod === 'bkash'} aria-label="Preview bkash checkout"
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                       activePreviewMethod === 'bkash' ? 'bg-pink-600 text-white' : 'text-slate-400'
                     }`}
                   >
@@ -781,8 +745,8 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                 {nagadEnabled && (
                   <button
                     type="button"
-                    onClick={() => setActivePreviewMethod('nagad')}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                    onClick={() => setActivePreviewMethod('nagad')} aria-pressed={activePreviewMethod === 'nagad'} aria-label="Preview nagad checkout"
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                       activePreviewMethod === 'nagad' ? 'bg-orange-600 text-white' : 'text-slate-400'
                     }`}
                   >
@@ -792,8 +756,8 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                 {rocketEnabled && (
                   <button
                     type="button"
-                    onClick={() => setActivePreviewMethod('rocket')}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                    onClick={() => setActivePreviewMethod('rocket')} aria-pressed={activePreviewMethod === 'rocket'} aria-label="Preview rocket checkout"
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                       activePreviewMethod === 'rocket' ? 'bg-purple-600 text-white' : 'text-slate-400'
                     }`}
                   >
@@ -803,8 +767,8 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                 {bankEnabled && (
                   <button
                     type="button"
-                    onClick={() => setActivePreviewMethod('bank')}
-                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                    onClick={() => setActivePreviewMethod('bank')} aria-pressed={activePreviewMethod === 'bank'} aria-label="Preview bank checkout"
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
                       activePreviewMethod === 'bank' ? 'bg-blue-600 text-white' : 'text-slate-400'
                     }`}
                   >
@@ -831,26 +795,26 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                       : 'Bank Wire Transfer'}
                   </span>
                 </div>
-                <span className="px-2 py-0.5 rounded bg-slate-900 text-[10px] text-amber-400 font-bold border border-slate-800">
-                  {storeName || 'YearInvo Store'}
+                <span className="px-2 py-0.5 rounded bg-slate-900 text-[11px] text-amber-400 font-bold border border-slate-800">
+                  {storeName || 'YearInvo'}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-slate-900/60 p-3 rounded-lg border border-slate-800/60">
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Payment Number</span>
+                  <span className="text-slate-500 block text-[11px]">Payment Number</span>
                   <span className="font-mono font-extrabold text-amber-400">
                     {activePreviewMethod === 'bkash'
-                      ? bkashNumber || '017XXXXXXXX'
+                      ? bkashNumber || '—'
                       : activePreviewMethod === 'nagad'
-                      ? nagadNumber || '018XXXXXXXX'
+                      ? nagadNumber || '—'
                       : activePreviewMethod === 'rocket'
-                      ? rocketNumber || '019XXXXXXXX-X'
-                      : bankAccountNumber || '1501203948501001'}
+                      ? rocketNumber || '—'
+                      : bankAccountNumber || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Receiver Name</span>
+                  <span className="text-slate-500 block text-[11px]">Receiver Name</span>
                   <span className="font-bold text-slate-200">
                     {activePreviewMethod === 'bank' ? bankAccountName || receiverName : receiverName}
                   </span>
@@ -858,13 +822,13 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                 {activePreviewMethod === 'bank' && (
                   <>
                     <div>
-                      <span className="text-slate-500 block text-[10px]">Bank & Branch</span>
+                      <span className="text-slate-500 block text-[11px]">Bank & Branch</span>
                       <span className="font-bold text-slate-200">
                         {bankName} ({bankBranch})
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block text-[10px]">Routing Number</span>
+                      <span className="text-slate-500 block text-[11px]">Routing Number</span>
                       <span className="font-mono font-bold text-slate-200">
                         {bankRoutingNumber}
                       </span>
@@ -874,7 +838,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
               </div>
 
               <div className="bg-slate-900/40 p-2.5 rounded-lg border border-slate-800/40 text-[11px] space-y-1">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">
                   Instructions:
                 </span>
                 <p className="text-slate-300 whitespace-pre-line leading-relaxed">
@@ -898,10 +862,11 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="submit"
-              className="px-6 py-3 bg-[#ff5c01] hover:bg-[#e05100] text-white font-extrabold text-xs rounded-xl shadow-lg shadow-[#ff5c01]/25 transition-all flex items-center gap-2 cursor-pointer"
+              disabled={isSaving || isLoadingGlobal}
+              className="px-6 py-3 bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-[#ff5c01]/25 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              <span>Save Local Payment Settings</span>
+              <span>{isSaving ? 'Saving globally…' : 'Save Global Payment Settings'}</span>
             </button>
           </div>
         </form>

@@ -412,7 +412,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>{isBn ? 'পণ্য স্ক্যানার' : 'POS Camera Scanner'}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#ff5c01] text-white">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-[#ff5c01] text-white">
                   {activeMode === 'barcode' ? 'Barcode 1D' : 'QR Code 2D'}
                 </span>
               </h2>
@@ -557,7 +557,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                     )}
                   </div>
                   <div>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white uppercase tracking-wider mb-1">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-600 text-white uppercase tracking-wider mb-1">
                       <Check className="w-3 h-3" />
                       {isBn ? 'কার্টে ১টি পণ্য যোগ হয়েছে' : 'Added to POS Cart (1x)'}
                     </span>
@@ -574,7 +574,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] text-slate-400 uppercase font-bold block">
+                  <span className="text-[11px] text-slate-400 uppercase font-bold block">
                     {isBn ? 'মূল্য' : 'Price'}
                   </span>
                   <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
@@ -644,7 +644,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
           {/* 3. MANUAL / USB SCANNER GUN INPUT FIELD */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-            <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
               {isBn ? 'ইউএসবি বারকোড গান বা ম্যানুয়াল কোড সার্চ:' : 'USB Barcode Gun / Manual Code Entry:'}
             </label>
             <form

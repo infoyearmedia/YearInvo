@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { getEffectivePermissions, isPlatformOwnerUser } from '../common/permissions';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
 import {
   Home,
@@ -47,17 +48,13 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
     setShowAllMenuSheet(false);
   };
 
-  const role = user?.role || 'Owner';
+  // Exact role + customPermissions (audit 7), not broad role groups:
+  // effective permission = role defaults merged with custom overrides.
+  const perm = getEffectivePermissions(user as any);
+  const canAccessTeam = perm.teamManagement;
+  const canAccessPayroll = perm.payroll;
 
-  // Role based visibility checks
-  const canAccessSales = role === 'Owner' || role === 'Manager' || role === 'Cashier' || role === 'Accountant' || role === 'PlatformOwner';
-  const canAccessInventory = role === 'Owner' || role === 'Manager' || role === 'Inventory Manager' || role === 'PlatformOwner';
-  const canAccessFinance = role === 'Owner' || role === 'Manager' || role === 'Accountant' || role === 'PlatformOwner';
-  const canAccessTeam = role === 'Owner' || role === 'PlatformOwner';
-  const canAccessPayroll = role === 'Owner' || role === 'Accountant' || role === 'PlatformOwner';
-  const canAccessSettings = role === 'Owner' || role === 'Manager' || role === 'PlatformOwner';
-
-  const isProductsOn = dashboardPreferences?.products !== false && canAccessInventory;
+  const isProductsOn = dashboardPreferences?.products !== false && perm.products;
 
   // Grouped Team Management & Payroll Children
   const teamChildren = [
@@ -83,7 +80,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
           },
         ]
       : []),
-    ...(dashboardPreferences?.auditLog !== false && canAccessTeam
+    ...(dashboardPreferences?.auditLog !== false && perm.auditLog
       ? [
           {
             id: 'audit-log',
@@ -117,7 +114,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
 
   // Feature Categories for Mobile Sheet
   const rawFeatureCategories = [
-    ...(user?.role === 'Owner' || user?.role === 'PlatformOwner'
+    ...(isPlatformOwnerUser(user as any)
       ? [
           {
             title: t('adminControl') || 'Admin Control',
@@ -136,7 +133,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
     {
       title: t('salesOperations') || 'Sales Operations',
       items: [
-        ...(dashboardPreferences?.quickSale !== false && canAccessSales
+        ...(dashboardPreferences?.quickSale !== false && perm.quickSale
           ? [
               {
                 id: 'quicksale',
@@ -147,7 +144,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.pos !== false && canAccessSales
+        ...(dashboardPreferences?.pos !== false && perm.pos
           ? [
               {
                 id: 'pos',
@@ -158,7 +155,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.salesHistory !== false && canAccessSales
+        ...(dashboardPreferences?.salesHistory !== false && perm.salesHistory
           ? [
               {
                 id: 'saleshistory',
@@ -168,7 +165,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.salesCalendar !== false && canAccessSales
+        ...(dashboardPreferences?.salesCalendar !== false && perm.salesHistory
           ? [
               {
                 id: 'sales-calendar',
@@ -178,7 +175,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.dueManagement !== false && (canAccessSales || canAccessFinance)
+        ...(dashboardPreferences?.dueManagement !== false && perm.customerDue
           ? [
               {
                 id: 'due',
@@ -190,7 +187,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
           : []),
       ],
     },
-    ...(settings.onlineBusiness?.enabled
+    ...(settings.onlineBusiness?.enabled && perm.sales
       ? [
           {
             title: t('onlineBusiness') || 'Online Business',
@@ -254,7 +251,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(isProductsOn && dashboardPreferences?.categories !== false
+        ...(perm.categories && dashboardPreferences?.categories !== false
           ? [
               {
                 id: 'categories',
@@ -264,7 +261,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(isProductsOn && dashboardPreferences?.stockManagement !== false
+        ...(perm.inventory && dashboardPreferences?.stockManagement !== false
           ? [
               {
                 id: 'stock',
@@ -274,7 +271,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.smartReorder !== false && canAccessInventory
+        ...(dashboardPreferences?.smartReorder !== false && perm.inventory
           ? [
               {
                 id: 'smart-reorder',
@@ -284,7 +281,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.purchases !== false && canAccessInventory
+        ...(dashboardPreferences?.purchases !== false && perm.purchases
           ? [
               {
                 id: 'purchases',
@@ -294,7 +291,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.barcode !== false && canAccessInventory
+        ...(dashboardPreferences?.barcode !== false && perm.products
           ? [
               {
                 id: 'barcode',
@@ -304,7 +301,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.expiryManagement !== false && canAccessInventory
+        ...(dashboardPreferences?.expiryManagement !== false && perm.inventory
           ? [
               {
                 id: 'expired',
@@ -319,7 +316,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
     {
       title: t('partiesContacts') || 'Customers & Suppliers',
       items: [
-        ...(dashboardPreferences?.customers !== false && (canAccessSales || canAccessFinance)
+        ...(dashboardPreferences?.customers !== false && perm.customers
           ? [
               {
                 id: 'customers',
@@ -340,7 +337,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.customerLoyalty !== false && canAccessSales
+        ...(dashboardPreferences?.customerLoyalty !== false && perm.customers
           ? [
               {
                 id: 'loyalty',
@@ -350,7 +347,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.suppliers !== false && canAccessInventory
+        ...(dashboardPreferences?.suppliers !== false && perm.suppliers
           ? [
               {
                 id: 'suppliers',
@@ -365,7 +362,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
     {
       title: t('financeAnalytics') || 'Finance & Analytics',
       items: [
-        ...(dashboardPreferences?.expenses !== false && canAccessFinance
+        ...(dashboardPreferences?.expenses !== false && perm.expenses
           ? [
               {
                 id: 'expenses',
@@ -375,7 +372,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.capitalInvestment !== false && canAccessFinance
+        ...(dashboardPreferences?.capitalInvestment !== false && perm.capitalInvestment
           ? [
               {
                 id: 'capital-investment',
@@ -385,7 +382,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.reports !== false && canAccessFinance
+        ...(dashboardPreferences?.reports !== false && perm.reports
           ? [
               {
                 id: 'reports',
@@ -410,7 +407,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
     {
       title: t('storeManagement') || 'Management & Store',
       items: [
-        ...(canAccessSettings && dashboardPreferences?.storeSettings !== false
+        ...(perm.storeBranding && dashboardPreferences?.storeSettings !== false
           ? [
               {
                 id: 'branding',
@@ -418,6 +415,10 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
                 icon: Store,
                 color: 'bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/20 dark:text-cyan-400',
               },
+            ]
+          : []),
+        ...(perm.settings && dashboardPreferences?.storeSettings !== false
+          ? [
               {
                 id: 'settings',
                 name: t('navSettings') || t('settings') || 'Settings',
@@ -455,6 +456,9 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 1. Home */}
         <button
           onClick={() => handleSelectTab('dashboard')}
+          aria-label={'Home'}
+          aria-current={activeTab === 'dashboard' ? 'page' : undefined}
+          disabled={!perm.dashboard}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
             activeTab === 'dashboard'
               ? 'text-[#ff5c01] font-bold'
@@ -468,6 +472,9 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 2. Products */}
         <button
           onClick={() => handleSelectTab('products')}
+          aria-label={'Products'}
+          aria-current={activeTab === 'products' ? 'page' : undefined}
+          disabled={!perm.products}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
             activeTab === 'products'
               ? 'text-[#ff5c01] font-bold'
@@ -482,6 +489,9 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         <div className="flex flex-col items-center justify-center w-full relative">
           <button
             onClick={() => handleSelectTab('quicksale')}
+          aria-label={'Quick Sale'}
+          aria-current={activeTab === 'quicksale' ? 'page' : undefined}
+          disabled={!perm.quickSale}
             className={`flex flex-col items-center justify-center -mt-6 w-12 h-12 rounded-2xl transition-all cursor-pointer ring-4 ring-white dark:ring-[#0c0c0e] shadow-lg ${
               activeTab === 'quicksale'
                 ? 'bg-[#ff5c01] text-white shadow-[#ff5c01]/40 scale-105'
@@ -503,6 +513,9 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 4. Reports */}
         <button
           onClick={() => handleSelectTab('reports')}
+          aria-label={'Reports'}
+          aria-current={activeTab === 'reports' ? 'page' : undefined}
+          disabled={!perm.reports}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
             activeTab === 'reports'
               ? 'text-[#ff5c01] font-bold'
@@ -516,6 +529,8 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 5. Menu */}
         <button
           onClick={() => setShowAllMenuSheet(true)}
+          aria-label="Open menu"
+          aria-expanded={showAllMenuSheet}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
             showAllMenuSheet
               ? 'text-[#ff5c01] font-bold'
@@ -552,7 +567,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setShowAllMenuSheet(false)}
                 className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
               >
@@ -713,7 +728,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
 
             {/* Bottom Close Button */}
             <div className="pt-2">
-              <button
+              <button aria-label="Close"
                 onClick={() => setShowAllMenuSheet(false)}
                 className="w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs uppercase tracking-wider hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >

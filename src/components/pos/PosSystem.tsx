@@ -7,6 +7,7 @@ import { QrScannerModal } from './QrScannerModal';
 import { CustomerSelector } from '../common/CustomerSelector';
 import { DeviceAuthorizationGuard } from '../common/DeviceAuthorizationGuard';
 import { findProductWithStoreCheck } from '../../utils/scanner';
+import { roundMoney } from '../../utils/format';
 import { playSuccessSound, playBeepSound } from '../../utils/audio';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
 import { PaymentMethodIcon } from '../common/PaymentLogos';
@@ -38,6 +39,11 @@ import {
 } from 'lucide-react';
 
 export const PosSystem: React.FC = () => {
+  const appContext = useApp();
+  // Defensive: core may expose syncStatus/pendingSync on the context; both are
+  // optional so this view works before/without that change.
+  const syncStatus: unknown = (appContext as any).syncStatus;
+  const pendingSync: unknown = (appContext as any).pendingSync;
   const {
     user,
     setActiveTab,
@@ -58,7 +64,7 @@ export const PosSystem: React.FC = () => {
     convertMoney,
     storeBaseCurrency,
     displayCurrencySymbol,
-  } = useApp();
+  } = appContext;
 
   const plan = user?.subscriptionPlan || 'Free';
   const isPremiumPlan = plan === 'Premium' || plan === 'Business' || plan === 'Lifetime';
@@ -87,7 +93,12 @@ export const PosSystem: React.FC = () => {
   const [discountType, setDiscountType] = useState<'fixed' | 'percent'>('fixed');
   const [discountValue, setDiscountValue] = useState<number>(0);
   const [taxPercent, setTaxPercent] = useState<number>(settings.taxRatePercent || 0);
-  const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Card' | 'bKash/Mobile' | 'Due/Credit'>('Cash');
+  const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Card' | 'bKash/Mobile' | 'Due/Credit' | 'Split'>('Cash');
+  // Split payment components (base currency). Their sum is the amount paid and
+  // the breakdown is recorded on the sale note at checkout.
+  const [splitCash, setSplitCash] = useState<string>('');
+  const [splitMobile, setSplitMobile] = useState<string>('');
+  const [splitCard, setSplitCard] = useState<string>('');
   const [paidAmountInput, setPaidAmountInput] = useState<string>('');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [lastScannedProductId, setLastScannedProductId] = useState<string | null>(null);
@@ -227,17 +238,26 @@ export const PosSystem: React.FC = () => {
   };
 
   // Cart Calculations
-  const subtotal = cart.reduce((acc, item) => acc + item.product.sellingPrice * item.quantity, 0);
+  const subtotal = roundMoney(cart.reduce((acc, item) => acc + item.product.sellingPrice * item.quantity, 0));
   const calculatedDiscount = discountType === 'percent'
     ? Math.round((subtotal * discountValue) / 100)
     : Math.min(subtotal, discountValue);
   const taxAmount = Math.round((subtotal * taxPercent) / 100);
-  const grandTotal = Math.max(0, subtotal - calculatedDiscount + taxAmount);
+  const grandTotal = roundMoney(Math.max(0, subtotal - calculatedDiscount + taxAmount));
+
+  const splitParts = [
+    { label: 'Cash', amount: Math.max(0, Number(splitCash) || 0) },
+    { label: 'bKash/Mobile', amount: Math.max(0, Number(splitMobile) || 0) },
+    { label: 'Card', amount: Math.max(0, Number(splitCard) || 0) },
+  ];
+  const splitTotal = roundMoney(splitParts.reduce((acc, part) => acc + part.amount, 0));
 
   // Calculate actual paid amount based on user input or payment method
-  const numericPaid = paidAmountInput === '' ? (paymentMethod === 'Due/Credit' ? 0 : grandTotal) : Math.max(0, Number(paidAmountInput));
-  const remainingDue = Math.max(0, grandTotal - numericPaid);
-  const changeReturn = Math.max(0, numericPaid - grandTotal);
+  const numericPaid = paymentMethod === 'Split'
+    ? splitTotal
+    : paidAmountInput === '' ? (paymentMethod === 'Due/Credit' ? 0 : grandTotal) : Math.max(0, Number(paidAmountInput));
+  const remainingDue = roundMoney(Math.max(0, grandTotal - numericPaid));
+  const changeReturn = roundMoney(Math.max(0, numericPaid - grandTotal));
 
   const selectedCustomerObj = customers.find((c) => c.id === selectedCustomerId);
 
@@ -245,12 +265,30 @@ export const PosSystem: React.FC = () => {
   useEffect(() => {
     if (paymentMethod === 'Due/Credit') {
       setPaidAmountInput('0');
-    } else {
+    } else if (paymentMethod !== 'Split') {
       setPaidAmountInput(grandTotal.toString());
     }
   }, [grandTotal, paymentMethod]);
 
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Normalize whatever shape sync state arrives in (string status, count,
+  // boolean, or array of pending ops) into a checkout banner state.
+  const syncStateText = typeof syncStatus === 'string' ? syncStatus.toLowerCase() : '';
+  const pendingSyncCount = Array.isArray(pendingSync)
+    ? pendingSync.length
+    : typeof pendingSync === 'number'
+      ? pendingSync
+      : pendingSync === true
+        ? 1
+        : 0;
+  const completedSalePending = Boolean(
+    completedSale && ((completedSale as any).syncStatus === 'PENDING_SYNC' || (completedSale as any).syncStatus === 'pending')
+  );
+  const syncFailed = /fail|error/.test(syncStateText);
+  const syncPending = !syncFailed && (
+    /pending|syncing|queued|offline/.test(syncStateText) || pendingSyncCount > 0 || completedSalePending
+  );
 
   const handleCheckout = async () => {
     if (isProcessing) return;
@@ -265,6 +303,11 @@ export const PosSystem: React.FC = () => {
     );
     if (expiredItem) {
       alert(`"${expiredItem.product.name}" has expired and cannot be sold. Please remove it from the cart.`);
+      return;
+    }
+
+    if (paymentMethod === 'Split' && splitParts.filter((part) => part.amount > 0).length < 2) {
+      alert('Split payment needs amounts in at least two methods (Cash, bKash/Mobile, Card).');
       return;
     }
 
@@ -283,12 +326,18 @@ export const PosSystem: React.FC = () => {
         tax: taxPercent,
         paymentMethod,
         cashReceived: numericPaid,
+        note: paymentMethod === 'Split'
+          ? 'Split payment: ' + splitParts.filter((part) => part.amount > 0).map((part) => `${part.label} ${part.amount}`).join(', ')
+          : undefined,
       });
 
       setCompletedSale(sale);
       setIsReceiptOpen(true);
       setDiscountValue(0);
       setPaidAmountInput('');
+      setSplitCash('');
+      setSplitMobile('');
+      setSplitCard('');
       try {
         playSuccessSound();
       } catch (soundErr) {
@@ -396,7 +445,7 @@ export const PosSystem: React.FC = () => {
             <CheckSquare className="w-4 h-4" />
             <span className="hidden sm:inline">Multi-Select</span>
             {selectedProductIds.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 bg-[#ff5c01] text-white rounded-full text-[10px] font-black">
+              <span className="ml-1 px-1.5 py-0.2 bg-[#ff5c01] text-white rounded-full text-[11px] font-black">
                 {selectedProductIds.length}
               </span>
             )}
@@ -437,7 +486,7 @@ export const PosSystem: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <SyncStatusIndicator variant="pill" />
-            <div className="flex items-center gap-1 text-[10px] text-emerald-500 font-bold">
+            <div className="flex items-center gap-1 text-[11px] text-emerald-500 font-bold">
               <Volume2 className="w-3 h-3" />
               <span>Audio Beep On</span>
             </div>
@@ -556,16 +605,16 @@ export const PosSystem: React.FC = () => {
 
                 {/* Status Badges: Expired vs Last Scanned vs In Cart */}
                 {isExpired ? (
-                  <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[9px] uppercase shadow-sm tracking-wide">
+                  <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[11px] uppercase shadow-sm tracking-wide">
                     EXPIRED
                   </div>
                 ) : isLastScanned ? (
-                  <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[9px] uppercase shadow-sm tracking-wide flex items-center gap-1">
+                  <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[11px] uppercase shadow-sm tracking-wide flex items-center gap-1">
                     <CheckCircle className="w-2.5 h-2.5" />
                     SCANNED
                   </div>
                 ) : cartItem ? (
-                  <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-emerald-500 text-white font-black text-[10px] shadow-sm">
+                  <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-emerald-500 text-white font-black text-[11px] shadow-sm">
                     x{cartItem.quantity}
                   </div>
                 ) : null}
@@ -594,14 +643,14 @@ export const PosSystem: React.FC = () => {
                   <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 line-clamp-2 leading-tight min-h-[2rem]">
                     {prod.name}
                   </h4>
-                  <p className="text-[10px] text-slate-400 font-mono mt-0.5">#{prod.barcode || prod.sku}</p>
+                  <p className="text-[11px] text-slate-400 font-mono mt-0.5">#{prod.barcode || prod.sku}</p>
 
                   <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-slate-200/40 dark:border-slate-700/40">
                     <span className={`font-black text-xs ${isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-[#ff5c01]'}`}>
                       {formatCurrency(prod.sellingPrice)}
                     </span>
                     {!isExpired && (
-                      <button
+                      <button aria-label="Add to Cart"
                         onClick={(e) => {
                           e.stopPropagation();
                           addToCart(prod);
@@ -662,13 +711,13 @@ export const PosSystem: React.FC = () => {
                         {item.product.name}
                       </h5>
                       {isScannedItem && (
-                        <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-emerald-600 text-white uppercase tracking-wider flex items-center gap-0.5">
+                        <span className="px-1.5 py-0.2 rounded text-[11px] font-black bg-emerald-600 text-white uppercase tracking-wider flex items-center gap-0.5">
                           <CheckCircle className="w-2.5 h-2.5" />
                           Selected
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[11px] text-slate-400">
                       {formatCurrency(item.product.sellingPrice)} × {item.quantity} ={' '}
                       <strong className="text-slate-700 dark:text-slate-300">
                         {formatCurrency(item.product.sellingPrice * item.quantity)}
@@ -677,7 +726,7 @@ export const PosSystem: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <button
+                    <button aria-label="Decrease quantity"
                       onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
                       className="p-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 cursor-pointer"
                     >
@@ -686,7 +735,7 @@ export const PosSystem: React.FC = () => {
                     <span className="w-5 text-center text-xs font-bold text-slate-800 dark:text-slate-100">
                       {item.quantity}
                     </span>
-                    <button
+                    <button aria-label="Increase quantity"
                       onClick={() => {
                         if (isItemExpired) {
                           alert('This product has expired and cannot be sold.');
@@ -701,7 +750,7 @@ export const PosSystem: React.FC = () => {
                     </button>
                   </div>
 
-                  <button
+                  <button aria-label="Delete"
                     onClick={() => removeFromCart(item.product.id)}
                     className="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
                   >
@@ -718,7 +767,7 @@ export const PosSystem: React.FC = () => {
           {/* Quick Cash Tender Hotkeys */}
           {cart.length > 0 && (
             <div>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
                 Quick Cash Tender
               </span>
               <div className="grid grid-cols-4 gap-1.5">
@@ -733,7 +782,7 @@ export const PosSystem: React.FC = () => {
                       setPaymentMethod('Cash');
                       setPaidAmountInput(tender.amount.toString());
                     }}
-                    className="py-1 px-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#ff5c01] hover:text-white text-slate-700 dark:text-slate-300 text-[10px] font-extrabold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                    className="py-1 px-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#ff5c01] hover:text-white text-slate-700 dark:text-slate-300 text-[11px] font-extrabold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
                   >
                     {tender.label}
                   </button>
@@ -747,12 +796,12 @@ export const PosSystem: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-slate-600 dark:text-slate-400 font-semibold text-[10px]">{t('discount')}</span>
+                  <span className="text-slate-600 dark:text-slate-400 font-semibold text-[11px]">{t('discount')}</span>
                   <div className="flex items-center rounded-md bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
                     <button
                       type="button"
                       onClick={() => setDiscountType('fixed')}
-                      className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold cursor-pointer transition-colors ${
+                      className={`px-1.5 py-0.2 rounded text-[11px] font-extrabold cursor-pointer transition-colors ${
                         discountType === 'fixed'
                           ? 'bg-[#ff5c01] text-white shadow-2xs'
                           : 'text-slate-500 dark:text-slate-400'
@@ -763,7 +812,7 @@ export const PosSystem: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setDiscountType('percent')}
-                      className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold cursor-pointer transition-colors ${
+                      className={`px-1.5 py-0.2 rounded text-[11px] font-extrabold cursor-pointer transition-colors ${
                         discountType === 'percent'
                           ? 'bg-[#ff5c01] text-white shadow-2xs'
                           : 'text-slate-500 dark:text-slate-400'
@@ -783,7 +832,7 @@ export const PosSystem: React.FC = () => {
                     className="w-full px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 font-bold focus:outline-hidden focus:border-[#ff5c01]"
                   />
                   {discountType === 'percent' && discountValue > 0 && (
-                    <span className="absolute right-2 top-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="absolute right-2 top-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                       (-{formatCurrency(calculatedDiscount)})
                     </span>
                   )}
@@ -791,7 +840,7 @@ export const PosSystem: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-slate-600 dark:text-slate-400 font-semibold text-[10px] block mb-1">{t('tax')} (%)</span>
+                <span className="text-slate-600 dark:text-slate-400 font-semibold text-[11px] block mb-1">{t('tax')} (%)</span>
                 <input
                   type="number"
                   min="0"
@@ -813,7 +862,9 @@ export const PosSystem: React.FC = () => {
               <input
                 type="number"
                 min="0"
-                value={paidAmountInput}
+                value={paymentMethod === 'Split' ? splitTotal.toString() : paidAmountInput}
+                disabled={paymentMethod === 'Split'}
+                aria-label="Amount paid"
                 onChange={(e) => setPaidAmountInput(e.target.value)}
                 placeholder={grandTotal.toString()}
                 className="w-28 px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-right font-black text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-[#ff5c01]"
@@ -829,7 +880,7 @@ export const PosSystem: React.FC = () => {
 
             <div className="flex items-center justify-between text-[11px] pt-1">
               <span className="text-slate-500">Invoice Status:</span>
-              <span className={`px-2 py-0.2 rounded-full font-black text-[10px] ${
+              <span className={`px-2 py-0.2 rounded-full font-black text-[11px] ${
                 remainingDue > 0
                   ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                   : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
@@ -849,12 +900,13 @@ export const PosSystem: React.FC = () => {
           {/* Payment Method Radio Pills */}
           <div>
             <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('paymentMethod')}</span>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-5 gap-1.5">
               {[
                 { id: 'Cash', label: 'Cash', icon: Banknote },
                 { id: 'bKash/Mobile', label: 'bKash / MFS', icon: Smartphone },
                 { id: 'Card', label: 'Card', icon: CreditCard },
                 { id: 'Due/Credit', label: 'Due / Credit', icon: Tag },
+                { id: 'Split', label: 'Split', icon: Tag },
               ].map((pm) => {
                 const isSelected = paymentMethod === pm.id;
                 return (
@@ -867,7 +919,7 @@ export const PosSystem: React.FC = () => {
                         setIsQrPaymentModalOpen(true);
                       }
                     }}
-                    className={`py-2 px-1 rounded-xl text-[10px] font-bold flex flex-col items-center justify-center gap-1 border transition-all cursor-pointer relative ${
+                    className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 border transition-all cursor-pointer relative ${
                       isSelected
                         ? 'bg-[#ff5c01] text-white border-[#ff5c01] shadow-xs'
                         : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
@@ -881,16 +933,63 @@ export const PosSystem: React.FC = () => {
             </div>
           </div>
 
+          {paymentMethod === 'Split' && (
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">Split payment amounts ({symbol})</span>
+              {[
+                { label: 'Cash', value: splitCash, setValue: setSplitCash },
+                { label: 'bKash / Mobile', value: splitMobile, setValue: setSplitMobile },
+                { label: 'Card', value: splitCard, setValue: setSplitCard },
+              ].map((part) => (
+                <label key={part.label} className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <span>{part.label}</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={part.value}
+                    onChange={(e) => part.setValue(e.target.value)}
+                    placeholder="0"
+                    aria-label={`Split payment ${part.label} amount`}
+                    className="w-28 px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-right font-black text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-[#ff5c01]"
+                  />
+                </label>
+              ))}
+              <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
+                <span className="font-semibold text-slate-600 dark:text-slate-400">Split total paid:</span>
+                <span className="font-black text-emerald-600 dark:text-emerald-400">{formatCurrency(splitTotal)}</span>
+              </div>
+              <p className="text-[11px] text-slate-500">Any amount still unpaid stays as due on the selected customer. The breakdown is saved on the sale.</p>
+            </div>
+          )}
+
+          {(syncPending || syncFailed) && (
+            <div
+              role="status"
+              className={`p-3 rounded-xl border text-xs font-semibold flex items-start gap-2 ${
+                syncFailed
+                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                {syncFailed
+                  ? 'Sync failed for a recent sale. It is saved on this device — reconnect and check sync before relying on it on another device.'
+                  : `Sale saved on this device${pendingSyncCount > 0 ? ` (${pendingSyncCount} pending)` : ''} — cloud sync is still pending, so it may not appear on other devices yet.`}
+              </span>
+            </div>
+          )}
+
           {/* Grand Total Bar */}
           <div className="p-3 rounded-xl bg-slate-950 text-white flex items-center justify-between">
             <div>
-              <span className="text-[10px] uppercase text-slate-400 font-bold block">{t('grandTotal')}</span>
+              <span className="text-[11px] uppercase text-slate-400 font-bold block">{t('grandTotal')}</span>
               <span className="text-xl font-black text-[#ff5c01]">
                 {formatCurrency((grandTotal || 0))}
               </span>
             </div>
             <div className="text-right">
-              <span className="text-[10px] text-slate-400 block font-semibold">Net Received</span>
+              <span className="text-[11px] text-slate-400 block font-semibold">Net Received</span>
               <span className="text-xs font-bold text-emerald-400">
                 {formatCurrency((numericPaid || 0))}
               </span>
@@ -931,7 +1030,7 @@ export const PosSystem: React.FC = () => {
                 <PaymentMethodIcon method={settings.paymentSettings?.qrProvider || 'bKash'} className="w-5 h-5" />
                 <span>{settings.paymentSettings?.qrProvider || 'QR'} Payment</span>
               </h3>
-              <button
+              <button aria-label="Close"
                 type="button"
                 onClick={() => setIsQrPaymentModalOpen(false)}
                 className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"

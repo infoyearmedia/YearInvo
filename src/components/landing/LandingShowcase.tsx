@@ -38,11 +38,11 @@ export const LandingShowcase: React.FC = () => {
     {
       icon: Building2,
       tile: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400',
-      title: isBn ? 'সুপারশপ ও চেইন' : 'Supershops & Chains',
+      title: isBn ? 'সুপারশপ ও বড় দোকান' : 'Supershops & Large Stores',
       desc: isBn
-        ? 'একাধিক শাখা, স্টাফ রোল ও এআই ইনসাইট — বড় দোকানের পুরো অপারেশন এক জায়গায়।'
-        : 'Multi-branch control, staff roles, and AI insights — the whole operation in one place.',
-      tags: isBn ? ['মাল্টি-ব্রাঞ্চ', 'স্টাফ রোল', 'এআই ইনসাইট'] : ['Multi-Branch', 'Staff Roles', 'AI Insights'],
+        ? 'POS বিলিং, স্টাফ রোল ও রিপোর্ট — বড় দোকানের পুরো অপারেশন এক জায়গায়।'
+        : 'POS billing, staff roles, and reports — the whole operation in one place.',
+      tags: isBn ? ['POS বিলিং', 'স্টাফ রোল', 'রিপোর্ট'] : ['POS Billing', 'Staff Roles', 'Reports'],
     },
     {
       icon: Truck,
@@ -100,8 +100,8 @@ export const LandingShowcase: React.FC = () => {
       icon: UserPlus,
       title: isBn ? 'ফ্রি স্টোর তৈরি করুন' : 'Create your free store',
       desc: isBn
-        ? 'ইমেইল দিয়ে সাইন আপ করুন — ১ মাসের ফ্রি ট্রায়াল, কোনো ক্রেডিট কার্ড লাগে না।'
-        : 'Sign up with your email — 1 month free trial, no credit card needed.',
+        ? 'ইমেইল দিয়ে সাইন আপ করুন — ৩০ দিনের ফ্রি ট্রায়াল, কোনো ক্রেডিট কার্ড লাগে না।'
+        : 'Sign up with your email — 30-day free trial, no credit card needed.',
     },
     {
       n: '02',
@@ -166,7 +166,7 @@ export const LandingShowcase: React.FC = () => {
                       <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                      <span className="ml-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">{s.title}</span>
+                      <span className="ml-2 text-[11px] font-bold text-slate-400 uppercase tracking-wider">{s.title}</span>
                     </div>
                     <div className="mt-3 space-y-1.5">
                       <div className="h-2.5 rounded bg-slate-200 dark:bg-slate-800 w-3/4" />
@@ -182,7 +182,7 @@ export const LandingShowcase: React.FC = () => {
                     <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{s.desc}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {s.tags.map((t) => (
-                        <span key={t} className="px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">{t}</span>
+                        <span key={t} className="px-2 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">{t}</span>
                       ))}
                     </div>
                     <button
@@ -304,7 +304,7 @@ export const LandingShowcase: React.FC = () => {
                           <span className="font-bold text-slate-800 dark:text-slate-200">{c.name}</span>
                           <span className="flex items-center gap-2">
                             <span className="font-extrabold text-slate-900 dark:text-white">{money(c.due)}</span>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.paid ? 'bg-emerald-500/15 text-emerald-600' : 'bg-amber-500/15 text-amber-600'}`}>
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${c.paid ? 'bg-emerald-500/15 text-emerald-600' : 'bg-amber-500/15 text-amber-600'}`}>
                               {c.paid ? (isBn ? 'পরিশোধিত' : 'Paid') : (isBn ? 'বাকি' : 'Due')}
                             </span>
                           </span>

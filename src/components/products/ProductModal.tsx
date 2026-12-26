@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Product } from '../../types';
-import { isSkuUnique, generateUniqueSku, generateUniqueBarcode } from '../../utils/scanner';
+import { isSkuUnique, findBarcodeConflict, generateUniqueSku, generateUniqueBarcode } from '../../utils/scanner';
 import { compressImage } from '../../utils/imageCompressor';
 import {
   X,
@@ -250,6 +250,16 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
       finalBarcode = finalSku;
     }
 
+    // Manual barcodes must be unique: the scanner resolves a scanned code
+    // against barcode and SKU, so a duplicate would sell the wrong product.
+    const barcodeConflict = findBarcodeConflict(products, finalBarcode, productToEdit?.id);
+    if (barcodeConflict) {
+      setFormError(
+        `The barcode "${finalBarcode}" is already assigned to "${barcodeConflict.name}". Please use a unique barcode.`
+      );
+      return;
+    }
+
     const finalCategory = category.trim() || 'General';
     const finalBrand = showBrand ? (brand.trim() || 'Generic') : 'Generic';
 
@@ -290,6 +300,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
     }
   };
 
+  const barcodeConflictLive = barcode.trim()
+    ? findBarcodeConflict(products, barcode.trim(), productToEdit?.id)
+    : undefined;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
       <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150">
@@ -304,12 +318,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
               <h3 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100">
                 {productToEdit ? t('editProduct') : t('addProduct')}
               </h3>
-              <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 {t('storeBaseCurrencyNote')}: <strong className="text-slate-700 dark:text-slate-200">{symbol}</strong>
               </p>
             </div>
           </div>
           <button
+            aria-label="Close"
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -368,7 +383,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     ) : (
                       <>
                         <ImageIcon className="w-8 h-8 mb-1 opacity-40 text-slate-400" />
-                        <span className="text-[9px] font-medium">{t('noImageSelected') || 'No image'}</span>
+                        <span className="text-[11px] font-medium">{t('noImageSelected') || 'No image'}</span>
                       </>
                     )}
                   </div>
@@ -565,7 +580,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
             {/* Live Financial Metrics Summary */}
             <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800 text-center">
               <div>
-                <span className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-semibold block uppercase">
+                <span className="text-[11px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-semibold block uppercase">
                   {t('totalCostValue')}
                 </span>
                 <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-200">
@@ -573,7 +588,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 </span>
               </div>
               <div>
-                <span className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-semibold block uppercase">
+                <span className="text-[11px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-semibold block uppercase">
                   {t('totalSalesValue')}
                 </span>
                 <span className="text-xs sm:text-sm font-black text-[#ff5c01]">
@@ -581,7 +596,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 </span>
               </div>
               <div>
-                <span className="text-[9px] sm:text-[10px] text-slate-500 dark:text-slate-400 font-semibold block uppercase">
+                <span className="text-[11px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-semibold block uppercase">
                   {t('expectedProfit')}
                 </span>
                 <span className="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
@@ -686,11 +701,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       {t('skuBarcodeToggle') || 'SKU & Barcode'}
                     </span>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                       Optional
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-normal">
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500 block font-normal">
                     {showSkuBarcode ? 'Custom SKU code and barcode number' : 'Auto-generated in background if disabled'}
                   </span>
                 </div>
@@ -724,8 +739,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     <button
                       type="button"
                       onClick={() => setSku(generateUniqueSku(products))}
-                      className="text-[10px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
-                      title="Auto-generate SKU"
+                      className="text-[11px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
+                      title="Auto-generate SKU" aria-label="Auto-generate SKU"
                     >
                       <RefreshCw className="w-3 h-3" /> {t('autoSku')}
                     </button>
@@ -748,8 +763,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     <button
                       type="button"
                       onClick={() => setBarcode(generateUniqueBarcode(products))}
-                      className="text-[10px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
-                      title="Auto-generate Barcode"
+                      className="text-[11px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
+                      title="Auto-generate Barcode" aria-label="Auto-generate Barcode"
                     >
                       <RefreshCw className="w-3 h-3" /> {t('autoBarcode')}
                     </button>
@@ -759,8 +774,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
                     placeholder="890123456789"
+                    aria-invalid={Boolean(barcodeConflictLive)}
+                    aria-describedby={barcodeConflictLive ? 'barcode-duplicate-error' : undefined}
                     className="w-full px-3.5 py-2 text-xs font-mono font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100"
                   />
+                  {barcodeConflictLive && (
+                    <p id="barcode-duplicate-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                      Already used by &quot;{barcodeConflictLive.name}&quot; — barcodes must be unique.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -846,12 +868,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
                     My Uploaded Image Drive
                   </h3>
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[11px] text-slate-400">
                     Your personal uploaded product images
                   </p>
                 </div>
               </div>
               <button
+                aria-label="Close"
                 type="button"
                 onClick={() => setIsDriveModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
@@ -892,7 +915,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                           deleteFromUserDrive(img);
                         }}
                         className="absolute top-1 right-1 bg-rose-600/90 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-700 cursor-pointer"
-                        title="Delete from drive"
+                        title="Delete from drive" aria-label="Delete from drive"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -948,6 +971,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 </h3>
               </div>
               <button
+                aria-label="Close"
                 type="button"
                 onClick={() => setIsCreateCategoryModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
@@ -1004,6 +1028,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 </h3>
               </div>
               <button
+                aria-label="Close"
                 type="button"
                 onClick={() => setIsCreateBrandModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"

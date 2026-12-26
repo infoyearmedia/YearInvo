@@ -127,7 +127,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
         <div
           className="flex items-center gap-2 select-none cursor-pointer group min-w-0"
           onClick={() => setActiveTab('dashboard')}
-          title="Go to Dashboard"
+          aria-label="Go to Dashboard" title="Go to Dashboard"
         >
           {/* Main Store Logo Badge */}
           <div className="relative p-1 bg-[#0f172a] rounded-2xl border border-slate-900/10 dark:border-white/15 shadow-md shadow-slate-900/15 flex items-center justify-center shadow-xs group-hover:border-[#ff5c01] transition-colors shrink-0">
@@ -190,7 +190,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               value={settings.currency || '৳'}
               onChange={(e) => handleCurrencyChange(e.target.value)}
               className="w-auto bg-slate-100 dark:bg-[#121829] hover:bg-slate-200 dark:hover:bg-[#182035] text-slate-800 dark:text-white text-xs font-bold py-1.5 px-2.5 rounded-xl border border-slate-200 dark:border-white/15 focus:outline-none focus:border-[#ff5c01] cursor-pointer shadow-xs truncate"
-              title="Select Store Currency"
+              aria-label="Select Store Currency" title="Select Store Currency"
             >
               {SUPPORTED_LANGUAGE_CURRENCY_PAIRS.map((pair) => (
                 <option key={pair.currency} value={pair.currency} className="bg-white dark:bg-[#0a0e1a] text-slate-900 dark:text-white">
@@ -208,7 +208,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
         <button
           onClick={toggleTheme}
           className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
-          title={theme === 'light' ? t('darkMode') : t('lightMode')}
+          aria-label={theme === 'light' ? t('darkMode') : t('lightMode')} title={theme === 'light' ? t('darkMode') : t('lightMode')}
         >
           {theme === 'light' ? <Moon className="w-5 h-5 text-slate-700 dark:text-slate-200" /> : <Sun className="w-5 h-5 text-amber-400" />}
         </button>
@@ -221,7 +221,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               setShowUserMenu(false);
             }}
             className="relative p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer"
-            title={t('notifications') || 'Notifications'}
+            aria-label={t('notifications') || 'Notifications'} title={t('notifications') || 'Notifications'}
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
@@ -350,7 +350,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                             <div className="flex items-center gap-1.5">
                               {priorityBadge}
                               {!n.read && (
-                                <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" title="Unread" />
+                                <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" aria-label="Unread" title="Unread" />
                               )}
                             </div>
                           </div>
@@ -386,7 +386,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               setShowUserMenu(!showUserMenu);
             }}
             className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity cursor-pointer p-0.5 group"
-            title="Profile & Settings"
+            aria-label="Profile & Settings" title="Profile & Settings"
           >
             <div className="text-right hidden md:block">
               <p className="text-xs font-semibold leading-tight text-slate-900 dark:text-white group-hover:text-[#ff5c01] transition-colors">{userDisplayName}</p>
@@ -519,8 +519,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             setShowMobileThreeDotModal(false);
           }}
           className="relative p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95 cursor-pointer shrink-0"
-          title={t('notifications') || 'Notifications'}
-          aria-label="Notifications"
+          aria-label={t('notifications') || 'Notifications'} title={t('notifications') || 'Notifications'}
         >
           <Bell className="w-5 h-5" />
           {unreadCount > 0 && (
@@ -538,8 +537,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             setShowMobileThreeDotModal(false);
           }}
           className="p-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl active:scale-95 cursor-pointer shrink-0"
-          title="Account Profile"
-          aria-label="Account Profile"
+          aria-label="Account Profile" title="Account Profile"
         >
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#ff5c01] to-amber-500 text-white border border-slate-200 dark:border-white/20 flex items-center justify-center shadow-xs shrink-0">
             <User className="w-4 h-4 text-white" />
@@ -554,8 +552,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             setShowMobileAccountModal(false);
           }}
           className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95 cursor-pointer shrink-0"
-          title="Settings & Preferences"
-          aria-label="Settings and Preferences"
+          aria-label="Settings & Preferences" title="Settings & Preferences"
         >
           <MoreVertical className="w-5 h-5" />
         </button>
@@ -599,7 +596,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                     {t('markAllRead')}
                   </button>
                 )}
-                <button
+                <button aria-label="Close"
                   type="button"
                   onClick={() => setShowNotifications(false)}
                   className="p-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
@@ -702,7 +699,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                           <div className="flex items-center gap-1.5">
                             {priorityBadge}
                             {!n.read && (
-                              <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" title="Unread" />
+                              <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" aria-label="Unread" title="Unread" />
                             )}
                           </div>
                         </div>
@@ -752,7 +749,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 type="button"
                 onClick={() => setShowMobileAccountModal(false)}
                 className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                title="Close Account Menu"
+                aria-label="Close Account Menu" title="Close Account Menu"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -916,7 +913,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 type="button"
                 onClick={() => setShowMobileThreeDotModal(false)}
                 className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                title="Close Menu"
+                aria-label="Close Menu" title="Close Menu"
               >
                 <X className="w-5 h-5" />
               </button>

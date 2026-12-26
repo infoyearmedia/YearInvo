@@ -57,7 +57,7 @@ export const HelpSupportView: React.FC = () => {
     {
       category: 'Subscription & Account',
       question: 'How do I upgrade from Free to Pro or Premium Plan?',
-      answer: 'Go to the Subscription menu in the sidebar or click "Upgrade Plan". Select your desired plan (Pro or Premium) and follow the simple activation instructions.',
+      answer: 'Go to the Subscription menu in the sidebar or click "Upgrade Plan". Select your desired plan (Pro or Premium), pay manually via bKash, and submit your Transaction ID. We verify the payment and activate your plan after approval — activation is not automatic.',
     },
     {
       category: 'General',
@@ -109,7 +109,7 @@ export const HelpSupportView: React.FC = () => {
           {/* Navigation Sub-Tabs */}
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
             {[
-              { id: 'support', label: 'Contact Support', icon: Phone },
+              { id: 'support', label: 'Contact Support', icon: Mail },
               { id: 'faq', label: 'FAQs & Answers', icon: HelpCircle },
               { id: 'guide', label: 'User Guide & Docs', icon: BookOpen },
               { id: 'feedback', label: 'Bug & Feature Request', icon: Bug },
@@ -119,7 +119,7 @@ export const HelpSupportView: React.FC = () => {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
+                  onClick={() => setActiveTab(tab.id as any)} aria-pressed={isActive}
                   className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                     isActive
                       ? 'bg-[#ff5c01] text-white shadow-md shadow-[#ff5c01]/25'
@@ -146,13 +146,13 @@ export const HelpSupportView: React.FC = () => {
                   <div className="p-3 rounded-2xl bg-indigo-500/10 text-indigo-500 group-hover:scale-110 transition-transform">
                     <Mail className="w-6 h-6" />
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold text-[10px] uppercase border border-indigo-500/20 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> &lt; 2hr Reply
+                  <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold text-[11px] uppercase border border-indigo-500/20 flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> Email Support
                   </span>
                 </div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">Email Support</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Send technical queries or invoice attachment requests directly to our support engineers.
+                  Send your questions or invoice attachment requests by email. We reply by email — please include your store name and a short description.
                 </p>
                 <p className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
                   yearinvo@gmail.com
@@ -175,7 +175,7 @@ export const HelpSupportView: React.FC = () => {
                   <div className="p-3 rounded-2xl bg-[#ff5c01]/10 text-[#ff5c01] group-hover:scale-110 transition-transform">
                     <HelpCircle className="w-6 h-6" />
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#ff5c01]/10 text-[#ff5c01] font-bold text-[10px] uppercase border border-[#ff5c01]/20">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#ff5c01]/10 text-[#ff5c01] font-bold text-[11px] uppercase border border-[#ff5c01]/20">
                     Self-Help
                   </span>
                 </div>
@@ -202,9 +202,9 @@ export const HelpSupportView: React.FC = () => {
                 <Zap className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-extrabold text-slate-900 dark:text-slate-100">Premium Support Guarantee</h4>
+                <h4 className="font-extrabold text-slate-900 dark:text-slate-100">Email Support</h4>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  Pro and Premium subscribers receive priority response times and remote desktop support.
+                  Support is by email for all plans (Free, Pro and Premium). Write to yearinvo@gmail.com and include your store name; many answers are also in the FAQs.
                 </p>
               </div>
             </div>
@@ -262,11 +262,11 @@ export const HelpSupportView: React.FC = () => {
                   className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden transition-all shadow-xs"
                 >
                   <button
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)} aria-expanded={isOpen}
                     className="w-full p-4 text-left flex items-center justify-between gap-4 font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 hover:text-[#ff5c01] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] text-[10px] font-black uppercase shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] text-[11px] font-black uppercase shrink-0">
                         {faq.category}
                       </span>
                       <span>{faq.question}</span>
@@ -437,7 +437,7 @@ export const HelpSupportView: React.FC = () => {
                   type="text"
                   value={feedbackTitle}
                   onChange={(e) => setFeedbackTitle(e.target.value)}
-                  placeholder={feedbackType === 'bug' ? 'e.g. Thermal receipt margin cut off' : 'e.g. Add WhatsApp invoice sending'}
+                  placeholder={feedbackType === 'bug' ? 'e.g. Thermal receipt margin cut off' : 'e.g. Add a new report type'}
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
                 />
               </div>

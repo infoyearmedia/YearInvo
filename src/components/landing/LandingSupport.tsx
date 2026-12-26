@@ -49,8 +49,8 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'YearInvo সফটওয়্যার কি সম্পূর্ণ ফ্রি ব্যবহার করা যায়?' : 'Is YearInvo really free to try?',
       a: isBn
-        ? 'হ্যাঁ! আমাদের Free Starter Plan ১ মাসের জন্য সম্পূর্ণ ফ্রি। আপনি ৫টি প্রোডাক্ট পর্যন্ত কোনো ফি ছাড়াই ট্রায়াল দিতে পারবেন।'
-        : 'Yes! Our Free Starter Plan includes a 1 month free trial with no credit card required. You can manage up to 5 products during trial.',
+        ? 'হ্যাঁ! আমাদের Free plan ৩০ দিনের জন্য সম্পূর্ণ ফ্রি। আপনি ৫টি প্রোডাক্ট পর্যন্ত কোনো ফি ছাড়াই ট্রায়াল দিতে পারবেন।'
+        : 'Yes! Our Free plan includes a 30-day free trial with no credit card required. You can manage up to 5 products during trial.',
     },
     {
       q: isBn ? 'বারকোড স্টিকার কি যেকোনো প্রিন্টারে প্রিন্ট করা যাবে?' : 'Can I print barcode stickers on thermal sticker printers?',
@@ -73,20 +73,20 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'ফ্রি ট্রায়ালের জন্য কি ক্রেডিট কার্ড লাগবে?' : 'Do I need a credit card for the free trial?',
       a: isBn
-        ? 'না, ১ মাসের ফ্রি ট্রায়াল শুরু করতে কোনো ক্রেডিট কার্ড বা পেমেন্ট তথ্য লাগে না।'
-        : 'No. You can start the 1 month free trial without any credit card or payment details.',
+        ? 'না, ৩০ দিনের ফ্রি ট্রায়াল শুরু করতে কোনো ক্রেডিট কার্ড বা পেমেন্ট তথ্য লাগে না।'
+        : 'No. You can start the 30-day free trial without any credit card or payment details.',
     },
     {
-      q: isBn ? 'একাধিক ডিভাইস বা শাখা থেকে কি ব্যবহার করা যাবে?' : 'Can I use YearInvo on multiple devices or branches?',
+      q: isBn ? 'একাধিক ডিভাইস থেকে কি ব্যবহার করা যাবে?' : 'Can I use YearInvo on multiple devices?',
       a: isBn
-        ? 'হ্যাঁ, ক্লাউড সিঙ্কের মাধ্যমে মোবাইল ও পিসি থেকে একই স্টোর পরিচালনা করা যায়। শাখার সংখ্যা আপনার প্ল্যানের উপর নির্ভর করে — Pro প্ল্যানে ১টি শাখা, Premium প্ল্যানে আনলিমিটেড শাখা।'
-        : 'Yes, cloud sync lets you run the same store from mobile and PC. Branches depend on your plan — 1 branch on Pro, unlimited branches on Premium.',
+        ? 'হ্যাঁ, ক্লাউড সিঙ্কের মাধ্যমে মোবাইল ও পিসি থেকে একই অ্যাকাউন্টে একই স্টোর পরিচালনা করা যায়।'
+        : 'Yes, cloud sync lets you run the same store from mobile and PC with the same account.',
     },
     {
       q: isBn ? 'কোন কোন পেমেন্ট মাধ্যম সমর্থিত?' : 'Which payment methods are supported?',
       a: isBn
-        ? 'বাংলাদেশে বিকাশ, নগদ ও রকেটের মাধ্যমে পেমেন্ট করা যায়। আন্তর্জাতিক কার্ড পেমেন্টের জন্য Paddle সমর্থিত।'
-        : 'In Bangladesh you can pay via bKash, Nagad and Rocket. International card payments are supported through Paddle.',
+        ? 'বাংলাদেশে বিকাশে ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। নগদ, রকেট, ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
+        : 'In Bangladesh you can pay manually via bKash and submit your Transaction ID; we verify it and activate your plan. Nagad, Rocket, bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
     },
     {
       q: isBn ? 'ফ্রি ট্রায়াল শেষ হলে কী হবে?' : 'What happens after my free trial ends?',
@@ -238,7 +238,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
             className="space-y-6 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8"
           >
             <div className="space-y-2">
-              <span className="px-2.5 py-1 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 text-[10px] font-black uppercase tracking-wider">
+              <span className="px-2.5 py-1 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 text-[11px] font-black uppercase tracking-wider">
                 DIRECT HELP DESK
               </span>
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
@@ -258,9 +258,9 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase">Email Support</p>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase">Email Support</p>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">yearinvo@gmail.com</p>
-                  <p className="text-[10px] text-slate-500">support@yearinvo.com</p>
+                  <p className="text-[11px] text-slate-500">support@yearinvo.com</p>
                 </div>
               </div>
 
@@ -275,10 +275,10 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-900 dark:text-white">Email Us</p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">Write to yearinvo@gmail.com — we reply by email.</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Write to yearinvo@gmail.com — we reply by email.</p>
                   </div>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider shrink-0">
+                <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[11px] font-black uppercase tracking-wider shrink-0">
                   Email
                 </span>
               </a>
@@ -334,8 +334,8 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
             </h2>
             <p className="text-sm sm:text-base text-indigo-100 leading-relaxed">
               {isBn
-                ? '১ মাসের ফ্রি ট্রায়াল দিয়ে শুরু করুন। কোনো ক্রেডিট কার্ড লাগে না, সেটআপে লাগে মাত্র ২ মিনিট।'
-                : 'Start with a 1 month free trial. No credit card needed, and setup takes about 2 minutes.'}
+                ? '৩০ দিনের ফ্রি ট্রায়াল দিয়ে শুরু করুন। কোনো ক্রেডিট কার্ড লাগে না, সেটআপে লাগে মাত্র ২ মিনিট।'
+                : 'Start with a 30-day free trial. No credit card needed, and setup takes about 2 minutes.'}
             </p>
           </div>
           <div className="relative flex flex-wrap items-center justify-center gap-3 pt-1">

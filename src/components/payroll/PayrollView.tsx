@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
+import { saveUserCloudCollection } from '../../services/cloudSyncService';
 import {
   Employee,
   SalaryType,
@@ -35,11 +36,176 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 
+/**
+ * Advance settlement model (fields stored on the adjustment/payment objects
+ * themselves; AppContext persists whole collections, so extra fields ride
+ * along without a schema change):
+ *
+ * - Recording an advance expenses the cash ONCE, at advance time.
+ * - A salary payment expenses only the net cash paid out then
+ *   (gross salary - advance deducted), so advance + net cash = gross
+ *   salary cost exactly once. No double count.
+ * - Each advance tracks how much of it has been settled against salary
+ *   payments (`settlements`), scoped by period: an advance is only
+ *   eligible to settle against its own period or a later one, and the
+ *   settled part is never deducted again in a following month.
+ * - Legacy advances (recorded before settlement tracking) have no
+ *   `settlements`; advance deductions already taken in past payments are
+ *   inferred as a pool and allocated FIFO so they are not re-deducted.
+ */
+interface AdvanceSettlement {
+  paymentId: string;
+  period: string;
+  amount: number;
+}
+
+type SalaryAdjustmentExt = SalaryAdjustment & {
+  settledAmount?: number;
+  settlements?: AdvanceSettlement[];
+  expenseRecorded?: boolean;
+};
+
+type PayrollPaymentExt = PayrollPayment & {
+  /** base + bonus + overtime - deduction, before advance deduction. */
+  grossSalary?: number;
+  advanceAdjustmentIds?: string[];
+};
+
+const adjustmentPeriod = (adj: SalaryAdjustment): string =>
+  adj.period || (adj.date || '').slice(0, 7);
+
+const markedSettled = (adj: SalaryAdjustmentExt): number =>
+  Math.max(
+    Number(adj.settledAmount) || 0,
+    (adj.settlements || []).reduce((sum, x) => sum + (Number(x.amount) || 0), 0)
+  );
+
+/** Effective settled amount per advance id, including legacy inference. */
+export function effectiveSettledById(
+  adjustments: SalaryAdjustmentExt[],
+  payments: PayrollPayment[]
+): Map<string, number> {
+  const advances = adjustments.filter((a) => a.type === 'advance');
+  const result = new Map<string, number>();
+  let markedTotal = 0;
+  advances.forEach((a) => {
+    const m = Math.min(markedSettled(a), Number(a.amount) || 0);
+    result.set(a.id, m);
+    markedTotal += m;
+  });
+  const deductedInPayments = payments.reduce((sum, pay) => sum + (Number(pay.advance) || 0), 0);
+  let legacyPool = Math.max(0, deductedInPayments - markedTotal);
+  if (legacyPool > 0) {
+    const fifo = [...advances].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    for (const a of fifo) {
+      if (legacyPool <= 0) break;
+      const capacity = Math.max(0, (Number(a.amount) || 0) - (result.get(a.id) || 0));
+      const alloc = Math.min(capacity, legacyPool);
+      result.set(a.id, (result.get(a.id) || 0) + alloc);
+      legacyPool -= alloc;
+    }
+  }
+  return result;
+}
+
+/** Unsettled advance balance eligible to settle against `period`. */
+export function unsettledAdvanceBalance(
+  adjustments: SalaryAdjustmentExt[],
+  payments: PayrollPayment[],
+  employeeId: string,
+  period: string
+): number {
+  const settled = effectiveSettledById(adjustments, payments);
+  return adjustments
+    .filter(
+      (a) =>
+        a.type === 'advance' &&
+        a.employeeId === employeeId &&
+        (!adjustmentPeriod(a) || adjustmentPeriod(a) <= period)
+    )
+    .reduce((sum, a) => sum + Math.max(0, (Number(a.amount) || 0) - (settled.get(a.id) || 0)), 0);
+}
+
+/**
+ * Returns a new adjustments array with `amountToSettle` allocated FIFO
+ * across the employee's eligible unsettled advances for `period`, after
+ * first releasing any settlements previously made by `paymentId`
+ * (so editing a payment re-allocates instead of double-settling).
+ */
+export function allocateAdvanceSettlement(args: {
+  adjustments: SalaryAdjustmentExt[];
+  payments: PayrollPayment[];
+  employeeId: string;
+  period: string;
+  paymentId: string;
+  amountToSettle: number;
+}): { adjustments: SalaryAdjustmentExt[]; settledAdjustmentIds: string[] } {
+  // 1. Release this payment's previous settlements.
+  let next: SalaryAdjustmentExt[] = args.adjustments.map((a) => {
+    if (!a.settlements?.some((x) => x.paymentId === args.paymentId)) return a;
+    const settlements = a.settlements.filter((x) => x.paymentId !== args.paymentId);
+    return {
+      ...a,
+      settlements,
+      settledAmount: settlements.reduce((sum, x) => sum + (Number(x.amount) || 0), 0),
+    };
+  });
+
+  // Payments as they will look after this save, for legacy-pool inference:
+  // exclude this payment's old advance deduction (it is being replaced).
+  const otherPayments = args.payments.filter((pay) => pay.id !== args.paymentId);
+  const settled = effectiveSettledById(next, otherPayments);
+
+  // 2. Allocate FIFO by advance date.
+  let remaining = Math.max(0, args.amountToSettle);
+  const settledAdjustmentIds: string[] = [];
+  const eligibleIds = next
+    .filter(
+      (a) =>
+        a.type === 'advance' &&
+        a.employeeId === args.employeeId &&
+        (!adjustmentPeriod(a) || adjustmentPeriod(a) <= args.period)
+    )
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+    .map((a) => a.id);
+
+  for (const id of eligibleIds) {
+    if (remaining <= 0) break;
+    const adj = next.find((a) => a.id === id);
+    if (!adj) continue;
+    const capacity = Math.max(0, (Number(adj.amount) || 0) - (settled.get(id) || 0));
+    const alloc = Math.min(capacity, remaining);
+    if (alloc <= 0) continue;
+    remaining -= alloc;
+    settledAdjustmentIds.push(id);
+    next = next.map((a) => {
+      if (a.id !== id) return a;
+      const settlements = [
+        ...(a.settlements || []),
+        { paymentId: args.paymentId, period: args.period, amount: alloc },
+      ];
+      return {
+        ...a,
+        settlements,
+        settledAmount: Math.min(
+          Number(a.amount) || 0,
+          (settled.get(id) || 0) + alloc
+        ),
+      };
+    });
+  }
+
+  return { adjustments: next, settledAdjustmentIds };
+}
+
 export const PayrollView: React.FC = () => {
   const {
     user,
     expenses,
     addExpense,
+    deleteExpense,
+    importDataJSON,
+    isDemoMode,
     formatMoney,
     displayCurrency,
     language,
@@ -128,6 +294,7 @@ export const PayrollView: React.FC = () => {
   const [payBonus, setPayBonus] = useState<number>(0);
   const [payOvertimeHours, setPayOvertimeHours] = useState<number>(0);
   const [payOvertimeRate, setPayOvertimeRate] = useState<number>(150);
+  const [payOvertimeAmount, setPayOvertimeAmount] = useState<number>(0);
   const [payDeduction, setPayDeduction] = useState<number>(0);
   const [payAdvanceDeduction, setPayAdvanceDeduction] = useState<number>(0);
   const [payPaidAmount, setPayPaidAmount] = useState<number>(0);
@@ -251,20 +418,21 @@ export const PayrollView: React.FC = () => {
   const openPaySalaryModal = (emp: Employee, existingRecord?: PayrollPayment) => {
     setSelectedEmployeeForPay(emp);
     setExistingPaymentRecord(existingRecord || null);
-    setPayPeriod(selectedMonth);
 
-    // Calculate un-deducted advances for this employee
-    const employeeAdvances = salaryAdjustments
-      .filter((a) => a.employeeId === emp.id && a.type === 'advance')
-      .reduce((sum, a) => sum + a.amount, 0);
+    const period = existingRecord?.period || selectedMonth;
+    setPayPeriod(period);
 
     if (existingRecord) {
       setPayBaseSalary(existingRecord.baseSalary);
       setPayBonus(existingRecord.bonus);
       setPayOvertimeHours(0);
-      setPayOvertimeRate(0);
+      setPayOvertimeRate(150);
+      // Preserve the recorded overtime amount (hours/rate are only a
+      // calculator for it; editing must not silently zero it).
+      setPayOvertimeAmount(existingRecord.overtime || 0);
       setPayDeduction(existingRecord.deduction);
       setPayAdvanceDeduction(existingRecord.advance);
+      // "Amount Paying Now" is additional cash on top of what was paid.
       setPayPaidAmount(existingRecord.remainingAmount);
       setPayPaymentMethod(existingRecord.paymentMethod || 'Cash');
       setPayNotes(existingRecord.notes || '');
@@ -273,10 +441,19 @@ export const PayrollView: React.FC = () => {
       setPayBonus(0);
       setPayOvertimeHours(0);
       setPayOvertimeRate(150);
+      setPayOvertimeAmount(0);
       setPayDeduction(0);
-      setPayAdvanceDeduction(employeeAdvances > 0 ? Math.min(employeeAdvances, emp.baseSalary / 2) : 0);
-      const calculatedNet = emp.baseSalary - (employeeAdvances > 0 ? Math.min(employeeAdvances, emp.baseSalary / 2) : 0);
-      setPayPaidAmount(Math.max(0, calculatedNet));
+      // Only the UNSETTLED advance balance for this period (or earlier)
+      // is deducted — settled advances are never deducted again.
+      const unsettled = unsettledAdvanceBalance(
+        salaryAdjustments as SalaryAdjustmentExt[],
+        payrollPayments,
+        emp.id,
+        period
+      );
+      const advanceDeduction = Math.min(unsettled, Math.max(0, emp.baseSalary));
+      setPayAdvanceDeduction(advanceDeduction);
+      setPayPaidAmount(Math.max(0, emp.baseSalary - advanceDeduction));
       setPayPaymentMethod('Cash');
       setPayNotes('');
     }
@@ -284,94 +461,160 @@ export const PayrollView: React.FC = () => {
     setIsPayModalOpen(true);
   };
 
-  // Compute calculated net salary dynamically
-  const calculatedOvertime = payOvertimeHours * payOvertimeRate;
-  const calculatedNetSalary = Math.max(
+  // Salary maths: gross = base + bonus + overtime - deduction.
+  // Net cash payable = gross - advance deducted (the advance cash was
+  // already paid out and expensed when the advance was recorded).
+  const calculatedOvertime = Math.max(0, Number(payOvertimeAmount) || 0);
+  const grossSalary = Math.max(
     0,
-    payBaseSalary + payBonus + calculatedOvertime - payDeduction - payAdvanceDeduction
+    (Number(payBaseSalary) || 0) +
+      (Number(payBonus) || 0) +
+      calculatedOvertime -
+      (Number(payDeduction) || 0)
   );
-  const remainingDue = Math.max(0, calculatedNetSalary - payPaidAmount);
+  const unsettledAdvanceForPay = selectedEmployeeForPay
+    ? unsettledAdvanceBalance(
+        salaryAdjustments as SalaryAdjustmentExt[],
+        payrollPayments,
+        selectedEmployeeForPay.id,
+        payPeriod
+      )
+    : 0;
+  // When editing, this payment's existing advance deduction is part of
+  // what may be deducted (it gets released and re-allocated on save).
+  const maxAdvanceDeduction = Math.min(
+    grossSalary,
+    unsettledAdvanceForPay + (existingPaymentRecord ? existingPaymentRecord.advance || 0 : 0)
+  );
+  const advanceDeductionClamped = Math.min(
+    Math.max(0, Number(payAdvanceDeduction) || 0),
+    maxAdvanceDeduction
+  );
+  const calculatedNetSalary = Math.max(0, grossSalary - advanceDeductionClamped);
+  const previouslyPaid = existingPaymentRecord ? existingPaymentRecord.paidAmount || 0 : 0;
+  const payingNowClamped = Math.min(
+    Math.max(0, Number(payPaidAmount) || 0),
+    Math.max(0, calculatedNetSalary - previouslyPaid)
+  );
+  const remainingDue = Math.max(0, calculatedNetSalary - previouslyPaid - payingNowClamped);
 
-  const handleProcessPayment = (e: React.FormEvent) => {
+  const handleProcessPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEmployeeForPay) return;
 
     const paymentId = existingPaymentRecord ? existingPaymentRecord.id : `pay-${Date.now()}`;
     const paymentDateStr = new Date().toISOString().split('T')[0];
+    const totalPaid = previouslyPaid + payingNowClamped;
+    const newRemaining = Math.max(0, calculatedNetSalary - totalPaid);
+    const newStatus: 'Pending' | 'Paid' | 'Partially Paid' =
+      totalPaid <= 0 ? 'Pending' : newRemaining > 0 ? 'Partially Paid' : 'Paid';
 
-    let newStatus: 'Pending' | 'Paid' | 'Partially Paid' = 'Paid';
-    if (payPaidAmount <= 0) {
-      newStatus = 'Pending';
-    } else if (remainingDue > 0) {
-      newStatus = 'Partially Paid';
-    }
+    // Settle the deducted advance against the actual advance records
+    // (releasing this payment's previous allocation first when editing).
+    const allocation = allocateAdvanceSettlement({
+      adjustments: salaryAdjustments as SalaryAdjustmentExt[],
+      payments: payrollPayments,
+      employeeId: selectedEmployeeForPay.id,
+      period: payPeriod,
+      paymentId,
+      amountToSettle: advanceDeductionClamped,
+    });
 
     const paymentHistoryEntry = {
       id: `pay-hist-${Date.now()}`,
-      amount: payPaidAmount,
+      amount: payingNowClamped,
       date: paymentDateStr,
       method: payPaymentMethod,
       note: payNotes,
       paidBy: user?.ownerName || 'Owner',
     };
 
-    let updatedPayment: PayrollPayment;
+    // Editing applies every field — period, base, bonus, overtime,
+    // deduction, advance, method and notes — not just the paid amount.
+    const updatedPayment: PayrollPaymentExt = {
+      ...(existingPaymentRecord || ({} as PayrollPayment)),
+      id: paymentId,
+      employeeId: selectedEmployeeForPay.id,
+      employeeName: selectedEmployeeForPay.fullName,
+      period: payPeriod,
+      baseSalary: Number(payBaseSalary) || 0,
+      bonus: Number(payBonus) || 0,
+      overtime: calculatedOvertime,
+      deduction: Number(payDeduction) || 0,
+      advance: advanceDeductionClamped,
+      grossSalary,
+      advanceAdjustmentIds: allocation.settledAdjustmentIds,
+      netSalary: calculatedNetSalary,
+      paidAmount: totalPaid,
+      remainingAmount: newRemaining,
+      status: newStatus,
+      paymentDate:
+        payingNowClamped > 0
+          ? paymentDateStr
+          : existingPaymentRecord?.paymentDate || paymentDateStr,
+      paymentMethod: payPaymentMethod,
+      notes: payNotes,
+      currency: displayCurrency,
+      expenseReferenceId: paymentId,
+      paymentHistory: [
+        ...(existingPaymentRecord?.paymentHistory || []),
+        ...(payingNowClamped > 0 || !existingPaymentRecord ? [paymentHistoryEntry] : []),
+      ],
+      createdAt: existingPaymentRecord?.createdAt || new Date().toISOString(),
+    };
 
-    if (existingPaymentRecord) {
-      const prevPaid = existingPaymentRecord.paidAmount;
-      const totalPaid = prevPaid + payPaidAmount;
-      const newRemaining = Math.max(0, existingPaymentRecord.netSalary - totalPaid);
+    savePayrollPayments(
+      existingPaymentRecord
+        ? payrollPayments.map((pay) => (pay.id === paymentId ? updatedPayment : pay))
+        : [updatedPayment, ...payrollPayments]
+    );
+    saveSalaryAdjustments(allocation.adjustments);
 
-      updatedPayment = {
-        ...existingPaymentRecord,
-        paidAmount: totalPaid,
-        remainingAmount: newRemaining,
-        status: newRemaining === 0 ? 'Paid' : 'Partially Paid',
-        paymentHistory: [...(existingPaymentRecord.paymentHistory || []), paymentHistoryEntry],
-      };
-
-      savePayrollPayments(
-        payrollPayments.map((p) => (p.id === existingPaymentRecord.id ? updatedPayment : p))
-      );
-    } else {
-      updatedPayment = {
-        id: paymentId,
-        employeeId: selectedEmployeeForPay.id,
-        employeeName: selectedEmployeeForPay.fullName,
-        period: payPeriod,
-        baseSalary: payBaseSalary,
-        bonus: payBonus,
-        overtime: calculatedOvertime,
-        deduction: payDeduction,
-        advance: payAdvanceDeduction,
-        netSalary: calculatedNetSalary,
-        paidAmount: payPaidAmount,
-        remainingAmount: remainingDue,
-        status: newStatus,
-        paymentDate: paymentDateStr,
-        paymentMethod: payPaymentMethod,
-        notes: payNotes,
-        currency: displayCurrency,
-        expenseReferenceId: paymentId,
-        paymentHistory: [paymentHistoryEntry],
-        createdAt: new Date().toISOString(),
-      };
-
-      savePayrollPayments([updatedPayment, ...payrollPayments]);
-    }
-
-    // Automatically sync as Business Expense (Category: Salary) if checked and money was paid
-    if (paySyncExpense && payPaidAmount > 0) {
-      addExpense({
-        title: `Salary Payment - ${selectedEmployeeForPay.fullName} (${payPeriod})`,
-        category: 'Salary',
-        amount: payPaidAmount,
-        currency: displayCurrency,
-        date: paymentDateStr,
-        note: `Payroll disbursement for ${selectedEmployeeForPay.fullName} (${payPeriod}). Method: ${payPaymentMethod}`,
-        paymentMethod: payPaymentMethod,
-        expenseReferenceId: paymentId,
-      });
+    // Expense sync: the salary-payment expense total for this payment must
+    // equal the net CASH actually paid (totalPaid). The advance portion
+    // was already expensed when the advance was recorded, so expensing
+    // gross here would double-count it. Reconcile against expenses already
+    // linked to this payment instead of blindly adding another one.
+    if (paySyncExpense) {
+      const linkedExpenses = expenses.filter((exp) => exp.expenseReferenceId === paymentId);
+      const linkedTotal = linkedExpenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+      const delta = totalPaid - linkedTotal;
+      if (delta > 0) {
+        await addExpense({
+          title: `Salary Payment - ${selectedEmployeeForPay.fullName} (${payPeriod})`,
+          category: 'Salary',
+          amount: delta,
+          currency: displayCurrency,
+          date: paymentDateStr,
+          note:
+            `Net cash salary payment for ${selectedEmployeeForPay.fullName} (${payPeriod}). ` +
+            `Gross salary ${grossSalary}, advance deducted ${advanceDeductionClamped} ` +
+            `(already expensed when the advance was paid), net payable ${calculatedNetSalary}. ` +
+            `Method: ${payPaymentMethod}`,
+          paymentMethod: payPaymentMethod,
+          expenseReferenceId: paymentId,
+        });
+      } else if (delta < 0) {
+        // Edit reduced the cash paid below what was expensed: shrink the
+        // linked expense(s) in a single update.
+        let toRemove = -delta;
+        const nextExpenses = expenses
+          .map((exp) => {
+            if (exp.expenseReferenceId !== paymentId || toRemove <= 0) return exp;
+            const cut = Math.min(Number(exp.amount) || 0, toRemove);
+            toRemove -= cut;
+            return { ...exp, amount: (Number(exp.amount) || 0) - cut };
+          })
+          .filter((exp) => !(exp.expenseReferenceId === paymentId && (Number(exp.amount) || 0) <= 0));
+        importDataJSON(JSON.stringify({ expenses: nextExpenses }));
+        try {
+          localStorage.setItem('biz_expenses', JSON.stringify(nextExpenses));
+          if (user?.id) localStorage.setItem(`biz_expenses_${user.id}`, JSON.stringify(nextExpenses));
+        } catch (err) {}
+        if (user?.id && !isDemoMode) {
+          await saveUserCloudCollection(user.id, 'expenses', { items: nextExpenses });
+        }
+      }
     }
 
     setIsPayModalOpen(false);
@@ -385,7 +628,7 @@ export const PayrollView: React.FC = () => {
       return;
     }
 
-    const newAdj: SalaryAdjustment = {
+    const newAdj: SalaryAdjustmentExt = {
       id: `adj-${Date.now()}`,
       employeeId: adjEmployeeId,
       type: adjType,
@@ -393,7 +636,12 @@ export const PayrollView: React.FC = () => {
       currency: displayCurrency,
       reason: adjReason.trim() || `${adjType.toUpperCase()} Record`,
       date: adjDate,
-      period: selectedMonth,
+      // Period-scoped to the month the advance was actually paid, so it
+      // settles against that month's (or a later) salary only.
+      period: (adjDate || '').slice(0, 7) || selectedMonth,
+      settledAmount: 0,
+      settlements: [],
+      expenseRecorded: adjType === 'advance',
     };
 
     saveSalaryAdjustments([newAdj, ...salaryAdjustments]);
@@ -407,7 +655,7 @@ export const PayrollView: React.FC = () => {
         amount: adjAmount,
         currency: displayCurrency,
         date: adjDate,
-        note: `Salary advance paid to ${emp?.fullName || 'Staff'}. Reason: ${adjReason}`,
+        note: `Salary advance paid to ${emp?.fullName || 'Staff'} (expensed once here; deducted from net salary payment later, not expensed again). Reason: ${adjReason}`,
         paymentMethod: 'Cash',
         expenseReferenceId: newAdj.id,
       });
@@ -432,8 +680,19 @@ export const PayrollView: React.FC = () => {
   const totalPendingThisMonth = currentMonthPayments.reduce((sum, p) => sum + p.remainingAmount, 0);
 
   const totalAdvancesThisMonth = salaryAdjustments
-    .filter((a) => a.type === 'advance' && (!a.period || a.period === selectedMonth))
+    .filter((a) => a.type === 'advance' && adjustmentPeriod(a) === selectedMonth)
     .reduce((sum, a) => sum + a.amount, 0);
+
+  const settledById = effectiveSettledById(
+    salaryAdjustments as SalaryAdjustmentExt[],
+    payrollPayments
+  );
+  const totalUnsettledAdvances = salaryAdjustments
+    .filter((a) => a.type === 'advance')
+    .reduce(
+      (sum, a) => sum + Math.max(0, (Number(a.amount) || 0) - (settledById.get(a.id) || 0)),
+      0
+    );
 
   const totalBonusesThisMonth = currentMonthPayments.reduce((sum, p) => sum + p.bonus, 0);
   const totalDeductionsThisMonth = currentMonthPayments.reduce((sum, p) => sum + p.deduction, 0);
@@ -589,14 +848,14 @@ export const PayrollView: React.FC = () => {
 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-semibold text-purple-400">Total Advances</span>
+            <span className="text-xs font-semibold text-purple-400">Unsettled Advances</span>
             <Receipt className="w-4 h-4 text-purple-400" />
           </div>
           <p className="text-xl font-bold text-purple-400 mt-1">
-            {formatMoney(totalAdvancesThisMonth)}
+            {formatMoney(totalUnsettledAdvances)}
           </p>
           <span className="text-[11px] text-purple-400/80 mt-0.5 block">
-            Unsettled advances
+            {formatMoney(totalAdvancesThisMonth)} advanced in {selectedMonth}
           </span>
         </div>
       </div>
@@ -641,7 +900,7 @@ export const PayrollView: React.FC = () => {
 
                     <div className="flex items-center gap-3">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                           isPaid
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             : isPartial
@@ -658,7 +917,7 @@ export const PayrollView: React.FC = () => {
                             {formatMoney(payment.paidAmount)}
                           </p>
                           {payment.remainingAmount > 0 && (
-                            <p className="text-[10px] text-amber-400">
+                            <p className="text-[11px] text-amber-400">
                               Due: {formatMoney(payment.remainingAmount)}
                             </p>
                           )}
@@ -783,7 +1042,7 @@ export const PayrollView: React.FC = () => {
           {/* Employees Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[10px] font-bold border-y border-slate-700/60">
+              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
                 <tr>
                   <th className="py-3 px-4">Employee</th>
                   <th className="py-3 px-4">Job Title & Dept</th>
@@ -798,7 +1057,7 @@ export const PayrollView: React.FC = () => {
                   <tr key={emp.id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="py-3 px-4">
                       <div>
-                        <span className="text-[10px] font-bold text-[#ff5c01] uppercase">
+                        <span className="text-[11px] font-bold text-[#ff5c01] uppercase">
                           {emp.employeeId}
                         </span>
                         <p className="font-bold text-white text-sm">{emp.fullName}</p>
@@ -813,19 +1072,19 @@ export const PayrollView: React.FC = () => {
                       <p className="font-bold text-emerald-400 text-sm">
                         {formatMoney(emp.baseSalary)}
                       </p>
-                      <span className="text-[10px] text-slate-400 uppercase font-semibold">
+                      <span className="text-[11px] text-slate-400 uppercase font-semibold">
                         {emp.salaryType}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <p className="text-white">{emp.joiningDate}</p>
-                      <span className="text-[10px] text-slate-400 font-semibold">
+                      <span className="text-[11px] text-slate-400 font-semibold">
                         {calculateTenure(emp.joiningDate)}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                           emp.status === 'Active'
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             : emp.status === 'On Leave'
@@ -847,14 +1106,14 @@ export const PayrollView: React.FC = () => {
                         <button
                           onClick={() => openEditEmployeeModal(emp)}
                           className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer"
-                          title="Edit"
+                          title="Edit" aria-label="Edit"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteEmployee(emp.id, emp.fullName)}
                           className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg cursor-pointer"
-                          title="Delete"
+                          title="Delete" aria-label="Delete"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -896,14 +1155,14 @@ export const PayrollView: React.FC = () => {
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div>
-                        <span className="text-[10px] font-bold text-[#ff5c01] uppercase">
+                        <span className="text-[11px] font-bold text-[#ff5c01] uppercase">
                           {emp.employeeId}
                         </span>
                         <h4 className="text-sm font-bold text-white">{emp.fullName}</h4>
                         <p className="text-xs text-slate-400">{emp.jobTitle}</p>
                       </div>
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                           isPaid
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                             : isPartial
@@ -985,13 +1244,14 @@ export const PayrollView: React.FC = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[10px] font-bold border-y border-slate-700/60">
+              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
                 <tr>
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Employee</th>
                   <th className="py-3 px-4">Type</th>
                   <th className="py-3 px-4">Reason / Notes</th>
                   <th className="py-3 px-4">Amount</th>
+                  <th className="py-3 px-4">Settlement</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -1006,7 +1266,7 @@ export const PayrollView: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full capitalize ${
                             adj.type === 'bonus' || adj.type === 'commission'
                               ? 'bg-emerald-500/10 text-emerald-400'
                               : adj.type === 'advance'
@@ -1021,11 +1281,46 @@ export const PayrollView: React.FC = () => {
                       <td className="py-3 px-4 font-bold text-white text-sm">
                         {formatMoney(adj.amount)}
                       </td>
+                      <td className="py-3 px-4">
+                        {adj.type === 'advance' ? (
+                          (() => {
+                            const settledAmt = settledById.get(adj.id) || 0;
+                            const unsettledAmt = Math.max(0, adj.amount - settledAmt);
+                            return unsettledAmt <= 0 ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">
+                                Settled
+                              </span>
+                            ) : settledAmt > 0 ? (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400">
+                                {formatMoney(unsettledAmt)} unsettled
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400">
+                                Unsettled
+                              </span>
+                            );
+                          })()
+                        ) : (
+                          <span className="text-slate-500">—</span>
+                        )}
+                      </td>
                       <td className="py-3 px-4 text-right">
                         <button
-                          onClick={() => {
+                          aria-label={`Delete adjustment for ${emp?.fullName || 'employee'}`}
+                          onClick={async () => {
+                            const settledAmt = settledById.get(adj.id) || 0;
+                            if (adj.type === 'advance' && settledAmt > 0) {
+                              alert(
+                                'This advance has already been settled against a salary payment, so it cannot be deleted. Edit that salary payment first to release the settlement.'
+                              );
+                              return;
+                            }
                             if (confirm('Delete this adjustment record?')) {
                               saveSalaryAdjustments(salaryAdjustments.filter((a) => a.id !== adj.id));
+                              // Remove the expense recorded for this advance
+                              // so it does not stay in profit reports.
+                              const linked = expenses.find((exp) => exp.expenseReferenceId === adj.id);
+                              if (linked) await deleteExpense(linked.id);
                             }
                           }}
                           className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg cursor-pointer"
@@ -1056,7 +1351,7 @@ export const PayrollView: React.FC = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[10px] font-bold border-y border-slate-700/60">
+              <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
                 <tr>
                   <th className="py-3 px-4">Period</th>
                   <th className="py-3 px-4">Employee</th>
@@ -1085,7 +1380,7 @@ export const PayrollView: React.FC = () => {
                     <td className="py-3 px-4 font-bold text-emerald-400">{formatMoney(pay.paidAmount)}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
                           pay.status === 'Paid'
                             ? 'bg-emerald-500/10 text-emerald-400'
                             : 'bg-amber-500/10 text-amber-400'
@@ -1121,6 +1416,7 @@ export const PayrollView: React.FC = () => {
                 <span>{editingEmployee ? 'Edit Employee Profile' : 'Add New Staff Employee'}</span>
               </h2>
               <button
+                aria-label="Close"
                 onClick={() => setIsEmployeeModalOpen(false)}
                 className="p-2 text-slate-400 hover:text-white rounded-xl"
               >
@@ -1327,6 +1623,7 @@ export const PayrollView: React.FC = () => {
                 </p>
               </div>
               <button
+                aria-label="Close"
                 onClick={() => setIsPayModalOpen(false)}
                 className="p-2 text-slate-400 hover:text-white rounded-xl"
               >
@@ -1369,7 +1666,11 @@ export const PayrollView: React.FC = () => {
                     <input
                       type="number"
                       value={payOvertimeHours}
-                      onChange={(e) => setPayOvertimeHours(Number(e.target.value))}
+                      onChange={(e) => {
+                        const hours = Number(e.target.value);
+                        setPayOvertimeHours(hours);
+                        setPayOvertimeAmount(hours * payOvertimeRate);
+                      }}
                       placeholder="0"
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
                     />
@@ -1382,8 +1683,26 @@ export const PayrollView: React.FC = () => {
                     <input
                       type="number"
                       value={payOvertimeRate}
-                      onChange={(e) => setPayOvertimeRate(Number(e.target.value))}
+                      onChange={(e) => {
+                        const rate = Number(e.target.value);
+                        setPayOvertimeRate(rate);
+                        setPayOvertimeAmount(payOvertimeHours * rate);
+                      }}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Overtime Amount ({displayCurrency})
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={payOvertimeAmount}
+                      onChange={(e) => setPayOvertimeAmount(Number(e.target.value))}
+                      placeholder="0"
+                      className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold"
                     />
                   </div>
 
@@ -1393,11 +1712,21 @@ export const PayrollView: React.FC = () => {
                     </label>
                     <input
                       type="number"
+                      min="0"
+                      max={maxAdvanceDeduction}
                       value={payAdvanceDeduction}
                       onChange={(e) => setPayAdvanceDeduction(Number(e.target.value))}
                       placeholder="0"
+                      aria-describedby="advance-deduction-hint"
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-rose-400 font-bold"
                     />
+                    <span id="advance-deduction-hint" className="text-[11px] text-slate-400 mt-1 block">
+                      Unsettled advance balance: {formatMoney(unsettledAdvanceForPay)}
+                      {existingPaymentRecord
+                        ? ` (+ ${formatMoney(existingPaymentRecord.advance || 0)} already deducted in this payment)`
+                        : ''}
+                      . Settled advances are never deducted again.
+                    </span>
                   </div>
 
                   <div>
@@ -1417,17 +1746,30 @@ export const PayrollView: React.FC = () => {
                 {/* Net Salary Calculation Box */}
                 <div className="bg-slate-850 border border-slate-800 rounded-xl p-4 space-y-2">
                   <div className="flex justify-between text-xs text-slate-300">
-                    <span>Base ({formatMoney(payBaseSalary)}) + Bonus ({formatMoney(payBonus)}) + Overtime ({formatMoney(calculatedOvertime)})</span>
-                    <span>{formatMoney(payBaseSalary + payBonus + calculatedOvertime)}</span>
+                    <span>Base ({formatMoney(payBaseSalary)}) + Bonus ({formatMoney(payBonus)}) + Overtime ({formatMoney(calculatedOvertime)}) - Deductions ({formatMoney(payDeduction)})</span>
+                    <span>{formatMoney(grossSalary)}</span>
+                  </div>
+                  <div className="flex justify-between text-xs font-semibold text-slate-200">
+                    <span>Total Salary Cost (Gross):</span>
+                    <span>{formatMoney(grossSalary)}</span>
                   </div>
                   <div className="flex justify-between text-xs text-rose-400">
-                    <span>Less Advances ({formatMoney(payAdvanceDeduction)}) + Deductions ({formatMoney(payDeduction)})</span>
-                    <span>-{formatMoney(payAdvanceDeduction + payDeduction)}</span>
+                    <span>Less Advance Already Paid (expensed when advance was given)</span>
+                    <span>-{formatMoney(advanceDeductionClamped)}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-slate-700">
-                    <span>Net Payable Salary:</span>
+                    <span>Net Cash Payable Now:</span>
                     <span className="text-emerald-400">{formatMoney(calculatedNetSalary)}</span>
                   </div>
+                  {previouslyPaid > 0 && (
+                    <div className="flex justify-between text-xs text-slate-400">
+                      <span>Already Paid Against This Salary:</span>
+                      <span>{formatMoney(previouslyPaid)}</span>
+                    </div>
+                  )}
+                  <p className="text-[11px] text-slate-400">
+                    Advance {formatMoney(advanceDeductionClamped)} + net cash {formatMoney(calculatedNetSalary)} = total salary cost {formatMoney(grossSalary)}. The advance is expensed once, when it was paid.
+                  </p>
                 </div>
 
                 {/* Payment Amount & Method */}
@@ -1440,7 +1782,7 @@ export const PayrollView: React.FC = () => {
                       type="number"
                       required
                       min="0"
-                      max={calculatedNetSalary}
+                      max={Math.max(0, calculatedNetSalary - previouslyPaid)}
                       value={payPaidAmount}
                       onChange={(e) => setPayPaidAmount(Number(e.target.value))}
                       className="w-full bg-slate-800 border border-emerald-600/60 rounded-xl px-3 py-2 text-xs text-emerald-400 font-black text-base"
@@ -1479,9 +1821,9 @@ export const PayrollView: React.FC = () => {
                     className="rounded text-emerald-500 focus:ring-emerald-500"
                   />
                   <div className="text-xs">
-                    <p className="font-semibold text-white">Record as Business Expense (Salary)</p>
+                    <p className="font-semibold text-white">Record Net Cash Paid as Business Expense (Salary)</p>
                     <p className="text-slate-400 text-[11px]">
-                      Automatically deducts from Net Profit report without double-counting.
+                      Only the cash paid now is expensed here. The advance was already expensed when it was given, so total salary cost is counted once.
                     </p>
                   </div>
                 </label>
@@ -1499,7 +1841,7 @@ export const PayrollView: React.FC = () => {
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-md shadow-emerald-600/20 cursor-pointer"
                 >
-                  Confirm Disbursement ({formatMoney(payPaidAmount)})
+                  Confirm Disbursement ({formatMoney(payingNowClamped)})
                 </button>
               </div>
             </form>
@@ -1517,6 +1859,7 @@ export const PayrollView: React.FC = () => {
                 <span>Record Advance / Adjustment</span>
               </h2>
               <button
+                aria-label="Close"
                 onClick={() => setIsAdjustmentModalOpen(false)}
                 className="p-2 text-slate-400 hover:text-white rounded-xl"
               >
@@ -1635,6 +1978,7 @@ export const PayrollView: React.FC = () => {
                 <p className="text-xs text-slate-500">Official Salary Payslip</p>
               </div>
               <button
+                aria-label="Close"
                 onClick={() => setPrintPayslipRecord(null)}
                 className="p-1 text-slate-400 hover:text-slate-700 print:hidden"
               >
@@ -1680,7 +2024,7 @@ export const PayrollView: React.FC = () => {
               )}
               {printPayslipRecord.advance > 0 && (
                 <div className="flex justify-between text-rose-600">
-                  <span>Advance Deducted:</span>
+                  <span>Advance Deducted (already paid earlier):</span>
                   <span className="font-semibold">-{formatMoney(printPayslipRecord.advance)}</span>
                 </div>
               )}
@@ -1691,7 +2035,7 @@ export const PayrollView: React.FC = () => {
                 </div>
               )}
               <div className="flex justify-between text-sm font-black border-t pt-2 mt-2">
-                <span>Net Salary Payable:</span>
+                <span>Net Cash Payable (after advance):</span>
                 <span>{formatMoney(printPayslipRecord.netSalary)}</span>
               </div>
               <div className="flex justify-between text-sm font-black text-emerald-700">
