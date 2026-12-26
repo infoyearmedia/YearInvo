@@ -37,7 +37,7 @@ export const RetailInventoryAnimation: React.FC = () => {
         className="absolute top-0 right-0 sm:right-2 z-0 w-48 sm:w-64 bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-xl rotate-[2.5deg]"
       >
         <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
             {isBn ? 'ইনভয়েস' : 'Invoice'} #INV-2041
           </span>
           <FileText className="w-3.5 h-3.5 text-slate-400" />
@@ -59,7 +59,7 @@ export const RetailInventoryAnimation: React.FC = () => {
           </div>
         </div>
         {/* Green PAID stamp */}
-        <div className="absolute -bottom-2 right-4 px-2.5 py-1 rounded-md border-2 border-emerald-500 text-emerald-600 text-[10px] font-black uppercase tracking-[0.2em] rotate-[-6deg] bg-white/90">
+        <div className="absolute -bottom-2 right-4 px-2.5 py-1 rounded-md border-2 border-emerald-500 text-emerald-600 text-[11px] font-black uppercase tracking-[0.2em] rotate-[-6deg] bg-white/90">
           {isBn ? 'পরিশোধিত' : 'Paid'}
         </div>
       </motion.div>
@@ -83,10 +83,10 @@ export const RetailInventoryAnimation: React.FC = () => {
               <p className="text-xs font-bold text-white leading-tight">
                 {isBn ? 'POS চেকআউট' : 'POS Checkout'}
               </p>
-              <p className="text-[10px] text-slate-400">{brandName}</p>
+              <p className="text-[11px] text-slate-400">{brandName}</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
+          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             {isBn ? 'লাইভ' : 'Live'}
           </span>
@@ -97,7 +97,7 @@ export const RetailInventoryAnimation: React.FC = () => {
           {items.map((item, idx) => (
             <div key={item.sku} className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-5 h-5 rounded-md bg-white/10 text-slate-300 text-[10px] font-bold flex items-center justify-center shrink-0">
+                <span className="w-5 h-5 rounded-md bg-white/10 text-slate-300 text-[11px] font-bold flex items-center justify-center shrink-0">
                   {idx + 1}
                 </span>
                 <span className="text-slate-200 font-medium truncate">{item.name}</span>
@@ -110,7 +110,7 @@ export const RetailInventoryAnimation: React.FC = () => {
         {/* Total + PAID */}
         <div className="flex items-center justify-between pt-3 border-t border-white/10">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               {isBn ? 'মোট বিল' : 'Net Total'}
             </p>
             <p className="text-xl font-extrabold text-white">{money(3950)}</p>
@@ -130,13 +130,13 @@ export const RetailInventoryAnimation: React.FC = () => {
         transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
         className="relative z-20 -mt-4 ml-auto mr-2 sm:mr-6 w-40 sm:w-44 bg-white rounded-xl p-3 shadow-2xl rotate-[-2deg] text-slate-900"
       >
-        <p className="text-[9px] font-black uppercase tracking-wide text-center text-slate-500 truncate">
+        <p className="text-[11px] font-black uppercase tracking-wide text-center text-slate-500 truncate">
           {brandName}
         </p>
-        <p className="text-center text-[9px] text-slate-400 pb-1.5 border-b border-dashed border-slate-300">
+        <p className="text-center text-[11px] text-slate-400 pb-1.5 border-b border-dashed border-slate-300">
           {isBn ? 'থার্মাল রসিদ' : 'Thermal Receipt'}
         </p>
-        <div className="py-1.5 space-y-1 text-[10px] font-medium">
+        <div className="py-1.5 space-y-1 text-[11px] font-medium">
           <div className="flex justify-between"><span>Polo Shirt</span><span>{money(850)}</span></div>
           <div className="flex justify-between"><span>Earbuds</span><span>{money(1650)}</span></div>
           <div className="flex justify-between border-t border-dashed border-slate-300 pt-1 font-bold">
@@ -146,7 +146,7 @@ export const RetailInventoryAnimation: React.FC = () => {
         <p className="text-center font-mono text-[8px] tracking-tighter text-slate-500">
           |||| | |||| | ||| | ||||
         </p>
-        <p className="text-center text-[9px] font-bold text-emerald-600 pt-0.5">
+        <p className="text-center text-[11px] font-bold text-emerald-600 pt-0.5">
           ✓ {isBn ? 'পরিশোধিত' : 'PAID'} — {isBn ? 'ধন্যবাদ' : 'Thank you'}
         </p>
       </motion.div>

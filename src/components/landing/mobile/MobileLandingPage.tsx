@@ -189,8 +189,8 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     if (planId === 'free') {
       return {
         amount: isBDT ? '৳০' : `${symbol}0`,
-        note: isBn ? '১ মাসের জন্য ফ্রি' : 'Free for 1 Month',
-        subtext: isBn ? 'ফ্রি ট্রায়াল' : '1 Month Free Trial',
+        note: isBn ? '৩০ দিনের জন্য ফ্রি' : 'Free for 30 Days',
+        subtext: isBn ? 'ফ্রি ট্রায়াল' : '30-Day Free Trial',
       };
     }
 
@@ -210,7 +210,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     if (billingCycle === 'monthly') {
       note = isBn ? '/মাস' : '/month';
       subtext = isBDT
-        ? (planId === 'pro' ? (isBn ? 'নিয়মিত মাসিক প্ল্যান' : 'Standard Monthly Plan') : (isBn ? 'চেইন শপ ও আনলিমিটেড ব্রাঞ্চ' : 'Unrestricted Multi-Branch Power'))
+        ? (planId === 'pro' ? (isBn ? 'নিয়মিত মাসিক প্ল্যান' : 'Standard Monthly Plan') : (isBn ? 'সম্পূর্ণ POS ও টিম সুবিধা' : 'Full POS & Team Power'))
         : (isBn ? 'স্ট্যান্ডার্ড মাসিক বিলিং' : 'Standard monthly billing');
     } else if (billingCycle === 'six_months') {
       note = isBn ? '/৬ মাস' : '/6 months';
@@ -240,25 +240,25 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
   const pricingPlans = [
     {
       id: 'free',
-      name: 'Free Starter',
-      badge: isBn ? 'ফ্রি ১ মাস' : '1 Month Free Trial',
-      desc: isBn ? 'ছোট ব্যবসার জন্য ১ মাসের ফ্রি ট্রায়াল' : 'Perfect for small retail shops with 1 month free trial',
+      name: 'Free',
+      badge: isBn ? '৩০ দিন ফ্রি' : '30-Day Free Trial',
+      desc: isBn ? 'ছোট ব্যবসার জন্য ৩০ দিনের ফ্রি ট্রায়াল' : 'Perfect for small retail shops with 30-day free trial',
       features: [
-        isBn ? '১টি শোরুম / দোকান শাখা' : '1 Store Branch',
+        isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'সর্বোচ্চ ৫টি প্রোডাক্ট' : 'Up to 5 Products',
         isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
         isBn ? 'দৈনিক সেভার ক্লাউড ব্যাকআপ' : 'Daily Cloud Sync',
       ],
-      buttonText: isBn ? '১ মাসের ফ্রী অ্যাকাউন্ট খুলুন' : 'Start 1 Month Free Trial',
+      buttonText: isBn ? '৩০ দিনের ফ্রি অ্যাকাউন্ট খুলুন' : 'Start 30-Day Free Trial',
       popular: false,
     },
     {
       id: 'pro',
-      name: 'Pro Business',
+      name: 'Pro',
       badge: isBn ? 'সবচেয়ে জনপ্রিয়' : 'MOST POPULAR',
       desc: isBn ? 'আনলিমিটেড প্রোডাক্ট ও অ্যাডভান্সড রিপোর্ট' : 'Best for growing retail stores with unlimited inventory',
       features: [
-        isBn ? '১টি শোরুম / দোকান শাখা' : '1 Store Branch',
+        isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Products & Variants',
         isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
         isBn ? 'দৈনিক সেভার ক্লাউড ব্যাকআপ' : 'Daily Cloud Sync',
@@ -271,11 +271,11 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     },
     {
       id: 'premium',
-      name: 'Premium Enterprise',
-      badge: isBn ? 'সুপারস্টার' : 'ENTERPRISE',
-      desc: isBn ? 'একাধিক শাখা ও সুপারমার্কেটের জন্য' : 'For multi-branch chains & high-volume supermarkets',
+      name: 'Premium',
+      badge: isBn ? 'সুপারস্টার' : 'PREMIUM',
+      desc: isBn ? 'বড় দোকান ও সুপারমার্কেটের জন্য' : 'For high-volume supermarkets & large stores',
       features: [
-        isBn ? 'আনলিমিটেড দোকান শাখা (Multi-Branch)' : 'Unlimited Store Branches',
+        isBn ? 'সম্পূর্ণ POS কাউন্টার ও টিম রোল' : 'Full POS Counter & Team Roles',
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Products & Variants',
         isBn ? 'স্ট্যান্ডার্ড POS ক্যাশ কাউন্টার' : 'Standard POS Checkout Terminal',
         isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
@@ -287,7 +287,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার রোলস' : 'Multi-Staff Manager Roles',
         isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Profit & Sales Predictor (coming soon)',
         isBn ? 'কাস্টম ডোমেইন ও লোগো ব্র্যান্ডিং' : 'Custom Branding & Domain',
-        isBn ? '২৪/৭ সাপোর্ট ও ডিডিকেটেড সাপোর্ট' : '24/7 Priority Support',
+        isBn ? 'ইমেইল সাপোর্ট' : 'Email Support',
       ],
       buttonText: isBn ? 'প্রিমিয়াম প্ল্যান বেছে নিন' : 'Get Started Premium',
       popular: false,
@@ -317,8 +317,8 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     {
       q: isBn ? 'ফ্রি ট্রায়ালের জন্য কি ক্রেডিট কার্ড লাগবে?' : 'Do I need a credit card for the free trial?',
       a: isBn
-        ? 'না, ১ মাসের ফ্রি ট্রায়াল শুরু করতে কোনো ক্রেডিট কার্ড বা পেমেন্ট তথ্য লাগে না।'
-        : 'No. You can start the 1 month free trial without any credit card or payment details.',
+        ? 'না, ৩০ দিনের ফ্রি ট্রায়াল শুরু করতে কোনো ক্রেডিট কার্ড বা পেমেন্ট তথ্য লাগে না।'
+        : 'No. You can start the 30-day free trial without any credit card or payment details.',
     },
     {
       q: isBn ? 'পরে কি প্ল্যান পরিবর্তন করা যাবে?' : 'Can I change my plan later?',
@@ -329,8 +329,8 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     {
       q: isBn ? 'কোন কোন পেমেন্ট মাধ্যম সমর্থিত?' : 'Which payment methods are supported?',
       a: isBn
-        ? 'বাংলাদেশে বিকাশ, নগদ ও রকেটের মাধ্যমে পেমেন্ট করা যায়। আন্তর্জাতিক কার্ড পেমেন্টের জন্য Paddle সমর্থিত।'
-        : 'In Bangladesh you can pay via bKash, Nagad and Rocket. International card payments are supported through Paddle.',
+        ? 'বাংলাদেশে বিকাশে ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। নগদ, রকেট, ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
+        : 'In Bangladesh you can pay manually via bKash and submit your Transaction ID; we verify it and activate your plan. Nagad, Rocket, bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
     },
   ];
 
@@ -362,7 +362,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                 POS
               </span>
             </div>
-            <span className="text-[9px] font-bold text-slate-400 leading-tight">
+            <span className="text-[11px] font-bold text-slate-400 leading-tight">
               {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
             </span>
           </div>
@@ -375,7 +375,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <button
             onClick={() => setShowNotificationToast(!showNotificationToast)}
             className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 relative active:scale-90 transition-transform cursor-pointer"
-            title="Notifications"
+            title="Notifications" aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
           </button>
@@ -384,7 +384,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <button
             onClick={onOpenLogin}
             className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold active:scale-90 transition-transform cursor-pointer"
-            title="Login to Store"
+            title="Login to Store" aria-label="Login to Store"
           >
             <User className="w-4 h-4" />
           </button>
@@ -393,7 +393,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <button
             onClick={() => setDrawerOpen(true)}
             className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center active:scale-90 transition-transform shadow-md shadow-indigo-600/30 cursor-pointer"
-            title="Open Menu"
+            title="Open Menu" aria-label="Open Menu"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -414,7 +414,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
               <Bell className="w-4 h-4 text-slate-400 shrink-0" />
               <div>
                 <p className="font-bold text-white">{isBn ? 'নোটিফিকেশন' : 'Notifications'}</p>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[11px] text-slate-400">
                   {isBn
                     ? 'কোনো নতুন নোটিফিকেশন নেই। স্টোরে লগইন করলে স্টক ও বকেয়া অ্যালার্ট এখানে দেখাবে।'
                     : 'No new notifications. Sign in to your store to see stock and due alerts here.'}
@@ -469,7 +469,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                       <h3 className="font-black text-sm text-slate-900 dark:text-white">
                         {settings.siteBrandName || 'YearInvo'}
                       </h3>
-                      <p className="text-[9px] font-bold text-slate-400">
+                      <p className="text-[11px] font-bold text-slate-400">
                         {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
                       </p>
                     </div>
@@ -485,7 +485,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
                 {/* Navigation Links */}
                 <div className="space-y-1">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2 mb-2">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-2 mb-2">
                     {isBn ? 'মেনু লিংক' : 'NAVIGATION'}
                   </p>
 
@@ -520,7 +520,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
                 {/* Organized Settings & Controls Section */}
                 <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-2">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 px-2">
                     {isBn ? 'সেটিংস ও প্রেফারেন্স' : 'SETTINGS & PREFERENCES'}
                   </p>
 
@@ -579,7 +579,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
                     <button
                       onClick={toggleTheme}
-                      className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-black uppercase cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-black uppercase cursor-pointer"
                     >
                       {theme === 'light' ? 'Switch Dark' : 'Switch Light'}
                     </button>
@@ -628,9 +628,9 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-72 bg-gradient-to-b from-indigo-500/15 via-violet-500/5 to-transparent blur-2xl pointer-events-none -z-10 rounded-full" />
 
         {/* Top Highlight Badge */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[10px] font-black border border-indigo-500/20 shadow-2xs">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[11px] font-black border border-indigo-500/20 shadow-2xs">
           <Zap className="w-3 h-3 text-amber-500 fill-amber-500 animate-pulse shrink-0" />
-          <span>{isBn ? '১ মাসের ফ্রি ট্রায়াল • ক্লাউড ইনভেন্টরি' : '1 MONTH FREE TRIAL • CLOUD POS'}</span>
+          <span>{isBn ? '৩০ দিনের ফ্রি ট্রায়াল • ক্লাউড ইনভেন্টরি' : '30-DAY FREE TRIAL • CLOUD POS'}</span>
         </div>
 
         {/* Small Illustration Graphic */}
@@ -643,7 +643,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
             <span className="text-indigo-600 dark:text-indigo-400 font-extrabold">{money(2450)}</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-[10px] font-extrabold">
+          <div className="grid grid-cols-2 gap-2 text-[11px] font-extrabold">
             <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
               <span className="text-slate-400 uppercase text-[8px] block">Today Sales</span>
               <span className="text-slate-900 dark:text-white text-xs">{money(48500)}</span>
@@ -708,23 +708,23 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         {/* Quick Stats Grid — honest highlights (no unverifiable claims) */}
         <div className="grid grid-cols-3 gap-2 pt-2">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-center">
-            <p className="text-base font-black text-slate-900 dark:text-white">{isBn ? '১ মাস' : '1 Month'}</p>
-            <p className="text-[9px] font-bold text-slate-400 uppercase">{isBn ? 'ফ্রি ট্রায়াল' : 'Free Trial'}</p>
+            <p className="text-base font-black text-slate-900 dark:text-white">{isBn ? '৩০ দিন' : '30 Days'}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase">{isBn ? 'ফ্রি ট্রায়াল' : 'Free Trial'}</p>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-center">
-            <p className="text-base font-black text-indigo-600 dark:text-indigo-400">100</p>
-            <p className="text-[9px] font-bold text-slate-400 uppercase">{isBn ? 'ফ্রি প্রোডাক্ট' : 'Free Products'}</p>
+            <p className="text-base font-black text-indigo-600 dark:text-indigo-400">5</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase">{isBn ? 'ফ্রি প্রোডাক্ট' : 'Free Products'}</p>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-2.5 text-center">
             <p className="text-base font-black text-emerald-500">3</p>
-            <p className="text-[9px] font-bold text-slate-400 uppercase">{isBn ? 'প্ল্যান' : 'Plans'}</p>
+            <p className="text-[11px] font-bold text-slate-400 uppercase">{isBn ? 'প্ল্যান' : 'Plans'}</p>
           </div>
         </div>
 
         {/* Works with your hardware */}
-        <p className="text-center text-[10px] font-bold text-slate-400 pt-1">
+        <p className="text-center text-[11px] font-bold text-slate-400 pt-1">
           {isBn
             ? 'চলে যার সাথে: থার্মাল প্রিন্টার • A4 • বারকোড স্ক্যানার • লেবেল প্রিন্টার'
             : 'Works with: Thermal printers • A4 • Barcode scanners • Label printers'}
@@ -738,7 +738,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       <section id="mobile-features" className="py-8 px-4 bg-slate-100/70 dark:bg-slate-950/80 border-y border-slate-200 dark:border-slate-800/80 space-y-5">
         
         <div className="space-y-1 text-center">
-          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider border border-indigo-500/20">
+          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[11px] font-black uppercase tracking-wider border border-indigo-500/20">
             {isBn ? 'স্মার্ট ফিচারসমূহ' : 'MOBILE FEATURES'}
           </span>
           <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -789,7 +789,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       <section id="mobile-pricing" className="py-8 px-4 space-y-5">
         
         <div className="space-y-2 text-center">
-          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider border border-indigo-500/20">
+          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[11px] font-black uppercase tracking-wider border border-indigo-500/20">
             {isBn ? 'প্রাইসিং প্ল্যান' : 'PRICING TIERS'}
           </span>
           <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -797,7 +797,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           </h2>
 
           {/* Billing Cycle Toggle */}
-          <div className="inline-flex items-center bg-slate-200 dark:bg-slate-900 p-1 rounded-xl border border-slate-300 dark:border-slate-800 text-[10px] gap-0.5">
+          <div className="inline-flex items-center bg-slate-200 dark:bg-slate-900 p-1 rounded-xl border border-slate-300 dark:border-slate-800 text-[11px] gap-0.5">
             <button
               onClick={() => setBillingCycle('monthly')}
               className={`px-2.5 py-1 font-black rounded-lg cursor-pointer ${
@@ -901,7 +901,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400 block">
+                    <span className="text-[11px] font-black uppercase text-indigo-600 dark:text-indigo-400 block">
                       {plan.badge}
                     </span>
                     <h3 className="text-lg font-black text-slate-900 dark:text-white">{plan.name}</h3>
@@ -911,9 +911,9 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                     <span className="text-2xl font-black text-slate-900 dark:text-white">
                       {pricingInfo.amount}
                     </span>
-                    <span className="text-[10px] font-bold text-slate-400 block">{pricingInfo.note}</span>
+                    <span className="text-[11px] font-bold text-slate-400 block">{pricingInfo.note}</span>
                     {pricingInfo.subtext && (
-                      <span className="text-[9px] font-extrabold text-indigo-600 dark:text-indigo-400 block mt-0.5">
+                      <span className="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 block mt-0.5">
                         {pricingInfo.subtext}
                       </span>
                     )}
@@ -924,7 +924,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
               {/* Checklist */}
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[10px] font-black uppercase text-slate-400">Included Features:</p>
+                <p className="text-[11px] font-black uppercase text-slate-400">Included Features:</p>
                 {plan.features.map((feat, i) => (
                   <div key={i} className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                     <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
@@ -955,7 +955,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       {/* ========================================================= */}
       <section id="mobile-about" className="py-8 px-4 bg-slate-100/70 dark:bg-slate-950/80 border-y border-slate-200 dark:border-slate-800/80 space-y-4">
         <div className="space-y-1">
-          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider border border-indigo-500/20">
+          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[11px] font-black uppercase tracking-wider border border-indigo-500/20">
             {isBn ? 'পরিচিতি' : 'ABOUT US'}
           </span>
           <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -972,13 +972,13 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
             <Lock className="w-4 h-4 text-indigo-500" />
             <h4 className="font-bold text-slate-900 dark:text-white">Cloud Encrypted</h4>
-            <p className="text-[10px] text-slate-400">Supabase Powered</p>
+            <p className="text-[11px] text-slate-400">Supabase Powered</p>
           </div>
 
           <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
             <Award className="w-4 h-4 text-amber-500" />
             <h4 className="font-bold text-slate-900 dark:text-white">Zero Hardware</h4>
-            <p className="text-[10px] text-slate-400">Runs on any Phone</p>
+            <p className="text-[11px] text-slate-400">Runs on any Phone</p>
           </div>
         </div>
       </section>
@@ -989,7 +989,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       <section id="mobile-support" className="py-8 px-4 space-y-5">
         
         <div className="space-y-1">
-          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[10px] font-black uppercase tracking-wider border border-indigo-500/20">
+          <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[11px] font-black uppercase tracking-wider border border-indigo-500/20">
             {isBn ? 'সাহায্য কেন্দ্র' : 'HELP & FAQ'}
           </span>
           <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -1080,7 +1080,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <button onClick={() => scrollToSection('contact')} className="hover:underline cursor-pointer">Contact</button>
         </div>
 
-        <p className="text-[10px] text-slate-400 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
+        <p className="text-[11px] text-slate-400 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
           © {new Date().getFullYear()} {settings.siteBrandName || 'YearInvo'}. All rights reserved.
         </p>
       </footer>
@@ -1121,7 +1121,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   Welcome to YearInvo by Year Media. By using our SaaS POS &amp; Inventory platform, you agree to these terms:
                 </p>
                 <p>
-                  <strong>1. Fair Usage:</strong> Free starter accounts are limited to single store usage. Pro and Premium subscriptions grant extended catalog limits and priority support.
+                  <strong>1. Fair Usage:</strong> The Free plan includes a 30-day trial with catalog limits. Pro and Premium subscriptions grant extended catalog limits and email support.
                 </p>
                 <p>
                   <strong>2. Service Availability:</strong> We aim to keep the service available for your daily business, but software updates and cloud maintenance may cause occasional downtime.

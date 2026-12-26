@@ -47,7 +47,8 @@ export const ExpenseList: React.FC = () => {
     e.preventDefault();
     if (!formData.title || formData.amount <= 0) return;
     if (editingExpense) {
-      updateExpense(editingExpense.id, formData);
+      const existingExpense = expenses.find((exp) => exp.id === editingExpense.id) || editingExpense;
+      updateExpense(editingExpense.id, { ...existingExpense, ...formData });
     } else {
       addExpense(formData);
     }
@@ -172,10 +173,10 @@ export const ExpenseList: React.FC = () => {
                 <td className="p-4 text-slate-500 font-mono">{exp.date}</td>
                 <td className="p-4">
                   <span className="font-bold text-slate-800 dark:text-slate-100 block">{exp.title}</span>
-                  {exp.note && <span className="text-[10px] text-slate-400 block">{exp.note}</span>}
+                  {exp.note && <span className="text-[11px] text-slate-400 block">{exp.note}</span>}
                 </td>
                 <td className="p-4">
-                  <span className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 font-bold text-[10px]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 font-bold text-[11px]">
                     {exp.category}
                   </span>
                 </td>
@@ -185,7 +186,7 @@ export const ExpenseList: React.FC = () => {
                 </td>
                 <td className="p-4 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <button
+                    <button aria-label="Edit expense"
                       type="button"
                       onClick={() => openEditModal(exp)}
                       title="Edit expense"
@@ -193,7 +194,7 @@ export const ExpenseList: React.FC = () => {
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
-                    <button
+                    <button aria-label="Delete expense"
                       type="button"
                       onClick={() => setExpenseToDelete(exp)}
                       title="Delete expense"

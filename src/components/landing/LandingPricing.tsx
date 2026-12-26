@@ -36,8 +36,8 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
       return {
         amount: isBn ? '০' : '0',
         currencyLabel: isBDT ? '৳' : getCurrencySymbol(displayCurrency),
-        note: isBn ? '১ মাসের জন্য ফ্রি' : 'Free for 1 Month',
-        subtext: isBn ? 'ফ্রি ট্রায়াল (৩০ দিন)' : '1 Month Free Trial',
+        note: isBn ? '৩০ দিনের জন্য ফ্রি' : 'Free for 30 Days',
+        subtext: isBn ? 'ফ্রি ট্রায়াল (৩০ দিন)' : '30-Day Free Trial',
         discountBadge: null,
         savingsLabel: '0',
       };
@@ -59,7 +59,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
     if (billingCycle === 'monthly') {
       note = isBn ? '/মাস' : '/month';
       subtext = isBDT
-        ? (planId === 'pro' ? (isBn ? 'নিয়মিত মাসিক প্ল্যান' : 'Standard Monthly Plan') : (isBn ? 'চেইন শপ ও আনলিমিটেড ব্রাঞ্চ' : 'Unrestricted Multi-Branch Power'))
+        ? (planId === 'pro' ? (isBn ? 'নিয়মিত মাসিক প্ল্যান' : 'Standard Monthly Plan') : (isBn ? 'সম্পূর্ণ POS ও টিম সুবিধা' : 'Full POS & Team Power'))
         : (isBn ? 'স্ট্যান্ডার্ড মাসিক বিলিং' : 'Standard monthly billing');
     } else if (billingCycle === 'six_months') {
       note = isBn ? '/৬ মাস' : '/6 months';
@@ -95,14 +95,14 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
   const plans = [
     {
       id: 'free' as const,
-      name: 'Free Starter',
-      badge: isBn ? 'ফ্রি ১ মাস' : '1 Month Free Trial',
+      name: 'Free',
+      badge: isBn ? '৩০ দিন ফ্রি' : '30-Day Free Trial',
       desc: isBn
-        ? 'নতুন দোকান বা ছোট ব্যবসার জন্য ১ মাসের ফ্রি ট্রায়াল ব্যবস্থার সুবিধা।'
-        : 'Perfect for small retail shops with a 1 month free trial access.',
+        ? 'নতুন দোকান বা ছোট ব্যবসার জন্য ৩০ দিনের ফ্রি ট্রায়াল ব্যবস্থার সুবিধা।'
+        : 'Perfect for small retail shops with a 30-day free trial access.',
       popular: false,
       features: [
-        isBn ? '১টি শোরুম / দোকান শাখা' : '1 Store Branch',
+        isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'সর্বোচ্চ ৫টি প্রোডাক্ট যুক্ত করার সুবিধা' : 'Up to 5 Active Products',
         isBn ? 'কাস্টমার বকেয়া খাতা ও হিসেব' : 'Customer Due Ledger',
         isBn ? 'দৈনিক সেলস ও লাভ রিপোর্ট' : 'Basic Daily Sales Summary',
@@ -114,19 +114,19 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'মাল্টি-স্টাফ রুলস ও পারমিশন' : 'Multi-Staff Role Management',
         isBn ? 'কাস্টম লোগো ও ব্র্যান্ডিং' : 'Custom Store Logo Printing',
       ],
-      buttonText: isBn ? '১ মাসের ফ্রী অ্যাকাউন্ট খুলুন' : 'Start 1 Month Free Trial',
+      buttonText: isBn ? '৩০ দিনের ফ্রি অ্যাকাউন্ট খুলুন' : 'Start 30-Day Free Trial',
       buttonVariant: 'secondary',
     },
     {
       id: 'pro' as const,
-      name: 'Pro Business',
+      name: 'Pro',
       badge: isBn ? 'সবচেয়ে জনপ্রিয়' : 'MOST POPULAR',
       desc: isBn
         ? 'মাঝারি ও দ্রুত বর্ধনশীল দোকানের সকল আধুনিক ফিচারের জন্য সেরা প্ল্যান।'
         : 'Best for growing retail stores needing unlimited products & advanced reports.',
       popular: true,
       features: [
-        isBn ? '১টি শোরুম / দোকান শাখা' : '1 Store Branch',
+        isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Active Products',
         isBn ? 'কাস্টমার বকেয়া খাতা ও হিসেব' : 'Customer Due Ledger',
         isBn ? 'দৈনিক সেলস ও লাভ রিপোর্ট' : 'Basic Daily Sales Summary',
@@ -140,23 +140,23 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'স্ট্যান্ডার্ড POS ক্যাশ কাউন্টার' : 'Standard POS Checkout Terminal',
         isBn ? 'হাই-স্পীড বারকোড ও QR স্টিকার প্রিন্ট' : 'High-Speed Barcode & QR Label Printing',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার/স্টাফ রোলস' : 'Multi-Staff Roles & Access Controls',
-        isBn ? 'কাস্টম ডোমেইন সংযোগ' : 'Custom Domain Connection',
+        isBn ? 'কাস্টম ইনভয়েস ব্র্যান্ডিং' : 'Custom Invoice Branding',
       ],
       buttonText: isBn ? 'প্রো প্ল্যানে যোগ দিন' : 'Get Started Pro',
       buttonVariant: 'primary',
     },
     {
       id: 'premium' as const,
-      name: 'Premium Enterprise',
-      badge: isBn ? 'প্রিমিয়াম সুপারস্টার' : 'ENTERPRISE POWER',
+      name: 'Premium',
+      badge: isBn ? 'প্রিমিয়াম সুপারস্টার' : 'PREMIUM POWER',
       desc: isBn
-        ? 'একাধিক শাখা, সুপারমার্কেট এবং চেইন শপের জন্য সম্পূর্ণ পাওয়ার প্যাক।'
-        : 'For large supermarkets, multi-branch chains, and wholesale businesses.',
+        ? 'সুপারমার্কেট ও বড় দোকানের জন্য সম্পূর্ণ POS ও টিম প্যাক।'
+        : 'For large supermarkets and wholesale businesses needing full POS and team tools.',
       popular: false,
       features: [
-        isBn ? 'আনলিমিটেড দোকান শাখা (Multi-Branch)' : 'Unlimited Store Branches',
+        isBn ? 'সম্পূর্ণ POS কাউন্টার ও টিম রোল' : 'Full POS Counter & Team Roles',
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Active Products',
-        isBn ? '১টি মূল শাখা + সাব-কাউন্টার' : '1 Main Branch + Multi-Counter POS',
+        isBn ? 'আপনার দোকানের POS কাউন্টার' : 'POS Counter for Your Store',
         isBn ? 'স্ট্যান্ডার্ড POS ক্যাশ কাউন্টার' : 'Standard POS Checkout Terminal',
         isBn ? 'কাস্টমার বকেয়া খাতা ও হিসেব' : 'Customer Due Ledger',
         isBn ? 'দৈনিক সেলস ও লাভ রিপোর্ট' : 'Basic Daily Sales Summary',
@@ -168,9 +168,9 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার/স্টাফ রোলস' : 'Multi-Staff Roles & Access Controls',
         isBn ? 'Excel / PDF রিপোর্ট এক্সপোর্ট' : 'Excel & PDF Export for All Reports',
         isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Smart Profit Predictor & Forecasting (coming soon)',
-        isBn ? 'কাস্টম ডোমেইন ও নিজস্ব লোগো ব্র্যান্ডিং' : 'Custom Domain & Custom Invoice Branding',
-        isBn ? 'ডিডিকেটেড ডাটাবেস ও অটো ক্লাউড ব্যাকআপ' : 'Dedicated Database & Instant Backups',
-        isBn ? 'প্রাইওরিটি ২৪/৭ ফোন ও হোয়াটসঅ্যাপ সাপোর্ট' : 'Priority 24/7 Phone & WhatsApp Support',
+        isBn ? 'নিজস্ব লোগো ও ইনভয়েস ব্র্যান্ডিং' : 'Custom Invoice Branding',
+        isBn ? 'ক্লাউড ডাটা সিঙ্ক ও ব্যাকআপ এক্সপোর্ট' : 'Cloud Data Sync & Backup Export',
+        isBn ? 'ইমেইল সাপোর্ট' : 'Email Support',
       ],
       notIncluded: [],
       buttonText: isBn ? 'প্রিমিয়াম প্ল্যান বেছে নিন' : 'Get Started Premium',
@@ -225,7 +225,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
               }`}
             >
               <span>{isBn ? '৬ মাস' : '6-Month'}</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase ${
+              <span className={`px-1.5 py-0.5 rounded-md text-[11px] font-black uppercase ${
                 billingCycle === 'six_months' ? 'bg-amber-400 text-slate-950' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
               }`}>
                 {isBn ? '১০% ছাড়' : '10% OFF'}
@@ -240,7 +240,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
               }`}
             >
               <span>{isBn ? '১ বছর' : '1-Year'}</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase ${
+              <span className={`px-1.5 py-0.5 rounded-md text-[11px] font-black uppercase ${
                 billingCycle === 'yearly' ? 'bg-amber-400 text-slate-950' : 'bg-amber-500/20 text-amber-600 dark:text-amber-400'
               }`}>
                 {isBn ? '১৫% পর্যন্ত ছাড়' : 'Up to 15% OFF'}
@@ -256,7 +256,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
             >
               <Crown className="w-3 h-3 text-amber-300 fill-amber-300" />
               <span>{isBn ? '৫ বছর' : '5-Year'}</span>
-              <span className={`px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase ${
+              <span className={`px-1.5 py-0.5 rounded-md text-[11px] font-black uppercase ${
                 billingCycle === 'five_year' ? 'bg-amber-400 text-slate-950' : 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-400'
               }`}>
                 {isBn ? '২৫% ছাড়' : '25% OFF'}
@@ -285,7 +285,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
               >
                 {/* Popular Badge */}
                 {plan.popular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider rounded-full shadow-md flex items-center gap-1">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-indigo-600 text-white text-[11px] font-bold uppercase tracking-wider rounded-full shadow-md flex items-center gap-1">
                     <Sparkles className="w-3 h-3 text-amber-300 fill-amber-300" />
                     <span>{plan.badge}</span>
                   </div>
@@ -293,7 +293,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
 
                 <div className="space-y-5">
                   {!plan.popular && (
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-black uppercase tracking-wider">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-black uppercase tracking-wider">
                       {plan.badge}
                     </span>
                   )}
@@ -330,7 +330,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
                         </p>
                       )}
                       {pricingInfo.discountBadge && (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px] font-black">
                           {pricingInfo.discountBadge}
                         </span>
                       )}
@@ -401,8 +401,8 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
               </h4>
               <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 {isBn
-                  ? 'বিকাশ, নগদ, রকেট এবং আন্তর্জাতিক প্যাডেল পেমেন্ট সাপোর্ট। সার্বক্ষণিক কাস্টমার কেয়ার।'
-                  : 'Automated instant checkout via Paddle and Bangladesh local mobile banking.'}
+                  ? 'বাংলাদেশে ম্যানুয়াল পেমেন্ট (বিকাশ) — যাচাইয়ের পর প্ল্যান চালু হয়। আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে; সাপোর্ট ইমেইলে।'
+                  : 'Manual Bangladesh payment (bKash) with verification by our team before activation. International card checkout is coming soon; support is by email.'}
               </p>
             </div>
           </div>

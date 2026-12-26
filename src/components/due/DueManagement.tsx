@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 export const DueManagement: React.FC = () => {
-  const { customers, suppliers, dueCollections, collectDue, metrics, settings, t, formatCurrency, displayCurrencySymbol } = useApp();
+  const { customers, suppliers, dueCollections, collectDue, t, formatCurrency, displayCurrencySymbol } = useApp();
   const symbol = displayCurrencySymbol;
 
   const [activeTab, setActiveTab] = useState<'customers' | 'suppliers' | 'history'>('customers');
@@ -51,20 +51,33 @@ export const DueManagement: React.FC = () => {
   // Modal for Share Due Statement
   const [selectedCustomerForShare, setSelectedCustomerForShare] = useState<Customer | null>(null);
 
-  const handleConfirmCollection = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedEntityForPay || payAmount <= 0) return;
-    if (payAmount > selectedEntityForPay.currentDue) {
-      alert(
-        `Payment amount cannot exceed the outstanding due (${formatCurrency(selectedEntityForPay.currentDue)}).`
-      );
-      return;
-    }
+  // Always read the CURRENT due from live data — the value captured when
+  // the modal opened can be stale (another sale/collection since then).
+  const liveDueFor = (type: 'customer' | 'supplier', id: string): number => {
+    const entity =
+      type === 'customer'
+        ? customers.find((c) => c.id === id)
+        : suppliers.find((sup) => sup.id === id);
+    return Math.max(0, Number(entity?.dueAmount) || 0);
+  };
 
-    collectDue({
+  const liveCurrentDue = selectedEntityForPay
+    ? liveDueFor(selectedEntityForPay.type, selectedEntityForPay.id)
+    : 0;
+  const payAmountClamped = Math.min(Math.max(0, Number(payAmount) || 0), liveCurrentDue);
+  const isOverpayment = (Number(payAmount) || 0) > liveCurrentDue;
+
+  const handleConfirmCollection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEntityForPay || payAmountClamped <= 0) return;
+
+    // Clamped to the live outstanding due — overpayment is never recorded
+    // (collectDue would otherwise store amountPaid > previousDue with a
+    // remainingDue of 0, corrupting the history).
+    await collectDue({
       type: selectedEntityForPay.type,
       entityId: selectedEntityForPay.id,
-      amountPaid: payAmount,
+      amountPaid: payAmountClamped,
       paymentMethod: payMethod,
       note,
     });
@@ -73,6 +86,37 @@ export const DueManagement: React.FC = () => {
     setPayAmount(0);
     setNote('');
   };
+
+  // A history row is inconsistent when the recorded payment exceeds the
+  // due that existed before it, or remainingDue does not equal
+  // previousDue - amountPaid (legacy overpayments look like this).
+  const historyIssue = (rec: (typeof dueCollections)[number]): string | null => {
+    if (rec.previousDue === undefined || rec.previousDue === null) return null;
+    if ((Number(rec.amountPaid) || 0) > (Number(rec.previousDue) || 0) + 0.005) {
+      return 'Overpayment recorded: amount paid exceeds the due before this payment.';
+    }
+    const expectedRemaining = Math.max(
+      0,
+      (Number(rec.previousDue) || 0) - (Number(rec.amountPaid) || 0)
+    );
+    if (Math.abs(expectedRemaining - (Number(rec.remainingDue) || 0)) > 0.005) {
+      return 'Remaining due does not match previous due minus amount paid.';
+    }
+    return null;
+  };
+
+  const inconsistentHistoryCount = dueCollections.filter((rec) => historyIssue(rec)).length;
+
+  // Outstanding totals computed locally with negative dues (overpaid
+  // credit) clamped out, instead of trusting a summed metric.
+  const totalCustomerDueOutstanding = customers.reduce(
+    (sum, c) => sum + Math.max(0, Number(c.dueAmount) || 0),
+    0
+  );
+  const totalSupplierDueOutstanding = suppliers.reduce(
+    (sum, sup) => sum + Math.max(0, Number(sup.dueAmount) || 0),
+    0
+  );
 
   // Calculate totals for dues received & paid history
   const totalCustomerDuesReceived = dueCollections
@@ -157,7 +201,7 @@ export const DueManagement: React.FC = () => {
             </div>
           </div>
           <h3 className="text-xl font-black text-rose-600 dark:text-rose-400 mt-2">
-            {formatCurrency((metrics?.totalDueCustomers || 0))}
+            {formatCurrency(totalCustomerDueOutstanding)}
           </h3>
           <p className="text-[11px] text-slate-400 mt-0.5">Current outstanding store credit</p>
         </div>
@@ -185,7 +229,7 @@ export const DueManagement: React.FC = () => {
             </div>
           </div>
           <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mt-2">
-            {formatCurrency((metrics?.totalDueSuppliers || 0))}
+            {formatCurrency(totalSupplierDueOutstanding)}
           </h3>
           <p className="text-[11px] text-slate-400 mt-0.5">Current unpaid bulk purchase debts</p>
         </div>
@@ -244,7 +288,7 @@ export const DueManagement: React.FC = () => {
                       <tr key={c.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                         <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">
                           <div>{c.name}</div>
-                          {c.address && <div className="text-[10px] text-slate-400 font-normal">{c.address}</div>}
+                          {c.address && <div className="text-[11px] text-slate-400 font-normal">{c.address}</div>}
                         </td>
                         <td className="p-3.5 text-slate-500 font-medium">{c.phone}</td>
                         <td className="p-3.5 text-right font-bold text-slate-800 dark:text-slate-100">
@@ -255,15 +299,23 @@ export const DueManagement: React.FC = () => {
                           <button
                             onClick={() => setHistoryEntity({ id: c.id, name: c.name, type: 'customer' })}
                             className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-bold text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-all inline-flex items-center gap-1 cursor-pointer"
-                            title="Click to view full payment history logs"
+                            title="Click to view full payment history logs" aria-label="Click to view full payment history logs"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>{formatCurrency((custPaidHistory || 0))}</span>
                           </button>
                         </td>
                         {/* Current Due */}
-                        <td className="p-3.5 text-right font-black text-rose-600 dark:text-rose-400 text-sm">
-                          {formatCurrency((c.dueAmount || 0))}
+                        <td className="p-3.5 text-right font-black text-sm">
+                          {(c.dueAmount || 0) < 0 ? (
+                            <span className="text-emerald-600 dark:text-emerald-400" title="Overpaid — customer credit" aria-label="Overpaid — customer credit">
+                              Credit {formatCurrency(Math.abs(c.dueAmount || 0))}
+                            </span>
+                          ) : (
+                            <span className="text-rose-600 dark:text-rose-400">
+                              {formatCurrency((c.dueAmount || 0))}
+                            </span>
+                          )}
                         </td>
                         <td className="p-3.5 text-center">
                           <div className="flex items-center justify-center gap-1.5">
@@ -273,7 +325,7 @@ export const DueManagement: React.FC = () => {
                                 setSelectedEntityForPay({ id: c.id, name: c.name, type: 'customer', currentDue });
                                 setPayAmount(currentDue);
                               }}
-                              disabled={(c.dueAmount || 0) === 0}
+                              disabled={(c.dueAmount || 0) <= 0}
                               className="px-3 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] disabled:bg-slate-200 dark:disabled:bg-slate-800 text-white font-bold rounded-xl shadow-xs transition-all text-xs cursor-pointer"
                             >
                               Collect Due
@@ -281,14 +333,14 @@ export const DueManagement: React.FC = () => {
                             <button
                               onClick={() => setSelectedCustomerForShare(c)}
                               className="p-1.5 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-400 rounded-lg transition-colors cursor-pointer"
-                              title="Share Customer Due Statement"
+                              title="Share Customer Due Statement" aria-label="Share Customer Due Statement"
                             >
                               <Share2 className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => setHistoryEntity({ id: c.id, name: c.name, type: 'customer' })}
                               className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 rounded-lg transition-colors cursor-pointer"
-                              title="View Collection History"
+                              title="View Collection History" aria-label="View Collection History"
                             >
                               <History className="w-4 h-4" />
                             </button>
@@ -347,14 +399,22 @@ export const DueManagement: React.FC = () => {
                           <button
                             onClick={() => setHistoryEntity({ id: s.id, name: s.name, type: 'supplier' })}
                             className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold text-xs hover:bg-blue-100 transition-all inline-flex items-center gap-1 cursor-pointer"
-                            title="Click to view full payment logs"
+                            title="Click to view full payment logs" aria-label="Click to view full payment logs"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>{formatCurrency((suppPaidHistory || 0))}</span>
                           </button>
                         </td>
-                        <td className="p-3.5 text-right font-black text-amber-600 dark:text-amber-400 text-sm">
-                          {formatCurrency((s.dueAmount || 0))}
+                        <td className="p-3.5 text-right font-black text-sm">
+                          {(s.dueAmount || 0) < 0 ? (
+                            <span className="text-emerald-600 dark:text-emerald-400" title="Overpaid — supplier credit" aria-label="Overpaid — supplier credit">
+                              Credit {formatCurrency(Math.abs(s.dueAmount || 0))}
+                            </span>
+                          ) : (
+                            <span className="text-amber-600 dark:text-amber-400">
+                              {formatCurrency((s.dueAmount || 0))}
+                            </span>
+                          )}
                         </td>
                         <td className="p-3.5 text-center">
                           <div className="flex items-center justify-center gap-2">
@@ -363,7 +423,7 @@ export const DueManagement: React.FC = () => {
                                 setSelectedEntityForPay({ id: s.id, name: s.name, type: 'supplier', currentDue: s.dueAmount });
                                 setPayAmount(s.dueAmount);
                               }}
-                              disabled={s.dueAmount === 0}
+                              disabled={s.dueAmount <= 0}
                               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 text-white font-bold rounded-xl shadow-xs transition-all text-xs cursor-pointer"
                             >
                               Pay Supplier
@@ -371,7 +431,7 @@ export const DueManagement: React.FC = () => {
                             <button
                               onClick={() => setHistoryEntity({ id: s.id, name: s.name, type: 'supplier' })}
                               className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 rounded-lg transition-colors cursor-pointer"
-                              title="View Payment History"
+                              title="View Payment History" aria-label="View Payment History"
                             >
                               <History className="w-4 h-4" />
                             </button>
@@ -441,6 +501,14 @@ export const DueManagement: React.FC = () => {
             </div>
           </div>
 
+          {inconsistentHistoryCount > 0 && (
+            <p className="mx-4 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
+              {inconsistentHistoryCount} history record(s) look inconsistent (overpayment or
+              remaining-due mismatch) and are flagged below. New collections are clamped to the
+              outstanding due, so this should not grow.
+            </p>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 text-slate-500 font-bold uppercase">
@@ -470,7 +538,7 @@ export const DueManagement: React.FC = () => {
                           <span>{new Date(rec.date).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</span>
                         </div>
                       </td>
-                      <td className="p-3.5 uppercase font-bold text-[10px]">
+                      <td className="p-3.5 uppercase font-bold text-[11px]">
                         <span
                           className={`px-2 py-0.5 rounded-full ${
                             rec.type === 'customer'
@@ -489,7 +557,17 @@ export const DueManagement: React.FC = () => {
                       <td className="p-3.5 text-right font-bold text-slate-500">
                         {formatCurrency((rec.remainingDue || 0))}
                       </td>
-                      <td className="p-3.5 text-slate-400 italic max-w-xs truncate">{rec.note || '-'}</td>
+                      <td className="p-3.5 text-slate-400 italic max-w-xs">
+                        <span className="truncate block">{rec.note || '-'}</span>
+                        {historyIssue(rec) && (
+                          <span
+                            title={historyIssue(rec) || undefined} aria-label={historyIssue(rec) || undefined}
+                            className="mt-1 inline-block not-italic text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
+                          >
+                            Inconsistent record
+                          </span>
+                        )}
+                      </td>
                     </tr>
                   ))
                 )}
@@ -513,6 +591,7 @@ export const DueManagement: React.FC = () => {
               </div>
 
               <button
+                aria-label="Close"
                 onClick={() => setHistoryEntity(null)}
                 className="p-1 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
@@ -549,7 +628,7 @@ export const DueManagement: React.FC = () => {
                         <div className="font-black text-sm text-emerald-600 dark:text-emerald-400">
                           {formatCurrency((rec.amountPaid || 0))}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-semibold">
+                        <div className="text-[11px] text-slate-400 font-semibold">
                           Remaining Due: {formatCurrency((rec.remainingDue || 0))}
                         </div>
                       </div>
@@ -557,6 +636,26 @@ export const DueManagement: React.FC = () => {
                   ))
               )}
             </div>
+
+            {(() => {
+              const entityHistory = dueCollections.filter(
+                (d) => d.type === historyEntity.type && d.entityId === historyEntity.id
+              );
+              const lastRecord = entityHistory[0];
+              const currentDue = liveDueFor(historyEntity.type, historyEntity.id);
+              if (!lastRecord) return null;
+              const differs = Math.abs((Number(lastRecord.remainingDue) || 0) - currentDue) > 0.005;
+              return (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 rounded-xl px-3 py-2">
+                  Last collection left {formatCurrency(Number(lastRecord.remainingDue) || 0)} due;
+                  current due is {formatCurrency(currentDue)}.
+                  {differs
+                    ? ' The difference comes from sales/purchases or collections recorded after that entry.'
+                    : ' History and current balance agree.'}
+                  {historyIssue(lastRecord) ? ` Note: ${historyIssue(lastRecord)}` : ''}
+                </p>
+              );
+            })()}
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
               <button
@@ -605,6 +704,7 @@ export const DueManagement: React.FC = () => {
                 {selectedEntityForPay.type === 'customer' ? 'Collect Customer Due' : 'Pay Supplier Debt'}
               </h3>
               <button
+                aria-label="Close"
                 onClick={() => setSelectedEntityForPay(null)}
                 className="text-slate-400 hover:text-slate-600"
               >
@@ -617,7 +717,7 @@ export const DueManagement: React.FC = () => {
               <p className="text-slate-500">
                 Current Due Balance:{' '}
                 <span className="font-black text-rose-600">
-                  {formatCurrency((selectedEntityForPay?.currentDue || 0))}
+                  {formatCurrency(liveCurrentDue)}
                 </span>
               </p>
             </div>
@@ -629,13 +729,20 @@ export const DueManagement: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  min="1"
-                  max={selectedEntityForPay.currentDue}
+                  min="0"
+                  max={liveCurrentDue}
                   required
                   value={payAmount}
                   onChange={(e) => setPayAmount(Number(e.target.value))}
+                  aria-invalid={isOverpayment}
+                  aria-describedby="due-payment-hint"
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:outline-none focus:border-[#ff5c01]"
                 />
+                <p id="due-payment-hint" className={`mt-1 text-[11px] font-semibold ${isOverpayment ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`} role={isOverpayment ? 'alert' : undefined}>
+                  {isOverpayment
+                    ? `Amount exceeds the outstanding due — it will be clamped to ${formatCurrency(liveCurrentDue)}. Overpayment is not recorded.`
+                    : `Remaining due after this payment: ${formatCurrency(Math.max(0, liveCurrentDue - payAmountClamped))}`}
+                </p>
               </div>
 
               <div>
@@ -675,9 +782,10 @@ export const DueManagement: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#ff5c01] hover:bg-[#e05100] text-white font-bold text-xs rounded-xl shadow-md cursor-pointer"
+                  disabled={payAmountClamped <= 0}
+                  className="px-5 py-2 bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer"
                 >
-                  Confirm Payment
+                  Confirm Payment ({formatCurrency(payAmountClamped)})
                 </button>
               </div>
             </form>

@@ -49,8 +49,8 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
     },
     {
       icon: Headphones,
-      title: isBn ? 'প্রায়োরিটি সাপোর্ট' : 'Priority support',
-      desc: isBn ? 'Premium প্ল্যানে ফোন ও হোয়াটসঅ্যাপে অগ্রাধিকার সহায়তা।' : 'Priority phone & WhatsApp help on the Premium plan.',
+      title: isBn ? 'ইমেইল সাপোর্ট' : 'Email support',
+      desc: isBn ? 'সব প্ল্যানে ইমেইল সাপোর্ট — yearinvo@gmail.com এ লিখুন।' : 'Email support for every plan — write to yearinvo@gmail.com.',
     },
   ];
 
@@ -67,7 +67,7 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
     {
       n: '2',
       title: isBn ? 'ফ্রি স্টোর তৈরি করুন' : 'Create your free store',
-      desc: isBn ? '১ মাসের ফ্রি ট্রায়াল — ক্রেডিট কার্ড লাগে না।' : '1 month free trial — no credit card needed.',
+      desc: isBn ? '৩০ দিনের ফ্রি ট্রায়াল — ক্রেডিট কার্ড লাগে না।' : '30-day free trial — no credit card needed.',
     },
     {
       n: '3',

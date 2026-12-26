@@ -43,11 +43,11 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                 transition={{ duration: 0.5 }}
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/15 text-xs font-semibold text-slate-200"
               >
-                <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-bold leading-none">
                   {isBn ? 'নতুন' : 'New'}
                 </span>
                 <span>
-                  {isBn ? '১ মাসের ফ্রি ট্রায়াল' : '1 MONTH FREE TRIAL'}
+                  {isBn ? '৩০ দিনের ফ্রি ট্রায়াল' : '30-DAY FREE TRIAL'}
                 </span>
               </motion.div>
 
@@ -89,8 +89,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                 className="text-base sm:text-lg text-slate-400 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0"
               >
                 {isBn
-                  ? 'দ্রুত বিলিং, অটো স্টক অ্যালার্ট, কাস্টমার বকেয়া খাতা ট্র্যাকিং, বারকোড স্টিকার প্রিন্ট ও এআই বিজনেস ইনসাইট — আপনার সকল দোকানের হিসাব এক জায়গায়।'
-                  : 'Fast billing, automated stock alerts, customer due khata tracking, thermal barcode sticker printing, and AI business insights — all in one powerful SaaS platform.'}
+                  ? 'দ্রুত বিলিং, অটো স্টক অ্যালার্ট, কাস্টমার বকেয়া খাতা ট্র্যাকিং, বারকোড স্টিকার প্রিন্ট — এআই বিজনেস অ্যাডভাইজর শীঘ্রই আসছে; আপনার দোকানের হিসাব এক জায়গায়।'
+                  : 'Fast billing, automated stock alerts, customer due khata tracking, thermal barcode sticker printing, with an AI Business Advisor coming soon — all in one platform.'}
               </motion.p>
 
               {/* CTAs */}
@@ -130,8 +130,8 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                 className="pt-1 text-xs font-semibold text-slate-500"
               >
                 {isBn
-                  ? '১ মাস ফ্রি ট্রায়াল  •  ক্রেডিট কার্ড লাগে না  •  ওয়েব ও যেকোনো ফোন'
-                  : 'Free 1-month trial  •  No credit card  •  Web + any phone'}
+                  ? '৩০ দিনের ফ্রি ট্রায়াল  •  ক্রেডিট কার্ড লাগে না  •  ওয়েব ও যেকোনো ফোন'
+                  : 'Free 30-day trial  •  No credit card  •  Web + any phone'}
               </motion.p>
             </div>
 

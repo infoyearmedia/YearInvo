@@ -44,8 +44,45 @@ import {
 } from 'recharts';
 
 export const DashboardView: React.FC = () => {
-  const { metrics, settings, user, setActiveTab, t, products, sales, language, formatNumber, formatCurrency, convertMoney, dashboardPreferences } = useApp();
+  const { metrics, settings, user, setActiveTab, t, products, sales, expenses, language, formatNumber, formatCurrency, convertMoney, dashboardPreferences } = useApp();
   const planName = user?.subscriptionPlan || 'Free';
+
+
+  // "Today" in the STORE timezone. Context metrics bucket by UTC date
+  // (toISOString), which puts early-morning Dhaka sales on the previous
+  // day; sale dates are UTC ISO datetimes, so convert each record to its
+  // store-local calendar date instead of slicing the string.
+  const localDateKey = (value?: string | null): string => {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value.split('T')[0];
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: settings.timeZone || undefined,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(d);
+    } catch (e) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  };
+  const localTodayStr = localDateKey(new Date().toISOString());
+  const todaySalesArr = sales.filter((s) => localDateKey(s.date) === localTodayStr);
+  const todaySalesTotal = todaySalesArr.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+  const todayDueTotal = todaySalesArr.reduce((sum, s) => sum + (Number(s.dueAmount) || 0), 0);
+  const todayExpenseTotal = expenses
+    .filter((e) => localDateKey(e.date) === localTodayStr)
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const todayBuyingCost = todaySalesArr.reduce(
+    (sum, s) =>
+      sum + s.items.reduce((itemSum, item) => itemSum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0),
+    0
+  );
+  const todayNetResult = todaySalesTotal - todayBuyingCost - todayExpenseTotal;
+  const todayProfitTotal = todayNetResult > 0 ? todayNetResult : 0;
+  const todayLossTotal = todayNetResult < 0 ? Math.abs(todayNetResult) : 0;
 
   // Real 7-day sales & gross profit, aggregated from actual sales records
   // (profit = sale total minus buying cost of its items). Days with no sales
@@ -58,7 +95,7 @@ export const DashboardView: React.FC = () => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
     const dayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const daySales = sales.filter((s) => s.date && s.date.startsWith(dayStr));
+    const daySales = sales.filter((s) => s.date && localDateKey(s.date) === dayStr);
     const dayTotal = daySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
     const dayCost = daySales.reduce(
       (sum, s) => sum + s.items.reduce((itemSum, item) => itemSum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0),
@@ -68,7 +105,7 @@ export const DashboardView: React.FC = () => {
   });
   const hasChartData = salesChartData.some((d) => d.sales > 0);
 
-  const calcBalance = metrics.todaySales - metrics.todayExpense;
+  const calcBalance = todaySalesTotal - todayExpenseTotal;
 
   const rawStore = settings.brandName || user?.brandName || '';
   const storeName = getCustomerStoreName(rawStore) || rawStore || 'Your Store Name';
@@ -89,7 +126,7 @@ export const DashboardView: React.FC = () => {
     {
       id: 'sales',
       label: t('todaySales'),
-      value: formatCurrency(metrics.todaySales),
+      value: formatCurrency(todaySalesTotal),
       icon: ShoppingCart,
       iconBg: 'bg-gradient-to-br from-emerald-500 to-teal-600 shadow-md shadow-emerald-500/30 text-white',
       cardBg: 'bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-cyan-500/10 dark:from-emerald-500/15 dark:via-teal-900/20 dark:to-cyan-900/15',
@@ -100,7 +137,7 @@ export const DashboardView: React.FC = () => {
     {
       id: 'expense',
       label: t('todayExpense'),
-      value: formatCurrency(metrics.todayExpense),
+      value: formatCurrency(todayExpenseTotal),
       icon: Receipt,
       iconBg: 'bg-gradient-to-br from-rose-500 to-pink-600 shadow-md shadow-rose-500/30 text-white',
       cardBg: 'bg-gradient-to-br from-rose-500/10 via-pink-500/5 to-purple-500/10 dark:from-rose-500/15 dark:via-pink-900/20 dark:to-purple-900/15',
@@ -110,28 +147,28 @@ export const DashboardView: React.FC = () => {
     },
     {
       id: 'profit',
-      label: metrics.todayLoss > 0
+      label: todayLossTotal > 0
         ? (language === 'bn' ? 'আজকের ক্ষতি (Loss)' : "Today's Loss")
         : (t('todayProfit') || (language === 'bn' ? 'আজকের লাভ (Profit)' : "Today's Profit")),
-      value: metrics.todayLoss > 0 ? formatCurrency(metrics.todayLoss) : formatCurrency(metrics.todayProfit),
-      icon: metrics.todayLoss > 0 ? AlertTriangle : TrendingUp,
-      iconBg: metrics.todayLoss > 0
+      value: todayLossTotal > 0 ? formatCurrency(todayLossTotal) : formatCurrency(todayProfitTotal),
+      icon: todayLossTotal > 0 ? AlertTriangle : TrendingUp,
+      iconBg: todayLossTotal > 0
         ? 'bg-gradient-to-br from-rose-500 to-amber-600 shadow-md shadow-rose-500/30 text-white'
         : 'bg-gradient-to-br from-teal-500 to-emerald-600 shadow-md shadow-teal-500/30 text-white',
-      cardBg: metrics.todayLoss > 0
+      cardBg: todayLossTotal > 0
         ? 'bg-gradient-to-br from-rose-500/10 via-amber-500/5 to-rose-500/10 dark:from-rose-500/15 dark:via-amber-900/20 dark:to-rose-900/15'
         : 'bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-cyan-500/10 dark:from-teal-500/15 dark:via-emerald-900/20 dark:to-cyan-900/15',
-      border: metrics.todayLoss > 0
+      border: todayLossTotal > 0
         ? 'border-rose-500/25 hover:border-rose-400/60 dark:border-rose-500/30 dark:hover:border-rose-400/70'
         : 'border-teal-500/25 hover:border-teal-400/60 dark:border-teal-500/30 dark:hover:border-teal-400/70',
-      glow: metrics.todayLoss > 0 ? 'from-rose-500/20 to-amber-500/20' : 'from-teal-500/20 to-emerald-500/20',
-      accentColor: metrics.todayLoss > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400',
+      glow: todayLossTotal > 0 ? 'from-rose-500/20 to-amber-500/20' : 'from-teal-500/20 to-emerald-500/20',
+      accentColor: todayLossTotal > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400',
       tab: 'reports',
     },
     {
       id: 'due',
       label: t('todayDue') || (language === 'bn' ? 'আজকের বকেয়া' : "Today's Due"),
-      value: formatCurrency(metrics.todayDue),
+      value: formatCurrency(todayDueTotal),
       icon: CreditCard,
       iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-md shadow-amber-500/30 text-white',
       cardBg: 'bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-yellow-500/10 dark:from-amber-500/15 dark:via-orange-900/20 dark:to-yellow-900/15',
@@ -512,7 +549,7 @@ export const DashboardView: React.FC = () => {
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     {language === 'bn' ? 'মূলধন ও বিনিয়োগ ওভারভিউ' : 'Capital & Investment'}
                   </h3>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                  <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                     {metrics.investmentCount || 0} {language === 'bn' ? 'বিনিয়োগ' : 'Investments'}
                   </span>
                 </div>
@@ -527,7 +564,7 @@ export const DashboardView: React.FC = () => {
             {/* Metrics pills */}
             <div className="flex flex-wrap items-center gap-3">
               <div className="px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-amber-500/20 shadow-xs">
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                   {language === 'bn' ? 'মোট বিনিয়োগ' : 'Total Invested'}
                 </p>
                 <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
@@ -536,7 +573,7 @@ export const DashboardView: React.FC = () => {
               </div>
 
               <div className="px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-amber-500/20 shadow-xs">
-                <p className="text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                   {language === 'bn' ? 'মূলধন উত্তোলন' : 'Total Withdrawn'}
                 </p>
                 <p className="text-sm font-black text-rose-600 dark:text-rose-400">
@@ -545,7 +582,7 @@ export const DashboardView: React.FC = () => {
               </div>
 
               <div className="px-3.5 py-2 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/20">
-                <p className="text-[10px] font-bold text-white uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-white uppercase tracking-wider">
                   {language === 'bn' ? 'বর্তমান মূলধন' : 'Current Capital'}
                 </p>
                 <p className="text-sm font-black text-white">
@@ -572,7 +609,7 @@ export const DashboardView: React.FC = () => {
               </h3>
               <p className="text-[11px] text-slate-600 dark:text-slate-400">7-Day Sales Performance</p>
             </div>
-            <div className="flex gap-3 text-[10px] font-bold text-slate-600 dark:text-slate-400">
+            <div className="flex gap-3 text-[11px] font-bold text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5c01]"></span> Sales
               </span>
@@ -632,7 +669,7 @@ export const DashboardView: React.FC = () => {
           <div>
             <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 mb-3 flex items-center justify-between">
               <span>{language === 'bn' ? 'স্টক নোটিফিকেশন' : 'Inventory Alerts'}</span>
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/20">
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/20">
                 {metrics.lowStockCount} Low Stock
               </span>
             </h3>
@@ -646,12 +683,12 @@ export const DashboardView: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-200 line-clamp-1">{p.name}</p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400">{p.currentStock} {p.unit} remaining</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">{p.currentStock} {p.unit} remaining</p>
                     </div>
                   </div>
                   <button
                     onClick={() => setActiveTab('stock')}
-                    className="text-[10px] font-bold text-[#ff5c01] hover:underline"
+                    className="text-[11px] font-bold text-[#ff5c01] hover:underline"
                   >
                     REORDER
                   </button>
@@ -664,7 +701,7 @@ export const DashboardView: React.FC = () => {
           </div>
 
           <div className="p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60">
-            <p className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Total Stock Valuation (Cost)</p>
+            <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Total Stock Valuation (Cost)</p>
             <p className="text-lg font-black text-slate-900 dark:text-white">
               {formatCurrency((metrics?.totalInventoryCostValue || 0))}
             </p>

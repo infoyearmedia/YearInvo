@@ -86,19 +86,56 @@ export const MobileDashboardView: React.FC = () => {
   const storeName = getCustomerStoreName(rawStore) || rawStore || 'YearInvo Store';
   const planName = user?.subscriptionPlan || 'Free';
 
-  // Compute today's order count (matching today's date in local and ISO string)
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const localTodayStr = `${year}-${month}-${day}`;
-  const isoTodayStr = now.toISOString().split('T')[0];
-  const currentMonthStr = `${year}-${month}`;
 
-  const todaySales = sales.filter(
-    (s) => s.date && (s.date.startsWith(localTodayStr) || s.date.startsWith(isoTodayStr))
+  // "Today" in the STORE timezone. Context metrics bucket by UTC date
+  // (toISOString), which puts early-morning Dhaka sales on the previous
+  // day; sale dates are UTC ISO datetimes, so convert each record to its
+  // store-local calendar date instead of slicing the string.
+  const localDateKey = (value?: string | null): string => {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value.split('T')[0];
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: settings.timeZone || undefined,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(d);
+    } catch (e) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  };
+  const localTodayStr = localDateKey(new Date().toISOString());
+  const todaySalesArr = sales.filter((s) => localDateKey(s.date) === localTodayStr);
+  const todaySalesTotal = todaySalesArr.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+  const todayDueTotal = todaySalesArr.reduce((sum, s) => sum + (Number(s.dueAmount) || 0), 0);
+  const todayExpenseTotal = expenses
+    .filter((e) => localDateKey(e.date) === localTodayStr)
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const todayBuyingCost = todaySalesArr.reduce(
+    (sum, s) =>
+      sum + s.items.reduce((itemSum, item) => itemSum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0),
+    0
   );
-  const todaySalesCount = todaySales.length;
+  const todayNetResult = todaySalesTotal - todayBuyingCost - todayExpenseTotal;
+  const todayProfitTotal = todayNetResult > 0 ? todayNetResult : 0;
+  const todayLossTotal = todayNetResult < 0 ? Math.abs(todayNetResult) : 0;
+  const currentMonthStr = localTodayStr.substring(0, 7);
+  const todaySalesCount = todaySalesArr.length;
+
+  // Local-month totals (context monthly metrics bucket by UTC month).
+  const monthSalesArr = sales.filter((s) => localDateKey(s.date).startsWith(currentMonthStr) && localDateKey(s.date) <= localTodayStr);
+  const monthlySalesTotal = monthSalesArr.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+  const monthlyExpenseTotal = expenses
+    .filter((e) => localDateKey(e.date).startsWith(currentMonthStr) && localDateKey(e.date) <= localTodayStr)
+    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const monthlyBuyingCost = monthSalesArr.reduce(
+    (sum, s) => sum + s.items.reduce((itemSum, item) => itemSum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0),
+    0
+  );
+  const monthlyProfitTotal = Math.max(0, monthlySalesTotal - monthlyBuyingCost - monthlyExpenseTotal);
 
   // Filter low stock and expired items
   const lowStockProducts = products.filter((p) => p.currentStock <= p.minStockAlert);
@@ -130,7 +167,7 @@ export const MobileDashboardView: React.FC = () => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
     const dayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const daySales = sales.filter((s) => s.date && s.date.startsWith(dayStr));
+    const daySales = sales.filter((s) => s.date && localDateKey(s.date) === dayStr);
     return {
       day: isBn ? dayNamesBn[d.getDay()] : dayNamesEn[d.getDay()],
       sales: convertMoney(daySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0)),
@@ -142,8 +179,9 @@ export const MobileDashboardView: React.FC = () => {
     const weekStart = weekIdx * 7 + 1;
     const weekEnd = weekIdx === 3 ? 31 : weekStart + 6;
     const weekSales = sales.filter((s) => {
-      if (!s.date || !s.date.startsWith(currentMonthStr)) return false;
-      const day = Number(s.date.slice(8, 10));
+      const key = localDateKey(s.date);
+      if (!key.startsWith(currentMonthStr) || key > localTodayStr) return false;
+      const day = Number(key.slice(8, 10));
       return day >= weekStart && day <= weekEnd;
     });
     return {
@@ -224,6 +262,7 @@ export const MobileDashboardView: React.FC = () => {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
+    timeZone: settings.timeZone || undefined,
   });
 
   return (
@@ -241,7 +280,7 @@ export const MobileDashboardView: React.FC = () => {
           {/* Top Info Bar */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] sm:text-xs font-semibold text-slate-300">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-300">
                 {isBn ? 'স্বাগতম,' : 'Welcome back,'}{' '}
                 <span className="font-extrabold text-white">{user?.ownerName || 'Store Manager'}</span>
               </span>
@@ -250,7 +289,7 @@ export const MobileDashboardView: React.FC = () => {
             {/* Plan Badge */}
             <button
               onClick={() => setActiveTab('subscription')}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-[10px] font-black text-amber-300 transition-transform active:scale-95 cursor-pointer shrink-0"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-[11px] font-black text-amber-300 transition-transform active:scale-95 cursor-pointer shrink-0"
             >
               <Crown className="w-3 h-3 text-amber-400 fill-amber-400" />
               <span>{planName}</span>
@@ -260,7 +299,7 @@ export const MobileDashboardView: React.FC = () => {
           {/* Store Title */}
           <div className="flex items-end justify-between gap-3 pt-0.5">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
                 {isBn ? 'মাই বিজনেস স্টোর' : 'Active Merchant Store'}
               </p>
               <h1 className="text-lg xs:text-xl sm:text-2xl font-black tracking-tight text-white leading-tight truncate max-w-[280px]">
@@ -270,7 +309,7 @@ export const MobileDashboardView: React.FC = () => {
           </div>
 
           {/* Bottom Date */}
-          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] text-slate-300">
+          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
             <div className="flex items-center gap-1.5 font-medium">
               <Calendar className="w-3 h-3 text-[#ff5c01]" />
               <span>{currentDateFormatted}</span>
@@ -290,7 +329,7 @@ export const MobileDashboardView: React.FC = () => {
               {isBn ? 'বিজনেস সামারি' : 'Business Summary'}
             </h2>
           </div>
-          <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500">
+          <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
             {isBn ? 'আজকের পারফরম্যান্স' : "Today's Metrics"}
           </span>
         </div>
@@ -303,7 +342,7 @@ export const MobileDashboardView: React.FC = () => {
             className="relative overflow-hidden p-2.5 rounded-2xl bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-cyan-500/10 dark:from-emerald-500/15 dark:via-teal-900/20 dark:to-cyan-900/15 backdrop-blur-xl border border-emerald-500/25 hover:border-emerald-400/60 transition-all cursor-pointer active:scale-95 shadow-2xs"
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
                 {isBn ? 'আজকের বিক্রয়' : "Today's Sales"}
               </span>
               <div className="w-5 h-5 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -311,7 +350,7 @@ export const MobileDashboardView: React.FC = () => {
               </div>
             </div>
             <p className="text-xs xs:text-sm font-black text-emerald-600 dark:text-emerald-400 truncate">
-              {formatCurrency(metrics.todaySales)}
+              {formatCurrency(todaySalesTotal)}
             </p>
           </div>
 
@@ -319,23 +358,23 @@ export const MobileDashboardView: React.FC = () => {
           <div
             onClick={() => setActiveTab('reports')}
             className={`relative overflow-hidden p-2.5 rounded-2xl backdrop-blur-xl border transition-all cursor-pointer active:scale-95 shadow-2xs ${
-              metrics.todayLoss > 0
+              todayLossTotal > 0
                 ? 'bg-gradient-to-br from-rose-500/10 via-amber-500/5 to-rose-500/10 dark:from-rose-500/15 dark:via-amber-900/20 dark:to-rose-900/15 border-rose-500/25 hover:border-rose-400/60'
                 : 'bg-gradient-to-br from-teal-500/10 via-emerald-500/5 to-cyan-500/10 dark:from-teal-500/15 dark:via-emerald-900/20 dark:to-cyan-900/15 border-teal-500/25 hover:border-teal-400/60'
             }`}
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">
-                {metrics.todayLoss > 0
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
+                {todayLossTotal > 0
                   ? (isBn ? 'আজকের ক্ষতি' : "Today Loss")
                   : (isBn ? 'আজকের লাভ' : "Today Profit")}
               </span>
               <div className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 shadow-2xs text-white ${
-                metrics.todayLoss > 0
+                todayLossTotal > 0
                   ? 'bg-gradient-to-br from-rose-500 to-amber-600'
                   : 'bg-gradient-to-br from-teal-500 to-emerald-600'
               }`}>
-                {metrics.todayLoss > 0 ? (
+                {todayLossTotal > 0 ? (
                   <AlertTriangle className="w-3 h-3" />
                 ) : (
                   <TrendingUp className="w-3 h-3" />
@@ -343,9 +382,9 @@ export const MobileDashboardView: React.FC = () => {
               </div>
             </div>
             <p className={`text-xs xs:text-sm font-black truncate ${
-              metrics.todayLoss > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400'
+              todayLossTotal > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-teal-600 dark:text-teal-400'
             }`}>
-              {metrics.todayLoss > 0 ? formatCurrency(metrics.todayLoss) : formatCurrency(metrics.todayProfit)}
+              {todayLossTotal > 0 ? formatCurrency(todayLossTotal) : formatCurrency(todayProfitTotal)}
             </p>
           </div>
 
@@ -355,7 +394,7 @@ export const MobileDashboardView: React.FC = () => {
             className="relative overflow-hidden p-2.5 rounded-2xl bg-gradient-to-br from-sky-500/10 via-blue-500/5 to-indigo-500/10 dark:from-sky-500/15 dark:via-blue-900/20 dark:to-indigo-900/15 backdrop-blur-xl border border-sky-500/25 hover:border-sky-400/60 transition-all cursor-pointer active:scale-95 shadow-2xs"
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
                 {isBn ? 'আজকের অর্ডার' : "Orders"}
               </span>
               <div className="w-5 h-5 rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -373,7 +412,7 @@ export const MobileDashboardView: React.FC = () => {
             className="relative overflow-hidden p-2.5 rounded-2xl bg-gradient-to-br from-purple-500/10 via-indigo-500/5 to-violet-500/10 dark:from-purple-500/15 dark:via-indigo-900/20 dark:to-violet-900/15 backdrop-blur-xl border border-purple-500/25 hover:border-purple-400/60 transition-all cursor-pointer active:scale-95 shadow-2xs"
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
                 {isBn ? 'প্রোডাক্টস' : 'Products'}
               </span>
               <div className="w-5 h-5 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -391,7 +430,7 @@ export const MobileDashboardView: React.FC = () => {
             className="relative overflow-hidden p-2.5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-yellow-500/10 dark:from-amber-500/15 dark:via-orange-900/20 dark:to-yellow-900/15 backdrop-blur-xl border border-amber-500/25 hover:border-amber-400/60 transition-all cursor-pointer active:scale-95 shadow-2xs"
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
                 {isBn ? 'আজকের বকেয়া' : "Today's Due"}
               </span>
               <div className="w-5 h-5 rounded-lg bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -399,7 +438,7 @@ export const MobileDashboardView: React.FC = () => {
               </div>
             </div>
             <p className="text-xs xs:text-sm font-black text-amber-600 dark:text-amber-400 truncate">
-              {formatCurrency(metrics.todayDue)}
+              {formatCurrency(todayDueTotal)}
             </p>
           </div>
 
@@ -409,7 +448,7 @@ export const MobileDashboardView: React.FC = () => {
             className="relative overflow-hidden p-2.5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-rose-500/10 dark:from-amber-500/15 dark:via-orange-900/20 dark:to-rose-900/15 backdrop-blur-xl border border-amber-500/25 hover:border-amber-400/60 transition-all cursor-pointer active:scale-95 shadow-2xs"
           >
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
                 {isBn ? 'স্টক অ্যালার্ট' : 'Stock Alert'}
               </span>
               <div className="w-5 h-5 rounded-lg bg-gradient-to-br from-amber-500 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
@@ -433,7 +472,7 @@ export const MobileDashboardView: React.FC = () => {
               <p className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">
                 {isBn ? 'প্ল্যান স্ট্যাটাস:' : 'Subscription Plan:'} <span className="text-purple-600 dark:text-purple-400 font-extrabold">{planName}</span>
               </p>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[11px] text-slate-400">
                 {isBn ? 'সেলস, ইনভয়েস ও অ্যানালিটিক্স এক জায়গায়' : 'Manage sales, invoices & analytics from here'}
               </p>
             </div>
@@ -458,7 +497,7 @@ export const MobileDashboardView: React.FC = () => {
                     {formatCurrency(metrics.currentCapital || 0)}
                   </span>
                 </p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {isBn
                     ? `মোট বিনিয়োগ: ${formatCurrency(metrics.totalInvestedCapital || 0)} | উত্তোলন: ${formatCurrency(metrics.totalWithdrawnCapital || 0)}`
                     : `Invested: ${formatCurrency(metrics.totalInvestedCapital || 0)} | Withdrawn: ${formatCurrency(metrics.totalWithdrawnCapital || 0)}`}
@@ -481,7 +520,7 @@ export const MobileDashboardView: React.FC = () => {
               {isBn ? 'কুইক অ্যাকশন' : 'Quick Actions'}
             </h2>
           </div>
-          <span className="text-[10px] font-bold text-[#ff5c01]">2×4 Grid</span>
+          <span className="text-[11px] font-bold text-[#ff5c01]">2×4 Grid</span>
         </div>
 
         {/* 2 Rows x 4 Columns */}
@@ -504,7 +543,7 @@ export const MobileDashboardView: React.FC = () => {
                 >
                   <Icon className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight line-clamp-1">
+                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 text-center leading-tight line-clamp-1">
                   {act.label}
                 </span>
               </button>
@@ -526,7 +565,7 @@ export const MobileDashboardView: React.FC = () => {
           </div>
 
           {/* Timeframe Switcher */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl text-[10px] font-extrabold">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl text-[11px] font-extrabold">
             <button
               onClick={() => setAnalyticsTimeframe('weekly')}
               className={`px-2 py-0.5 rounded-lg transition-colors cursor-pointer ${
@@ -611,14 +650,14 @@ export const MobileDashboardView: React.FC = () => {
           </div>
           )}
 
-          <div className="flex items-center justify-around pt-2 border-t border-slate-200/80 dark:border-slate-800/80 text-[10px]">
+          <div className="flex items-center justify-around pt-2 border-t border-slate-200/80 dark:border-slate-800/80 text-[11px]">
             <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ff5c01]" />
-              <span>{isBn ? 'মোট বিক্রয়:' : 'Total Sales:'} <span className="text-[#ff5c01]">{formatCurrency(metrics.monthlySales)}</span></span>
+              <span>{isBn ? 'মোট বিক্রয়:' : 'Total Sales:'} <span className="text-[#ff5c01]">{formatCurrency(monthlySalesTotal)}</span></span>
             </div>
             <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span>{isBn ? 'মোট লাভ:' : 'Net Profit:'} <span className="text-emerald-500">{formatCurrency(metrics.monthlyProfit)}</span></span>
+              <span>{isBn ? 'মোট লাভ:' : 'Net Profit:'} <span className="text-emerald-500">{formatCurrency(monthlyProfitTotal)}</span></span>
             </div>
           </div>
         </div>
@@ -647,7 +686,7 @@ export const MobileDashboardView: React.FC = () => {
               <p className="text-xs font-black text-slate-900 dark:text-slate-100 truncate">
                 {isBn ? 'লো-স্টক প্রোডাক্ট অ্যালার্ট' : 'Low Stock Warning'}
               </p>
-              <p className="text-[10px] text-amber-700 dark:text-amber-300 font-medium truncate">
+              <p className="text-[11px] text-amber-700 dark:text-amber-300 font-medium truncate">
                 {lowStockProducts.length > 0
                   ? `${lowStockProducts.length} ${isBn ? 'টি আইটেমের স্টক শেষের পথে' : 'items below minimum threshold'}`
                   : (isBn ? 'সকল প্রোডাক্টের স্টক পর্যাপ্ত' : 'Inventory levels healthy')}
@@ -656,7 +695,7 @@ export const MobileDashboardView: React.FC = () => {
           </div>
           <button
             onClick={() => setActiveTab('stock')}
-            className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-[10px] shadow-sm hover:bg-amber-400 active:scale-95 transition-transform shrink-0 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-[11px] shadow-sm hover:bg-amber-400 active:scale-95 transition-transform shrink-0 cursor-pointer"
           >
             {isBn ? 'রিস্টক' : 'Restock'}
           </button>
@@ -672,7 +711,7 @@ export const MobileDashboardView: React.FC = () => {
               <p className="text-xs font-black text-slate-900 dark:text-slate-100 truncate">
                 {isBn ? 'মেয়াদোত্তীর্ণ পণ্য অ্যালার্ট' : 'Expiry Date Alert'}
               </p>
-              <p className="text-[10px] text-rose-700 dark:text-rose-300 font-medium truncate">
+              <p className="text-[11px] text-rose-700 dark:text-rose-300 font-medium truncate">
                 {expiredProducts.length > 0
                   ? `${expiredProducts.length} ${isBn ? 'টি আইটেমের মেয়াদ শেষ' : 'items near or past expiry'}`
                   : (isBn ? 'কোন মেয়াদোত্তীর্ণ পণ্য নেই' : 'No expired items logged')}
@@ -681,7 +720,7 @@ export const MobileDashboardView: React.FC = () => {
           </div>
           <button
             onClick={() => setActiveTab('expired')}
-            className="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-black text-[10px] shadow-sm hover:bg-rose-500 active:scale-95 transition-transform shrink-0 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-black text-[11px] shadow-sm hover:bg-rose-500 active:scale-95 transition-transform shrink-0 cursor-pointer"
           >
             {isBn ? 'চেক করুন' : 'Inspect'}
           </button>
@@ -697,14 +736,14 @@ export const MobileDashboardView: React.FC = () => {
               <p className="text-xs font-black text-slate-900 dark:text-slate-100 truncate">
                 {isBn ? 'কাস্টমার বাকী অ্যালার্ট' : 'Pending Dues Collect'}
               </p>
-              <p className="text-[10px] text-orange-700 dark:text-orange-300 font-medium truncate">
+              <p className="text-[11px] text-orange-700 dark:text-orange-300 font-medium truncate">
                 {formatCurrency(metrics.totalDueCustomers)} ({dueCustomers.length} {isBn ? 'জন গ্রাহক' : 'due accounts'})
               </p>
             </div>
           </div>
           <button
             onClick={() => setActiveTab('due')}
-            className="px-3 py-1.5 rounded-xl bg-[#ff5c01] text-white font-black text-[10px] shadow-sm hover:bg-[#e05100] active:scale-95 transition-transform shrink-0 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-[#ff5c01] text-white font-black text-[11px] shadow-sm hover:bg-[#e05100] active:scale-95 transition-transform shrink-0 cursor-pointer"
           >
             {isBn ? 'আদায়' : 'Collect'}
           </button>
@@ -724,7 +763,7 @@ export const MobileDashboardView: React.FC = () => {
           </div>
 
           {/* Activity Category Tab Selector */}
-          <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl text-[10px] font-extrabold">
+          <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl text-[11px] font-extrabold">
             <button
               onClick={() => setActiveActivityTab('sales')}
               className={`px-2 py-0.5 rounded-lg transition-colors cursor-pointer ${
@@ -762,11 +801,11 @@ export const MobileDashboardView: React.FC = () => {
                     <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
                       {sale.invoiceNo}
                     </span>
-                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 uppercase">
+                    <span className="text-[11px] font-black px-1.5 py-0.2 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 uppercase">
                       {sale.paymentMethod || 'Cash'}
                     </span>
                   </div>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {sale.customerName || 'Walk-in Customer'} • {sale.items?.length || 1} {isBn ? 'টি আইটেম' : 'items'}
                   </p>
                 </div>
@@ -775,7 +814,7 @@ export const MobileDashboardView: React.FC = () => {
                   <p className="text-xs font-black text-emerald-600 dark:text-emerald-400">
                     {formatCurrency(sale.total)}
                   </p>
-                  <p className="text-[9px] font-medium text-slate-400">
+                  <p className="text-[11px] font-medium text-slate-400">
                     {sale.date ? sale.date.split('T')[0] : 'Today'}
                   </p>
                 </div>
@@ -811,7 +850,7 @@ export const MobileDashboardView: React.FC = () => {
                   <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                     {exp.category || exp.description || 'Expense'}
                   </p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     {exp.date} • {exp.note || 'Store Operational'}
                   </p>
                 </div>

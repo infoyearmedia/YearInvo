@@ -91,6 +91,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
           </div>
 
           <button
+            aria-label="Close"
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
@@ -177,7 +178,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
                 <Globe className="w-4 h-4 text-emerald-600" />
                 <span>{isBn ? '🔴 লাইভ স্টেটমেন্ট লিঙ্ক (Live Updating Link)' : '🔴 Live Statement Link'}</span>
               </span>
-              <span className="text-[10px] font-normal opacity-80">{isBn ? 'কাস্টমার রিয়েল-টাইম ব্যালেন্স দেখতে পাবে' : 'Auto-updates on balance changes'}</span>
+              <span className="text-[11px] font-normal opacity-80">{isBn ? 'কাস্টমার রিয়েল-টাইম ব্যালেন্স দেখতে পাবে' : 'Auto-updates on balance changes'}</span>
             </div>
             <div className="p-2 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-900 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate select-all">
               {liveShareUrl}
@@ -202,7 +203,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
                 <Store className="w-4 h-4 text-[#ff5c01]" />
                 <span>{storeName}</span>
               </div>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20">
                 Current Due: {formatCurrency((customer.dueAmount || 0))}
               </span>
             </div>
@@ -211,7 +212,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
               <p><strong>Customer:</strong> {customer.name}</p>
               <p><strong>Phone:</strong> {customer.phone || 'N/A'}</p>
               <p><strong>Outstanding Balance:</strong> {formatCurrency((customer.dueAmount || 0))}</p>
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-sans font-bold pt-1">
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-sans font-bold pt-1">
                 ✓ Customers opening the link see live real-time updates as you record payments or new sales.
               </p>
             </div>

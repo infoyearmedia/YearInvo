@@ -29,7 +29,7 @@ export const CustomerLoyaltyView: React.FC = () => {
     saveLoyaltySettings: contextSaveLoyaltySettings,
   } = useApp();
 
-  // Synced with Supabase cloud state
+  // Settings come from context when available; a local copy is also kept on this device.
   const loyaltySettings: CustomerLoyaltySettings = contextLoyaltySettings || {
     enabled: true,
     pointsPerAmount: 1, // 1 point
@@ -104,7 +104,9 @@ export const CustomerLoyaltyView: React.FC = () => {
         ? (selectedCustomer.lifetimePointsRedeemed || 0) + adjustPointsAmount
         : selectedCustomer.lifetimePointsRedeemed || 0;
 
+    const existingCustomer = customers.find((c) => c.id === selectedCustomer.id) || selectedCustomer;
     updateCustomer(selectedCustomer.id, {
+      ...existingCustomer,
       loyaltyPoints: newPoints,
       lifetimePointsEarned: lifetimeEarned,
       lifetimePointsRedeemed: lifetimeRedeemed,
@@ -149,7 +151,7 @@ export const CustomerLoyaltyView: React.FC = () => {
               <span>Customer Loyalty & Rewards Program</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              Manually award or deduct loyalty points for repeat shoppers. Points are tracked here for reference only — there is no automatic checkout redemption.
+              Manually award or deduct loyalty points for repeat shoppers. Points are tracked here for reference only — there is no automatic checkout redemption. Loyalty settings are kept on this device until sync confirms, so they may not appear on another device yet.
             </p>
           </div>
 
@@ -227,7 +229,7 @@ export const CustomerLoyaltyView: React.FC = () => {
         {/* Customer Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-slate-800/80 text-slate-400 uppercase text-[10px] font-bold border-y border-slate-700/60">
+            <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
               <tr>
                 <th className="py-3 px-4">Customer</th>
                 <th className="py-3 px-4">Current Points</th>
@@ -298,7 +300,7 @@ export const CustomerLoyaltyView: React.FC = () => {
                 <Settings className="w-5 h-5 text-purple-400" />
                 <span>Loyalty Program Settings</span>
               </h2>
-              <button
+              <button aria-label="Close"
                 onClick={() => setIsSettingsModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-white rounded-lg"
               >
@@ -413,7 +415,7 @@ export const CustomerLoyaltyView: React.FC = () => {
               <h2 className="text-lg font-bold text-white">
                 Adjust Points — {selectedCustomer.name}
               </h2>
-              <button
+              <button aria-label="Close"
                 onClick={() => setIsAdjustPointsModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-white rounded-lg"
               >

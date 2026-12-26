@@ -67,7 +67,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               <span className="font-black text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-indigo-600 transition-colors">
                 {settings.siteBrandName || 'YearInvo'}
               </span>
-              <span className="text-[9px] sm:text-[10px] bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-extrabold uppercase px-1.5 py-0.5 rounded-md">
+              <span className="text-[11px] sm:text-[11px] bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-extrabold uppercase px-1.5 py-0.5 rounded-md">
                 {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
               </span>
             </div>
@@ -102,8 +102,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
             <select
               value={settings.currency || '৳'}
               onChange={(e) => updateSettings({ currency: e.target.value })}
-              className="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-[10px] sm:text-xs font-extrabold py-1.5 px-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs"
-              title="Select Store Currency"
+              className="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-[11px] sm:text-xs font-extrabold py-1.5 px-2 rounded-xl border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer shadow-2xs"
+              title="Select Store Currency" aria-label="Select Store Currency"
             >
               <option value="৳">৳ BDT</option>
               <option value="$">$ USD</option>
@@ -155,7 +155,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-1.5 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden cursor-pointer"
-            title="Toggle Menu"
+            title="Toggle Menu" aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5 text-indigo-600" />}
           </button>

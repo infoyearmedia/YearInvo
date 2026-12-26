@@ -24,7 +24,10 @@ export const CustomerDirectoryView: React.FC = () => {
     if (!formData.name) return;
 
     if (editingCustomer) {
-      updateCustomer(editingCustomer.id, formData);
+      // Spread the freshest existing record so loyalty points, due balance
+      // and purchase totals are preserved, not overwritten by the form.
+      const existing = customers.find((c) => c.id === editingCustomer.id) || editingCustomer;
+      updateCustomer(editingCustomer.id, { ...existing, ...formData });
     } else {
       addCustomer(formData);
     }
@@ -112,7 +115,7 @@ export const CustomerDirectoryView: React.FC = () => {
                   </td>
                   <td className="p-4 text-center">
                     <div className="flex items-center justify-center gap-1.5">
-                      <button
+                      <button aria-label="Edit Customer"
                         onClick={() => {
                           setEditingCustomer(cust);
                           setFormData({ name: cust.name, phone: cust.phone, email: cust.email || '', address: cust.address || '' });
@@ -123,7 +126,7 @@ export const CustomerDirectoryView: React.FC = () => {
                       >
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button
+                      <button aria-label="Delete Customer"
                         onClick={() => setCustToDelete(cust)}
                         className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
                         title="Delete Customer"
@@ -147,7 +150,7 @@ export const CustomerDirectoryView: React.FC = () => {
               <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
                 {editingCustomer ? 'Edit Customer' : 'Add New Customer'}
               </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <button aria-label="Close" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -170,7 +173,7 @@ export const CustomerDirectoryView: React.FC = () => {
                   type="text"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="+880 1700 000000"
+                  placeholder="01XXXXXXXXX"
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 rounded-xl focus:outline-hidden focus:border-[#ff5c01]"
                 />
               </div>
