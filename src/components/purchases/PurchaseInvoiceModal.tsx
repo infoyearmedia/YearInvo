@@ -174,18 +174,19 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
             <button
               onClick={handlePrint}
               className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-              title="Print Invoice"
+              title="Print Invoice" aria-label="Print Invoice"
             >
               <Printer className="w-4 h-4" />
             </button>
             <button
               onClick={handleShare}
               className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-              title="Copy Summary"
+              title="Copy Summary" aria-label="Copy Summary"
             >
               <Share2 className="w-4 h-4" />
             </button>
             <button
+              aria-label="Close"
               onClick={onClose}
               className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
             >
@@ -199,7 +200,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
           {/* Top Info Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-1.5">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">
                 Supplier Information
               </span>
               <p className="font-black text-sm text-slate-800 dark:text-slate-100">{purchase.supplierName}</p>
@@ -218,7 +219,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-1.5">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">
                 Invoice Details
               </span>
               <p className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
@@ -262,7 +263,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
                     <td className="p-3 text-slate-400 font-mono">{idx + 1}</td>
                     <td className="p-3 font-bold text-slate-800 dark:text-slate-100">{item.productName}</td>
                     <td className="p-3 text-center font-semibold">
-                      {item.quantity} <span className="text-[10px] text-slate-400">{item.unit || 'pcs'}</span>
+                      {item.quantity} <span className="text-[11px] text-slate-400">{item.unit || 'pcs'}</span>
                     </td>
                     <td className="p-3 text-right font-mono">
                       {formatCurrency(item.buyingPrice || 0)}

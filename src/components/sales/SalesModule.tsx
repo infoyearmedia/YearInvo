@@ -82,7 +82,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({ initialSubTab = 'quick
           <button
             type="button"
             onClick={() => setActiveTab('subscription')}
-            className="px-2.5 py-1 rounded-full bg-[#ff5c01]/10 hover:bg-[#ff5c01]/20 text-[#ff5c01] text-[10px] font-extrabold uppercase tracking-wide border border-[#ff5c01]/20 transition-all cursor-pointer flex items-center gap-1"
+            className="px-2.5 py-1 rounded-full bg-[#ff5c01]/10 hover:bg-[#ff5c01]/20 text-[#ff5c01] text-[11px] font-extrabold uppercase tracking-wide border border-[#ff5c01]/20 transition-all cursor-pointer flex items-center gap-1"
           >
             <span>{plan} {t('subscriptionPlan') || 'Plan'}</span>
           </button>

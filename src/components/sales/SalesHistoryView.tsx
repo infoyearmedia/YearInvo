@@ -2,16 +2,90 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Sale } from '../../types';
 import { ReceiptModal } from '../pos/ReceiptModal';
-import { ShoppingBag, Search, Eye, Calendar, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { ShoppingBag, Search, Eye, Calendar, TrendingUp, TrendingDown, DollarSign, Undo2, X } from 'lucide-react';
+import { saveUserCloudCollectionsBatch } from '../../services/cloudSyncService';
 
 export const SalesHistoryView: React.FC = () => {
-  const { sales, settings, t, language, formatCurrency } = useApp();
+  const { sales, products, customers, user, importDataJSON, isDemoMode, t, language, formatCurrency } = useApp();
   const isBn = language === 'bn';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [dateRange, setDateRange] = useState<'1m' | '3m'>('1m');
+  const [saleToReverse, setSaleToReverse] = useState<Sale | null>(null);
+  const [isReversing, setIsReversing] = useState(false);
+
+  /**
+   * Void/return a sale: AppContext exposes no deleteSale/updateSale, so
+   * this reverses the sale's effects in ONE update of each collection
+   * (importDataJSON sets whole collections at once) and persists the
+   * same collections to the cloud. Stock is restored, the customer's
+   * due/total-spent/purchase-count are rolled back, and the sale record
+   * is removed so every total (dashboard, reports) stays consistent.
+   */
+  const handleReverseSale = async () => {
+    if (!saleToReverse || isReversing) return;
+    setIsReversing(true);
+    try {
+      const sale = saleToReverse;
+      const qtyByProduct = new Map<string, number>();
+      sale.items.forEach((item) => {
+        qtyByProduct.set(item.productId, (qtyByProduct.get(item.productId) || 0) + (Number(item.quantity) || 0));
+      });
+      const nextProducts = products.map((prod) => {
+        const restore = qtyByProduct.get(prod.id);
+        if (!restore) return prod;
+        const newStock = (Number(prod.currentStock) || 0) + restore;
+        return {
+          ...prod,
+          currentStock: newStock,
+          status: (newStock === 0
+            ? 'out_of_stock'
+            : newStock <= (Number(prod.minStockAlert) || 0)
+              ? 'low'
+              : 'active') as typeof prod.status,
+        };
+      });
+      const nextCustomers = sale.customerId
+        ? customers.map((c) =>
+            c.id === sale.customerId
+              ? {
+                  ...c,
+                  totalSpent: Math.max(0, (Number(c.totalSpent) || 0) - (Number(sale.total) || 0)),
+                  dueAmount: Math.max(0, (Number(c.dueAmount) || 0) - (Number(sale.dueAmount) || 0)),
+                  lifetimePurchasesCount: Math.max(0, (Number(c.lifetimePurchasesCount) || 0) - 1),
+                }
+              : c
+          )
+        : customers;
+      const nextSales = sales.filter((x) => x.id !== sale.id);
+
+      importDataJSON(
+        JSON.stringify({ sales: nextSales, products: nextProducts, customers: nextCustomers })
+      );
+      try {
+        localStorage.setItem('biz_sales', JSON.stringify(nextSales));
+        localStorage.setItem('biz_products', JSON.stringify(nextProducts));
+        localStorage.setItem('biz_customers', JSON.stringify(nextCustomers));
+        if (user?.id) {
+          localStorage.setItem(`biz_sales_${user.id}`, JSON.stringify(nextSales));
+          localStorage.setItem(`biz_products_${user.id}`, JSON.stringify(nextProducts));
+          localStorage.setItem(`biz_customers_${user.id}`, JSON.stringify(nextCustomers));
+        }
+      } catch (e) {}
+      if (user?.id && !isDemoMode) {
+        await saveUserCloudCollectionsBatch(user.id, {
+          sales: { items: nextSales },
+          products: { items: nextProducts },
+          customers: { items: nextCustomers },
+        });
+      }
+      setSaleToReverse(null);
+    } finally {
+      setIsReversing(false);
+    }
+  };
 
   // Filter sales by date range (1 Month default = 30 days, 3 Months = 90 days)
   const now = new Date();
@@ -20,7 +94,7 @@ export const SalesHistoryView: React.FC = () => {
 
   const rangeFilteredSales = sales.filter((s) => {
     const saleDate = new Date(s.date);
-    return saleDate >= cutoffDate;
+    return saleDate >= cutoffDate && saleDate <= now;
   });
 
   const finalFilteredSales = rangeFilteredSales.filter(
@@ -118,7 +192,7 @@ export const SalesHistoryView: React.FC = () => {
             <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
               {formatCurrency((totalPeriodSales || 0))}
             </h3>
-            <p className="text-[10px] text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-400 mt-0.5">
               {rangeFilteredSales.length} {isBn ? 'টি ট্রানজ্যাকশন সম্পন্ন' : 'transactions recorded'}
             </p>
           </div>
@@ -138,7 +212,7 @@ export const SalesHistoryView: React.FC = () => {
             <h3 className={`text-2xl font-black mt-1 ${totalPeriodProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
               {formatCurrency(Math.abs(totalPeriodProfit || 0))} {totalPeriodProfit < 0 ? '(Loss)' : ''}
             </h3>
-            <p className="text-[10px] text-slate-400 mt-0.5">
+            <p className="text-[11px] text-slate-400 mt-0.5">
               {hasEstimatedProfit
                 ? (isBn
                   ? 'আনুমানিক লাভ (৩০% মার্জিন ধরা হয়েছে — কিছু আইটেমের কেনা দাম নেই)'
@@ -167,7 +241,7 @@ export const SalesHistoryView: React.FC = () => {
               <th className="p-4">Payment Method</th>
               <th className="p-4 text-right">Items</th>
               <th className="p-4 text-right">Total Amount</th>
-              <th className="p-4 text-center">Receipt</th>
+              <th className="p-4 text-center">Receipt / Reverse</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
@@ -186,7 +260,7 @@ export const SalesHistoryView: React.FC = () => {
                   </td>
                   <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{sale.customerName}</td>
                   <td className="p-4">
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 font-bold text-[10px]">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 font-bold text-[11px]">
                       {sale.paymentMethod}
                     </span>
                   </td>
@@ -195,16 +269,27 @@ export const SalesHistoryView: React.FC = () => {
                     {formatCurrency((sale.total || 0))}
                   </td>
                   <td className="p-4 text-center">
-                    <button
-                      onClick={() => {
-                        setSelectedSale(sale);
-                        setIsReceiptOpen(true);
-                      }}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                      title="View & Print Receipt"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        onClick={() => {
+                          setSelectedSale(sale);
+                          setIsReceiptOpen(true);
+                        }}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        title="View & Print Receipt"
+                        aria-label={`View receipt ${sale.invoiceNo}`}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setSaleToReverse(sale)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                        title="Void / return this sale"
+                        aria-label={`Void or return sale ${sale.invoiceNo}`}
+                      >
+                        <Undo2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -212,6 +297,73 @@ export const SalesHistoryView: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {saleToReverse && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
+                {isBn ? 'বিক্রয় বাতিল / রিটার্ন' : 'Void / Return Sale'} — {saleToReverse.invoiceNo}
+              </h3>
+              <button
+                onClick={() => setSaleToReverse(null)}
+                aria-label="Close"
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+              <li>
+                {isBn ? 'সব আইটেমের স্টক ফেরত যাবে' : 'Stock for all items will be restored'} (
+                {saleToReverse.items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)}{' '}
+                {isBn ? 'টি' : 'units'}).
+              </li>
+              <li>
+                {isBn ? 'গ্রাহককে ফেরত দিতে হবে' : 'Refund to customer'}:{' '}
+                <strong>{formatCurrency(saleToReverse.paidAmount || 0)}</strong>
+                {(saleToReverse.dueAmount || 0) > 0 &&
+                  ` • ${isBn ? 'বকেয়া বাতিল হবে' : 'due cancelled'}: ${formatCurrency(saleToReverse.dueAmount)}`}
+              </li>
+              <li>
+                {isBn
+                  ? 'বিক্রয়ের রেকর্ড মুছে যাবে এবং সব রিপোর্ট থেকে বাদ যাবে। এই কাজ ফেরানো যাবে না।'
+                  : 'The sale record will be removed from all reports. This cannot be undone.'}
+              </li>
+              {(saleToReverse.dueAmount || 0) > 0 && (
+                <li>
+                  {isBn
+                    ? 'এই বিক্রয়ের বকেয়া আগেই আদায় হয়ে থাকলে, সেই টাকাও গ্রাহককে ফেরত দিতে হবে।'
+                    : 'If this sale’s due was already collected, that money must also be refunded to the customer.'}
+                </li>
+              )}
+            </ul>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSaleToReverse(null)}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-500 cursor-pointer"
+              >
+                {isBn ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                disabled={isReversing}
+                onClick={handleReverseSale}
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer"
+              >
+                {isReversing
+                  ? isBn
+                    ? 'হচ্ছে...'
+                    : 'Reversing...'
+                  : isBn
+                    ? 'হ্যাঁ, বিক্রয় বাতিল করুন'
+                    : 'Yes, Void This Sale'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ReceiptModal
         sale={selectedSale}

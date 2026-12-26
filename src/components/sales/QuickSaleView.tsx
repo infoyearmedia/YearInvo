@@ -81,7 +81,20 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
 
   // Filter and sort available products (Valid products first, expired products last)
-  const todayStr = new Date().toISOString().split('T')[0];
+  // "Today" in the store timezone, not UTC — expiry must flip at local midnight.
+  const todayStr = (() => {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: settings.timeZone || undefined,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+    } catch (e) {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  })();
   const filteredProducts = products
     .filter((p) =>
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -150,7 +163,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
       return;
     }
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayStr;
     const expiredItem = cart.find(
       (item) => item.product.expiryDate && item.product.expiryDate <= today
     );
@@ -267,7 +280,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                     const result = findProductWithStoreCheck(products, val, currentStoreId);
                     if (result.product) {
                       const matched = result.product;
-                      const today = new Date().toISOString().split('T')[0];
+                      const today = todayStr;
                       if (
                         (!matched.expiryDate || matched.expiryDate > today) &&
                         matched.currentStock > 0 &&
@@ -288,7 +301,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                       alert(t('productNotFoundStore') || 'Product not found in this store.');
                     } else if (result.product) {
                       const matched = result.product;
-                      const today = new Date().toISOString().split('T')[0];
+                      const today = todayStr;
                       if (matched.expiryDate && matched.expiryDate <= today) {
                         alert(`"${matched.name}" ${t('expiredProductWarning') || 'has expired and cannot be sold.'}`);
                       } else if (matched.currentStock <= 0 || matched.status === 'out_of_stock') {
@@ -306,6 +319,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
               />
               {searchQuery && (
                 <button
+                  aria-label="Close"
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
@@ -331,7 +345,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                     : 'bg-[#ff5c01] text-white hover:bg-[#e05100] shadow-md shadow-[#ff5c01]/20'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
               }`}
-              title={isPremiumPlan ? (lastScannedProductId ? 'Scan another product' : 'Scan Barcode / QR') : 'Scanner (Premium Feature)'}
+              title={isPremiumPlan ? (lastScannedProductId ? 'Scan another product' : 'Scan Barcode / QR') : 'Scanner (Premium Feature)'} aria-label={isPremiumPlan ? (lastScannedProductId ? 'Scan another product' : 'Scan Barcode / QR') : 'Scanner (Premium Feature)'}
             >
               {isPremiumPlan ? <Camera className="w-4 h-4" /> : <Lock className="w-4 h-4 text-amber-500" />}
               <span className="hidden sm:inline">
@@ -354,7 +368,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 const isExpired = Boolean(prod.expiryDate && prod.expiryDate <= todayStr);
                 const isOutOfStock = prod.currentStock <= 0 || prod.status === 'out_of_stock';
                 const cartItem = cart.find((i) => i.product.id === prod.id);
-                const productImg = prod.image || prod.imageUrl;
+                const productImg = prod.imageUrl;
 
                 return (
                   <div
@@ -376,11 +390,11 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                   >
                     {/* Badge: Expired, Out of Stock, or Cart Quantity */}
                     {isExpired ? (
-                      <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded-md bg-rose-600 text-white font-black text-[9px] uppercase shadow-xs">
+                      <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded-md bg-rose-600 text-white font-black text-[11px] uppercase shadow-xs">
                         {t('expired')}
                       </span>
                     ) : isOutOfStock ? (
-                      <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded-md bg-slate-600 text-white font-black text-[9px] uppercase shadow-xs">
+                      <span className="absolute top-2 right-2 z-10 px-1.5 py-0.5 rounded-md bg-slate-600 text-white font-black text-[11px] uppercase shadow-xs">
                         {t('outOfStock')}
                       </span>
                     ) : cartItem ? (
@@ -405,7 +419,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                           <span className="font-black text-base uppercase tracking-wider">
                             {prod.name ? prod.name.trim().slice(0, 2).toUpperCase() : 'PR'}
                           </span>
-                          <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
                             {prod.category || 'Product'}
                           </span>
                         </div>
@@ -417,7 +431,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                       <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 line-clamp-2 leading-tight">
                         {prod.name}
                       </h4>
-                      <p className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5 truncate">
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 font-mono mt-0.5 truncate">
                         #{prod.sku || prod.barcode || 'N/A'}
                       </p>
                     </div>
@@ -427,7 +441,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                       <span className="font-black text-xs sm:text-sm text-[#ff5c01]">
                         {formatCurrency((prod.sellingPrice || 0))}
                       </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
                         {t('stock')}: {prod.currentStock} {prod.unit || ''}
                       </span>
                     </div>
@@ -563,7 +577,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                           <h5 className="font-bold text-slate-800 dark:text-slate-100 truncate">
                             {item.product.name}
                           </h5>
-                          <p className="text-[10px] text-slate-400">
+                          <p className="text-[11px] text-slate-400">
                             {formatCurrency(item.product.sellingPrice)} × {item.quantity} ={' '}
                             <strong className="text-slate-700 dark:text-slate-200">
                               {formatCurrency(((item.product.sellingPrice || 0) * item.quantity))}
@@ -621,7 +635,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                             ? 'bg-[#ff5c01] text-white shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
-                        title={t('amount') || 'Amount'}
+                        title={t('amount') || 'Amount'} aria-label={t('amount') || 'Amount'}
                       >
                         {symbol}
                       </button>
@@ -633,7 +647,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                             ? 'bg-[#ff5c01] text-white shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
-                        title={t('percentage') || 'Percentage'}
+                        title={t('percentage') || 'Percentage'} aria-label={t('percentage') || 'Percentage'}
                       >
                         %
                       </button>
@@ -703,7 +717,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 </div>
 
                 {remainingDue > 0 && (
-                  <div className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
+                  <div className="text-[11px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3 shrink-0" />
                     <span>{t('dueRequiresCustomer') || 'A remaining due balance requires selecting a customer.'}</span>
                   </div>
@@ -716,7 +730,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                   {t('invoiceStatus') || 'Invoice Status'}:
                 </span>
                 <span
-                  className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black tracking-wide uppercase border ${
+                  className={`px-2.5 py-0.5 rounded-lg text-[11px] font-black tracking-wide uppercase border ${
                     remainingDue === 0
                       ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
                       : numericPaid > 0
@@ -772,7 +786,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
               {/* 6. Grand Total Bar & Clear Cart */}
               <div className="p-3.5 rounded-2xl bg-slate-950 text-white flex items-center justify-between shadow-xs">
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">
+                  <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">
                     {t('totalAmount') || 'TOTAL AMOUNT'}
                   </span>
                   <span className="text-xl font-black text-[#ff5c01]">
@@ -783,7 +797,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 <div className="flex flex-col items-end gap-1">
                   {calculatedDiscount > 0 && (
                     <div className="text-right">
-                      <span className="text-[10px] text-slate-400 block">{t('discount') || 'Discount'}</span>
+                      <span className="text-[11px] text-slate-400 block">{t('discount') || 'Discount'}</span>
                       <span className="text-xs font-bold text-emerald-400">
                         - {formatCurrency((calculatedDiscount || 0))}
                       </span>
@@ -826,6 +840,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 <span>{settings.paymentSettings?.qrProvider || 'QR'} Payment</span>
               </h3>
               <button
+                aria-label="Close"
                 type="button"
                 onClick={() => setIsQrModalOpen(false)}
                 className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"

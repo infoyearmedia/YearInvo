@@ -112,6 +112,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
           </div>
 
           <button
+            aria-label="Close"
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
@@ -216,7 +217,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                 <Store className="w-4 h-4 text-[#ff5c01]" />
                 <span>{storeName}</span>
               </div>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                 sale.dueAmount > 0
                   ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                   : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'

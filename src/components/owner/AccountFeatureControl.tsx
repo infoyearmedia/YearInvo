@@ -229,7 +229,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   },
   {
     key: 'aiAssistant',
-    name: 'AI Business Assistant',
+    name: 'AI Business Assistant (coming soon)',
     nameBn: 'এআই সহকারী',
     description: 'Smart automated business recommendations, restocking insights & tips',
     category: 'core',
@@ -490,7 +490,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                 <Building className="w-4 h-4 text-purple-400" />
                 <span>Select Business Account</span>
               </h3>
-              <span className="px-2 py-0.5 rounded-full bg-purple-950 border border-purple-800/60 text-purple-300 font-mono text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-purple-950 border border-purple-800/60 text-purple-300 font-mono text-[11px] font-bold">
                 {allUsers.length} Users
               </span>
             </div>
@@ -558,7 +558,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                             <span className="text-slate-600">•</span>
                             <span className="text-purple-400 font-semibold">{u.subscriptionPlan}</span>
                           </p>
-                          <p className="text-[10px] text-slate-500 truncate">{u.email}</p>
+                          <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
                         </div>
                       </div>
 
@@ -590,11 +590,11 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                       <h3 className="font-black text-base text-white">
                         {selectedUser.brandName || selectedUser.ownerName}
                       </h3>
-                      <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-extrabold uppercase border border-purple-500/30">
+                      <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[11px] font-extrabold uppercase border border-purple-500/30">
                         {selectedUser.subscriptionPlan} Plan
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                        className={`px-2 py-0.5 rounded text-[11px] font-extrabold uppercase ${
                           selectedUser.status === 'blocked'
                             ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                             : selectedUser.status === 'suspended'
@@ -621,7 +621,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
 
                 {/* Feature stats counter badge */}
                 <div className="bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-800 text-right shrink-0">
-                  <div className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">
+                  <div className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">
                     Active Features
                   </div>
                   <div className="text-base font-black text-purple-400 flex items-center justify-end gap-1">
@@ -664,7 +664,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                     <button
                       onClick={handleEnableAll}
                       className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 hover:text-emerald-300 border border-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
-                      title="Enable all modules for this merchant"
+                      title="Enable all modules for this merchant" aria-label="Enable all modules for this merchant"
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>Enable All</span>
@@ -673,7 +673,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                     <button
                       onClick={handleDisableAll}
                       className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-rose-400 hover:text-rose-300 border border-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
-                      title="Disable non-essential modules"
+                      title="Disable non-essential modules" aria-label="Disable non-essential modules"
                     >
                       <span>Disable All</span>
                     </button>
@@ -681,7 +681,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                     <button
                       onClick={handleResetToDefault}
                       className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
-                      title="Reset to default system permissions"
+                      title="Reset to default system permissions" aria-label="Reset to default system permissions"
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-purple-400" />
                       <span>Reset</span>
@@ -734,7 +734,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                               {feat.name}
                             </h4>
                             {feat.nameBn && (
-                              <span className="text-[10px] text-slate-400">({feat.nameBn})</span>
+                              <span className="text-[11px] text-slate-400">({feat.nameBn})</span>
                             )}
                           </div>
                           <p className="text-[11px] text-slate-400 line-clamp-2 mt-0.5 leading-relaxed">

@@ -23,44 +23,91 @@ import {
 } from 'lucide-react';
 
 export const ReportsView: React.FC = () => {
-  const { metrics, sales, expenses, settings, language, t, formatCurrency } = useApp();
+  const {
+    metrics,
+    sales,
+    expenses,
+    purchases,
+    dueCollections,
+    adjustments,
+    products,
+    settings,
+    language,
+    formatCurrency,
+    storeBaseCurrency,
+  } = useApp();
   const isBn = language === 'bn';
 
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly' | 'all'>('monthly');
   const [activeTab, setActiveTab] = useState<'statement' | 'sales_breakdown' | 'expense_breakdown'>('statement');
 
-  // Filter data according to selected period
-  const todayStr = new Date().toISOString().split('T')[0];
-  const now = new Date();
-
-  const filteredSales = sales.filter((s) => {
-    if (period === 'all') return true;
-    const sDate = s.date.split('T')[0];
-    if (period === 'daily') return sDate === todayStr;
-    if (period === 'weekly') {
-      const diffDays = (now.getTime() - new Date(s.date).getTime()) / (1000 * 3600 * 24);
-      return diffDays <= 7;
+  // Calendar date (YYYY-MM-DD) of a record in the STORE timezone.
+  // Sale dates are UTC ISO datetimes; slicing them directly shifts
+  // late-evening/early-morning Dhaka sales into the wrong day.
+  // Date-only strings are already calendar dates and pass through.
+  const storeTimeZone = settings.timeZone || undefined;
+  const dateKey = (value?: string | null): string => {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value.split('T')[0];
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: storeTimeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(d);
+    } catch (e) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
-    if (period === 'monthly') return sDate.startsWith(todayStr.substring(0, 7));
-    if (period === 'yearly') return sDate.startsWith(todayStr.substring(0, 4));
-    return true;
-  });
+  };
+  const todayStr = dateKey(new Date().toISOString());
+  const weekStart = (() => {
+    const d = new Date(`${todayStr}T00:00:00`);
+    d.setDate(d.getDate() - 6);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
 
-  const filteredExpenses = expenses.filter((e) => {
+  // Bounded periods never include future-dated records.
+  const inPeriod = (value?: string | null): boolean => {
     if (period === 'all') return true;
-    const eDate = e.date.split('T')[0];
-    if (period === 'daily') return eDate === todayStr;
-    if (period === 'weekly') {
-      const diffDays = (now.getTime() - new Date(e.date).getTime()) / (1000 * 3600 * 24);
-      return diffDays <= 7;
-    }
-    if (period === 'monthly') return eDate.startsWith(todayStr.substring(0, 7));
-    if (period === 'yearly') return eDate.startsWith(todayStr.substring(0, 4));
+    const key = dateKey(value);
+    if (!key || key > todayStr) return false;
+    if (period === 'daily') return key === todayStr;
+    if (period === 'weekly') return key >= weekStart && key <= todayStr;
+    if (period === 'monthly') return key.startsWith(todayStr.substring(0, 7));
+    if (period === 'yearly') return key.startsWith(todayStr.substring(0, 4));
     return true;
-  });
+  };
 
-  // 1. Total Sales (Revenue)
+  const isVoidOrReturned = (s: any): boolean =>
+    ['void', 'voided', 'returned', 'cancelled', 'canceled', 'refunded'].includes(
+      String(s?.status || '').toLowerCase()
+    ) || (Number(s?.returnedAmount) || 0) > 0;
+
+  const periodSalesAll = sales.filter((s) => inPeriod(s.date));
+  const returnedSales = periodSalesAll.filter(isVoidOrReturned);
+  const filteredSales = periodSalesAll.filter((s) => !isVoidOrReturned(s));
+  const filteredExpenses = expenses.filter((e) => inPeriod(e.date));
+  const filteredPurchases = (purchases || []).filter((pur) => inPeriod(pur.date));
+  const filteredDueCollections = (dueCollections || []).filter((d) => inPeriod(d.date));
+  const filteredAdjustments = (adjustments || []).filter((a) => inPeriod(a.date));
+  const futureDatedCount =
+    period === 'all'
+      ? 0
+      : sales.filter((s) => dateKey(s.date) > todayStr).length +
+        expenses.filter((e) => dateKey(e.date) > todayStr).length;
+
+  // 1. Sales: subtotal - discounts + tax = revenue (total)
+  const totalSubtotal = filteredSales.reduce((acc, s) => acc + (Number(s.subtotal) || 0), 0);
+  const totalDiscounts = filteredSales.reduce((acc, s) => acc + (Number(s.discount) || 0), 0);
+  const totalTax = filteredSales.reduce((acc, s) => acc + (Number(s.tax) || 0), 0);
   const totalSales = filteredSales.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+  const totalReturns = returnedSales.reduce(
+    (acc, s) => acc + (Number((s as any).returnedAmount) || Number(s.total) || 0),
+    0
+  );
 
   // 2. Cost of Goods Sold (COGS / Buying Price of Sold Inventory)
   const costOfGoodsSold = filteredSales.reduce((acc, s) => {
@@ -80,22 +127,41 @@ export const ReportsView: React.FC = () => {
   // 4. Total Operating Expenses
   const totalExpenses = filteredExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
 
-  // 5. Net Profit & Net Loss Calculation
-  // Net Result = Gross Profit - Total Expenses
-  // If Gross Profit >= Total Expenses: Net Profit = Gross Profit - Total Expenses, Net Loss = 0
-  // If Total Expenses > Gross Profit: Net Loss = Total Expenses - Gross Profit, Net Profit = 0
+  // 5. Net Profit & Net Loss
   const netResult = grossProfit - totalExpenses;
   const isLoss = netResult < 0;
   const isProfit = netResult > 0;
-  const isBreakEven = netResult === 0;
 
   const netProfit = isProfit ? netResult : 0;
-  const netLoss = isLoss ? totalExpenses - grossProfit : 0; // Difference when expenses exceed gross profit
+  const netLoss = isLoss ? totalExpenses - grossProfit : 0;
 
   const netMarginPercent =
     totalSales > 0 ? ((Math.abs(netResult) / totalSales) * 100).toFixed(1) : '0';
 
   const periodNewDue = filteredSales.reduce((acc, s) => acc + (Number(s.dueAmount) || 0), 0);
+
+  // Cash-flow sections (NOT part of P&L above — revenue/COGS are already
+  // recognised at sale time, so counting collections or purchase payments
+  // again would double-count).
+  const customerDueCollected = filteredDueCollections
+    .filter((d) => d.type === 'customer')
+    .reduce((acc, d) => acc + (Number(d.amountPaid) || 0), 0);
+  const supplierDuePaid = filteredDueCollections
+    .filter((d) => d.type === 'supplier')
+    .reduce((acc, d) => acc + (Number(d.amountPaid) || 0), 0);
+  const purchaseTotal = filteredPurchases.reduce((acc, pur) => acc + (Number(pur.totalAmount) || 0), 0);
+  const purchasePaidAtPurchase = filteredPurchases.reduce((acc, pur) => acc + (Number(pur.paidAmount) || 0), 0);
+  const purchaseDueCreated = filteredPurchases.reduce((acc, pur) => acc + (Number(pur.dueAmount) || 0), 0);
+
+  // Inventory adjustments valued at current buying price (estimate).
+  const buyingPriceById = new Map<string, number>(
+    (products || []).map((prod): [string, number] => [prod.id, Number(prod.buyingPrice) || 0])
+  );
+  const adjustmentNetQty = filteredAdjustments.reduce((acc, a) => acc + (Number(a.quantity) || 0), 0);
+  const adjustmentValue = filteredAdjustments.reduce(
+    (acc, a) => acc + (Number(a.quantity) || 0) * (buyingPriceById.get(a.productId) || 0),
+    0
+  );
 
   // Group expenses by category for itemized breakdown
   const expensesByCategory = filteredExpenses.reduce<Record<string, number>>((acc, exp) => {
@@ -104,47 +170,67 @@ export const ReportsView: React.FC = () => {
     return acc;
   }, {});
 
-  // Money values render through the shared formatter (base currency -> display
-  // currency, with conversion), so a USD store sees converted $ amounts and a
-  // BDT store sees ৳ amounts — never a ৳-prefixed unconverted number.
   const formatVal = (val: unknown) => formatCurrency(val as number);
 
   const handleDownloadCSV = () => {
-    const reportData = [
+    // Raw numbers only (no currency symbols / % signs) so spreadsheet
+    // formulas work; the currency is stated once as its own row.
+    const raw = (v: number | undefined | null) => (Number(v) || 0).toFixed(2);
+    const reportData: string[][] = [
       ['PROFIT & LOSS FINANCIAL STATEMENT', ''],
       ['Store / Brand', getDisplayBrandName(settings.brandName)],
       ['Period', period.toUpperCase()],
-      ['Report Date', new Date().toISOString().split('T')[0]],
+      ['Report Date', todayStr],
+      ['Currency (all amounts are raw numbers in this currency)', storeBaseCurrency || settings.baseCurrency || settings.currency || ''],
       ['', ''],
       ['--- CORE PROFIT & LOSS METRICS ---', ''],
-      ['1. Total Sales (Revenue)', `${formatVal(totalSales)}`],
-      ['2. Cost of Goods Sold (COGS)', `${formatVal(costOfGoodsSold)}`],
-      ['3. Gross Profit (Sales - COGS)', `${formatVal(grossProfit)}`],
-      ['Gross Profit Margin (%)', `${grossMarginPercent}%`],
-      ['4. Total Operating Expenses', `${formatVal(totalExpenses)}`],
+      ['Sales Subtotal (before discount/tax)', raw(totalSubtotal)],
+      ['Less: Discounts Given', raw(totalDiscounts)],
+      ['Plus: Tax Collected', raw(totalTax)],
+      ['1. Total Sales (Revenue)', raw(totalSales)],
+      ['Returns / Voided Sales Excluded From Revenue', raw(totalReturns)],
+      ['2. Cost of Goods Sold (COGS)', raw(costOfGoodsSold)],
+      ['3. Gross Profit (Sales - COGS)', raw(grossProfit)],
+      ['Gross Profit Margin (%)', grossMarginPercent],
+      ['4. Total Operating Expenses', raw(totalExpenses)],
       ['', ''],
       ['--- NET FINANCIAL OUTCOME ---', ''],
       ['Status', isLoss ? 'NET LOSS' : isProfit ? 'NET PROFIT' : 'BREAK-EVEN'],
-      ['5. Net Profit', `${formatVal(netProfit)}`],
-      ['6. Net Loss (Total Loss)', `${formatVal(netLoss)}`],
-      ['Net Margin (%)', `${netMarginPercent}%`],
+      ['5. Net Profit', raw(netProfit)],
+      ['6. Net Loss (Total Loss)', raw(netLoss)],
+      ['Net Margin (%)', netMarginPercent],
+      ['', ''],
+      ['--- CASH FLOW (NOT IN P&L ABOVE) ---', ''],
+      ['New Customer Due Created in Period', raw(periodNewDue)],
+      ['Customer Due Collected in Period', raw(customerDueCollected)],
+      ['Supplier Due Paid in Period', raw(supplierDuePaid)],
+      ['Purchases in Period (total)', raw(purchaseTotal)],
+      ['Paid to Suppliers at Purchase', raw(purchasePaidAtPurchase)],
+      ['New Supplier Due Created in Period', raw(purchaseDueCreated)],
+      ['', ''],
+      ['--- INVENTORY ADJUSTMENTS (NOT IN P&L ABOVE) ---', ''],
+      ['Adjustment Records in Period', String(filteredAdjustments.length)],
+      ['Net Quantity Adjusted', String(adjustmentNetQty)],
+      ['Estimated Value at Buying Price', raw(adjustmentValue)],
       ['', ''],
       ['--- CUMULATIVE BALANCE & INVENTORY ---', ''],
-      ['New Due Created in Period', `${formatVal(periodNewDue)}`],
-      ['Total Customer Due Receivable (Cumulative)', `${formatVal(metrics?.totalDueCustomers)}`],
-      ['Total Supplier Due Payable (Cumulative)', `${formatVal(metrics?.totalDueSuppliers)}`],
-      ['Inventory Cost Valuation', `${formatVal(metrics?.totalInventoryCostValue)}`],
-      ['Inventory Retail Potential Value', `${formatVal(metrics?.totalInventorySellingValue)}`],
-      ['All-Time Cash Balance', `${formatVal(metrics?.totalBalance)}`],
+      ['Total Customer Due Receivable (Cumulative)', raw(metrics?.totalDueCustomers)],
+      ['Total Supplier Due Payable (Cumulative)', raw(metrics?.totalDueSuppliers)],
+      ['Inventory Cost Valuation', raw(metrics?.totalInventoryCostValue)],
+      ['Inventory Retail Potential Value', raw(metrics?.totalInventorySellingValue)],
+      ['All-Time Cash Balance', raw(metrics?.totalBalance)],
     ];
 
-    const csvContent = reportData.map((e) => e.map((cell) => `"${cell}"`).join(',')).join('\n');
+    const csvContent = reportData
+      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = `profit_loss_report_${period}_${todayStr}.csv`;
     a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -216,9 +302,17 @@ export const ReportsView: React.FC = () => {
             className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all self-start sm:self-auto cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>{isBn ? 'এক্সেল / CSV রিপোর্ট ডাউনলোড' : 'Export CSV / Excel'}</span>
+            <span>{isBn ? 'CSV রিপোর্ট ডাউনলোড' : 'Export CSV'}</span>
           </button>
         </div>
+
+        {futureDatedCount > 0 && (
+          <p className="text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
+            {isBn
+              ? `${futureDatedCount}টি ভবিষ্যৎ তারিখের রেকর্ড এই পিরিয়ডের হিসাব থেকে বাদ দেওয়া হয়েছে।`
+              : `${futureDatedCount} future-dated record(s) are excluded from this period.`}
+          </p>
+        )}
 
         {/* ========================================================================= */}
         {/* 1. DYNAMIC OUTCOME ALERT BANNER (High Visibility Net Profit vs Total Loss) */}
@@ -245,7 +339,7 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div className="text-left sm:text-right shrink-0 bg-white/70 dark:bg-slate-900/80 px-4 py-2.5 rounded-xl border border-rose-500/20">
-              <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider block">
                 🔴 {isBn ? 'মোট ক্ষতি (Total Loss)' : 'Total Loss'}
               </span>
               <span className="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400">
@@ -275,7 +369,7 @@ export const ReportsView: React.FC = () => {
             </div>
 
             <div className="text-left sm:text-right shrink-0 bg-white/70 dark:bg-slate-900/80 px-4 py-2.5 rounded-xl border border-emerald-500/20">
-              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
                 🟢 {isBn ? 'নিট লাভ (Net Profit)' : 'Net Profit'}
               </span>
               <span className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">
@@ -316,52 +410,52 @@ export const ReportsView: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             {/* 1. Total Sales */}
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
                 1. {isBn ? 'মোট বিক্রয় (Total Sales)' : 'Total Sales'}
               </span>
               <span className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 mt-1 block">
                 {formatVal(totalSales)}
               </span>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block mt-0.5">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
                 {filteredSales.length} {isBn ? 'টি চালান' : 'invoices'}
               </span>
             </div>
 
             {/* 2. Cost of Goods Sold (COGS) */}
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
                 2. {isBn ? 'বিক্রিত পণ্যের খরচ (COGS)' : 'Cost of Goods Sold'}
               </span>
               <span className="text-lg sm:text-xl font-black text-slate-700 dark:text-slate-300 mt-1 block">
                 {formatVal(costOfGoodsSold)}
               </span>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block mt-0.5">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
                 {isBn ? 'পণ্যের মোট কেনা দাম' : 'Item buying cost'}
               </span>
             </div>
 
             {/* 3. Gross Profit */}
             <div className="p-3.5 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40">
-              <span className="text-[10px] font-bold text-indigo-700 dark:text-indigo-400 uppercase block">
+              <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 uppercase block">
                 3. {isBn ? 'মোট লাভ (Gross Profit)' : 'Gross Profit'}
               </span>
               <span className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 mt-1 block">
                 {formatVal(grossProfit)}
               </span>
-              <span className="text-[10px] text-indigo-600/70 dark:text-indigo-400/70 block mt-0.5 font-medium">
+              <span className="text-[11px] text-indigo-600/70 dark:text-indigo-400/70 block mt-0.5 font-medium">
                 {grossMarginPercent}% {isBn ? 'মার্জিন' : 'margin'}
               </span>
             </div>
 
             {/* 4. Total Expenses */}
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
                 4. {isBn ? 'মোট খরচ (Total Expenses)' : 'Total Expenses'}
               </span>
               <span className="text-lg sm:text-xl font-black text-amber-600 dark:text-amber-400 mt-1 block">
                 {formatVal(totalExpenses)}
               </span>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block mt-0.5">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
                 {filteredExpenses.length} {isBn ? 'টি এন্ট্রি' : 'expense entries'}
               </span>
             </div>
@@ -374,13 +468,13 @@ export const ReportsView: React.FC = () => {
                   : 'bg-slate-50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-800 opacity-60'
               }`}
             >
-              <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">
+              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block">
                 5. {isBn ? 'নিট লাভ (Net Profit)' : 'Net Profit'}
               </span>
               <span className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1 block">
                 {formatVal(netProfit)}
               </span>
-              <span className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80 block mt-0.5">
+              <span className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 block mt-0.5">
                 {isProfit ? `${netMarginPercent}% ${isBn ? 'মুনাফা' : 'margin'}` : isBn ? 'লাভ হয়নি' : 'No profit'}
               </span>
             </div>
@@ -393,13 +487,13 @@ export const ReportsView: React.FC = () => {
                   : 'bg-slate-50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-800 opacity-60'
               }`}
             >
-              <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase block">
+              <span className="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase block">
                 6. {isBn ? 'নিট ক্ষতি (Net Loss)' : 'Net Loss'}
               </span>
               <span className="text-lg sm:text-xl font-black text-rose-600 dark:text-rose-400 mt-1 block">
                 {formatVal(netLoss)}
               </span>
-              <span className="text-[10px] text-rose-700/80 dark:text-rose-400/80 block mt-0.5">
+              <span className="text-[11px] text-rose-700/80 dark:text-rose-400/80 block mt-0.5">
                 {isLoss ? (isBn ? '🔴 ক্ষতি হয়েছে' : '🔴 Net loss incurred') : isBn ? 'ক্ষতি হয়নি' : 'No loss'}
               </span>
             </div>
@@ -409,7 +503,7 @@ export const ReportsView: React.FC = () => {
         {/* Secondary Cumulative Financial Indicators */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] font-semibold text-slate-500 uppercase block">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase block">
               {isBn ? 'নতুন বকেয়া (এই পিরিয়ডে)' : 'Period New Due Created'}
             </span>
             <span className="text-sm sm:text-base font-bold text-amber-600 dark:text-amber-400 mt-0.5 block">
@@ -418,7 +512,7 @@ export const ReportsView: React.FC = () => {
           </div>
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] font-semibold text-slate-500 uppercase block">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase block">
               {isBn ? 'কাস্টমার বকেয়া (পাওনা)' : 'Total Customer Receivable'}
             </span>
             <span className="text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400 mt-0.5 block">
@@ -427,7 +521,7 @@ export const ReportsView: React.FC = () => {
           </div>
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] font-semibold text-slate-500 uppercase block">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase block">
               {isBn ? 'সাপ্লায়ার বকেয়া (দেনা)' : 'Supplier Payable Due'}
             </span>
             <span className="text-sm sm:text-base font-bold text-orange-600 dark:text-orange-400 mt-0.5 block">
@@ -436,7 +530,7 @@ export const ReportsView: React.FC = () => {
           </div>
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-            <span className="text-[10px] font-semibold text-slate-500 uppercase block">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase block">
               {isBn ? 'মওজুদ স্টক খরচ মূল্য' : 'Inventory Cost Value'}
             </span>
             <span className="text-sm sm:text-base font-bold text-slate-700 dark:text-slate-300 mt-0.5 block">
@@ -445,12 +539,62 @@ export const ReportsView: React.FC = () => {
           </div>
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 col-span-2 sm:col-span-1">
-            <span className="text-[10px] font-semibold text-slate-500 uppercase block">
+            <span className="text-[11px] font-semibold text-slate-500 uppercase block">
               {isBn ? 'মোট ক্যাশ ব্যালেন্স' : 'Current Cash Balance'}
             </span>
             <span className="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 block">
               {formatVal(metrics?.totalBalance)}
             </span>
+          </div>
+        </div>
+
+        {/* Cash flow & inventory adjustments — shown for clarity, NOT added
+            into the P&L above (revenue/COGS already recognised at sale). */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              {isBn ? 'বকেয়া ও পারচেজ পেমেন্ট (ক্যাশ ফ্লো)' : 'Due Collections & Purchase Payments (Cash Flow)'}
+            </h4>
+            {[
+              [isBn ? 'কাস্টমার বকেয়া আদায়' : 'Customer Due Collected', customerDueCollected],
+              [isBn ? 'সাপ্লায়ার বকেয়া পরিশোধ' : 'Supplier Due Paid', supplierDuePaid],
+              [isBn ? 'মোট পারচেজ' : 'Purchases (Total)', purchaseTotal],
+              [isBn ? 'পারচেজের সময় পরিশোধ' : 'Paid to Suppliers at Purchase', purchasePaidAtPurchase],
+              [isBn ? 'নতুন সাপ্লায়ার বকেয়া' : 'New Supplier Due Created', purchaseDueCreated],
+            ].map(([label, value]) => (
+              <div key={label as string} className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
+                <span>{label}</span>
+                <span className="font-bold text-slate-800 dark:text-slate-100">{formatVal(value as number)}</span>
+              </div>
+            ))}
+            <p className="text-[11px] text-slate-400">
+              {isBn
+                ? 'এগুলো উপরের লাভ-ক্ষতিতে যোগ করা হয়নি — বিক্রয়ের সময়ই রেভিনিউ ও COGS ধরা হয়েছে, আবার যোগ করলে ডাবল কাউন্ট হবে।'
+                : 'Not added into profit above — revenue and COGS are already recognised at sale time; adding collections/purchase payments again would double-count.'}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+              {isBn ? 'ইনভেন্টরি অ্যাডজাস্টমেন্ট' : 'Inventory Adjustments'}
+            </h4>
+            <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
+              <span>{isBn ? 'অ্যাডজাস্টমেন্ট রেকর্ড' : 'Adjustment Records'}</span>
+              <span className="font-bold text-slate-800 dark:text-slate-100">{filteredAdjustments.length}</span>
+            </div>
+            <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
+              <span>{isBn ? 'নিট পরিমাণ পরিবর্তন' : 'Net Quantity Adjusted'}</span>
+              <span className="font-bold text-slate-800 dark:text-slate-100">{adjustmentNetQty}</span>
+            </div>
+            <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
+              <span>{isBn ? 'আনুমানিক মূল্য (কেনা দামে)' : 'Estimated Value at Buying Price'}</span>
+              <span className="font-bold text-slate-800 dark:text-slate-100">{formatVal(adjustmentValue)}</span>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {isBn
+                ? 'ক্ষতি/রাইট-অফসহ অ্যাডজাস্টমেন্ট উপরের নিট লাভে ধরা হয়নি; এখানে আলাদা করে দেখানো হয়েছে।'
+                : 'Adjustments (including damage/write-offs) are not included in net profit above; they are shown separately here.'}
+            </p>
           </div>
         </div>
 
@@ -504,6 +648,46 @@ export const ReportsView: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    <tr className="bg-white dark:bg-slate-900">
+                      <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
+                        {isBn ? 'বিক্রয় সাবটোটাল (ডিসকাউন্ট/ট্যাক্সের আগে)' : 'Sales Subtotal (before discount/tax)'}
+                      </td>
+                      <td className="p-3 sm:p-4 text-center text-slate-400 font-mono"></td>
+                      <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
+                        {formatVal(totalSubtotal)}
+                      </td>
+                    </tr>
+                    <tr className="bg-white dark:bg-slate-900">
+                      <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
+                        {isBn ? 'বাদ: দেওয়া ডিসকাউন্ট' : 'Less: Discounts Given'}
+                      </td>
+                      <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(-)</td>
+                      <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
+                        {formatVal(totalDiscounts)}
+                      </td>
+                    </tr>
+                    <tr className="bg-white dark:bg-slate-900">
+                      <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
+                        {isBn ? 'যোগ: আদায়কৃত ট্যাক্স' : 'Plus: Tax Collected'}
+                      </td>
+                      <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(+)</td>
+                      <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
+                        {formatVal(totalTax)}
+                      </td>
+                    </tr>
+                    {returnedSales.length > 0 && (
+                      <tr className="bg-white dark:bg-slate-900">
+                        <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
+                          {isBn
+                            ? `রিটার্ন/বাতিল বিক্রয় (${returnedSales.length}টি) — রেভিনিউ থেকে বাদ`
+                            : `Returns / Voided Sales (${returnedSales.length}) — excluded from revenue`}
+                        </td>
+                        <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(-)</td>
+                        <td className="p-3 sm:p-4 text-right font-bold text-rose-600 dark:text-rose-400">
+                          {formatVal(totalReturns)}
+                        </td>
+                      </tr>
+                    )}
                     {/* Revenue */}
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 font-bold text-slate-800 dark:text-slate-200">
@@ -623,7 +807,7 @@ export const ReportsView: React.FC = () => {
             <div>
               <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[11px]">
                     <tr>
                       <th className="p-3">Invoice No</th>
                       <th className="p-3">Date</th>
@@ -684,7 +868,7 @@ export const ReportsView: React.FC = () => {
             <div>
               <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[10px]">
+                  <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[11px]">
                     <tr>
                       <th className="p-3">Date</th>
                       <th className="p-3">Category</th>

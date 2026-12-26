@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabase';
-import { getSupabaseCustomers, getSupabaseSales, getSupabaseUser } from '../../services/supabaseDbService';
 import type { Customer, Sale } from '../../types';
 import { getCustomerStoreName } from '../../utils/brand';
 import {
@@ -37,8 +36,8 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
   const isBn = language === 'bn';
 
   // Public (logged-out) visitors have empty context data, so fetch the
-  // statement straight from Supabase (anon client; permissive RLS) when the
-  // requested customer/invoice is not already in this browser's data.
+  // statement via the public RPCs when the requested customer/invoice
+  // is not already in this browser's (signed-in owner's) data.
   const [publicCustomer, setPublicCustomer] = useState<Customer | null>(null);
   const [publicSales, setPublicSales] = useState<Sale[]>([]);
   const [publicInvoice, setPublicInvoice] = useState<Sale | null>(null);
@@ -61,68 +60,93 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 
   useEffect(() => {
     let cancelled = false;
+    // Public data comes ONLY from the get_public_invoice / get_public_due
+    // RPCs (audit 38): no direct table reads, so anon visitors can never
+    // enumerate customers/sales/users. The RPC returns just the minimal
+    // statement/invoice fields for the exact link that was shared.
+    const pick = (o: any, ...keys: string[]) => {
+      for (const k of keys) if (o && o[k] !== undefined && o[k] !== null) return o[k];
+      return undefined;
+    };
+    const num = (v: any) => Number(v) || 0;
+    const unwrap = (data: any) => (Array.isArray(data) ? data[0] : data);
+    const callRpc = async (fn: string, argSets: Record<string, string>[]) => {
+      for (const args of argSets) {
+        const { data, error } = await (supabase as any).rpc(fn, args);
+        if (!error && data) return unwrap(data);
+      }
+      return null;
+    };
+    const mapStore = (root: any) => {
+      const st = pick(root, 'store', 'shop', 'business') || root;
+      const brandName = pick(st, 'brandName', 'brand_name', 'storeName', 'store_name', 'name');
+      if (brandName || pick(st, 'phone', 'email')) {
+        setPublicStore({
+          brandName: brandName || '',
+          phone: pick(st, 'phone', 'mobile') || '',
+          email: pick(st, 'email') || '',
+          address: pick(st, 'address', 'storeAddress', 'store_address') || '',
+        });
+      }
+    };
+    const mapSale = (r: any): Sale =>
+      ({
+        id: String(pick(r, 'id', 'saleId', 'sale_id') || pick(r, 'invoiceNo', 'invoice_no') || ''),
+        invoiceNo: String(pick(r, 'invoiceNo', 'invoice_no', 'invoiceNumber') || ''),
+        date: pick(r, 'date', 'createdAt', 'created_at') || new Date().toISOString(),
+        total: num(pick(r, 'total', 'grandTotal', 'grand_total')),
+        paidAmount: num(pick(r, 'paidAmount', 'paid_amount', 'paid')),
+        dueAmount: num(pick(r, 'dueAmount', 'due_amount', 'due')),
+        subtotal: num(pick(r, 'subtotal', 'subTotal')),
+        discount: num(pick(r, 'discount')),
+        tax: num(pick(r, 'tax')),
+        items: (pick(r, 'items', 'lineItems', 'line_items') || []).map((it: any) => ({
+          productName: pick(it, 'productName', 'product_name', 'name') || 'Item',
+          quantity: num(pick(it, 'quantity', 'qty')) || 1,
+          sellingPrice: num(pick(it, 'sellingPrice', 'selling_price', 'price', 'unitPrice', 'unit_price')),
+          total: num(pick(it, 'total', 'lineTotal', 'line_total', 'amount')),
+        })),
+      }) as Sale;
+
     const loadPublic = async () => {
       try {
         if (dueCustomerId && !contextCustomer) {
-          let row: any = null;
-          const byId = await supabase.from('customers').select('*').eq('id', dueCustomerId).maybeSingle();
-          if (byId.data) row = byId.data;
-          else {
-            const digits = dueCustomerId.replace(/[^0-9]/g, '');
-            if (digits.length >= 7) {
-              const byPhone = await supabase.from('customers').select('*').ilike('phone', `%${digits}%`).limit(1).maybeSingle();
-              if (byPhone.data) row = byPhone.data;
-            }
-          }
-          if (row && !cancelled) {
-            const [custs, sals, owner] = await Promise.all([
-              getSupabaseCustomers(row.user_id),
-              getSupabaseSales(row.user_id),
-              getSupabaseUser(row.user_id),
-            ]);
-            if (cancelled) return;
-            const cust = custs.find((c) => c.id === row.id) || null;
-            setPublicCustomer(cust);
-            if (cust) {
-              setPublicSales(
-                sals.filter(
-                  (s) =>
-                    s.customerId === cust.id ||
-                    (s.customerName && cust.name && s.customerName.toLowerCase() === cust.name.toLowerCase())
-                )
-              );
-            }
-            if (owner) {
-              setPublicStore({
-                brandName: owner.brand_name || owner.brandName || '',
-                phone: owner.phone || '',
-                email: owner.email || '',
-                address: owner.store_address || owner.address || '',
-              });
-            }
+          const root = await callRpc('get_public_due', [
+            { p_customer_id: dueCustomerId },
+            { customer_id: dueCustomerId },
+            { p_due_customer_id: dueCustomerId },
+            { p_customer: dueCustomerId },
+          ]);
+          if (root && !cancelled) {
+            const c = pick(root, 'customer') || root;
+            setPublicCustomer({
+              id: String(pick(c, 'id', 'customerId', 'customer_id') || dueCustomerId),
+              name: pick(c, 'name', 'customerName', 'customer_name') || 'Customer',
+              phone: pick(c, 'phone', 'mobile') || '',
+              address: pick(c, 'address') || '',
+              dueAmount: num(pick(c, 'dueAmount', 'due_amount', 'totalDue', 'total_due', 'balance', 'outstanding')),
+              totalDue: num(pick(c, 'totalDue', 'total_due', 'dueAmount', 'due_amount', 'balance', 'outstanding')),
+            } as unknown as Customer);
+            const rows = pick(root, 'sales', 'invoices', 'transactions', 'history') || [];
+            setPublicSales(Array.isArray(rows) ? rows.map(mapSale) : []);
+            mapStore(root);
           }
         } else if (invoiceNo && !contextInvoice) {
-          const found = await supabase.from('sales').select('user_id').ilike('invoice_no', invoiceNo).limit(1).maybeSingle();
-          if (found.data && !cancelled) {
-            const [sals, owner] = await Promise.all([
-              getSupabaseSales(found.data.user_id),
-              getSupabaseUser(found.data.user_id),
-            ]);
-            if (cancelled) return;
-            setPublicInvoice(sals.find((s) => s.invoiceNo.toLowerCase() === invoiceNo.toLowerCase()) || null);
-            if (owner) {
-              setPublicStore({
-                brandName: owner.brand_name || owner.brandName || '',
-                phone: owner.phone || '',
-                email: owner.email || '',
-                address: owner.store_address || owner.address || '',
-              });
-            }
+          const root = await callRpc('get_public_invoice', [
+            { p_invoice_number: invoiceNo },
+            { p_invoice_no: invoiceNo },
+            { invoice_no: invoiceNo },
+            { p_invoice: invoiceNo },
+            { invoice: invoiceNo },
+          ]);
+          if (root && !cancelled) {
+            setPublicInvoice(mapSale(pick(root, 'invoice', 'sale') || root));
+            mapStore(root);
           }
         }
-      } catch (e) {
-        // Keep the existing Not Found state; a failed public fetch must never
-        // break the page.
+      } catch {
+        // Keep the existing Not Found state; a failed public fetch must
+        // never break the page.
       }
       if (!cancelled) setPublicChecked(true);
     };

@@ -68,7 +68,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
             <button
               onClick={onClose}
               className="absolute top-3 right-3 p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-              title="Close"
+              title="Close" aria-label="Close"
             >
               <X className="w-4 h-4" />
             </button>
@@ -114,7 +114,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
 
               <div className="flex justify-between items-center pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
                 <span className="text-slate-500 text-[11px]">Payment Status:</span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${
                   sale.dueAmount > 0
                     ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                     : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'

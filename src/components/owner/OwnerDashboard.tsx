@@ -183,101 +183,8 @@ export const OwnerDashboard: React.FC = () => {
   // Settings Sub-tab State
   const [settingsSubTab, setSettingsSubTab] = useState<'payment' | 'branding'>('payment');
 
-  // Owner Payment Settings State
-  const initialBd = settings.paymentSettings?.bangladesh || {
-    enabled: settings.paymentSettings?.localPaymentEnabled ?? true,
-    methods: {
-      bkash: {
-        enabled: true,
-        number: settings.paymentSettings?.paymentNumber || '01913181309',
-      },
-      nagad: {
-        enabled: true,
-        number: settings.paymentSettings?.paymentNumber || '01700000000',
-      },
-      rocket: {
-        enabled: false,
-        number: settings.paymentSettings?.paymentNumber || '01700000000',
-      },
-    },
-    receiverName: settings.paymentSettings?.receiverName || 'YearInvo Store',
-    storeName: settings.paymentSettings?.storeName || 'YearInvo Store',
-    transactionIdInstruction: settings.paymentSettings?.transactionIdInstruction || 'Copy your transaction ID and enter it below.',
-  };
-
-  const [localPaymentEnabled, setLocalPaymentEnabled] = useState<boolean>(
-    initialBd.enabled ?? true
-  );
-
-  const [bkashEnabled, setBkashEnabled] = useState<boolean>(
-    initialBd.methods?.bkash?.enabled ?? true
-  );
-  const [bkashNumber, setBkashNumber] = useState<string>(
-    initialBd.methods?.bkash?.number || settings.paymentSettings?.paymentNumber || '01913181309'
-  );
-
-  const [nagadEnabled, setNagadEnabled] = useState<boolean>(
-    initialBd.methods?.nagad?.enabled ?? true
-  );
-  const [nagadNumber, setNagadNumber] = useState<string>(
-    initialBd.methods?.nagad?.number || settings.paymentSettings?.paymentNumber || '01700000000'
-  );
-
-  const [rocketEnabled, setRocketEnabled] = useState<boolean>(
-    initialBd.methods?.rocket?.enabled ?? true
-  );
-  const [rocketNumber, setRocketNumber] = useState<string>(
-    initialBd.methods?.rocket?.number || settings.paymentSettings?.paymentNumber || '01900000000-1'
-  );
-
-  const [bankEnabled, setBankEnabled] = useState<boolean>(
-    (initialBd.methods as any)?.bank?.enabled ?? true
-  );
-  const [bankAccountNumber, setBankAccountNumber] = useState<string>(
-    (initialBd.methods as any)?.bank?.accountNumber || '1501203948501001'
-  );
-
-  const [receiverName, setReceiverName] = useState<string>(
-    initialBd.receiverName || settings.paymentSettings?.receiverName || 'YearInvo Store'
-  );
-  const [ownerStoreName, setOwnerStoreName] = useState<string>(
-    initialBd.storeName || settings.paymentSettings?.storeName || 'YearInvo Store'
-  );
-  const [transactionIdInstruction, setTransactionIdInstruction] = useState<string>(
-    initialBd.transactionIdInstruction || settings.paymentSettings?.transactionIdInstruction || 'Copy your transaction ID and enter it below.'
-  );
-
-  const [paymentSettingsSaved, setPaymentSettingsSaved] = useState(false);
-  const [paymentValidationError, setPaymentValidationError] = useState<string | null>(null);
-
-  // Sync state when settings context changes
-  useEffect(() => {
-    if (settings.paymentSettings) {
-      const bd = settings.paymentSettings.bangladesh;
-      if (bd) {
-        setLocalPaymentEnabled(bd.enabled ?? true);
-        setBkashEnabled(bd.methods?.bkash?.enabled ?? true);
-        setBkashNumber(bd.methods?.bkash?.number || '');
-        setNagadEnabled(bd.methods?.nagad?.enabled ?? true);
-        setNagadNumber(bd.methods?.nagad?.number || '');
-        setRocketEnabled(bd.methods?.rocket?.enabled ?? true);
-        setRocketNumber(bd.methods?.rocket?.number || '');
-        setBankEnabled((bd.methods as any)?.bank?.enabled ?? true);
-        setBankAccountNumber((bd.methods as any)?.bank?.accountNumber || '1501203948501001');
-        setReceiverName(bd.receiverName || '');
-        setOwnerStoreName(bd.storeName || '');
-        setTransactionIdInstruction(bd.transactionIdInstruction || '');
-      } else if (settings.paymentSettings.paymentNumber) {
-        setLocalPaymentEnabled(settings.paymentSettings.localPaymentEnabled ?? true);
-        setBkashNumber(settings.paymentSettings.paymentNumber);
-        setNagadNumber(settings.paymentSettings.paymentNumber);
-        setRocketNumber(settings.paymentSettings.paymentNumber);
-        setReceiverName(settings.paymentSettings.receiverName || '');
-        setOwnerStoreName(settings.paymentSettings.storeName || '');
-        setTransactionIdInstruction(settings.paymentSettings.transactionIdInstruction || '');
-      }
-    }
-  }, [settings.paymentSettings]);
+  // Global payment settings are edited only in LocalPaymentManagement
+  // (saved via savePlatformPaymentSettings, shown to all customers).
 
   // Strict Security Check: Only Super Admin (yearinvo@gmail.com) / PlatformOwner can view
   const isPlatformSuperAdmin =
@@ -510,12 +417,12 @@ export const OwnerDashboard: React.FC = () => {
       const p = u.subscriptionPlan || 'Free';
       planCounts[p] = (planCounts[p] || 0) + 1;
     });
+    // Display names are Free / Pro / Premium; legacy plan values
+    // (Starter, Business, Lifetime) are grouped under them.
     return [
-      { name: 'Free', value: planCounts.Free, color: '#64748B' },
-      { name: 'Starter', value: planCounts.Starter, color: '#3B82F6' },
+      { name: 'Free', value: planCounts.Free + planCounts.Starter, color: '#64748B' },
       { name: 'Pro', value: planCounts.Pro, color: '#8B5CF6' },
-      { name: 'Business', value: planCounts.Business, color: '#EC4899' },
-      { name: 'Lifetime', value: planCounts.Lifetime, color: '#F59E0B' },
+      { name: 'Premium', value: (planCounts.Premium || 0) + planCounts.Business + planCounts.Lifetime, color: '#EC4899' },
     ].filter((item) => item.value > 0);
   }, [allUsers]);
 
@@ -602,102 +509,6 @@ export const OwnerDashboard: React.FC = () => {
     setTimeout(() => setSettingsSaved(false), 3000);
   };
 
-  // Payment Settings Handler with Validation
-  const handleSavePaymentSettings = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPaymentValidationError(null);
-
-    if (localPaymentEnabled) {
-      if (!bkashEnabled && !nagadEnabled && !rocketEnabled && !bankEnabled) {
-        setPaymentValidationError('At least ONE Bangladesh payment method must be selected (bKash, Nagad, Rocket, or Bank Transfer).');
-        return;
-      }
-      if (bkashEnabled && !bkashNumber.trim()) {
-        setPaymentValidationError('bKash number cannot be empty when bKash is selected.');
-        return;
-      }
-      if (nagadEnabled && !nagadNumber.trim()) {
-        setPaymentValidationError('Nagad number cannot be empty when Nagad is selected.');
-        return;
-      }
-      if (rocketEnabled && !rocketNumber.trim()) {
-        setPaymentValidationError('Rocket number cannot be empty when Rocket is selected.');
-        return;
-      }
-      if (bankEnabled && !bankAccountNumber.trim()) {
-        setPaymentValidationError('Bank Account Number cannot be empty when Bank Wire is selected.');
-        return;
-      }
-      if (!receiverName.trim()) {
-        setPaymentValidationError('Receiver Name cannot be empty.');
-        return;
-      }
-      if (!ownerStoreName.trim()) {
-        setPaymentValidationError('Store Name cannot be empty.');
-        return;
-      }
-      if (!transactionIdInstruction.trim()) {
-        setPaymentValidationError('Transaction ID Instruction cannot be empty.');
-        return;
-      }
-    }
-
-    const activeList: string[] = [];
-    if (bkashEnabled) activeList.push('bKash');
-    if (nagadEnabled) activeList.push('Nagad');
-    if (rocketEnabled) activeList.push('Rocket DBBL');
-    if (bankEnabled) activeList.push('Bank Wire');
-
-    const primaryNumber = (bkashEnabled && bkashNumber.trim()) ||
-                          (nagadEnabled && nagadNumber.trim()) ||
-                          (rocketEnabled && rocketNumber.trim()) ||
-                          (bankEnabled && bankAccountNumber.trim()) || '';
-
-    updateSettings({
-      paymentSettings: {
-        localPaymentEnabled,
-        paymentMethod: activeList.join(' + ') || 'bKash',
-        paymentNumber: primaryNumber,
-        receiverName: receiverName.trim(),
-        storeName: ownerStoreName.trim(),
-        transactionIdInstruction: transactionIdInstruction.trim(),
-        bangladesh: {
-          enabled: localPaymentEnabled,
-          methods: {
-            bkash: {
-              enabled: bkashEnabled,
-              number: bkashNumber.trim(),
-            },
-            nagad: {
-              enabled: nagadEnabled,
-              number: nagadNumber.trim(),
-            },
-            rocket: {
-              enabled: rocketEnabled,
-              number: rocketNumber.trim(),
-            },
-            bank: {
-              enabled: bankEnabled,
-              accountNumber: bankAccountNumber.trim(),
-            },
-          },
-          receiverName: receiverName.trim(),
-          storeName: ownerStoreName.trim(),
-          transactionIdInstruction: transactionIdInstruction.trim(),
-        },
-        qrEnabled: settings.paymentSettings?.qrEnabled ?? true,
-        qrProvider: activeList[0] || 'bKash',
-        qrImageUrl: settings.paymentSettings?.qrImageUrl || '',
-        accountName: receiverName.trim(),
-        accountNumber: primaryNumber,
-        updatedAt: new Date().toISOString(),
-      },
-    });
-
-    setPaymentSettingsSaved(true);
-    setTimeout(() => setPaymentSettingsSaved(false), 3500);
-  };
-
   // Export User CSV
   const handleExportCSV = () => {
     const headers = ['User ID,Owner Name,Store Name,Email,Mobile,Role,Plan,Status,Created At'];
@@ -733,7 +544,7 @@ export const OwnerDashboard: React.FC = () => {
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 Master Administrative Rights
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold flex items-center gap-1">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-extrabold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 Realtime Supabase Active
               </span>
@@ -806,7 +617,7 @@ export const OwnerDashboard: React.FC = () => {
               <span>{tab.label}</span>
               {tab.badge && (
                 <span
-                  className={`px-1.5 py-0.2 text-[10px] rounded-full font-black ${
+                  className={`px-1.5 py-0.2 text-[11px] rounded-full font-black ${
                     isActive ? 'bg-white text-purple-700' : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
                   }`}
                 >
@@ -862,7 +673,7 @@ export const OwnerDashboard: React.FC = () => {
               </div>
               <div>
                 <p className="text-3xl font-black text-amber-400 tracking-tight">{formatNumber(premiumUsers)}</p>
-                <p className="text-xs text-slate-400 font-medium mt-1">Pro, Business &amp; Lifetime</p>
+                <p className="text-xs text-slate-400 font-medium mt-1">Pro &amp; Premium plans</p>
               </div>
             </div>
 
@@ -897,7 +708,7 @@ export const OwnerDashboard: React.FC = () => {
                 <Users className="w-5 h-5 text-slate-400" />
               </div>
               <p className="text-2xl font-black text-slate-200">{freeUsers}</p>
-              <p className="text-xs text-slate-400">Free starter accounts</p>
+              <p className="text-xs text-slate-400">Free plan accounts (30-day trial)</p>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
@@ -1023,7 +834,7 @@ export const OwnerDashboard: React.FC = () => {
                     <div>
                       <h4 className="font-bold text-sm text-white flex items-center gap-2">
                         <span>{u.brandName}</span>
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px] font-bold">
                           {u.role}
                         </span>
                       </h4>
@@ -1036,7 +847,7 @@ export const OwnerDashboard: React.FC = () => {
                       {u.subscriptionPlan} Plan
                     </span>
                     <span
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase ${
                         u.status === 'blocked'
                           ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                           : u.status === 'suspended'
@@ -1097,7 +908,7 @@ export const OwnerDashboard: React.FC = () => {
                     className={`p-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       viewMode === 'table' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
                     }`}
-                    title="Table View"
+                    title="Table View" aria-label="Table View"
                   >
                     <List className="w-4 h-4" />
                   </button>
@@ -1106,7 +917,7 @@ export const OwnerDashboard: React.FC = () => {
                     className={`p-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       viewMode === 'grid' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
                     }`}
-                    title="Grid Card View"
+                    title="Grid Card View" aria-label="Grid Card View"
                   >
                     <LayoutGrid className="w-4 h-4" />
                   </button>
@@ -1118,7 +929,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 text-xs">
               {/* Role Filter */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 mb-1">Role</label>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">Role</label>
                 <select
                   value={roleFilter}
                   onChange={(e) => {
@@ -1137,7 +948,7 @@ export const OwnerDashboard: React.FC = () => {
 
               {/* Plan Filter */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 mb-1">Plan</label>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">Plan</label>
                 <select
                   value={planFilter}
                   onChange={(e) => {
@@ -1148,16 +959,17 @@ export const OwnerDashboard: React.FC = () => {
                 >
                   <option value="all">All Plans</option>
                   <option value="Free">Free</option>
-                  <option value="Starter">Starter</option>
+                  <option value="Starter">Free (legacy: Starter)</option>
                   <option value="Pro">Pro</option>
-                  <option value="Business">Business</option>
-                  <option value="Lifetime">Lifetime</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Business">Premium (legacy: Business)</option>
+                  <option value="Lifetime">Premium (legacy: Lifetime)</option>
                 </select>
               </div>
 
               {/* Status Filter */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 mb-1">Status</label>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">Status</label>
                 <select
                   value={statusFilter}
                   onChange={(e) => {
@@ -1176,7 +988,7 @@ export const OwnerDashboard: React.FC = () => {
 
               {/* Date Filter */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 mb-1">Registration Date</label>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">Registration Date</label>
                 <select
                   value={dateFilter}
                   onChange={(e) => {
@@ -1194,7 +1006,7 @@ export const OwnerDashboard: React.FC = () => {
 
               {/* Sort By */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 mb-1">Sort By</label>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">Sort By</label>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
@@ -1236,7 +1048,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="bg-slate-950 text-slate-400 font-bold uppercase text-[10px] tracking-wider border-b border-slate-800">
+                  <thead className="bg-slate-950 text-slate-400 font-bold uppercase text-[11px] tracking-wider border-b border-slate-800">
                     <tr>
                       <th className="p-3.5">User / Merchant</th>
                       <th className="p-3.5">Store / Business</th>
@@ -1286,7 +1098,7 @@ export const OwnerDashboard: React.FC = () => {
                             <td className="p-3.5">
                               <div>
                                 <p className="font-bold text-slate-200">{u.brandName}</p>
-                                <p className="text-[10px] text-slate-400">{u.businessType || 'Retail'}</p>
+                                <p className="text-[11px] text-slate-400">{u.businessType || 'Retail'}</p>
                               </div>
                             </td>
 
@@ -1298,7 +1110,7 @@ export const OwnerDashboard: React.FC = () => {
                             {/* Role */}
                             <td className="p-3.5">
                               <span
-                                className={`px-2 py-0.5 rounded-md font-extrabold text-[10px] ${
+                                className={`px-2 py-0.5 rounded-md font-extrabold text-[11px] ${
                                   u.role === 'Owner'
                                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                                     : u.role === 'Manager'
@@ -1320,7 +1132,7 @@ export const OwnerDashboard: React.FC = () => {
                             {/* Status */}
                             <td className="p-3.5">
                               <span
-                                className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase inline-flex items-center gap-1 ${
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-black uppercase inline-flex items-center gap-1 ${
                                   isUserBlocked
                                     ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                                     : isUserSuspended
@@ -1356,7 +1168,7 @@ export const OwnerDashboard: React.FC = () => {
                                 <button
                                   onClick={() => setDetailUser(u)}
                                   className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                                  title="View Full Profile Details"
+                                  title="View Full Profile Details" aria-label="View Full Profile Details"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
@@ -1364,7 +1176,7 @@ export const OwnerDashboard: React.FC = () => {
                                 <button
                                   onClick={() => handleOpenEditModal(u)}
                                   className="p-1.5 bg-purple-950 hover:bg-purple-900 text-purple-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-800/60"
-                                  title="Edit User Profile"
+                                  title="Edit User Profile" aria-label="Edit User Profile"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
@@ -1375,7 +1187,7 @@ export const OwnerDashboard: React.FC = () => {
                                     setActiveTab('features');
                                   }}
                                   className="p-1.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-700/60"
-                                  title="Manage Account Feature Control"
+                                  title="Manage Account Feature Control" aria-label="Manage Account Feature Control"
                                 >
                                   <SlidersHorizontal className="w-3.5 h-3.5 text-purple-300" />
                                 </button>
@@ -1383,7 +1195,7 @@ export const OwnerDashboard: React.FC = () => {
                                 <button
                                   onClick={() => setResetModalUser(u)}
                                   className="p-1.5 bg-indigo-950 hover:bg-indigo-900 text-indigo-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-indigo-800/60"
-                                  title="Reset Password"
+                                  title="Reset Password" aria-label="Reset Password"
                                 >
                                   <Key className="w-3.5 h-3.5" />
                                 </button>
@@ -1394,7 +1206,7 @@ export const OwnerDashboard: React.FC = () => {
                                       <button
                                         onClick={() => setConfirmActionModal({ user: u, action: 'activate' })}
                                         className="p-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-emerald-800/60"
-                                        title="Unsuspend / Activate Account"
+                                        title="Unsuspend / Activate Account" aria-label="Unsuspend / Activate Account"
                                       >
                                         <UserCheck className="w-3.5 h-3.5" />
                                       </button>
@@ -1402,7 +1214,7 @@ export const OwnerDashboard: React.FC = () => {
                                       <button
                                         onClick={() => setConfirmActionModal({ user: u, action: 'suspend' })}
                                         className="p-1.5 bg-amber-950 hover:bg-amber-900 text-amber-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-amber-800/60"
-                                        title="Suspend Account"
+                                        title="Suspend Account" aria-label="Suspend Account"
                                       >
                                         <UserX className="w-3.5 h-3.5" />
                                       </button>
@@ -1412,7 +1224,7 @@ export const OwnerDashboard: React.FC = () => {
                                       <button
                                         onClick={() => setConfirmActionModal({ user: u, action: 'unblock' })}
                                         className="p-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-emerald-800/60"
-                                        title="Unblock Access"
+                                        title="Unblock Access" aria-label="Unblock Access"
                                       >
                                         <Unlock className="w-3.5 h-3.5" />
                                       </button>
@@ -1420,7 +1232,7 @@ export const OwnerDashboard: React.FC = () => {
                                       <button
                                         onClick={() => setConfirmActionModal({ user: u, action: 'block' })}
                                         className="p-1.5 bg-rose-950 hover:bg-rose-900 text-rose-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-rose-800/60"
-                                        title="Block Access completely"
+                                        title="Block Access completely" aria-label="Block Access completely"
                                       >
                                         <Ban className="w-3.5 h-3.5" />
                                       </button>
@@ -1429,7 +1241,7 @@ export const OwnerDashboard: React.FC = () => {
                                     <button
                                       onClick={() => setConfirmActionModal({ user: u, action: 'delete' })}
                                       className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-400 rounded-lg text-xs font-bold transition-all cursor-pointer border border-rose-800/40"
-                                      title="Delete Account"
+                                      title="Delete Account" aria-label="Delete Account"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -1483,7 +1295,7 @@ export const OwnerDashboard: React.FC = () => {
                           </div>
 
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
+                            className={`px-2 py-0.5 rounded text-[11px] font-black uppercase ${
                               isUserBlocked
                                 ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                                 : isUserSuspended
@@ -1532,7 +1344,7 @@ export const OwnerDashboard: React.FC = () => {
                         <button
                           onClick={() => handleOpenEditModal(u)}
                           className="p-1.5 bg-purple-950 hover:bg-purple-900 text-purple-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-800/60"
-                          title="Edit"
+                          title="Edit" aria-label="Edit"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -1543,7 +1355,7 @@ export const OwnerDashboard: React.FC = () => {
                             setActiveTab('features');
                           }}
                           className="p-1.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-700/60"
-                          title="Feature Access Control"
+                          title="Feature Access Control" aria-label="Feature Access Control"
                         >
                           <SlidersHorizontal className="w-3.5 h-3.5 text-purple-300" />
                         </button>
@@ -1551,7 +1363,7 @@ export const OwnerDashboard: React.FC = () => {
                         <button
                           onClick={() => setResetModalUser(u)}
                           className="p-1.5 bg-indigo-950 hover:bg-indigo-900 text-indigo-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-indigo-800/60"
-                          title="Reset Pass"
+                          title="Reset Pass" aria-label="Reset Pass"
                         >
                           <Key className="w-3.5 h-3.5" />
                         </button>
@@ -1637,7 +1449,7 @@ export const OwnerDashboard: React.FC = () => {
                 <Award className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Total Requests</span>
+                <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">Total Requests</span>
                 <span className="font-extrabold text-lg text-white">{subscriptionRequests.length}</span>
               </div>
             </div>
@@ -1647,7 +1459,7 @@ export const OwnerDashboard: React.FC = () => {
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Pending Review</span>
+                <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">Pending Review</span>
                 <span className="font-extrabold text-lg text-amber-400">{pendingRequests.length}</span>
               </div>
             </div>
@@ -1657,7 +1469,7 @@ export const OwnerDashboard: React.FC = () => {
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Active / Approved</span>
+                <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">Active / Approved</span>
                 <span className="font-extrabold text-lg text-emerald-400">{approvedRequests.length}</span>
               </div>
             </div>
@@ -1667,7 +1479,7 @@ export const OwnerDashboard: React.FC = () => {
                 <XCircle className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Cancelled / Revoked</span>
+                <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">Cancelled / Revoked</span>
                 <span className="font-extrabold text-lg text-rose-400">{cancelledRequests.length}</span>
               </div>
             </div>
@@ -1745,36 +1557,36 @@ export const OwnerDashboard: React.FC = () => {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="font-extrabold text-sm text-white">{req.brandName || 'N/A'}</h4>
-                          <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold text-[10px] border border-purple-500/30">
+                          <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold text-[11px] border border-purple-500/30">
                             {req.requestedPlan} Plan
                           </span>
                           {req.status === 'pending' && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-[11px]">
                               ● Pending Review
                             </span>
                           )}
                           {req.status === 'approved' && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[11px]">
                               ● Active / Approved
                             </span>
                           )}
                           {req.status === 'approved' && reqExpired && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 font-bold text-[11px]">
                               ⏱ Expired
                             </span>
                           )}
                           {req.status === 'cancelled' && (
-                            <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-[11px]">
                               ✕ Cancelled / Revoked
                             </span>
                           )}
                           {req.status === 'rejected' && (
-                            <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-bold text-[11px]">
                               ✕ Rejected
                             </span>
                           )}
                           {req.status === 'expired' && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 font-bold text-[11px]">
                               ⏱ Expired
                             </span>
                           )}
@@ -1789,7 +1601,7 @@ export const OwnerDashboard: React.FC = () => {
                         <button
                           onClick={() => setSelectedDetailRequest(req)}
                           className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-                          title="View Details and Audit Log"
+                          title="View Details and Audit Log" aria-label="View Details and Audit Log"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Details</span>
@@ -1839,27 +1651,27 @@ export const OwnerDashboard: React.FC = () => {
 
                     <div className="grid grid-cols-2 sm:grid-cols-7 gap-2 bg-slate-900/80 p-3 rounded-xl border border-slate-800 text-xs">
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Plan & Cycle</span>
+                        <span className="text-slate-500 block text-[11px]">Plan & Cycle</span>
                         <span className="font-bold text-amber-400">{req.requestedPlan} ({req.billingCycle})</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Payment Region</span>
+                        <span className="text-slate-500 block text-[11px]">Payment Region</span>
                         <span className="font-bold text-slate-200 capitalize">
                           {req.paymentRegion === 'international' ? 'International' : 'Bangladesh'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Payment Provider</span>
+                        <span className="text-slate-500 block text-[11px]">Payment Provider</span>
                         <span className="font-bold text-slate-200">{req.paymentProvider || req.paymentMethod}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Trx ID & Amount</span>
+                        <span className="text-slate-500 block text-[11px]">Trx ID & Amount</span>
                         <span className="font-mono text-purple-300 font-bold">
                           {req.transactionId || 'Manual'} • {req.currency === 'USD' || req.currency === '$' ? '$' : '৳'}{req.amount} ({req.currency || (req.paymentRegion === 'bangladesh' ? 'BDT' : 'USD')})
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">
+                        <span className="text-slate-500 block text-[11px]">
                           {req.status === 'approved' ? 'Approved Date' : req.status === 'cancelled' ? 'Cancelled Date' : 'Submitted Date'}
                         </span>
                         <span className="font-bold text-slate-300">
@@ -1871,13 +1683,13 @@ export const OwnerDashboard: React.FC = () => {
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Start Date</span>
+                        <span className="text-slate-500 block text-[11px]">Start Date</span>
                         <span className="font-bold text-slate-300">
                           {reqPeriod.startDate ? formatDate(reqPeriod.startDate) : '—'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[10px]">Expiry Date</span>
+                        <span className="text-slate-500 block text-[11px]">Expiry Date</span>
                         <span className={`font-bold ${reqExpired ? 'text-rose-400' : 'text-slate-300'}`}>
                           {reqPeriod.expiryDate ? formatDate(reqPeriod.expiryDate) : '—'}
                           {reqExpired ? ' (Expired)' : ''}
@@ -2096,7 +1908,7 @@ export const OwnerDashboard: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-                <h4 className="font-extrabold text-purple-400 uppercase text-[10px]">Merchant Profile</h4>
+                <h4 className="font-extrabold text-purple-400 uppercase text-[11px]">Merchant Profile</h4>
                 <div className="space-y-1 text-slate-300">
                   <p><strong>Store Name:</strong> {detailUser.brandName}</p>
                   <p><strong>Business Type:</strong> {detailUser.businessType}</p>
@@ -2107,9 +1919,9 @@ export const OwnerDashboard: React.FC = () => {
               </div>
 
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-                <h4 className="font-extrabold text-amber-400 uppercase text-[10px]">Account &amp; Security</h4>
+                <h4 className="font-extrabold text-amber-400 uppercase text-[11px]">Account &amp; Security</h4>
                 <div className="space-y-1 text-slate-300">
-                  <p><strong>User ID:</strong> <span className="font-mono text-[10px] text-purple-300">{detailUser.id}</span></p>
+                  <p><strong>User ID:</strong> <span className="font-mono text-[11px] text-purple-300">{detailUser.id}</span></p>
                   <p><strong>Role:</strong> {detailUser.role}</p>
                   <p><strong>Plan:</strong> {detailUser.subscriptionPlan}</p>
                   <p><strong>Status:</strong> <span className="uppercase font-bold">{detailUser.status || 'active'}</span></p>
@@ -2121,7 +1933,7 @@ export const OwnerDashboard: React.FC = () => {
 
             {detailUser.notes && (
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs">
-                <h4 className="font-extrabold text-slate-400 uppercase text-[10px] mb-1">Administrative Notes</h4>
+                <h4 className="font-extrabold text-slate-400 uppercase text-[11px] mb-1">Administrative Notes</h4>
                 <p className="text-slate-300">{detailUser.notes}</p>
               </div>
             )}
@@ -2244,10 +2056,11 @@ export const OwnerDashboard: React.FC = () => {
                     className="w-full py-2 px-3 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-purple-500"
                   >
                     <option value="Free">Free</option>
-                    <option value="Starter">Starter</option>
+                    <option value="Starter">Free (legacy: Starter)</option>
                     <option value="Pro">Pro</option>
-                    <option value="Business">Business</option>
-                    <option value="Lifetime">Lifetime</option>
+                    <option value="Premium">Premium</option>
+                    <option value="Business">Premium (legacy: Business)</option>
+                    <option value="Lifetime">Premium (legacy: Lifetime)</option>
                   </select>
                 </div>
 
@@ -2597,20 +2410,20 @@ export const OwnerDashboard: React.FC = () => {
               </h4>
               <div className="grid grid-cols-2 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs">
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Brand Name</span>
+                  <span className="text-slate-500 block text-[11px]">Brand Name</span>
                   <span className="font-extrabold text-white">{selectedDetailRequest.brandName || 'N/A'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Applicant Name</span>
+                  <span className="text-slate-500 block text-[11px]">Applicant Name</span>
                   <span className="font-bold text-slate-200">{selectedDetailRequest.userName || 'Merchant'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Email Address</span>
+                  <span className="text-slate-500 block text-[11px]">Email Address</span>
                   <span className="font-mono text-purple-300 text-[11px]">{selectedDetailRequest.userEmail}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">User ID (UID)</span>
-                  <span className="font-mono text-slate-400 text-[10px] truncate block">{selectedDetailRequest.userId || 'N/A'}</span>
+                  <span className="text-slate-500 block text-[11px]">User ID (UID)</span>
+                  <span className="font-mono text-slate-400 text-[11px] truncate block">{selectedDetailRequest.userId || 'N/A'}</span>
                 </div>
               </div>
             </div>
@@ -2623,48 +2436,48 @@ export const OwnerDashboard: React.FC = () => {
               </h4>
               <div className="grid grid-cols-2 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs">
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Requested Plan</span>
+                  <span className="text-slate-500 block text-[11px]">Requested Plan</span>
                   <span className="font-bold text-amber-400">{selectedDetailRequest.requestedPlan}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Billing Cycle</span>
+                  <span className="text-slate-500 block text-[11px]">Billing Cycle</span>
                   <span className="font-bold text-slate-200 capitalize">{selectedDetailRequest.billingCycle}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Payment Region</span>
+                  <span className="text-slate-500 block text-[11px]">Payment Region</span>
                   <span className="font-bold text-slate-200">
                     {selectedDetailRequest.paymentRegion === 'international' ? 'International Payment (USD)' : 'Bangladesh Payment (BDT)'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Payment Provider</span>
+                  <span className="text-slate-500 block text-[11px]">Payment Provider</span>
                   <span className="font-bold text-slate-200">
                     {selectedDetailRequest.paymentProvider || selectedDetailRequest.paymentMethod}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Transaction ID</span>
+                  <span className="text-slate-500 block text-[11px]">Transaction ID</span>
                   <span className="font-mono text-purple-300 font-bold">
                     {selectedDetailRequest.transactionId || 'Manual / None'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Payment Amount</span>
+                  <span className="text-slate-500 block text-[11px]">Payment Amount</span>
                   <span className="font-extrabold text-emerald-400">
                     {selectedDetailRequest.currency === 'USD' || selectedDetailRequest.currency === '$' ? '$' : '৳'}{selectedDetailRequest.amount} ({selectedDetailRequest.currency || (selectedDetailRequest.paymentRegion === 'bangladesh' ? 'BDT' : 'USD')})
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Subscription Status</span>
+                  <span className="text-slate-500 block text-[11px]">Subscription Status</span>
                   <span className="font-bold uppercase text-emerald-400">{selectedDetailRequest.status}</span>
                   {isRequestExpired(selectedDetailRequest) && (
-                    <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 font-bold text-[10px] normal-case">
+                    <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/50 font-bold text-[11px] normal-case">
                       ⏱ Expired
                     </span>
                   )}
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Subscription Start</span>
+                  <span className="text-slate-500 block text-[11px]">Subscription Start</span>
                   <span className="font-bold text-slate-300">
                     {getRequestPeriod(selectedDetailRequest).startDate
                       ? formatDate(getRequestPeriod(selectedDetailRequest).startDate)
@@ -2672,7 +2485,7 @@ export const OwnerDashboard: React.FC = () => {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[10px]">Subscription Expiry</span>
+                  <span className="text-slate-500 block text-[11px]">Subscription Expiry</span>
                   <span className={`font-bold ${isRequestExpired(selectedDetailRequest) ? 'text-rose-400' : 'text-slate-300'}`}>
                     {getRequestPeriod(selectedDetailRequest).expiryDate
                       ? formatDate(getRequestPeriod(selectedDetailRequest).expiryDate)
@@ -2682,25 +2495,25 @@ export const OwnerDashboard: React.FC = () => {
                 </div>
                 {selectedDetailRequest.currentPeriodStart && (
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Start Date</span>
+                    <span className="text-slate-500 block text-[11px]">Start Date</span>
                     <span className="font-bold text-slate-300">{formatDate(selectedDetailRequest.currentPeriodStart)}</span>
                   </div>
                 )}
                 {selectedDetailRequest.currentPeriodEnd && (
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Next Billing Date</span>
+                    <span className="text-slate-500 block text-[11px]">Next Billing Date</span>
                     <span className="font-bold text-purple-300">{formatDate(selectedDetailRequest.currentPeriodEnd)}</span>
                   </div>
                 )}
                 {selectedDetailRequest.paddleSubscriptionId && (
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Paddle Subscription ID</span>
+                    <span className="text-slate-500 block text-[11px]">Paddle Subscription ID</span>
                     <span className="font-mono text-indigo-300 font-bold">{selectedDetailRequest.paddleSubscriptionId}</span>
                   </div>
                 )}
                 {selectedDetailRequest.paddlePriceId && (
                   <div>
-                    <span className="text-slate-500 block text-[10px]">Paddle Price ID</span>
+                    <span className="text-slate-500 block text-[11px]">Paddle Price ID</span>
                     <span className="font-mono text-indigo-300 font-bold">{selectedDetailRequest.paddlePriceId}</span>
                   </div>
                 )}
@@ -2748,7 +2561,7 @@ export const OwnerDashboard: React.FC = () => {
 
                 {selectedDetailRequest.notes && (
                   <div className="border-t border-slate-800/80 pt-2">
-                    <span className="text-slate-400 block text-[10px]">Notes / Comments:</span>
+                    <span className="text-slate-400 block text-[11px]">Notes / Comments:</span>
                     <p className="text-slate-200 text-xs bg-slate-900 p-2 rounded-lg mt-1 italic border border-slate-800">
                       "{selectedDetailRequest.notes}"
                     </p>

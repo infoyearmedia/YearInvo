@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Purchase, PurchaseItem, Supplier } from '../../types';
 import { PurchaseInvoiceModal } from './PurchaseInvoiceModal';
+import { saveUserCloudCollectionsBatch } from '../../services/cloudSyncService';
 import {
   ShoppingBag,
   Plus,
@@ -22,6 +23,8 @@ import {
   Eye,
   ArrowUpDown,
   History,
+  Undo2,
+  X,
 } from 'lucide-react';
 
 export const PurchasesView: React.FC = () => {
@@ -34,6 +37,9 @@ export const PurchasesView: React.FC = () => {
     collectDue,
     dueCollections,
     settings,
+    user,
+    importDataJSON,
+    isDemoMode,
     language,
     t,
     formatCurrency,
@@ -57,6 +63,79 @@ export const PurchasesView: React.FC = () => {
   const [payDueAmount, setPayDueAmount] = useState<number>(0);
   const [payDueMethod, setPayDueMethod] = useState<'Cash' | 'Bank' | 'Mobile'>('Cash');
   const [payDueNote, setPayDueNote] = useState('');
+  const [purchaseToReverse, setPurchaseToReverse] = useState<Purchase | null>(null);
+  const [isReversingPurchase, setIsReversingPurchase] = useState(false);
+
+  /**
+   * Void/return a purchase: AppContext exposes no deletePurchase, so this
+   * reverses its effects in ONE update of each collection (importDataJSON
+   * sets whole collections at once) and persists them to the cloud.
+   * Stock added by the purchase is removed (clamped at 0 — items already
+   * sold cannot be un-stocked, and the confirm dialog warns about that),
+   * and the supplier due/count are rolled back.
+   */
+  const handleReversePurchase = async () => {
+    if (!purchaseToReverse || isReversingPurchase) return;
+    setIsReversingPurchase(true);
+    try {
+      const purchase = purchaseToReverse;
+      const qtyByProduct = new Map<string, number>();
+      purchase.items.forEach((item) => {
+        qtyByProduct.set(
+          item.productId,
+          (qtyByProduct.get(item.productId) || 0) + (Number(item.quantity) || 0)
+        );
+      });
+      const nextProducts = products.map((prod) => {
+        const remove = qtyByProduct.get(prod.id);
+        if (!remove) return prod;
+        const newStock = Math.max(0, (Number(prod.currentStock) || 0) - remove);
+        return {
+          ...prod,
+          currentStock: newStock,
+          status: (newStock === 0
+            ? 'out_of_stock'
+            : newStock <= (Number(prod.minStockAlert) || 0)
+              ? 'low'
+              : 'active') as typeof prod.status,
+        };
+      });
+      const nextSuppliers = suppliers.map((sup) =>
+        sup.id === purchase.supplierId
+          ? {
+              ...sup,
+              dueAmount: Math.max(0, (Number(sup.dueAmount) || 0) - (Number(purchase.dueAmount) || 0)),
+              totalPurchasesCount: Math.max(0, (Number(sup.totalPurchasesCount) || 0) - 1),
+            }
+          : sup
+      );
+      const nextPurchases = purchases.filter((x) => x.id !== purchase.id);
+
+      importDataJSON(
+        JSON.stringify({ purchases: nextPurchases, products: nextProducts, suppliers: nextSuppliers })
+      );
+      try {
+        localStorage.setItem('biz_purchases', JSON.stringify(nextPurchases));
+        localStorage.setItem('biz_products', JSON.stringify(nextProducts));
+        localStorage.setItem('biz_suppliers', JSON.stringify(nextSuppliers));
+        if (user?.id) {
+          localStorage.setItem(`biz_purchases_${user.id}`, JSON.stringify(nextPurchases));
+          localStorage.setItem(`biz_products_${user.id}`, JSON.stringify(nextProducts));
+          localStorage.setItem(`biz_suppliers_${user.id}`, JSON.stringify(nextSuppliers));
+        }
+      } catch (e) {}
+      if (user?.id && !isDemoMode) {
+        await saveUserCloudCollectionsBatch(user.id, {
+          purchases: { items: nextPurchases },
+          products: { items: nextProducts },
+          suppliers: { items: nextSuppliers },
+        });
+      }
+      setPurchaseToReverse(null);
+    } finally {
+      setIsReversingPurchase(false);
+    }
+  };
 
   // New Purchase Form State
   const [newPurchaseSupplierId, setNewPurchaseSupplierId] = useState('');
@@ -202,12 +281,20 @@ export const PurchasesView: React.FC = () => {
   const handlePaySupplierDue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payDueSupplier || payDueAmount <= 0) return;
+    // Clamp to the supplier's live outstanding due — overpayment would
+    // corrupt the due-collection history.
+    const liveSupplier = suppliers.find((sup) => sup.id === payDueSupplier.id);
+    const clampedAmount = Math.min(
+      payDueAmount,
+      Math.max(0, Number(liveSupplier?.dueAmount) || 0)
+    );
+    if (clampedAmount <= 0) return;
 
     try {
       await collectDue({
         type: 'supplier',
         entityId: payDueSupplier.id,
-        amountPaid: payDueAmount,
+        amountPaid: clampedAmount,
         paymentMethod: payDueMethod,
         note: payDueNote || `Payment against outstanding purchases`,
       });
@@ -222,9 +309,28 @@ export const PurchasesView: React.FC = () => {
   };
 
   // Filtered Purchases
+  const localDateKey = (value?: string | null): string => {
+    if (!value) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value.split('T')[0];
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: settings.timeZone || undefined,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(d);
+    } catch (e) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  };
+
   const filteredPurchases = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const now = new Date();
+    const todayStr = localDateKey(new Date().toISOString());
+    const weekStartDate = new Date(`${todayStr}T00:00:00`);
+    weekStartDate.setDate(weekStartDate.getDate() - 6);
+    const weekStartStr = `${weekStartDate.getFullYear()}-${String(weekStartDate.getMonth() + 1).padStart(2, '0')}-${String(weekStartDate.getDate()).padStart(2, '0')}`;
 
     return purchases.filter((p) => {
       // Search
@@ -244,17 +350,14 @@ export const PurchasesView: React.FC = () => {
 
       // Date
       let matchesDate = true;
-      const pDate = p.date.split('T')[0];
+      const pDate = localDateKey(p.date);
       if (dateFilter === 'today') matchesDate = pDate === todayStr;
-      if (dateFilter === 'week') {
-        const diff = (now.getTime() - new Date(p.date).getTime()) / (1000 * 3600 * 24);
-        matchesDate = diff <= 7;
-      }
-      if (dateFilter === 'month') matchesDate = pDate.startsWith(todayStr.substring(0, 7));
+      if (dateFilter === 'week') matchesDate = pDate >= weekStartStr && pDate <= todayStr;
+      if (dateFilter === 'month') matchesDate = pDate.startsWith(todayStr.substring(0, 7)) && pDate <= todayStr;
 
       return matchesSearch && matchesStatus && matchesSupplier && matchesDate;
     });
-  }, [purchases, searchQuery, statusFilter, supplierFilter, dateFilter]);
+  }, [purchases, searchQuery, statusFilter, supplierFilter, dateFilter, settings.timeZone]);
 
   // Overall Metrics — recomputed from purchases minus collections, the same
   // way SupplierDirectoryView computes supplier dues (stored supplier.dueAmount
@@ -267,8 +370,8 @@ export const PurchasesView: React.FC = () => {
     purchases.reduce((acc, p) => acc + (Number(p.paidAmount) || 0), 0) + supplierSubsequentPaid;
   const totalPurchasesDue = Math.max(0, totalPurchasesAmount - totalPurchasesPaid);
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayPurchases = purchases.filter((p) => p.date.startsWith(todayStr));
+  const todayStr = localDateKey(new Date().toISOString());
+  const todayPurchases = purchases.filter((p) => localDateKey(p.date) === todayStr);
   const todayPurchasesTotal = todayPurchases.reduce((acc, p) => acc + (Number(p.totalAmount) || 0), 0);
 
   // CSV Export
@@ -321,7 +424,7 @@ export const PurchasesView: React.FC = () => {
           <button
             onClick={handleExportCSV}
             className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs"
-            title="Download CSV"
+            title="Download CSV" aria-label="Download CSV"
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export</span>
@@ -350,7 +453,7 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-slate-800 dark:text-slate-100">
             {formatCurrency((totalPurchasesAmount || 0))}
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">{purchases.length} invoices recorded</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{purchases.length} invoices recorded</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -365,7 +468,7 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">
             {formatCurrency((totalPurchasesPaid || 0))}
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">Cleared vendor payments</span>
+          <span className="text-[11px] text-slate-400 font-semibold">Cleared vendor payments</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -380,7 +483,7 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-rose-600 dark:text-rose-400">
             {formatCurrency((totalPurchasesDue || 0))}
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">Outstanding balance to suppliers</span>
+          <span className="text-[11px] text-slate-400 font-semibold">Outstanding balance to suppliers</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -395,7 +498,7 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">
             {formatCurrency((todayPurchasesTotal || 0))}
           </p>
-          <span className="text-[10px] text-slate-400 font-semibold">{todayPurchases.length} invoices today</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{todayPurchases.length} invoices today</span>
         </div>
       </div>
 
@@ -488,7 +591,7 @@ export const PurchasesView: React.FC = () => {
                       <span className="font-mono font-bold text-blue-600 dark:text-blue-400 block">
                         {purchase.purchaseNo}
                       </span>
-                      <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
+                      <span className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
                         <Calendar className="w-3 h-3" />
                         {new Date(purchase.date).toLocaleDateString()}
                       </span>
@@ -500,7 +603,7 @@ export const PurchasesView: React.FC = () => {
                         <span>{purchase.supplierName}</span>
                       </div>
                       {supp?.company && (
-                        <span className="text-[10px] text-slate-400 block pl-5">{supp.company}</span>
+                        <span className="text-[11px] text-slate-400 block pl-5">{supp.company}</span>
                       )}
                     </td>
 
@@ -508,7 +611,7 @@ export const PurchasesView: React.FC = () => {
                       <span className="font-semibold text-slate-800 dark:text-slate-200">
                         {purchase.items.length} items
                       </span>
-                      <span className="text-[10px] text-slate-400 block truncate max-w-xs">
+                      <span className="text-[11px] text-slate-400 block truncate max-w-xs">
                         {purchase.items.map((i) => `${i.productName} (${i.quantity})`).join(', ')}
                       </span>
                     </td>
@@ -533,11 +636,11 @@ export const PurchasesView: React.FC = () => {
 
                     <td className="p-3.5 text-center">
                       {purchase.dueAmount > 0 ? (
-                        <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 text-[10px] font-black uppercase">
+                        <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 text-[11px] font-black uppercase">
                           Due Pending
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 text-[10px] font-black uppercase">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 text-[11px] font-black uppercase">
                           Paid
                         </span>
                       )}
@@ -548,10 +651,19 @@ export const PurchasesView: React.FC = () => {
                         <button
                           onClick={() => setSelectedInvoice(purchase)}
                           className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold text-xs hover:bg-blue-100 transition-all flex items-center gap-1"
-                          title="View Invoice"
+                          title="View Invoice" aria-label="View Invoice"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Invoice</span>
+                        </button>
+
+                        <button
+                          onClick={() => setPurchaseToReverse(purchase)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                          title="Void / return this purchase"
+                          aria-label={`Void or return purchase ${purchase.purchaseNo}`}
+                        >
+                          <Undo2 className="w-4 h-4" />
                         </button>
 
                         {purchase.dueAmount > 0 && supp && (
@@ -562,7 +674,7 @@ export const PurchasesView: React.FC = () => {
                               setIsPayDueModalOpen(true);
                             }}
                             className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all"
-                            title="Pay Supplier Due"
+                            title="Pay Supplier Due" aria-label="Pay Supplier Due"
                           >
                             Pay Due
                           </button>
@@ -576,6 +688,59 @@ export const PurchasesView: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {purchaseToReverse && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
+                Void / Return Purchase — {purchaseToReverse.purchaseNo}
+              </h3>
+              <button
+                onClick={() => setPurchaseToReverse(null)}
+                aria-label="Close"
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
+              <li>
+                Stock added by this purchase will be removed (
+                {purchaseToReverse.items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)}{' '}
+                units). Items already sold cannot be un-stocked — stock stops at 0.
+              </li>
+              <li>
+                Refund expected from supplier:{' '}
+                <strong>{formatCurrency(purchaseToReverse.paidAmount || 0)}</strong>
+                {(purchaseToReverse.dueAmount || 0) > 0 &&
+                  ` • supplier due cancelled: ${formatCurrency(purchaseToReverse.dueAmount)}`}
+              </li>
+              <li>
+                The purchase record will be removed from all reports. Product buying prices set
+                by this purchase are not restored. This cannot be undone.
+              </li>
+            </ul>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPurchaseToReverse(null)}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-500 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isReversingPurchase}
+                onClick={handleReversePurchase}
+                className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer"
+              >
+                {isReversingPurchase ? 'Reversing...' : 'Yes, Void This Purchase'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modal 1: Create New Purchase */}
       {isCreateModalOpen && (
@@ -660,7 +825,7 @@ export const PurchasesView: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                   {/* Select Product */}
                   <div className="sm:col-span-5">
-                    <label className="text-[10px] font-bold text-slate-500 block mb-1">Select Product</label>
+                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Select Product</label>
                     <select
                       value={selectedProductToAdd}
                       onChange={(e) => {
@@ -684,7 +849,7 @@ export const PurchasesView: React.FC = () => {
 
                   {/* Buying Price */}
                   <div className="sm:col-span-3">
-                    <label className="text-[10px] font-bold text-slate-500 block mb-1">Purchase Price ({symbol})</label>
+                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Purchase Price ({symbol})</label>
                     <input
                       type="number"
                       min="0"
@@ -698,7 +863,7 @@ export const PurchasesView: React.FC = () => {
 
                   {/* Quantity */}
                   <div className="sm:col-span-2">
-                    <label className="text-[10px] font-bold text-slate-500 block mb-1">Quantity</label>
+                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Quantity</label>
                     <input
                       type="number"
                       min="1"
@@ -727,7 +892,7 @@ export const PurchasesView: React.FC = () => {
                 {newPurchaseItems.length > 0 && (
                   <div className="mt-3 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900">
                     <table className="w-full text-left">
-                      <thead className="bg-slate-100 dark:bg-slate-800 text-[10px] uppercase font-bold text-slate-500">
+                      <thead className="bg-slate-100 dark:bg-slate-800 text-[11px] uppercase font-bold text-slate-500">
                         <tr>
                           <th className="p-2.5">Product Name</th>
                           <th className="p-2.5 text-center">Qty</th>
@@ -822,7 +987,7 @@ export const PurchasesView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setNewPurchasePaidAmount(purchaseSubtotal)}
-                        className="px-2.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-extrabold shrink-0"
+                        className="px-2.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-extrabold shrink-0"
                       >
                         Full Paid
                       </button>

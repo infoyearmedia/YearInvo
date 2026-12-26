@@ -175,7 +175,7 @@ export const ProfileView: React.FC = () => {
               )}
 
               {/* Quick Upload Button Badge */}
-              <button
+              <button aria-label="Change Photo"
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploadingPhoto}
@@ -191,7 +191,7 @@ export const ProfileView: React.FC = () => {
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
                   {displayName}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                   {user?.subscriptionPlan || 'Free'}
                 </span>
               </div>
@@ -280,7 +280,7 @@ export const ProfileView: React.FC = () => {
               placeholder="e.g. Tanvir Ahmed"
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01] transition-colors"
             />
-            <p className="text-[10px] text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-400 mt-1">
               This name will be displayed across the header, invoices, and system greetings.
             </p>
           </div>
@@ -297,7 +297,7 @@ export const ProfileView: React.FC = () => {
               value={formData.email}
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-500 cursor-not-allowed"
             />
-            <p className="text-[10px] text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-400 mt-1">
               Authentication email is linked to your Supabase security credentials.
             </p>
           </div>
@@ -327,7 +327,7 @@ export const ProfileView: React.FC = () => {
               type="text"
               value={formData.mobile}
               onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-              placeholder="e.g. +880 1712 345678"
+              placeholder="e.g. +880 1XXX XXXXXX"
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01] transition-colors"
             />
           </div>

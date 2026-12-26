@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 export const SalesCalendarView: React.FC = () => {
-  const { sales, formatMoney, formatCurrency, displayCurrency } = useApp();
+  const { sales, settings, formatMoney, formatCurrency, displayCurrency } = useApp();
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDaySales, setSelectedDaySales] = useState<{
@@ -50,9 +50,26 @@ export const SalesCalendarView: React.FC = () => {
     // Map sales by date string (YYYY-MM-DD)
     const salesByDate: Record<string, { totalRevenue: number; orderCount: number; sales: Sale[] }> = {};
 
+    // Group by store-local calendar date (sale dates are UTC ISO).
+    const localDateKey = (value: string): string => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+      const d = new Date(value);
+      if (isNaN(d.getTime())) return value.split('T')[0];
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: settings.timeZone || undefined,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(d);
+      } catch (e) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+    };
+
     sales.forEach((s) => {
       if (!s.date) return;
-      const datePart = s.date.split('T')[0];
+      const datePart = localDateKey(s.date);
       if (!salesByDate[datePart]) {
         salesByDate[datePart] = { totalRevenue: 0, orderCount: 0, sales: [] };
       }
@@ -80,13 +97,14 @@ export const SalesCalendarView: React.FC = () => {
     }
 
     return days;
-  }, [year, month, sales]);
+  }, [year, month, sales, settings.timeZone]);
 
   // Current month aggregates
-  const monthSales = useMemo(() => {
-    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
-    return sales.filter((s) => s.date.startsWith(prefix));
-  }, [year, month, sales]);
+  // Derive from the store-local grouped calendar data, not UTC prefixes.
+  const monthSales = useMemo(
+    () => calendarData.flatMap((d) => (d ? d.sales : [])),
+    [calendarData]
+  );
 
   const monthTotalRevenue = monthSales.reduce((sum, s) => sum + s.total, 0);
   const monthTotalOrders = monthSales.length;
@@ -179,7 +197,19 @@ export const SalesCalendarView: React.FC = () => {
             }
 
             const hasSales = item.orderCount > 0;
-            const isToday = item.dateStr === new Date().toISOString().split('T')[0];
+            const isToday = item.dateStr === (() => {
+              try {
+                return new Intl.DateTimeFormat('en-CA', {
+                  timeZone: settings.timeZone || undefined,
+                  year: 'numeric',
+                  month: '2-digit',
+                  day: '2-digit',
+                }).format(new Date());
+              } catch (e) {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+              }
+            })();
 
             return (
               <div
@@ -202,7 +232,7 @@ export const SalesCalendarView: React.FC = () => {
                     {item.day}
                   </span>
                   {hasSales && (
-                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded-md">
+                    <span className="text-[11px] font-semibold text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded-md">
                       {item.orderCount} orders
                     </span>
                   )}
@@ -215,7 +245,7 @@ export const SalesCalendarView: React.FC = () => {
                     </p>
                   </div>
                 ) : (
-                  <div className="mt-2 text-[10px] text-slate-600 text-right">No sales</div>
+                  <div className="mt-2 text-[11px] text-slate-600 text-right">No sales</div>
                 )}
               </div>
             );
@@ -243,6 +273,7 @@ export const SalesCalendarView: React.FC = () => {
                 </p>
               </div>
               <button
+                aria-label="Close"
                 onClick={() => setSelectedDaySales(null)}
                 className="p-1 text-slate-400 hover:text-white rounded-lg"
               >
@@ -257,7 +288,7 @@ export const SalesCalendarView: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-white uppercase">{sale.invoiceNo}</span>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
                         {sale.paymentMethod}
                       </span>
                     </div>
@@ -272,7 +303,7 @@ export const SalesCalendarView: React.FC = () => {
                   <div className="text-right">
                     <p className="text-sm font-black text-emerald-400">{formatMoney(sale.total)}</p>
                     {sale.dueAmount > 0 && (
-                      <p className="text-[10px] text-amber-400">
+                      <p className="text-[11px] text-amber-400">
                         Due: {formatMoney(sale.dueAmount)}
                       </p>
                     )}

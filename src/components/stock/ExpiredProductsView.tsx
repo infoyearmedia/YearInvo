@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 
 export const ExpiredProductsView: React.FC = () => {
-  const { products, updateProduct, deleteProduct, adjustStock, settings, t, language, formatCurrency } = useApp();
+  const appContext = useApp();
+  const { products, updateProduct, deleteProduct, adjustStock, settings, t, language, formatCurrency } = appContext;
   const isBn = language === 'bn';
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -88,10 +89,34 @@ export const ExpiredProductsView: React.FC = () => {
   };
 
   const handleWriteOffAll = async () => {
+    // Snapshot first: the list changes as each write-off lands, and looping
+    // over live state can skip/repeat items. Prefer a bulk API if core
+    // exposes one (single state update); otherwise go sequentially and
+    // report exactly which items failed instead of claiming all succeeded.
+    const targets = allExpiredProducts.filter((prod) => prod.currentStock > 0);
+    const bulkAdjust = (appContext as any).adjustStockBatch || (appContext as any).bulkAdjustStock;
     try {
-      for (const prod of allExpiredProducts) {
-        if (prod.currentStock > 0) {
-          await adjustStock(prod.id, -prod.currentStock, 'Bulk expired product write-off', 'damage_writeoff');
+      if (typeof bulkAdjust === 'function') {
+        await bulkAdjust(
+          targets.map((prod) => ({
+            productId: prod.id,
+            quantityDelta: -prod.currentStock,
+            reason: 'Bulk expired product write-off',
+            type: 'damage_writeoff',
+          }))
+        );
+      } else {
+        const failed: string[] = [];
+        for (const prod of targets) {
+          try {
+            await adjustStock(prod.id, -prod.currentStock, 'Bulk expired product write-off', 'damage_writeoff');
+          } catch (err) {
+            console.error('Failed to write off expired product:', prod.id, err);
+            failed.push(prod.name);
+          }
+        }
+        if (failed.length > 0) {
+          alert(`Write-off finished with ${failed.length} failure(s): ${failed.join(', ')}. Those items still hold expired stock — please retry.`);
         }
       }
     } catch (err: any) {
@@ -161,7 +186,7 @@ export const ExpiredProductsView: React.FC = () => {
             <h3 className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
               {totalExpiredItems}
             </h3>
-            <span className="text-[10px] text-slate-400 font-medium">
+            <span className="text-[11px] text-slate-400 font-medium">
               {isBn ? 'কেবলমাত্র এক্সপায়ার্ড প্রোডাক্টস' : 'Only expired catalog items'}
             </span>
           </div>
@@ -179,7 +204,7 @@ export const ExpiredProductsView: React.FC = () => {
             <h3 className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
               {totalExpiredStockQty}
             </h3>
-            <span className="text-[10px] text-slate-400 font-medium">
+            <span className="text-[11px] text-slate-400 font-medium">
               {isBn ? 'অবশিষ্ট স্টক যা মেয়াদি' : 'Units remaining in stock'}
             </span>
           </div>
@@ -197,7 +222,7 @@ export const ExpiredProductsView: React.FC = () => {
             <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
               {formatCurrency(totalCostLoss)}
             </h3>
-            <span className="text-[10px] text-rose-500 font-medium">
+            <span className="text-[11px] text-rose-500 font-medium">
               {isBn ? 'কেনা দাম অনুযায়ী মোট ক্ষতি' : 'Based on buying price'}
             </span>
           </div>
@@ -215,7 +240,7 @@ export const ExpiredProductsView: React.FC = () => {
             <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
               {formatCurrency(totalRetailLoss)}
             </h3>
-            <span className="text-[10px] text-slate-400 font-medium">
+            <span className="text-[11px] text-slate-400 font-medium">
               {isBn ? 'বিক্রি দাম অনুযায়ী সম্ভাব্য রেভিনিউ' : 'Unrealized retail revenue'}
             </span>
           </div>
@@ -322,7 +347,7 @@ export const ExpiredProductsView: React.FC = () => {
                         )}
                         <div>
                           <span className="font-bold text-slate-800 dark:text-slate-100 block">{p.name}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">SKU: {p.sku}</span>
+                          <span className="text-[11px] text-slate-400 font-mono">SKU: {p.sku}</span>
                         </div>
                       </div>
                     </td>
@@ -346,7 +371,7 @@ export const ExpiredProductsView: React.FC = () => {
                           <Calendar className="w-3 h-3" />
                           {p.expiryDate}
                         </span>
-                        <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 mt-1">
+                        <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1">
                           {daysExp === 0
                             ? isBn ? 'আজকে মেয়াদ শেষ' : 'Expired Today'
                             : isBn ? `${daysExp} দিন আগে মেয়াদ শেষ` : `Expired ${daysExp} day(s) ago`}
@@ -359,7 +384,7 @@ export const ExpiredProductsView: React.FC = () => {
                     <td className="p-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         {/* Write Off Stock */}
-                        <button
+                        <button aria-label={isBn ? 'স্টক জিরো/রাইট-অফ করুন' : 'Write Off Expired Stock'}
                           onClick={() => setShowWriteOffConfirm(p)}
                           title={isBn ? 'স্টক জিরো/রাইট-অফ করুন' : 'Write Off Expired Stock'}
                           className="p-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 rounded-xl transition-all cursor-pointer"
@@ -368,7 +393,7 @@ export const ExpiredProductsView: React.FC = () => {
                         </button>
 
                         {/* Edit Expiry Date */}
-                        <button
+                        <button aria-label={isBn ? 'মেয়াদ বা ব্যাচ তারিখ নতুন করুন' : 'Update Expiry Date'}
                           onClick={() => {
                             setEditingProduct(p);
                             setNewExpiryDate(p.expiryDate || '');
@@ -380,10 +405,14 @@ export const ExpiredProductsView: React.FC = () => {
                         </button>
 
                         {/* Permanent Delete */}
-                        <button
-                          onClick={() => {
+                        <button aria-label={isBn ? 'প্রোডাক্ট ডিলিট করুন' : 'Delete Product Record'}
+                          onClick={async () => {
                             if (window.confirm(isBn ? 'আপনি কি এই এক্সপায়ার্ড পণ্যটি পার্মানেন্টলি ডিলিট করতে চান?' : 'Are you sure you want to permanently delete this expired product?')) {
-                              deleteProduct(p.id);
+                              try {
+                                await deleteProduct(p.id);
+                              } catch (err: any) {
+                                alert(`Delete failed: ${err?.message || 'Database error occurred'}`);
+                              }
                             }
                           }}
                           title={isBn ? 'প্রোডাক্ট ডিলিট করুন' : 'Delete Product Record'}
@@ -410,7 +439,7 @@ export const ExpiredProductsView: React.FC = () => {
                 <RefreshCw className="w-5 h-5 text-blue-500" />
                 {isBn ? 'মেয়াদোত্তীর্ণ তারিখ আপডেট / পরিবর্তন' : 'Update Expiry Date'}
               </h3>
-              <button
+              <button aria-label="Close"
                 onClick={() => setEditingProduct(null)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
