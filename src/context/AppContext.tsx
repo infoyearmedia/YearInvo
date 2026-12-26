@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { generateUniqueSku, generateUniqueBarcode } from '../utils/scanner';
 import { compressImage } from '../utils/imageCompressor';
 import { supabase } from '../lib/supabase';
@@ -176,6 +176,9 @@ interface AppContextType {
   clearAccountBlocked: () => void;
   updateUserRole: (userId: string, newRole: UserRole) => void;
   sendSupabasePasswordReset: (email: string) => Promise<{ success: boolean; message?: string }>;
+  passwordRecoveryRequired: boolean;
+  completePasswordReset: (newPassword: string) => Promise<{ success: boolean; message?: string }>;
+  cancelPasswordRecovery: () => Promise<void>;
   suspendUser: (userId: string) => void;
   activateUser: (userId: string) => void;
   blockUser: (userId: string) => void;
@@ -674,6 +677,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [accountBlocked, setAccountBlocked] = useState<{ email: string; status: 'suspended' | 'blocked' } | null>(null);
   const clearAccountBlocked = () => setAccountBlocked(null);
 
+  // A Supabase recovery link creates a temporary session. Keep the app
+  // locked on the new-password screen until the password is changed;
+  // never treat that temporary session as a normal auto-login.
+  const [passwordRecoveryRequired, setPasswordRecoveryRequired] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const query = new URLSearchParams(window.location.search);
+    return hash.get('type') === 'recovery' || query.get('type') === 'recovery';
+  });
+  const passwordRecoveryRef = useRef(passwordRecoveryRequired);
+  const setPasswordRecovery = (value: boolean) => {
+    passwordRecoveryRef.current = value;
+    setPasswordRecoveryRequired(value);
+  };
+
   useEffect(() => {
     // Never persist the demo guest user: a reload must end the demo
     // instead of restoring it as if it were a real signed-in account.
@@ -869,7 +887,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     // 1. Initial active session check
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
+      if (session?.user && !passwordRecoveryRef.current) {
         syncSupabaseProfile(session.user);
       }
     }).catch((err) => {
@@ -879,7 +897,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // 2. Real-time auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log(`[Supabase Auth Event] ${event}`, session?.user?.email);
-      if (session?.user) {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+        setUser(null);
+        return;
+      }
+      if (session?.user && !passwordRecoveryRef.current) {
         syncSupabaseProfile(session.user);
       } else if (event === 'SIGNED_OUT') {
         setUser(null);
@@ -2628,6 +2651,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         success: false,
         message: 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি। আবার চেষ্টা করুন।',
       };
+    }
+  };
+
+  const completePasswordReset = async (newPassword: string): Promise<{ success: boolean; message?: string }> => {
+    if (newPassword.length < 8) {
+      return { success: false, message: 'Password must be at least 8 characters.' };
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      return { success: false, message: error.message };
+    }
+    await supabase.auth.signOut();
+    setUser(null);
+    setPasswordRecovery(false);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+    return { success: true, message: 'Password updated. Please sign in with your new password.' };
+  };
+
+  const cancelPasswordRecovery = async (): Promise<void> => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setPasswordRecovery(false);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({}, '', window.location.pathname);
     }
   };
 
@@ -5775,6 +5824,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearAccountBlocked,
         updateUserRole,
         sendSupabasePasswordReset,
+        passwordRecoveryRequired,
+        completePasswordReset,
+        cancelPasswordRecovery,
         suspendUser,
         activateUser,
         blockUser,

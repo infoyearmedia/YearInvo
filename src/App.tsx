@@ -29,6 +29,7 @@ import { HelpSupportView } from './components/help/HelpSupportView';
 import { AboutView } from './components/about/AboutView';
 import { OwnerDashboard } from './components/owner/OwnerDashboard';
 import { LoginView } from './components/auth/LoginView';
+import { ResetPasswordView } from './components/auth/ResetPasswordView';
 import { LivePublicView } from './components/public/LivePublicView';
 import { TeamManagementView } from './components/team/TeamManagementView';
 import { PayrollView } from './components/payroll/PayrollView';
@@ -47,7 +48,7 @@ import { ShoppingCart, BookOpen, QrCode, ShieldCheck, ShieldAlert, Banknote, Spa
 import { getDisplayBrandName } from './utils/brand';
 
 const MainLayout: React.FC = () => {
-  const { user, activeTab, setActiveTab, theme, settings, isDemoMode, exitDemoMode, accountBlocked, clearAccountBlocked } = useApp();
+  const { user, activeTab, setActiveTab, theme, settings, isDemoMode, exitDemoMode, accountBlocked, clearAccountBlocked, passwordRecoveryRequired } = useApp();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showFirstTimeBizModal, setShowFirstTimeBizModal] = useState(() => {
     if (!user) return false;
@@ -90,6 +91,10 @@ const MainLayout: React.FC = () => {
         onExitLiveView={handleClearLiveView}
       />
     );
+  }
+
+  if (passwordRecoveryRequired) {
+    return <ResetPasswordView />;
   }
 
   // Suspended/blocked account: show a notice instead of the app or login.
