@@ -20,6 +20,10 @@ CREATE TABLE IF NOT EXISTS public.users (
   currency TEXT DEFAULT 'BDT',
   business_type TEXT DEFAULT 'retail',
   store_settings JSONB DEFAULT '{}'::jsonb,
+  status TEXT DEFAULT 'active',
+  subscription_expires_at TIMESTAMPTZ,
+  plan_expires_at TIMESTAMPTZ,
+  trial_started_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -47,6 +51,9 @@ CREATE TABLE IF NOT EXISTS public.products (
   min_stock NUMERIC(12,2) DEFAULT 5,
   image_url TEXT,
   notes TEXT,
+  brand TEXT,
+  expiry_date DATE,
+  metadata JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -186,7 +193,73 @@ CREATE TABLE IF NOT EXISTS public.subscription_requests (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 13. Enable Row Level Security (RLS)
+-- 12b. Generic store records (brands, adjustments, due history,
+-- payroll, audit, loyalty, online products/customers/settings,
+-- personal ledger, notifications read-map, devices, team list)
+CREATE TABLE IF NOT EXISTS public.store_records (
+  owner_id TEXT NOT NULL,
+  collection TEXT NOT NULL,
+  record_id TEXT NOT NULL,
+  data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (owner_id, collection, record_id)
+);
+
+-- 12c. Notifications (approval notices reach the customer device)
+CREATE TABLE IF NOT EXISTS public.notifications (
+  id TEXT NOT NULL,
+  owner_id TEXT NOT NULL,
+  user_id TEXT,
+  title TEXT,
+  message TEXT,
+  type TEXT,
+  priority TEXT,
+  is_read BOOLEAN DEFAULT FALSE,
+  data JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (owner_id, id)
+);
+
+-- 12d. Platform settings (global payment numbers; id='payment'
+-- is publicly readable, writes are platform-owner-only)
+CREATE TABLE IF NOT EXISTS public.platform_settings (
+  id TEXT PRIMARY KEY,
+  data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 12e. Team invitations (single-use, carry role + permissions)
+CREATE TABLE IF NOT EXISTS public.team_invitations (
+  id TEXT PRIMARY KEY DEFAULT uuid_generate_v4()::text,
+  owner_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'staff',
+  token TEXT UNIQUE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  permissions JSONB DEFAULT '{}'::jsonb,
+  name TEXT,
+  phone TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  expires_at TIMESTAMPTZ,
+  accepted_by TEXT,
+  accepted_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ========================================================
+-- 13. STRICT Row Level Security.
+-- The old permissive USING(true) policies are GONE (audit 1).
+-- Apply supabase/migration-2026-12-27-security.sql after this
+-- file: it adds the remaining columns, helper functions
+-- (is_platform_owner / can_access_store), strict policies,
+-- guard triggers, public invoice/due RPCs, the atomic stock
+-- RPC, team invitation RPCs, and seeds platform payment
+-- settings (bKash only; Nagad/Rocket/bank disabled).
+-- Until that migration runs, RLS is enabled with no policies
+-- below, which denies anon/authenticated table access rather
+-- than exposing every store.
+-- ========================================================
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
@@ -197,17 +270,8 @@ ALTER TABLE public.purchases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.online_orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.team_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.team_invitations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subscription_requests ENABLE ROW LEVEL SECURITY;
-
--- 14. Add Permissive RLS Policies for Supabase anon/authenticated client
-CREATE POLICY "Public & Auth Full Access users" ON public.users FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access categories" ON public.categories FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access products" ON public.products FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access customers" ON public.customers FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access suppliers" ON public.suppliers FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access sales" ON public.sales FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access purchases" ON public.purchases FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access expenses" ON public.expenses FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access online_orders" ON public.online_orders FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access team_members" ON public.team_members FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public & Auth Full Access subscription_requests" ON public.subscription_requests FOR ALL USING (true) WITH CHECK (true);
+ALTER TABLE public.store_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_settings ENABLE ROW LEVEL SECURITY;
