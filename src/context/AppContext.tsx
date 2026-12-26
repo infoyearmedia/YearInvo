@@ -532,9 +532,9 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
 }
 
 const defaultSettings: BusinessSettings = {
-  logoUrl: '',
+  logoUrl: '/logo.svg',
   brandName: 'Your Store Name',
-  siteLogoUrl: '',
+  siteLogoUrl: '/logo.svg',
   siteBrandName: 'YearInvo',
   siteSubBrandName: 'by Year Media',
   currency: '৳',
@@ -1048,7 +1048,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
-          return { ...defaultSettings, ...parsed };
+          return { ...defaultSettings, ...parsed, logoUrl: parsed.logoUrl || '/logo.svg', siteLogoUrl: parsed.siteLogoUrl || '/logo.svg' };
         }
       } catch (e) {
         console.error(e);
@@ -1664,7 +1664,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       onSettingsLoaded: (cloudSettings, fromCloud) => {
         if (fromCloud && cloudSettings) {
-          setSettings((prev) => ({ ...prev, ...cloudSettings }));
+          setSettings((prev) => ({ ...prev, ...cloudSettings, logoUrl: cloudSettings.logoUrl || prev.logoUrl || '/logo.svg', siteLogoUrl: cloudSettings.siteLogoUrl || prev.siteLogoUrl || '/logo.svg' }));
           try {
             localStorage.setItem('biz_settings', JSON.stringify({ ...settings, ...cloudSettings }));
           } catch (e) {}

@@ -45,18 +45,18 @@ export interface PaymentRegionConfig {
 
 export const PAYMENT_REGIONS: PaymentRegionConfig[] = [
   {
-    id: 'international',
-    title: 'International Payment',
-    subtitle: 'Paddle Checkout: Global Cards, PayPal, Apple/Google Pay (USD)',
-    currency: 'USD',
-    currencySymbol: '$',
-  },
-  {
     id: 'bangladesh',
-    title: 'Bangladesh Local Payment',
-    subtitle: 'bKash, Nagad, Rocket & Bank Wire Transfer (BDT ৳)',
+    title: 'Bangladesh',
+    subtitle: 'bKash, Nagad, Rocket, Bank Transfer (৳)',
     currency: 'BDT',
     currencySymbol: '৳',
+  },
+  {
+    id: 'international',
+    title: 'International',
+    subtitle: 'Card / PayPal (USD)',
+    currency: 'USD',
+    currencySymbol: '$',
   },
 ];
 
@@ -133,7 +133,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
   // --- Bangladesh Payment Providers (Manual / Direct Local Mobile & Bank Transfer) ---
   {
     id: 'bkash',
-    name: 'bKash Mobile Wallet',
+    name: 'bKash',
     region: 'bangladesh',
     enabled: true,
     currency: 'BDT',
@@ -150,7 +150,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
   },
   {
     id: 'nagad',
-    name: 'Nagad Mobile Banking',
+    name: 'Nagad',
     region: 'bangladesh',
     enabled: true,
     currency: 'BDT',
@@ -166,7 +166,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
   },
   {
     id: 'rocket',
-    name: 'DBBL Rocket',
+    name: 'Rocket',
     region: 'bangladesh',
     enabled: true,
     currency: 'BDT',
@@ -182,7 +182,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
   },
   {
     id: 'bank_transfer',
-    name: 'Bank Wire Transfer',
+    name: 'Bank Transfer',
     region: 'bangladesh',
     enabled: true,
     currency: 'BDT',

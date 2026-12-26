@@ -256,6 +256,7 @@ export const LoginView: React.FC = () => {
                 </div>
 
                 <div className="text-center mb-6 pr-16 pt-2">
+                  <img src="/logo.svg" alt="YearInvo" className="mx-auto mb-3 h-14 w-14 rounded-2xl object-cover shadow-md" />
                   <h2 className="text-2xl font-black text-slate-900 dark:text-white">{t('landing.signIn') || t('login')}</h2>
                   <p className="text-xs text-slate-400 mt-1">
                     {isBn
@@ -475,9 +476,7 @@ export const LoginView: React.FC = () => {
                 </button>
 
                 <div className="text-center mb-6 pr-8">
-                  <div className="w-12 h-12 rounded-2xl bg-indigo-600/10 border border-indigo-600/30 text-indigo-600 flex items-center justify-center mx-auto mb-3">
-                    <Lock className="w-6 h-6 text-indigo-600" />
-                  </div>
+                  <img src="/logo.svg" alt="YearInvo" className="mx-auto mb-3 h-14 w-14 rounded-2xl object-cover shadow-md" />
                   <h2 className="text-2xl font-black text-slate-900 dark:text-white">
                     {isBn ? 'পাসওয়ার্ড রিসেট করুন' : 'Reset Your Password'}
                   </h2>
@@ -601,6 +600,7 @@ export const LoginView: React.FC = () => {
 
                 {/* Header Title & Subtitle */}
                 <div className="pr-8">
+                  <img src="/logo.svg" alt="YearInvo" className="mb-3 h-14 w-14 rounded-2xl object-cover shadow-md" />
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                     Create your store
                   </h2>

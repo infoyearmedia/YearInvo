@@ -537,8 +537,8 @@ export const SubscriptionView: React.FC = () => {
 
   // Dual Payment System Selection State
   const [requestPlan, setRequestPlan] = useState<'Pro' | 'Business' | null>(null);
-  const [activeRegion, setActiveRegion] = useState<PaymentRegionId>(isBDT ? 'bangladesh' : 'international');
-  const [selectedProviderId, setSelectedProviderId] = useState<string>(isBDT ? 'bkash' : 'paddle_checkout');
+  const [activeRegion, setActiveRegion] = useState<PaymentRegionId>('bangladesh');
+  const [selectedProviderId, setSelectedProviderId] = useState<string>('bkash');
   const [transactionId, setTransactionId] = useState('');
   const [intlManualMode, setIntlManualMode] = useState(false);
   const [submittedSuccess, setSubmittedSuccess] = useState(false);
@@ -634,7 +634,7 @@ export const SubscriptionView: React.FC = () => {
     setRequestPlan(targetPlan);
     
     // Bangladesh stores default to local payment, international to Paddle
-    const initialRegion: PaymentRegionId = isBDT ? 'bangladesh' : 'international';
+    const initialRegion: PaymentRegionId = 'bangladesh';
     setActiveRegion(initialRegion);
     const providers = getEnabledProviders(initialRegion);
     if (providers.length > 0) {
@@ -1478,231 +1478,54 @@ export const SubscriptionView: React.FC = () => {
               </button>
             </div>
 
-            {/* Region Selector Tabs */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-                1. Select Payment Region
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-1.5 bg-slate-950 border border-slate-800/80 rounded-2xl">
-                {PAYMENT_REGIONS.map((region) => {
-                  const isActive = activeRegion === region.id;
-                  return (
-                    <button
-                      key={region.id}
-                      type="button"
-                      onClick={() => handleRegionChange(region.id)}
-                      className={`p-3.5 rounded-xl text-left transition-all duration-200 flex flex-col justify-between cursor-pointer border ${
-                        isActive
-                          ? 'bg-[#ff5c01] text-white border-[#ff5c01] shadow-lg shadow-[#ff5c01]/20'
-                          : 'bg-slate-900/60 text-slate-300 border-slate-800 hover:bg-slate-800/80 hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-extrabold text-xs sm:text-sm flex items-center gap-2">
-                          {region.id === 'international' ? (
-                            <Globe className={`w-4 h-4 ${isActive ? 'text-white' : 'text-blue-400'}`} />
-                          ) : (
-                            <Smartphone className={`w-4 h-4 ${isActive ? 'text-white' : 'text-emerald-400'}`} />
-                          )}
-                          <span>{region.title}</span>
-                        </span>
-                        {isActive && <Check className="w-4 h-4 text-white" />}
-                      </div>
-                      <span className={`text-[11px] ${isActive ? 'text-white/80' : 'text-slate-400'}`}>
-                        {region.subtitle}
-                      </span>
-                    </button>
-                  );
-                })}
+            {/* Bangladesh is the default; International stays secondary */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex rounded-2xl border border-slate-800 bg-slate-950 p-1">
+                {PAYMENT_REGIONS.map((region) => (
+                  <button key={region.id} type="button" onClick={() => handleRegionChange(region.id)} className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${activeRegion === region.id ? 'bg-[#ff5c01] text-white' : 'text-slate-400 hover:text-white'}`}>
+                    {region.title}
+                  </button>
+                ))}
               </div>
+              <span className="hidden text-[11px] font-semibold text-slate-500 sm:block">{activeRegion === 'bangladesh' ? 'bKash • Nagad • Rocket • Bank' : 'Card / PayPal'}</span>
             </div>
 
-            {/* Provider Selection */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-                2. Select Payment Method
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">{isBn ? 'পেমেন্ট মাধ্যম বেছে নিন' : 'Select Payment Method'}</label>
+              <div className="grid grid-cols-2 gap-3">
                 {currentEnabledProviders.map((provider) => {
                   const isSelected = selectedProviderId === provider.id;
                   const providerCost = getPlanAmount(provider, requestPlan, billingCycle);
-
                   return (
-                    <button
-                      key={provider.id}
-                      type="button"
-                      onClick={() => setSelectedProviderId(provider.id)}
-                      className={`p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer relative flex flex-col justify-between space-y-3 ${
-                        isSelected
-                          ? 'bg-slate-900 border-blue-500 ring-2 ring-blue-500/30 shadow-lg shadow-blue-500/10'
-                          : 'bg-slate-950/80 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/60'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          {provider.logoType === 'paddle' || provider.id === 'paddle' ? (
-                            <div className="flex items-center gap-1.5">
-                              <span className="px-2 py-0.5 rounded bg-blue-600 text-white font-extrabold text-[10px] tracking-wider">
-                                Paddle
-                              </span>
-                              <CardLogosComponent />
-                            </div>
-                          ) : provider.logoType === 'paypal' ? (
-                            <PayPalLogoComponent />
-                          ) : provider.logoType === 'card' ? (
-                            <CardLogosComponent />
-                          ) : provider.logoType === 'bkash' ? (
-                            <BkashLogo />
-                          ) : provider.logoType === 'nagad' ? (
-                            <NagadLogo />
-                          ) : provider.logoType === 'rocket' ? (
-                            <RocketLogo />
-                          ) : provider.logoType === 'bank' ? (
-                            <BankTransferLogo />
-                          ) : (
-                            <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center font-bold text-xs">
-                              <Wallet className="w-4 h-4" />
-                            </div>
-                          )}
-                        </div>
-
-                        {isSelected && (
-                          <span className="w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] font-black shrink-0">
-                            ✓
-                          </span>
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="flex items-center justify-between mb-0.5">
-                          <span className="font-extrabold text-xs text-white block">
-                            {provider.name}
-                          </span>
-                          <span className="font-extrabold text-xs text-emerald-400 block">
-                            {provider.currencySymbol}{providerCost}{' '}
-                            <span className="text-[10px] font-normal text-slate-400">
-                              /{billingCycle === 'five_year' ? '5yr' : billingCycle === 'yearly' ? 'yr' : 'mo'}
-                            </span>
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-400 line-clamp-1">
-                          {provider.description}
-                        </p>
-                      </div>
+                    <button key={provider.id} type="button" onClick={() => setSelectedProviderId(provider.id)} className={`relative flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-center transition-all ${isSelected ? 'border-[#ff5c01] bg-slate-900 ring-2 ring-[#ff5c01]/30' : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'}`}>
+                      {isSelected && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#ff5c01] text-[10px] font-black text-white">✓</span>}
+                      {provider.logoType === 'bkash' ? <BkashLogo /> : provider.logoType === 'nagad' ? <NagadLogo /> : provider.logoType === 'rocket' ? <RocketLogo /> : provider.logoType === 'bank' ? <BankTransferLogo /> : provider.logoType === 'paypal' ? <PayPalLogoComponent /> : <CardLogosComponent />}
+                      <span className="text-xs font-extrabold text-white">{provider.name}</span>
+                      <span className="text-xs font-black text-emerald-400">{provider.currencySymbol}{providerCost}<span className="text-[10px] font-semibold text-slate-400">/{billingCycle === 'five_year' ? '5yr' : billingCycle === 'yearly' ? 'yr' : 'mo'}</span></span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Provider Instructions Card (Only for Bangladesh manual payment methods) */}
             {selectedProvider && selectedProvider.region === 'bangladesh' && (() => {
               const methodCfg = getBangladeshMethodConfig(selectedProvider.id);
               const isBank = selectedProvider.id === 'bank' || selectedProvider.id === 'bank_transfer';
+              const number = getBangladeshNumberForProvider(selectedProvider.id);
+              const amount = getPlanAmount(selectedProvider, requestPlan, billingCycle);
               return (
-                <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
-                    <div className="flex items-center gap-2">
-                      <Info className="w-4 h-4 text-[#ff5c01]" />
-                      <span className="text-xs font-bold text-white">
-                        Payment Instructions ({selectedProvider.name})
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {methodCfg?.type && (
-                        <span className="px-2.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/30 text-[10px] text-blue-400 font-bold capitalize">
-                          {methodCfg.type} Account
-                        </span>
-                      )}
-                      {settings.paymentSettings?.storeName && (
-                        <span className="px-2.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-[10px] text-amber-400 font-bold">
-                          {settings.paymentSettings.storeName}
-                        </span>
-                      )}
-                    </div>
+                <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-bold text-slate-400">{isBank ? (isBn ? 'ব্যাংক অ্যাকাউন্ট নম্বর' : 'Bank Account Number') : (isBn ? 'পেমেন্ট নম্বর' : 'Payment Number')}</span>
+                    <button type="button" onClick={() => navigator.clipboard?.writeText(number)} className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-700">{isBn ? 'কপি করুন' : 'Copy'}</button>
                   </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-                    <div>
-                      <span className="text-slate-500 text-[10px] block">Payment Method</span>
-                      <span className="font-bold text-slate-200">
-                        {selectedProvider.name}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 text-[10px] block">
-                        {isBank ? 'Bank Account Number' : 'Payment Number'}
-                      </span>
-                      <span className="font-mono font-extrabold text-amber-400">
-                        {getBangladeshNumberForProvider(selectedProvider.id)}
-                      </span>
-                    </div>
-
-                    {isBank ? (
-                      <>
-                        <div>
-                          <span className="text-slate-500 text-[10px] block">Bank Name</span>
-                          <span className="font-bold text-slate-200">
-                            {methodCfg?.bankName || 'Dutch-Bangla Bank Limited'}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-500 text-[10px] block">Account Name</span>
-                          <span className="font-bold text-slate-200">
-                            {methodCfg?.accountName || settings.paymentSettings?.receiverName || 'YearInvo Tech Ltd'}
-                          </span>
-                        </div>
-                        {methodCfg?.branchName && (
-                          <div>
-                            <span className="text-slate-500 text-[10px] block">Branch Name</span>
-                            <span className="font-bold text-slate-200">{methodCfg.branchName}</span>
-                          </div>
-                        )}
-                        {methodCfg?.routingNumber && (
-                          <div>
-                            <span className="text-slate-500 text-[10px] block">Routing Number</span>
-                            <span className="font-mono font-bold text-slate-200">{methodCfg.routingNumber}</span>
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <div>
-                          <span className="text-slate-500 text-[10px] block">Receiver / Account Name</span>
-                          <span className="font-bold text-slate-200">
-                            {settings.paymentSettings?.receiverName || settings.paymentSettings?.accountName || selectedProvider.instructions?.accountName || 'YearInvo Store'}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-slate-500 text-[10px] block">Store Name</span>
-                          <span className="font-bold text-slate-200">
-                            {settings.paymentSettings?.storeName || 'YearInvo Store'}
-                          </span>
-                        </div>
-                      </>
-                    )}
+                  <div className="break-all font-mono text-xl font-black tracking-wide text-amber-400">{number}</div>
+                  {isBank && <div className="text-xs font-semibold text-slate-300">{methodCfg?.bankName || 'Bank'}{methodCfg?.accountName ? ` • ${methodCfg.accountName}` : ''}{methodCfg?.branchName ? ` • ${methodCfg.branchName}` : ''}{methodCfg?.routingNumber ? ` • Routing: ${methodCfg.routingNumber}` : ''}</div>}
+                  <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
+                    <span className="font-bold text-slate-400">{isBn ? 'পরিমাণ' : 'Amount'}</span>
+                    <span className="font-black text-emerald-400">৳{amount}</span>
                   </div>
-
-                  {methodCfg?.instructions && (
-                    <div className="bg-amber-500/10 p-3 rounded-xl border border-amber-500/20 space-y-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">
-                        Specific Payment Steps
-                      </span>
-                      <p className="text-xs text-amber-200/90 whitespace-pre-line leading-relaxed">
-                        {methodCfg.instructions}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="bg-slate-900/50 p-3 rounded-xl border border-slate-800/60 space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Transaction ID Instruction
-                    </span>
-                    <p className="text-xs text-slate-300 whitespace-pre-line leading-relaxed">
-                      {settings.paymentSettings?.transactionIdInstruction || 'Copy your transaction ID and enter it below.'}
-                    </p>
-                  </div>
+                  <p className="text-[11px] font-semibold text-slate-500">{isBn ? 'পেমেন্ট করে নিচে Transaction ID দিন।' : 'Pay to this number, then enter the Transaction ID below.'}</p>
                 </div>
               );
             })()}
