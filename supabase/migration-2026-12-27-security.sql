@@ -566,7 +566,7 @@ BEGIN
 END;
 $$;
 -- Compatibility overload for clients calling with p_invoice_no.
-CREATE OR REPLACE FUNCTION public.get_public_invoice(p_invoice_no TEXT, p_compat BOOLEAN DEFAULT TRUE)
+CREATE OR REPLACE FUNCTION public.get_public_invoice(p_invoice_no TEXT, p_compat BOOLEAN)
 RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT public.get_public_invoice(p_invoice_no);
 $$;
