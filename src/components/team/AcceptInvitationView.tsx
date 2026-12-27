@@ -15,7 +15,6 @@ import {
   Store,
   Loader2,
   LogOut,
-  Sparkles,
 } from 'lucide-react';
 
 interface InvitationDetails {
@@ -373,7 +372,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
             {/* Header info */}
             <div className="text-center space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff5c01]/15 text-[#ff5c01] border border-[#ff5c01]/30 text-xs font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Users className="w-3.5 h-3.5" />
                 <span>Team Invitation</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white">

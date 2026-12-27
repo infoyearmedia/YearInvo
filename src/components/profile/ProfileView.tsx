@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Save,
   CheckCircle2,
-  Sparkles,
   Crown,
   CreditCard,
   Building2,

@@ -21,7 +21,7 @@ import {
   History,
   ShieldAlert,
   ClipboardList,
-  Sparkles,
+  RefreshCw,
   Lock,
 } from 'lucide-react';
 
@@ -685,7 +685,7 @@ export const StockManagement: React.FC = () => {
                             onClick={() => setActiveTab('smart-reorder')}
                             className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1 shadow-xs"
                           >
-                            <Sparkles className="w-3.5 h-3.5" />
+                            <RefreshCw className="w-3.5 h-3.5" />
                             Smart Reorder
                             {!isSmartReorderAllowed && <Lock className="w-3.5 h-3.5" />}
                           </button>

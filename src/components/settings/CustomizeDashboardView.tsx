@@ -25,7 +25,10 @@ import {
   Search,
   CheckCircle2,
   RotateCcw,
-  Sparkles,
+  RefreshCw,
+  Award,
+  Lightbulb,
+  Loader2,
   Info,
   AlertTriangle,
   Layers,
@@ -244,7 +247,7 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modSmartReorderDesc',
       defaultName: 'Smart Reorder',
       defaultDesc: 'Automated inventory replenishment advisor based on sales velocity',
-      icon: Sparkles,
+      icon: RefreshCw,
       category: 'inventory',
       dependsOn: 'products',
     },
@@ -254,7 +257,7 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modCustomerLoyaltyDesc',
       defaultName: 'Customer Loyalty',
       defaultDesc: 'Reward repeat shoppers with points and checkout discounts',
-      icon: Sparkles,
+      icon: Award,
       category: 'sales',
       dependsOn: 'customers',
     },
@@ -273,7 +276,7 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modAiAssistantDesc',
       defaultName: 'AI Business Assistant (coming soon)',
       defaultDesc: 'Smart business advice, peak hour analytics & restocking tips',
-      icon: Sparkles,
+      icon: Lightbulb,
       category: 'support',
     },
     {
@@ -408,7 +411,7 @@ export const CustomizeDashboardView: React.FC = () => {
 
             {saveStatus === 'saving' && (
               <div className="px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold flex items-center gap-1.5 animate-pulse">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 <span>{t('saving') || 'Saving...'}</span>
               </div>
             )}

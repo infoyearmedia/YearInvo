@@ -16,7 +16,6 @@ import {
   AlertTriangle,
   QrCode,
   CheckCircle,
-  Sparkles,
   Lock,
 } from 'lucide-react';
 

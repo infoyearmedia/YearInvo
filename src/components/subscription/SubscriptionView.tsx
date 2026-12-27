@@ -14,7 +14,6 @@ import {
   XCircle,
   ShieldCheck,
   Crown,
-  Sparkles,
   Zap,
   Lock,
   Loader2,

@@ -117,7 +117,7 @@ import {
   demoExpenses,
 } from '../data/demoData';
 import { translations } from '../i18n/translations';
-import { isRtlLanguage, getDefaultLanguageForCountry, SUPPORTED_LANGUAGES } from '../i18n/languages';
+import { isRtlLanguage, SUPPORTED_LANGUAGES } from '../i18n/languages';
 import {
   formatNumber as formatNumberHelper,
   formatCurrency as formatCurrencyHelper,
@@ -134,6 +134,7 @@ import {
   FormatMoneyOptions,
 } from '../services/currencyService';
 import { isBangladeshCountry, getPlanLimits, PLAN_LIMITS, calculatePlanPricing } from '../config/pricing';
+import { detectCountryDefaults } from '../config/languageCurrency';
 import { generateSystemNotifications } from '../services/notificationService';
 
 /** Canonical plans only: Free / Pro / Premium / Lifetime (audit 29).
@@ -630,20 +631,25 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
   };
 }
 
+// Device-country defaults (BD -> Bangla+BDT, US -> English+USD,
+// fallback English+USD) via Intl locale/time zone only — no IP service.
+// A saved user choice always overrides these (Boss 2026-12-27 item 3).
+const detectedDefaults = detectCountryDefaults();
+
 const defaultSettings: BusinessSettings = {
   logoUrl: '/logo.svg',
   brandName: 'Your Store Name',
   siteLogoUrl: '/logo.svg',
   siteBrandName: 'YearInvo',
   siteSubBrandName: 'by Year Media',
-  currency: '৳',
+  currency: detectedDefaults.currency,
   currencyPosition: 'prefix',
-  timeZone: 'Asia/Dhaka',
+  timeZone: detectedDefaults.timeZone,
   taxRatePercent: 0,
   receiptHeader: 'Thank you for choosing YearInvo by Year Media!',
   receiptFooter: 'Please visit again.',
-  language: 'en',
-  theme: 'light',
+  language: detectedDefaults.language,
+  theme: 'dark',
   autoBackup: true,
   paymentSettings: {
     localPaymentEnabled: true,
@@ -735,13 +741,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Saved language & theme
   const [language, setLanguageState] = useState<Language>(() => {
+    // Saved choice wins; a brand-new visitor gets the device-country
+    // default (Bangladesh -> Bangla, US/unknown -> English).
     const saved = localStorage.getItem('biz_language');
-    return (saved as Language) || 'en';
+    return SUPPORTED_LANGUAGES.some((l) => l.code === saved)
+      ? (saved as Language)
+      : detectedDefaults.language;
   });
 
   const [theme, setThemeState] = useState<ThemeMode>(() => {
+    // Default theme is BLACK/dark for new users / no saved preference.
     const saved = localStorage.getItem('biz_theme');
-    return (saved as ThemeMode) || 'light';
+    return saved === 'light' || saved === 'dark' ? saved : 'dark';
   });
 
   // Dashboard Preferences (loaded per-account from store_settings
@@ -2141,72 +2152,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Language is stored in localStorage only (Supabase has no language column).
   };
 
-  // Landing Page Auto Country-Based Language Detection for unauthenticated visitors
+  // Landing Page Auto Country-Based Language Detection for
+  // unauthenticated visitors. Device Intl locale/time zone ONLY
+  // (Asia/Dhaka or bn-BD -> Bangla, en-US -> English, fallback
+  // English) — no external IP service. Runs only as a default:
+  // a manually chosen or saved language is never overridden, and
+  // the user can change language later in the app settings.
   useEffect(() => {
-    // DO NOT run auto-detection if user is authenticated or if language was manually set by visitor
     if (user) return;
-
-    const manuallySet = localStorage.getItem('biz_language_manually_set');
-    if (manuallySet === 'true') return;
-
-    const savedLang = localStorage.getItem('biz_landing_language') || localStorage.getItem('biz_language');
-    if (savedLang && SUPPORTED_LANGUAGES.some((l) => l.code === savedLang)) {
-      setLanguageState(savedLang as Language);
-      return;
-    }
-
-    let isMounted = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
-
-    const detectVisitorCountry = async () => {
-      try {
-        let countryName = '';
-        let countryCode = '';
-
-        try {
-          const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
-          if (res.ok) {
-            const data = await res.json();
-            countryName = data.country_name || '';
-            countryCode = data.country_code || data.country || '';
-          }
-        } catch (e) {
-          try {
-            const res2 = await fetch('https://ipwho.is/', { signal: controller.signal });
-            if (res2.ok) {
-              const data2 = await res2.json();
-              countryName = data2.country || '';
-              countryCode = data2.country_code || '';
-            }
-          } catch (e2) {}
-        }
-
-        if (!isMounted) return;
-
-        if (countryName || countryCode) {
-          const detected = getDefaultLanguageForCountry(countryName || countryCode);
-          setLanguageState(detected);
-        } else {
-          const browserLang = (navigator.language || '').split('-')[0];
-          if (SUPPORTED_LANGUAGES.some((l) => l.code === browserLang)) {
-            setLanguageState(browserLang as Language);
-          }
-        }
-      } catch (err) {
-        // Silent fallback
-      } finally {
-        clearTimeout(timer);
+    try {
+      if (localStorage.getItem('biz_language_manually_set') === 'true') return;
+      const savedLang =
+        localStorage.getItem('biz_landing_language') ||
+        localStorage.getItem('biz_language');
+      if (savedLang && SUPPORTED_LANGUAGES.some((l) => l.code === savedLang)) {
+        setLanguageState(savedLang as Language);
+        return;
       }
-    };
-
-    detectVisitorCountry();
-
-    return () => {
-      isMounted = false;
-      controller.abort();
-      clearTimeout(timer);
-    };
+    } catch (e) { /* storage unavailable: fall through to detection */ }
+    setLanguageState(detectedDefaults.language);
   }, [user]);
 
   const setTheme = (newTheme: ThemeMode) => {

@@ -10,7 +10,6 @@ import { roundMoney } from '../../utils/format';
 import { playSuccessSound, playBeepSound } from '../../utils/audio';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
 import { QrScannerModal } from '../pos/QrScannerModal';
-import { PaymentMethodIcon } from '../common/PaymentLogos';
 import {
   Zap,
   Search,
@@ -31,6 +30,7 @@ import {
   AlertTriangle,
   Camera,
   Lock,
+  Smartphone,
 } from 'lucide-react';
 
 interface QuickSaleViewProps {
@@ -595,22 +595,19 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                   return (
                     <div key={item.product.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        {item.product.imageUrl ? (
-                          <div className="w-10 h-10 shrink-0 aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xs">
+                        <div className="relative w-10 h-10 shrink-0 aspect-square rounded-xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center justify-center text-slate-600 dark:text-slate-300 font-black text-xs uppercase">
+                          {item.product.name ? item.product.name.trim().slice(0, 2).toUpperCase() : <Package className="w-4 h-4 text-slate-400" />}
+                          {item.product.imageUrl && (
                             <img
                               src={item.product.imageUrl}
                               alt={item.product.name}
-                              className="w-full h-full aspect-square object-cover"
+                              className="absolute inset-0 w-full h-full object-cover"
                               onError={(e) => {
                                 (e.target as HTMLElement).style.display = 'none';
                               }}
                             />
-                          </div>
-                        ) : (
-                          <div className="w-10 h-10 shrink-0 aspect-square rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-850 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-black text-xs uppercase shadow-2xs">
-                            {item.product.name ? item.product.name.trim().slice(0, 2).toUpperCase() : <Package className="w-4 h-4 text-slate-400" />}
-                          </div>
-                        )}
+                          )}
+                        </div>
                         <div className="min-w-0 flex-1">
                           <h5 className="font-bold text-slate-800 dark:text-slate-100 truncate">
                             {item.product.name}
@@ -670,7 +667,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                         onClick={() => setDiscountType('fixed')}
                         className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                           discountType === 'fixed'
-                            ? 'bg-[#ff5c01] text-white shadow-xs'
+                            ? 'bg-[#ff5c01]/15 dark:bg-[#ff5c01]/20 text-[#a83a00] dark:text-[#ffb38a] shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                         title={t('amount') || 'Amount'} aria-label={t('amount') || 'Amount'}
@@ -682,7 +679,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                         onClick={() => setDiscountType('percent')}
                         className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
                           discountType === 'percent'
-                            ? 'bg-[#ff5c01] text-white shadow-xs'
+                            ? 'bg-[#ff5c01]/15 dark:bg-[#ff5c01]/20 text-[#a83a00] dark:text-[#ffb38a] shadow-xs'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                         title={t('percentage') || 'Percentage'} aria-label={t('percentage') || 'Percentage'}
@@ -711,7 +708,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 </div>
 
                 {calculatedDiscount > 0 && (
-                  <div className="flex justify-end text-[11px] font-black text-emerald-600 dark:text-emerald-400">
+                  <div className="flex justify-end text-[11px] font-black whitespace-nowrap text-emerald-600 dark:text-emerald-400">
                     - {formatCurrency((calculatedDiscount || 0))}
                   </div>
                 )}
@@ -791,27 +788,29 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    { id: 'Cash', label: t('paymentCash') || 'Cash' },
-                    { id: 'bKash/Mobile', label: 'Mobile Banking' },
-                    { id: 'Card', label: t('paymentCard') || 'Card' },
-                    { id: 'Due/Credit', label: t('paymentDueCredit') || 'Due / Credit' },
+                    { id: 'Cash', label: t('paymentCash') || 'Cash', icon: Banknote },
+                    { id: 'bKash/Mobile', label: 'Mobile Banking', icon: Smartphone },
+                    { id: 'Card', label: t('paymentCard') || 'Card', icon: CreditCard },
+                    { id: 'Due/Credit', label: t('paymentDueCredit') || 'Due / Credit', icon: Tag },
                   ].map((pm) => {
                     const isSelected = paymentMethod === pm.id;
+                    const PmIcon = pm.icon;
                     return (
                       <button
                         key={pm.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           setPaymentMethod(pm.id as any);
                         }}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all cursor-pointer ${
+                        className={`min-h-[3.25rem] py-2.5 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 border transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#ff5c01] text-white border-[#ff5c01] shadow-xs'
-                            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                            ? 'bg-[#ff5c01]/10 dark:bg-[#ff5c01]/15 text-[#a83a00] dark:text-[#ffb38a] border-[#ff5c01]/60 ring-1 ring-[#ff5c01]/25'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-[#ff5c01]/40'
                         }`}
                       >
-                        <PaymentMethodIcon method={pm.id} className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{pm.label}</span>
+                        <PmIcon className="w-4 h-4 shrink-0" />
+                        <span className="whitespace-nowrap leading-tight text-center">{pm.label}</span>
                       </button>
                     );
                   })}
@@ -855,7 +854,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 type="button"
                 onClick={handleCheckout}
                 disabled={cart.length === 0 || isProcessing}
-                className="w-full py-3.5 bg-[#ff5c01] hover:bg-[#e05100] disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white font-black text-xs sm:text-sm rounded-2xl shadow-lg shadow-[#ff5c01]/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 bg-gradient-to-r from-[#b03a08] via-[#93300a] to-[#7a2808] hover:from-[#93300a] hover:via-[#7f2b09] hover:to-[#662206] disabled:bg-none disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white font-black text-xs sm:text-sm rounded-2xl shadow-md shadow-[#7a2808]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <CheckCircle className="w-4 h-4" />
                 <span>{isProcessing ? (t('processing') || 'Processing Transaction...') : (t('completeQuickSale') || 'Complete Quick Sale')}</span>

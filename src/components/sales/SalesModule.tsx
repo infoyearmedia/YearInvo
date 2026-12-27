@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { QuickSaleView } from './QuickSaleView';
 import { PosSystem } from '../pos/PosSystem';
 import { SalesHistoryView } from './SalesHistoryView';
-import { Zap, History, Sparkles, ShoppingCart } from 'lucide-react';
+import { Zap, History, Crown, ShoppingCart } from 'lucide-react';
 import { PremiumFeatureGuard } from '../common/PremiumFeatureGuard';
 
 interface SalesModuleProps {
@@ -73,7 +73,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({ initialSubTab = 'quick
             onClick={() => setActiveTab('subscription')}
             className="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <Crown className="w-3.5 h-3.5 text-amber-500" />
             <span>{t('upgrade') || t('upgradePlan') || 'Upgrade'}</span>
           </button>
         </div>
