@@ -10,7 +10,7 @@ import { supabase } from '../lib/supabase';
  * The Owner Panel edits via savePlatformPaymentSettings();
  * checkout reads via fetchPlatformPaymentSettings().
  *
- * Boss confirmed 2026-12-27: bKash, Nagad and Rocket all use 01880769904.
+ * Boss confirmed 2026-12-27: bKash, Nagad and Rocket bKash 01880769909, Nagad/Rocket 01880769909.
  * Bank stays disabled until real bank details are given.
  */
 
@@ -48,14 +48,14 @@ const PLACEHOLDER_NUMBERS = new Set([
 export const DEFAULT_PLATFORM_PAYMENT_SETTINGS: PlatformPaymentSettings = {
   bkash: {
     enabled: true,
-    number: '01880769904',
+    number: '01880769909',
     type: 'Personal',
     accountName: 'YearInvo',
     instructions:
       '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
   },
-  nagad: { enabled: true, number: '01880769904', type: 'Personal', accountName: 'YearInvo', instructions: 'Send Money to 01880769904, then enter TrxID below.' },
-  rocket: { enabled: true, number: '01880769904', type: 'Personal', accountName: 'YearInvo', instructions: 'Send Money to 01880769904, then enter TrxID below.' },
+  nagad: { enabled: true, number: '01880769909', type: 'Personal', accountName: 'YearInvo', instructions: 'Send Money to 01880769909, then enter TrxID below.' },
+  rocket: { enabled: true, number: '01880769909', type: 'Personal', accountName: 'YearInvo', instructions: 'Send Money to 01880769909, then enter TrxID below.' },
   bank: {
     enabled: false,
     number: '',
