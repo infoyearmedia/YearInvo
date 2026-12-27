@@ -21,6 +21,7 @@ import {
 interface InvitationDetails {
   valid: boolean;
   id?: string;
+  ownerId?: string;
   status: 'pending' | 'accepted' | 'expired' | 'revoked' | 'not_found';
   storeName?: string;
   invitedEmail?: string;
@@ -110,7 +111,15 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
 
   // 2. Handle direct acceptance when user is authenticated
   const handleAccept = async () => {
-    if (!user || !user.email) return;
+    if (!user || !user.email || accepting) return;
+    if (!invitation?.valid || invitation.status !== 'pending') {
+      setAuthError('This invitation is no longer valid.');
+      return;
+    }
+    if (invitation.ownerId && invitation.ownerId === user.id) {
+      setAuthError('You cannot accept an invitation to your own store.');
+      return;
+    }
 
     if (invitation?.invitedEmail && user.email.trim().toLowerCase() !== invitation.invitedEmail.trim().toLowerCase()) {
       setAuthError(`Email mismatch. Please sign in with ${invitation.invitedEmail}`);
@@ -182,9 +191,23 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
       }
 
       const sbUser = authData.user;
-      const userId = sbUser?.id || `user_${Date.now()}`;
+      if (!sbUser?.id) {
+        throw new Error('Account could not be created. Please try again.');
+      }
+      if (!authData.session) {
+        // Email confirmation is still pending: the account is not
+        // authenticated yet, so the invitation must NOT be accepted
+        // (that would activate the membership early, before the
+        // invitee proves they control the email address).
+        setAuthMode('login');
+        setAuthError(
+          'Account created. Please confirm your email first, then sign in here to accept the invitation.'
+        );
+        return;
+      }
+      const userId = sbUser.id;
 
-      // Accept invitation immediately with the new user credentials
+      // Accept invitation with the authenticated new user
       try {
         await acceptInvitation(token, userId, { name: cleanName, email: cleanEmail });
       } catch (acceptErr: any) {
@@ -226,9 +249,12 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
       }
 
       const sbUser = authData.user;
-      const userId = sbUser?.id || '';
+      if (!sbUser?.id || !authData.session) {
+        throw new Error('Sign-in did not complete. Please try again.');
+      }
+      const userId = sbUser.id;
 
-      // Accept invitation immediately
+      // Accept invitation with the authenticated user
       try {
         await acceptInvitation(token, userId, {
           name: sbUser?.user_metadata?.full_name || invitation?.name || '',

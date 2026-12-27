@@ -230,7 +230,17 @@ export function getNotificationContent(
   const dueAmount = meta.dueAmount ?? 0;
   const formattedDue = formatCurrencyFn ? formatCurrencyFn(dueAmount) : `৳${dueAmount}`;
 
-  const title = getLocalizedTitle(notif.type, lang);
+  // Generated alerts (stock/due/expiry) get the localized generic
+  // title; manual notices (broadcast, subscription, system) keep
+  // the title they were sent with — otherwise a broadcast's own
+  // title would be replaced by "System Notification".
+  const generatedTypes = [
+    'out_of_stock', 'low_stock', 'expiring_soon', 'expired',
+    'pending_due', 'overdue_due', 'due',
+  ];
+  const title = generatedTypes.includes(notif.type)
+    ? getLocalizedTitle(notif.type, lang)
+    : (lang === 'bn' && notif.titleBn) || notif.title || getLocalizedTitle(notif.type, lang);
 
   let message = notif.message;
 
@@ -749,4 +759,57 @@ export async function markNotificationReadInCloud(
   } catch {
     /* best-effort */
   }
+}
+
+/**
+ * Owner Panel broadcast: insert one notification row per
+ * registered user into public.notifications (owner_id and
+ * user_id both the recipient, so it shows in their in-app
+ * notification list on next load). Platform-owner RLS allows
+ * the insert. Throws on failure — with how many rows were
+ * already sent — so the panel never claims success for a
+ * broadcast that did not go out. Returns the recipient count.
+ */
+export async function broadcastNotificationToAllUsers(
+  userIds: string[],
+  notice: { title: string; message: string }
+): Promise<number> {
+  const recipients = [...new Set(userIds.filter(Boolean))];
+  const title = notice.title.trim();
+  const message = notice.message.trim();
+  if (!title || !message) {
+    throw new Error('Broadcast title and message are both required.');
+  }
+  if (!recipients.length) {
+    throw new Error('No registered users to broadcast to yet.');
+  }
+  const now = new Date();
+  const notification: AppNotification = {
+    id: `broadcast_${now.getTime()}_${Math.random().toString(36).slice(2, 8)}`,
+    type: 'system',
+    priority: 'info',
+    title,
+    message,
+    date: now.toISOString().split('T')[0],
+    createdAt: now.toISOString(),
+    read: false,
+    entityType: 'system',
+  };
+  const CHUNK = 200;
+  let sent = 0;
+  for (let i = 0; i < recipients.length; i += CHUNK) {
+    const chunk = recipients.slice(i, i + CHUNK);
+    const { error } = await supabase
+      .from('notifications')
+      .insert(chunk.map((id) => toNotificationRow(id, id, notification)));
+    if (error) {
+      throw new Error(
+        sent > 0
+          ? `Broadcast partially sent (${sent} of ${recipients.length}) before failing: ${error.message}`
+          : `Broadcast failed, nothing was sent: ${error.message}`
+      );
+    }
+    sent += chunk.length;
+  }
+  return sent;
 }

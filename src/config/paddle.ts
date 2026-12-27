@@ -116,7 +116,7 @@ export const PADDLE_CONFIG = {
   checkoutEnabled: (hasAnyPaddlePriceId && Boolean(clientToken)) as boolean,
   checkoutStatusReason: (hasAnyPaddlePriceId && clientToken
     ? ''
-    : 'Card / PayPal checkout is not available yet. Please pay manually with an enabled local method below and submit your transaction ID for approval.') as string,
+    : 'Card / PayPal checkout is not available yet. Please pay manually via bKash, Nagad or Rocket (01915181309) and submit your transaction ID for approval.') as string,
 
   priceIds: {
     // Pro Tier (4 Durations)

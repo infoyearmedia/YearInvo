@@ -130,7 +130,7 @@ import {
   getCurrencySymbol,
   FormatMoneyOptions,
 } from '../services/currencyService';
-import { isBangladeshCountry, getPlanLimits, PLAN_LIMITS } from '../config/pricing';
+import { isBangladeshCountry, getPlanLimits, PLAN_LIMITS, calculatePlanPricing } from '../config/pricing';
 import { generateSystemNotifications } from '../services/notificationService';
 
 /** Canonical plans only: Free / Pro / Premium / Lifetime (audit 29).
@@ -173,6 +173,17 @@ const randomToken = (length: number): string => {
 
 /** High-entropy document number (audit 38): date + 8 random
  * chars, so public invoice links cannot be guessed/enumerated. */
+/** Collision-proof record id (crypto, not Date.now/Math.random):
+ * two customers created in the same millisecond must never share
+ * an id, and ids must not be guessable. */
+export const newRecordId = (prefix: string): string => {
+  const uuid =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : randomToken(24).toLowerCase();
+  return `${prefix}-${uuid}`;
+};
+
 export const generateDocumentNumber = (prefix: string): string =>
   `${prefix}-${localDateString().replace(/-/g, '')}-${randomToken(8)}`;
 
@@ -207,6 +218,10 @@ interface AppContextType {
   hasPermission: (permission: keyof TeamPermissions) => boolean;
   /** Sync state of the most recent checkout (audit 21). */
   lastCheckoutSyncStatus: 'PENDING_SYNC' | 'SYNCED' | 'FAILED' | null;
+  /** Most recent cloud-save failure, surfaced as a toast by the
+   * provider — CRUD must never fail silently. */
+  cloudSyncError: string | null;
+  dismissCloudSyncError: () => void;
   isEmailVerified: boolean;
   login: (email: string, pass: string) => Promise<{ success: boolean; message?: string; requiresEmailVerification?: boolean }>;
   signup: (data: Partial<UserProfile> & { password?: string }) => Promise<{ success: boolean; message?: string; requiresEmailVerification?: boolean }>;
@@ -414,9 +429,9 @@ interface AppContextType {
 
   // Team, Payroll, Audit & Loyalty
   teamMembers: TeamMember[];
-  saveTeamMembers: (updated: TeamMember[]) => void;
+  saveTeamMembers: (updated: TeamMember[]) => Promise<void>;
   devices: EmployeeDevice[];
-  saveDevices: (updated: EmployeeDevice[]) => void;
+  saveDevices: (updated: EmployeeDevice[]) => Promise<void>;
   requestDeviceAuthorization: (params?: { deviceName?: string; notes?: string }) => Promise<EmployeeDevice>;
   approveDevice: (deviceId: string) => Promise<void>;
   revokeDevice: (deviceId: string, reason?: string) => Promise<void>;
@@ -426,15 +441,15 @@ interface AppContextType {
   currentDevice: EmployeeDevice | null;
   isCurrentDeviceAuthorized: boolean;
   employees: Employee[];
-  saveEmployees: (updated: Employee[]) => void;
+  saveEmployees: (updated: Employee[]) => Promise<void>;
   payrollPayments: PayrollPayment[];
-  savePayrollPayments: (updated: PayrollPayment[]) => void;
+  savePayrollPayments: (updated: PayrollPayment[]) => Promise<void>;
   salaryAdjustments: SalaryAdjustment[];
-  saveSalaryAdjustments: (updated: SalaryAdjustment[]) => void;
+  saveSalaryAdjustments: (updated: SalaryAdjustment[]) => Promise<void>;
   auditLogs: AuditLogEntry[];
-  saveAuditLogs: (updated: AuditLogEntry[]) => void;
+  saveAuditLogs: (updated: AuditLogEntry[]) => Promise<void>;
   loyaltySettings: CustomerLoyaltySettings;
-  saveLoyaltySettings: (updated: CustomerLoyaltySettings) => void;
+  saveLoyaltySettings: (updated: CustomerLoyaltySettings) => Promise<void>;
   isCloudSynced: boolean;
 
   // Online Business Mode
@@ -577,6 +592,23 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
     defaultInstructions: bdData?.defaultInstructions || '',
   };
 
+  // POS QR account = the STORE's own account, never the platform
+  // subscription account. The platform fallback (bKash/Nagad/Rocket
+  // 01915181309, enabled) lives in bangladesh.methods for plan
+  // payments; it must not leak into the store QR shown to shoppers.
+  // Legacy saved settings carry the platform defaults
+  // (receiver 'YearInvo Store' + 01915181309) — clear those unless
+  // the store explicitly named its own account.
+  const PLATFORM_NUMBER = '01915181309';
+  const rawAccountName = typeof pData?.accountName === 'string' ? pData.accountName.trim() : '';
+  const rawAccountNumber =
+    typeof pData?.accountNumber === 'string' ? pData.accountNumber.trim() : '';
+  const isPlatformDefaultAccount =
+    (!rawAccountName || rawAccountName === 'YearInvo Store' || rawAccountName === 'YearInvo') &&
+    (!rawAccountNumber || rawAccountNumber === PLATFORM_NUMBER);
+  const storeAccountName = isPlatformDefaultAccount ? '' : rawAccountName;
+  const storeAccountNumber = isPlatformDefaultAccount ? '' : rawAccountNumber;
+
   return {
     localPaymentEnabled: bangladeshConfig.enabled,
     paymentMethod: pData?.paymentMethod || 'bKash / Nagad / Rocket / Bank',
@@ -588,8 +620,8 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
     qrEnabled: pData?.qrEnabled ?? true,
     qrProvider: pData?.qrProvider || 'bKash',
     qrImageUrl: pData?.qrImageUrl || '',
-    accountName: bangladeshConfig.receiverName,
-    accountNumber: defaultBkashNum,
+    accountName: storeAccountName,
+    accountNumber: storeAccountNumber,
     updatedAt: pData?.updatedAt,
   };
 }
@@ -605,7 +637,7 @@ const defaultSettings: BusinessSettings = {
   timeZone: 'Asia/Dhaka',
   taxRatePercent: 0,
   receiptHeader: 'Thank you for choosing YearInvo by Year Media!',
-  receiptFooter: 'Please visit again. For support: +880 1700 000000',
+  receiptFooter: 'Please visit again.',
   language: 'en',
   theme: 'light',
   autoBackup: true,
@@ -655,8 +687,11 @@ const defaultSettings: BusinessSettings = {
     qrEnabled: true,
     qrProvider: 'bKash',
     qrImageUrl: '',
-    accountName: 'YearInvo Store',
-    accountNumber: '01915181309',
+    // Store's own POS QR account — empty until the store sets it.
+    // (bangladesh.methods above keep the platform subscription
+    // fallback: bKash/Nagad/Rocket enabled on 01915181309.)
+    accountName: '',
+    accountNumber: '',
   },
   onlineBusiness: defaultOnlineBusinessSettings,
 };
@@ -723,6 +758,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [lastCheckoutSyncStatus, setLastCheckoutSyncStatus] =
     useState<'PENDING_SYNC' | 'SYNCED' | 'FAILED' | null>(null);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const dismissCloudSyncError = () => setCloudSyncError(null);
+  /** Tab is chosen only on initial login for an account; token
+   * refresh / profile re-sync must not yank the user to Dashboard. */
+  const initialTabForUserRef = useRef<string | null>(null);
 
   // Track Auth emailVerified status
   const [isEmailVerified, setIsEmailVerified] = useState<boolean>(true);
@@ -774,6 +814,71 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const requireAnyPermission = (permissions: (keyof TeamPermissions)[], label: string) => {
+    if (!permissions.some((perm) => hasPermission(perm))) {
+      const msg = `Your team role does not allow ${label}. Ask the store owner for access.`;
+      alert(msg);
+      throw new Error(msg);
+    }
+  };
+
+  /** Surface a cloud failure to the user (toast + error state)
+   * instead of swallowing it. Local data is kept either way. */
+  const reportCloudError = (label: string, err?: unknown) => {
+    const detail =
+      err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+    console.warn(`[CloudSync] ${label} failed:`, err ?? '');
+    setCloudSyncError(
+      `${label} could not be saved to the cloud${detail ? `: ${detail}` : ''}. ` +
+        'It is kept on this device only — check your connection and try again.'
+    );
+  };
+  /** saveUserCloudCollection with the boolean result checked. */
+  const persistCollection = async (
+    uid: string,
+    collectionKey: string,
+    data: Record<string, any>,
+    label?: string
+  ): Promise<boolean> => {
+    try {
+      const ok = await saveUserCloudCollection(uid, collectionKey, data);
+      if (!ok) reportCloudError(label || `Saving ${collectionKey}`);
+      return ok;
+    } catch (err) {
+      reportCloudError(label || `Saving ${collectionKey}`, err);
+      return false;
+    }
+  };
+  const persistBatch = async (
+    uid: string,
+    collections: Record<string, Record<string, any>>,
+    label?: string
+  ): Promise<boolean> => {
+    try {
+      const ok = await saveUserCloudCollectionsBatch(uid, collections);
+      if (!ok) reportCloudError(label || 'Saving changes');
+      return ok;
+    } catch (err) {
+      reportCloudError(label || 'Saving changes', err);
+      return false;
+    }
+  };
+  const persistRecords = async (
+    uid: string,
+    collectionKey: string,
+    items: any[],
+    label?: string
+  ): Promise<boolean> => {
+    try {
+      const ok = await saveUserCloudRecords(uid, collectionKey, items);
+      if (!ok) reportCloudError(label || `Saving ${collectionKey}`);
+      return ok;
+    } catch (err) {
+      reportCloudError(label || `Saving ${collectionKey}`, err);
+      return false;
+    }
+  };
+
   /** Account-scoped cache write; no global biz_* fallbacks (audit 6). */
   const scopedSet = (key: string, value: string) => {
     const sid = getStoreId();
@@ -817,7 +922,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
    * permissions attached (audit 7). Only called with a real
    * verified session, so `user` is never a cached guess.
    */
-  const syncSupabaseProfile = async (sbUser: any) => {
+  const syncSupabaseProfile = async (sbUser: any): Promise<UserProfile | null> => {
     try {
       const userEmail = (sbUser.email || '').toLowerCase();
       const isAdmin = isTeamStockAdmin(userEmail);
@@ -841,7 +946,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         await supabase.auth.signOut();
         setUser(null);
         setAuthChecked(true);
-        return;
+        return null;
       }
 
       // Team membership in someone else's store?
@@ -884,9 +989,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? 'Inventory Manager'
         : 'Owner';
 
-      const subPlan: SubscriptionPlan = isAdmin
+      const paidPlan: SubscriptionPlan = isAdmin
         ? 'Lifetime'
         : normalizePlan(storeData?.plan || meta.plan || 'Free');
+      const ownedPlansList: SubscriptionPlan[] = Array.isArray(storeSettings.ownedPlans)
+        ? Array.from(
+            new Set<SubscriptionPlan>([
+              ...storeSettings.ownedPlans.map((plan: any) => normalizePlan(plan)),
+              paidPlan,
+              'Free',
+            ])
+          )
+        : [paidPlan, 'Free'];
+      // A plan the owner switched to (incl. Free) is the effective
+      // plan; the paid plan column alone would resurrect Premium
+      // after a deliberate switch to Free. Switching back to a paid
+      // plan is honoured only while it has not expired.
+      const paidExpiryRaw =
+        storeData?.plan_expires_at || storeData?.subscription_expires_at || undefined;
+      const paidExpired =
+        paidPlan !== 'Free' &&
+        paidPlan !== 'Lifetime' &&
+        paidExpiryRaw &&
+        new Date(paidExpiryRaw).getTime() < Date.now();
+      const storedActivePlan = storeSettings.activePlan
+        ? normalizePlan(storeSettings.activePlan)
+        : undefined;
+      const subPlan: SubscriptionPlan =
+        storedActivePlan &&
+        ownedPlansList.includes(storedActivePlan) &&
+        (storedActivePlan === 'Free' || !paidExpired)
+          ? storedActivePlan
+          : paidPlan;
       const subExpiryDate =
         storeData?.plan_expires_at ||
         storeData?.subscription_expires_at ||
@@ -931,9 +1065,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ownStoreSettings.profile?.timeZone || signupFields.timeZone || 'Asia/Dhaka',
         role: normalizedRole,
         subscriptionPlan: subPlan,
-        ownedPlans: Array.isArray(storeSettings.ownedPlans)
-          ? storeSettings.ownedPlans.map((plan: any) => normalizePlan(plan))
-          : undefined,
+        ownedPlans: ownedPlansList,
         subscriptionStatus: (storeData?.subscription_status || 'active') as any,
         pendingPlan: signupFields.pendingPlan
           ? normalizePlan(signupFields.pendingPlan)
@@ -956,8 +1088,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createdAt: uData?.created_at
           ? new Date(uData.created_at).toISOString().split('T')[0]
           : new Date().toISOString().split('T')[0],
-        dashboardPreferences: storeSettings.dashboardPreferences
-          ? { ...defaultDashboardPreferences, ...storeSettings.dashboardPreferences }
+        // Dashboard layout is personal, not the store owner's.
+        dashboardPreferences: ownStoreSettings.dashboardPreferences
+          ? { ...defaultDashboardPreferences, ...ownStoreSettings.dashboardPreferences }
           : defaultDashboardPreferences,
       };
 
@@ -998,7 +1131,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               },
             },
           } as any),
-        }).catch((err) => console.warn('[Supabase Sync User Notice]:', err));
+        }).then((ok) => {
+          if (!ok) reportCloudError('Saving your store profile');
+        }).catch((err) => reportCloudError('Saving your store profile', err));
       }
 
       setAccountBlocked(null);
@@ -1025,11 +1160,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try { localStorage.setItem('biz_language', userPreferredLang); } catch (e) {}
       }
       // Normal owners land on Dashboard; only the platform
-      // owner lands on the Owner Panel (audit 33).
-      setActiveTabState(isAdmin ? 'owner' : 'dashboard');
+      // owner lands on the Owner Panel (audit 33). Only on the
+      // initial login for this account — a token refresh or
+      // profile re-sync must not reset the tab mid-work.
+      if (initialTabForUserRef.current !== sbUser.id) {
+        initialTabForUserRef.current = sbUser.id;
+        setActiveTabState(isAdmin ? 'owner' : 'dashboard');
+      }
+      return profile;
     } catch (err) {
       console.warn('Error syncing Supabase user profile:', err);
       setAuthChecked(true);
+      return null;
     }
   };
 
@@ -1141,7 +1283,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const loadSubRequests = async () => {
       try {
         const sbReqs = await getSupabaseSubscriptionRequests(
-          isPlatformOwner ? undefined : user.id
+          isPlatformOwner ? undefined : storeOwnerId || user.id
         );
         if (isMounted) setSubscriptionRequests(sbReqs);
       } catch (err) {
@@ -1169,7 +1311,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (channel) supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, isPlatformOwner]);
+  }, [user?.id, storeOwnerId, isPlatformOwner]);
 
   const [settings, setSettings] = useState<BusinessSettings>(defaultSettings);
 
@@ -1210,11 +1352,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           localStorage.setItem(`biz_manual_notifications_${sid}`, JSON.stringify(updated));
         } catch (e) {}
-        saveUserCloudCollection(sid, 'notifications', {
-          manual: updated,
-          readMap: readNotificationIds,
-        }).catch(() => {});
-        saveNotificationsToCloud(sid, [notif]).catch(() => {});
+        if (!user?.storeOwnerId) {
+          void persistCollection(sid, 'notifications', {
+            manual: updated,
+            readMap: readNotificationIds,
+          }, 'Saving notification');
+        }
+        saveNotificationsToCloud(sid, [notif]).catch((err) =>
+          reportCloudError('Saving notification', err)
+        );
       }
       return updated;
     });
@@ -1223,7 +1369,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   /** Notify a specific user (their device), not just this browser. */
   const notifyUser = (targetUserId: string | undefined, notif: AppNotification) => {
     if (targetUserId && targetUserId !== user?.id) {
-      createNotificationForUser(targetUserId, notif).catch(() => {});
+      createNotificationForUser(targetUserId, notif).catch((err) =>
+        reportCloudError('Sending notification', err)
+      );
     } else {
       addManualNotification(notif);
     }
@@ -1391,7 +1539,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const localItems = readScoped<T[]>(cacheKey, scopeId);
       if (Array.isArray(localItems) && localItems.length > 0) {
         setter(localItems);
-        saveUserCloudCollection(scopeId, collectionKey, { items: localItems }).catch(() => {});
+        void persistCollection(scopeId, collectionKey, { items: localItems });
       } else {
         setter([]);
         writeScoped(cacheKey, [], scopeId);
@@ -1407,7 +1555,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         onCustomersLoaded: handle('customers', 'biz_customers', setCustomers),
         onSuppliersLoaded: handle('suppliers', 'biz_suppliers', setSuppliers),
         onExpensesLoaded: handle('expenses', 'biz_expenses', setExpenses),
-        onSalesLoaded: handle('sales', 'biz_sales', setSales),
+        onSalesLoaded: (cloudSales, fromCloud) => {
+          if (!fromCloud) {
+            handle<Sale>('sales', 'biz_sales', setSales)(cloudSales, fromCloud);
+            return;
+          }
+          // Offline sales not yet confirmed by the cloud must stay
+          // visible after a reload; authoritative cloud data must
+          // not wipe a PENDING_SYNC / FAILED sale from the UI.
+          const cached = readScoped<Sale[]>('biz_sales') || [];
+          const cloudIds = new Set(cloudSales.map((sale) => sale.id));
+          const pendingLocal = cached.filter(
+            (sale) =>
+              !cloudIds.has(sale.id) &&
+              (sale.syncStatus === 'PENDING_SYNC' || sale.syncStatus === 'FAILED')
+          );
+          const merged = [...pendingLocal, ...cloudSales];
+          setSales(merged);
+          writeScoped('biz_sales', merged);
+        },
         onPurchasesLoaded: handle('purchases', 'biz_purchases', setPurchases),
         onAdjustmentsLoaded: handle('adjustments', 'biz_adjustments', setAdjustments),
         onDueCollectionsLoaded: handle('dueCollections', 'biz_due_collections', setDueCollections),
@@ -1464,11 +1630,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const localPay = readScoped<PayrollPayment[]>('biz_payroll_payments') || [];
             const localAdj = readScoped<SalaryAdjustment[]>('biz_salary_adjustments') || [];
             if (localEmp.length || localPay.length || localAdj.length) {
-              saveUserCloudCollection(sid, 'payroll', {
+              void persistCollection(sid, 'payroll', {
                 employees: localEmp,
                 payments: localPay,
                 adjustments: localAdj,
-              }).catch(() => {});
+              });
             }
           }
         },
@@ -1478,7 +1644,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setLoyaltySettings(cloudLoyalty);
             writeScoped('biz_loyalty_settings', cloudLoyalty);
           } else if (cachedLoyalty) {
-            saveUserCloudCollection(sid, 'loyalty', { settings: cachedLoyalty }).catch(() => {});
+            void persistCollection(sid, 'loyalty', { settings: cachedLoyalty });
           }
         },
 
@@ -1508,7 +1674,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             });
           } else if (cachedSettings) {
             // One-time migration of scoped local settings to cloud.
-            saveUserCloudCollection(sid, 'settings', { settings: cachedSettings }).catch(() => {});
+            void persistCollection(sid, 'settings', { settings: cachedSettings });
           }
         },
 
@@ -1516,11 +1682,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (fromCloud) {
             setManualNotifications(cloudNotifs.manual);
             writeScoped('biz_manual_notifications', cloudNotifs.manual);
-            setReadNotificationIds((prev) => {
-              const merged = { ...cloudNotifs.readMap, ...prev };
-              writeScoped('biz_read_notifs', merged, personalId);
-              return merged;
-            });
+            // Read state is personal: staff never inherit the
+            // store owner's read map (and vice versa).
+            if (personalId === sid) {
+              setReadNotificationIds((prev) => {
+                const merged = { ...cloudNotifs.readMap, ...prev };
+                writeScoped('biz_read_notifs', merged, personalId);
+                return merged;
+              });
+            }
           }
           // Notices addressed to this user (e.g. approval) live
           // in the notifications table; merge them in.
@@ -1537,7 +1707,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 return merged;
               });
             })
-            .catch(() => {});
+            .catch((err) => reportCloudError('Loading notifications', err));
         },
 
         onOnlineSettingsLoaded: (cloudOnlineSettings, fromCloud) => {
@@ -1584,8 +1754,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeOwnerId]);
 
-  // POS Cart
+  // POS Cart — persisted per store so an in-progress/offline
+  // sale survives a reload instead of vanishing from the UI.
   const [cart, setCart] = useState<CartItem[]>([]);
+  const cartLoadedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!storeOwnerId || isDemoMode) {
+      cartLoadedForRef.current = null;
+      return;
+    }
+    if (cartLoadedForRef.current === storeOwnerId) return;
+    cartLoadedForRef.current = storeOwnerId;
+    try {
+      const saved = localStorage.getItem(`biz_cart_${storeOwnerId}`);
+      const parsed = saved ? JSON.parse(saved) : [];
+      setCart(Array.isArray(parsed) ? parsed : []);
+    } catch (e) {
+      setCart([]);
+    }
+  }, [storeOwnerId, isDemoMode]);
+  useEffect(() => {
+    if (!storeOwnerId || isDemoMode) return;
+    if (cartLoadedForRef.current !== storeOwnerId) return;
+    try {
+      localStorage.setItem(`biz_cart_${storeOwnerId}`, JSON.stringify(cart));
+    } catch (e) {}
+  }, [cart, storeOwnerId, isDemoMode]);
 
   // Sync LocalStorage
   useEffect(() => {
@@ -1646,7 +1840,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       setGeneratedProductCodes([]);
     }
-  }, [user?.id]);
+  }, [storeOwnerId]);
 
   // Persist to LocalStorage per store
   useEffect(() => {
@@ -1684,7 +1878,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       setProductQRCounts({});
     }
-  }, [user?.id]);
+  }, [storeOwnerId]);
 
   // Persist productQRCounts to LocalStorage per store
   useEffect(() => {
@@ -1744,7 +1938,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const uid = getStoreId();
     if (uid && !isDemoMode) {
-      saveUserCloudCollection(uid, 'qrTracking', {
+      void persistCollection(uid, 'qrTracking', {
         generatedCodes: nextCodes,
         productQRCounts: nextCounts,
       });
@@ -1773,7 +1967,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const uid = getStoreId();
     if (uid && !isDemoMode) {
-      saveUserCloudCollection(uid, 'qrTracking', {
+      void persistCollection(uid, 'qrTracking', {
         generatedCodes: nextCodes,
         productQRCounts: nextCounts,
       });
@@ -1781,110 +1975,124 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Team, Payroll, Audit & Loyalty Cloud Handlers
-  const saveTeamMembers = (updated: TeamMember[]) => {
+  const saveTeamMembers = async (updated: TeamMember[]): Promise<void> => {
     requirePermission('teamManagement', 'managing team members');
     const previous = teamMembers;
     setTeamMembers(updated);
     const uid = isDemoMode ? undefined : getStoreId();
-    if (uid) {
-      saveUserCloudCollection(uid, 'team', { items: updated });
-      try {
-        localStorage.setItem(`biz_team_members_${uid}`, JSON.stringify(updated));
-      } catch (e) {}
-      // Member edits must reach public.team_members (audit 7),
-      // not only the local list. Invited members are excluded:
-      // they gain access only by accepting the invitation.
-      if (!user?.storeOwnerId || isPlatformOwner) {
-        updated
+    if (!uid) return;
+    try {
+      localStorage.setItem(`biz_team_members_${uid}`, JSON.stringify(updated));
+    } catch (e) {}
+    await persistCollection(uid, 'team', { items: updated }, 'Saving team members');
+    // Member edits must reach public.team_members (audit 7),
+    // not only the local list. Invited members are excluded:
+    // they gain access only by accepting the invitation.
+    if (!user?.storeOwnerId || isPlatformOwner) {
+      const results = await Promise.allSettled([
+        ...updated
           .filter((m) => m.status === 'Active' || m.status === 'Disabled')
-          .forEach((m) => {
-            upsertTeamMemberByEmail(uid, m).catch((err) =>
-              console.warn('[Team] Member sync notice:', err)
-            );
-          });
-        const updatedEmails = new Set(updated.map((m) => (m.email || '').toLowerCase()));
-        previous
+          .map((m) => upsertTeamMemberByEmail(uid, m)),
+        ...previous
           .filter(
             (m) =>
               m.id.startsWith('team-supabase-') &&
-              !updatedEmails.has((m.email || '').toLowerCase())
+              !updated.some(
+                (u) => (u.email || '').toLowerCase() === (m.email || '').toLowerCase()
+              )
           )
-          .forEach((m) => {
-            removeTeamMember(m.id.replace('team-supabase-', '')).catch((err) =>
-              console.warn('[Team] Member removal notice:', err)
-            );
-          });
+          .map((m) => removeTeamMember(m.id.replace('team-supabase-', ''))),
+      ]);
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed && failed.status === 'rejected') {
+        reportCloudError('Syncing team member access', failed.reason);
       }
     }
   };
 
-  const saveEmployees = (updated: Employee[]) => {
+  // Payroll is one cloud singleton {employees, payments,
+  // adjustments}. Saving one slice with stale copies of the other
+  // two (e.g. payment + adjustment saved back-to-back) overwrote
+  // the first save. Keep the latest triple in a ref, update it
+  // synchronously, and serialize cloud writes on one chain.
+  const payrollRef = useRef<{
+    employees: Employee[];
+    payments: PayrollPayment[];
+    adjustments: SalaryAdjustment[];
+  }>({ employees: [], payments: [], adjustments: [] });
+  const payrollSaveChainRef = useRef<Promise<void>>(Promise.resolve());
+  useEffect(() => {
+    payrollRef.current = {
+      employees,
+      payments: payrollPayments,
+      adjustments: salaryAdjustments,
+    };
+  }, [employees, payrollPayments, salaryAdjustments]);
+
+  const persistPayroll = (): Promise<void> => {
+    const snapshot = {
+      employees: payrollRef.current.employees,
+      payments: payrollRef.current.payments,
+      adjustments: payrollRef.current.adjustments,
+    };
+    const uid = isDemoMode ? undefined : getStoreId();
+    if (uid) {
+      try {
+        localStorage.setItem(`biz_employees_${uid}`, JSON.stringify(snapshot.employees));
+        localStorage.setItem(`biz_payroll_payments_${uid}`, JSON.stringify(snapshot.payments));
+        localStorage.setItem(`biz_salary_adjustments_${uid}`, JSON.stringify(snapshot.adjustments));
+      } catch (e) {}
+    }
+    payrollSaveChainRef.current = payrollSaveChainRef.current.then(async () => {
+      if (uid) {
+        await persistCollection(uid, 'payroll', snapshot, 'Saving payroll');
+      }
+    });
+    return payrollSaveChainRef.current;
+  };
+
+  const saveEmployees = async (updated: Employee[]): Promise<void> => {
     requirePermission('payroll', 'payroll changes');
+    payrollRef.current = { ...payrollRef.current, employees: updated };
     setEmployees(updated);
-    const uid = isDemoMode ? undefined : getStoreId();
-    if (uid) {
-      saveUserCloudCollection(uid, 'payroll', {
-        employees: updated,
-        payments: payrollPayments,
-        adjustments: salaryAdjustments,
-      });
-      try {
-        localStorage.setItem(`biz_employees_${uid}`, JSON.stringify(updated));
-      } catch (e) {}
-    }
+    await persistPayroll();
   };
 
-  const savePayrollPayments = (updated: PayrollPayment[]) => {
+  const savePayrollPayments = async (updated: PayrollPayment[]): Promise<void> => {
     requirePermission('payroll', 'payroll changes');
+    payrollRef.current = { ...payrollRef.current, payments: updated };
     setPayrollPayments(updated);
-    const uid = isDemoMode ? undefined : getStoreId();
-    if (uid) {
-      saveUserCloudCollection(uid, 'payroll', {
-        employees,
-        payments: updated,
-        adjustments: salaryAdjustments,
-      });
-      try {
-        localStorage.setItem(`biz_payroll_payments_${uid}`, JSON.stringify(updated));
-      } catch (e) {}
-    }
+    await persistPayroll();
   };
 
-  const saveSalaryAdjustments = (updated: SalaryAdjustment[]) => {
+  const saveSalaryAdjustments = async (updated: SalaryAdjustment[]): Promise<void> => {
     requirePermission('payroll', 'payroll changes');
+    payrollRef.current = { ...payrollRef.current, adjustments: updated };
     setSalaryAdjustments(updated);
-    const uid = isDemoMode ? undefined : getStoreId();
-    if (uid) {
-      saveUserCloudCollection(uid, 'payroll', {
-        employees,
-        payments: payrollPayments,
-        adjustments: updated,
-      });
-      try {
-        localStorage.setItem(`biz_salary_adjustments_${uid}`, JSON.stringify(updated));
-      } catch (e) {}
-    }
+    await persistPayroll();
   };
 
-  const saveAuditLogs = (updated: AuditLogEntry[]) => {
+  const saveAuditLogs = async (updated: AuditLogEntry[]): Promise<void> => {
+    requirePermission('auditLog', 'changing audit logs');
     setAuditLogs(updated);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      saveUserCloudCollection(uid, 'auditLogs', { items: updated });
       try {
         localStorage.setItem(`biz_audit_logs_${uid}`, JSON.stringify(updated));
       } catch (e) {}
+      await persistCollection(uid, 'auditLogs', { items: updated }, 'Saving audit logs');
     }
   };
 
-  const saveLoyaltySettings = (updated: CustomerLoyaltySettings) => {
+  const saveLoyaltySettings = async (updated: CustomerLoyaltySettings): Promise<void> => {
+    requireAnyPermission(['customers', 'settings'], 'changing loyalty settings');
     setLoyaltySettings(updated);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      saveUserCloudCollection(uid, 'loyalty', { settings: updated });
       try {
         localStorage.setItem(`biz_loyalty_settings_${uid}`, JSON.stringify(updated));
       } catch (e) {}
+      await persistCollection(uid, 'loyalty', { settings: updated }, 'Saving loyalty settings');
     }
   };
 
@@ -2049,9 +2257,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       readMap: readNotificationIds,
       formatCurrency: (amt: number) => formatCurrency(amt),
       language,
-      storeId: user?.id,
+      storeId: storeOwnerId || user?.id,
     });
-  }, [products, customers, sales, manualNotifications, readNotificationIds, formatCurrency, language, user?.id]);
+  }, [products, customers, sales, manualNotifications, readNotificationIds, formatCurrency, language, user?.id, storeOwnerId]);
 
   const convertMoney = (
     amount: number,
@@ -2072,7 +2280,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Log activity helper
   const logActivity = (action: string, actionBn: string, details?: string) => {
     const newLog: ActivityLog = {
-      id: `log-${Date.now()}`,
+      id: newRecordId('log'),
       action,
       actionBn,
       userName: user ? user.ownerName : 'System',
@@ -2185,7 +2393,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       // Shared profile sync: team attachment, exact role,
       // store plan/settings, blocked-account handling.
-      await syncSupabaseProfile(authData.user);
+      const profile = await syncSupabaseProfile(authData.user);
+      if (!profile) {
+        return {
+          success: false,
+          message:
+            'Sign-in could not be completed. Your account may be suspended/blocked, or your profile could not be loaded. Please try again or contact support.',
+        };
+      }
       logActivity('User Logged In', 'ব্যবহারকারী লগইন করেছে', cleanEmail);
       return { success: true };
     } catch (error: any) {
@@ -2291,7 +2506,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
 
-      await upsertSupabaseUser({
+      const profileSaved = await upsertSupabaseUser({
         id: sbUser.id,
         email: cleanEmail,
         ownerName: fullName,
@@ -2309,8 +2524,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         trialStartedAt: new Date().toISOString(),
         ...({ storeSettings: { signup: signupFields } } as any),
       });
+      if (!profileSaved) {
+        return {
+          success: false,
+          message:
+            'Your account was created but your store profile could not be saved. Please sign in again to finish setup.',
+        };
+      }
 
-      await syncSupabaseProfile(sbUser);
+      const profile = await syncSupabaseProfile(sbUser);
+      if (!profile) {
+        return {
+          success: false,
+          message:
+            'Your account was created but sign-in could not be completed. Please sign in with your email and password.',
+        };
+      }
       logActivity('User Registered Account', 'নতুন অ্যাকাউন্ট তৈরি করা হয়েছে (Supabase)', cleanEmail);
       return {
         success: true,
@@ -2385,8 +2614,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('[Supabase Auth OTP Verify Error]:', error.message);
         return { success: false, message: error.message };
       }
-      if (data.user) {
-        await syncSupabaseProfile(data.user);
+      if (!data.user || !data.session) {
+        return { success: false, message: 'Login code verified but no session was created. Please try again.' };
+      }
+      const profile = await syncSupabaseProfile(data.user);
+      if (!profile) {
+        return {
+          success: false,
+          message:
+            'Sign-in could not be completed. Your account may be suspended/blocked, or your profile could not be loaded.',
+        };
       }
       return { success: true };
     } catch (err: any) {
@@ -2400,12 +2637,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // so no verification screen or OTP is needed. The working Supabase login
   // OTP (sendLoginCode / verifyLoginCode) is untouched.
 
+  /** Clear every IndexedDB object store + IDB localStorage
+   * fallbacks so the next account on this browser inherits
+   * nothing (offline collections and the sync queue included). */
+  const clearIndexedDb = async (): Promise<void> => {
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('idb_fallback_') || key.startsWith('biz_sync_queue_'))) {
+          keys.push(key);
+        }
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+    } catch (e) {}
+    if (typeof indexedDB === 'undefined') return;
+    await new Promise<void>((resolve) => {
+      try {
+        const request = indexedDB.open('YearInvo_OfflineDB');
+        request.onerror = () => resolve();
+        request.onblocked = () => resolve();
+        request.onsuccess = () => {
+          const db = request.result;
+          try {
+            const storeNames = Array.from(db.objectStoreNames);
+            if (!storeNames.length) {
+              db.close();
+              resolve();
+              return;
+            }
+            const tx = db.transaction(storeNames, 'readwrite');
+            storeNames.forEach((name) => tx.objectStore(name).clear());
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => {
+              db.close();
+              resolve();
+            };
+            tx.onabort = () => {
+              db.close();
+              resolve();
+            };
+          } catch (e) {
+            try { db.close(); } catch (err) {}
+            resolve();
+          }
+        };
+      } catch (e) {
+        resolve();
+      }
+    });
+  };
+
   const logout = async (): Promise<void> => {
     try {
       await supabase.auth.signOut();
     } catch (sbErr) {
       console.warn('Supabase signOut notice:', sbErr);
     }
+    await clearIndexedDb();
+    initialTabForUserRef.current = null;
+    setCloudSyncError(null);
     syncQueueService.setUserId(null);
     setUser(null);
     setAllUsers([]);
@@ -2435,6 +2729,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPersonalTransactions([]);
     setManualNotifications([]);
     setReadNotificationIds({});
+    setActivityLogs([]);
+    setLoyaltySettings({
+      enabled: true,
+      pointsPerAmount: 1,
+      spendingAmountUnit: 100,
+      pointRedemptionValue: 1,
+      minPointsToRedeem: 50,
+    });
+    setGlobalSearch('');
     setGeneratedProductCodes([]);
     setProductQRCounts({});
     setSettings(defaultSettings);
@@ -2481,10 +2784,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     console.warn(`[Security] Blocked non-platform attempt: ${action}`);
     return false;
   };
-  const persistOwnedPlans = (targetUserId: string, plans: SubscriptionPlan[]) => {
-    updateSupabaseStoreSettings(targetUserId, {
+  const persistOwnedPlans = async (
+    targetUserId: string,
+    plans: SubscriptionPlan[]
+  ): Promise<boolean> => {
+    const ok = await updateSupabaseStoreSettings(targetUserId, {
       ownedPlans: plans.map((plan) => normalizePlan(plan)),
-    }).catch(() => {});
+    }).catch(() => false);
+    if (!ok) reportCloudError('Saving owned plans');
+    return ok;
   };
 
   const updateUserRole = (userId: string, newRole: UserRole) => {
@@ -2497,9 +2805,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     // Persist to Supabase (the old Firestore write never ran — no Firebase
     // Auth session exists — so the change was lost on the next refresh).
-    updateSupabaseUserProfile(userId, { role: newRole }).catch((e) => {
-      console.warn('Supabase user role update notice:', e);
-    });
+    updateSupabaseUserProfile(userId, { role: newRole })
+      .then((ok) => {
+        if (!ok) reportCloudError('Saving user role');
+      })
+      .catch((e) => reportCloudError('Saving user role', e));
     logActivity('Updated User Role', 'ব্যবহারকারীর রোল পরিবর্তন করা হয়েছে', `${userId} -> ${newRole}`);
   };
 
@@ -2563,7 +2873,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!requirePlatform('suspendUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'suspended');
     if (!ok) {
-      console.warn('[Supabase DB] suspendUser failed for', userId);
+      reportCloudError('Suspending user');
       return;
     }
     setAllUsers((prev) =>
@@ -2581,7 +2891,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!requirePlatform('activateUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'active');
     if (!ok) {
-      console.warn('[Supabase DB] activateUser failed for', userId);
+      reportCloudError('Activating user');
       return;
     }
     setAllUsers((prev) =>
@@ -2597,7 +2907,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!requirePlatform('blockUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'blocked');
     if (!ok) {
-      console.warn('[Supabase DB] blockUser failed for', userId);
+      reportCloudError('Blocking user');
       return;
     }
     setAllUsers((prev) =>
@@ -2615,7 +2925,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!requirePlatform('unblockUser')) return;
     const ok = await updateSupabaseUserStatus(userId, 'active');
     if (!ok) {
-      console.warn('[Supabase DB] unblockUser failed for', userId);
+      reportCloudError('Unblocking user');
       return;
     }
     setAllUsers((prev) =>
@@ -2631,7 +2941,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!requirePlatform('deleteUser')) return;
     const ok = await deleteSupabaseUserRow(userId);
     if (!ok) {
-      console.warn('[Supabase DB] deleteUser failed for', userId);
+      reportCloudError('Deleting user');
       return;
     }
     setAllUsers((prev) => prev.filter((u) => u.id !== userId));
@@ -2673,7 +2983,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (data.dashboardPreferences !== undefined) {
       if (user && (user.id === userId || user.email === data.email)) {
         setDashboardPreferences(data.dashboardPreferences);
-        scopedSet('biz_dashboard_preferences', JSON.stringify(data.dashboardPreferences));
         localStorage.setItem(`biz_dashboard_preferences_${userId}`, JSON.stringify(data.dashboardPreferences));
       }
     }
@@ -2686,9 +2995,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       role: data.role,
       subscriptionPlan: data.subscriptionPlan,
       status: data.status,
-    }).catch((e) => {
-      console.warn('Supabase updateUserData notice:', e);
-    });
+    })
+      .then((ok) => {
+        if (!ok) reportCloudError('Saving user profile');
+      })
+      .catch((e) => reportCloudError('Saving user profile', e));
     logActivity('Updated User Profile', 'ব্যবহারকারীর তথ্য পরিবর্তন করা হয়েছে', userId);
   };
 
@@ -2701,7 +3012,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const list = await getSupabaseAllUsers();
       setAllUsers(list);
     } catch (e) {
-      console.warn('refreshUsers error:', e);
+      reportCloudError('Loading users', e);
     }
   };
 
@@ -2719,12 +3030,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .resetPasswordForEmail(targetEmail, { redirectTo: redirectOrigin })
         .then(
           ({ error }) => {
-            if (error) console.warn('[Supabase Auth] Owner password reset notice:', error.message);
+            if (error) reportCloudError('Sending password reset email', error.message);
           },
-          (err) => console.warn('[Supabase Auth] Owner password reset notice:', err)
+          (err) => reportCloudError('Sending password reset email', err)
         );
     } else {
-      console.warn('[Supabase Auth] Owner password reset: no email found for user', userId);
+      reportCloudError('Sending password reset email', 'No email found for this user.');
     }
     logActivity('Reset User Password', 'পাসওয়ার্ড পরিবর্তন করা হয়েছে', userId);
   };
@@ -2747,21 +3058,105 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return false;
   };
 
+  // ---- Subscription helpers ----
+  /** Expected price for a plan/cycle in the request's currency. */
+  const expectedPlanAmount = (
+    plan: SubscriptionPlan,
+    cycle: BillingCycle,
+    region?: string,
+    currency?: string
+  ): number => {
+    const isBd = region === 'bangladesh' || (currency || '').toUpperCase() === 'BDT';
+    const pricing = calculatePlanPricing(
+      normalizePlan(plan),
+      cycle,
+      isBd,
+      currency || (isBd ? 'BDT' : 'USD'),
+      exchangeRates,
+      language
+    );
+    return pricing.displayTotal;
+  };
+  const amountMatchesPlan = (
+    amount: number,
+    plan: SubscriptionPlan,
+    cycle: BillingCycle,
+    region?: string,
+    currency?: string
+  ): boolean => {
+    if (normalizePlan(plan) === 'Free') return true;
+    const expected = expectedPlanAmount(plan, cycle, region, currency);
+    if (!expected) return amount > 0;
+    // Manual mobile-money payments must cover the plan price;
+    // allow tiny rounding differences only.
+    return amount >= expected - Math.max(1, expected * 0.01);
+  };
+  const normalizeTrxId = (value?: string) =>
+    String(value || '').trim().toUpperCase().replace(/[\s-]/g, '');
+  /** Another request already using this TrxID (approved or pending). */
+  const duplicateTrxRequest = (trxId: string | undefined, exceptId?: string) => {
+    const normalized = normalizeTrxId(trxId);
+    if (!normalized) return undefined;
+    return subscriptionRequests.find(
+      (r) =>
+        r.id !== exceptId &&
+        normalizeTrxId(r.transactionId) === normalized &&
+        (r.status === 'approved' || r.status === 'pending')
+    );
+  };
+  /** Renewal/upgrade expiry: remaining paid days carry over —
+   * the new cycle starts from the later of now and current expiry. */
+  const renewalExpiry = (
+    target: UserProfile | null | undefined,
+    plan: SubscriptionPlan,
+    cycle: BillingCycle
+  ): string | undefined => {
+    if (plan === 'Lifetime' || plan === 'Free') return undefined;
+    const currentExpiry =
+      target?.planExpiresAt || target?.expiryDate || target?.subscriptionExpiresAt;
+    const currentPlan = target ? normalizePlan(target.subscriptionPlan) : 'Free';
+    const base =
+      currentExpiry &&
+      currentPlan !== 'Free' &&
+      currentPlan !== 'Lifetime' &&
+      new Date(currentExpiry).getTime() > Date.now()
+        ? currentExpiry
+        : new Date().toISOString();
+    return calculateSubscriptionExpiry(base, cycle);
+  };
+  const ownedPlansWith = (
+    target: UserProfile | null | undefined,
+    plan: SubscriptionPlan
+  ): SubscriptionPlan[] => {
+    const existing =
+      Array.isArray(target?.ownedPlans) && target.ownedPlans.length > 0
+        ? target.ownedPlans.map((p) => normalizePlan(p))
+        : [target ? normalizePlan(target.subscriptionPlan) : 'Free'];
+    const set = new Set<SubscriptionPlan>([...existing, plan, 'Free']);
+    if (plan === 'Premium') set.add('Pro');
+    return Array.from(set);
+  };
+
   const updateUserPlan = async (userId: string, rawNewPlan: SubscriptionPlan, billingPeriod: BillingCycle = 'monthly') => {
     if (!requirePlatform('updateUserPlan')) return;
     const newPlan = normalizePlan(rawNewPlan);
     const startDate = new Date().toISOString();
-    const expiryDate = newPlan === 'Lifetime' || newPlan === 'Free' ? undefined : calculateSubscriptionExpiry(startDate, billingPeriod);
-
     const targetUser = allUsers.find((u) => isMatchingUser(u, userId)) || (isMatchingUser(user, userId) ? user : null);
-    const existingOwned = Array.isArray(targetUser?.ownedPlans) && targetUser.ownedPlans.length > 0
-      ? targetUser.ownedPlans
-      : [targetUser?.subscriptionPlan || 'Free'];
-    const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, newPlan, 'Free']);
-    if (newPlan === 'Premium') {
-      newOwnedSet.add('Pro');
+    const expiryDate = renewalExpiry(targetUser, newPlan, billingPeriod);
+    const newOwnedPlans = ownedPlansWith(targetUser, newPlan);
+
+    const ok = await updateSupabaseUserPlan(
+      targetUser?.id || userId,
+      newPlan,
+      'active',
+      expiryDate,
+      targetUser?.email
+    ).catch(() => false);
+    if (!ok) {
+      reportCloudError('Updating user plan');
+      return;
     }
-    const newOwnedPlans = Array.from(newOwnedSet);
+    await persistOwnedPlans(targetUser?.id || userId, newOwnedPlans);
 
     setAllUsers((prev) =>
       prev.map((u) =>
@@ -2772,6 +3167,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               subscriptionStatus: 'active',
               startDate,
               expiryDate,
+              planExpiresAt: expiryDate,
+              subscriptionExpiresAt: expiryDate,
               billingPeriod,
               pendingPlan: undefined,
               ownedPlans: newOwnedPlans,
@@ -2780,27 +3177,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       )
     );
     if (user && isMatchingUser(user, userId)) {
-      const updatedUser: UserProfile = {
+      setUser({
         ...user,
         subscriptionPlan: newPlan,
         subscriptionStatus: 'active',
         startDate,
         expiryDate,
+        planExpiresAt: expiryDate,
+        subscriptionExpiresAt: expiryDate,
         billingPeriod,
         pendingPlan: undefined,
         ownedPlans: newOwnedPlans,
-      };
-      setUser(updatedUser);
-      try {
-        localStorage.removeItem('biz_user');
-      } catch (e) {}
+      });
     }
-
-    try {
-      await updateSupabaseUserPlan(userId, newPlan, 'active', expiryDate, targetUser?.email);
-      persistOwnedPlans(targetUser?.id || userId, newOwnedPlans);
-    } catch (e) {}
-
     logActivity('Directly Updated User Plan', 'ব্যবহারকারীর প্ল্যান রেনু/আপগ্রেড করা হয়েছে', `${userId} -> ${newPlan}`);
   };
 
@@ -2816,37 +3205,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currency?: string;
   }): Promise<void> => {
     if (!requirePlatform('activateUserSubscription')) return;
-    const { userId, billingPeriod, paymentMethod, paymentProvider, paymentRegion, transactionId, amount, currency } = params;
+    const { userId, billingPeriod, paymentMethod, paymentProvider, transactionId } = params;
     const plan = normalizePlan(params.plan);
     const startDate = new Date().toISOString();
-    const expiryDate = plan === 'Lifetime' || plan === 'Free' ? undefined : calculateSubscriptionExpiry(startDate, billingPeriod);
-
-    console.log(`[AppContext] Activating subscription for user ${userId}: plan=${plan}, cycle=${billingPeriod}, txId=${transactionId}`);
-
     const targetUser = allUsers.find((u) => isMatchingUser(u, userId)) || (isMatchingUser(user, userId) ? user : null);
-    const existingOwned = Array.isArray(targetUser?.ownedPlans) && targetUser.ownedPlans.length > 0
-      ? targetUser.ownedPlans
-      : [targetUser?.subscriptionPlan || 'Free'];
-    const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, plan, 'Free']);
-    if (plan === 'Premium') {
-      newOwnedSet.add('Pro');
+    const expiryDate = renewalExpiry(targetUser, plan, billingPeriod);
+    const newOwnedPlans = ownedPlansWith(targetUser, plan);
+
+    if (
+      params.amount !== undefined &&
+      !amountMatchesPlan(params.amount, plan, billingPeriod, params.paymentRegion, params.currency)
+    ) {
+      reportCloudError(
+        'Activating subscription',
+        `Amount ${params.amount} does not cover the ${plan} ${billingPeriod} price (${expectedPlanAmount(plan, billingPeriod, params.paymentRegion, params.currency)} ${params.currency || ''}).`
+      );
+      return;
     }
-    const newOwnedPlans = Array.from(newOwnedSet);
+    const dup = duplicateTrxRequest(transactionId);
+    if (dup) {
+      reportCloudError(
+        'Activating subscription',
+        `Transaction ID ${transactionId} was already used on request ${dup.id}.`
+      );
+      return;
+    }
 
-    // Update Supabase
-    try {
-      await updateSupabaseUserPlan(userId, plan, 'active', expiryDate, targetUser?.email);
-      persistOwnedPlans(targetUser?.id || userId, newOwnedPlans);
-    } catch (e) {}
+    const ok = await updateSupabaseUserPlan(
+      targetUser?.id || userId,
+      plan,
+      'active',
+      expiryDate,
+      targetUser?.email
+    ).catch(() => false);
+    if (!ok) {
+      reportCloudError('Activating subscription');
+      return;
+    }
+    await persistOwnedPlans(targetUser?.id || userId, newOwnedPlans);
 
-    // 1. (Removed 2026-11-28 with the Firebase cleanup: the old Firestore
-    // user-doc write never ran — no Firebase Auth session exists. The
-    // Supabase plan update above is the persistence.)
-    // 2. (Removed: the approved-request history record was Firestore-only.
-    // The original request is marked approved by the owner's approval flow
-    // via updateSupabaseSubscriptionRequestStatus.)
-
-    // Mark any existing pending requests for this user as approved
     setSubscriptionRequests((prev) =>
       prev.map((r) =>
         isMatchingUser({ id: r.userId, email: r.userEmail }, userId, targetUser?.email) && r.status === 'pending'
@@ -2861,8 +3258,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : r
       )
     );
-
-    // 3. Update local state
     setAllUsers((prev) =>
       prev.map((u) =>
         isMatchingUser(u, userId, targetUser?.email)
@@ -2872,6 +3267,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               subscriptionStatus: 'active',
               startDate,
               expiryDate,
+              planExpiresAt: expiryDate,
+              subscriptionExpiresAt: expiryDate,
               billingPeriod,
               transactionId,
               paymentMethod: paymentMethod || paymentProvider,
@@ -2881,29 +3278,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : u
       )
     );
-
     if (user && isMatchingUser(user, userId, targetUser?.email)) {
-      const updatedUser: UserProfile = {
+      setUser({
         ...user,
         subscriptionPlan: plan,
         subscriptionStatus: 'active',
         startDate,
         expiryDate,
+        planExpiresAt: expiryDate,
+        subscriptionExpiresAt: expiryDate,
         billingPeriod,
         transactionId,
         paymentMethod: paymentMethod || paymentProvider,
         pendingPlan: undefined,
         ownedPlans: newOwnedPlans,
-      };
-      setUser(updatedUser);
-      try {
-        localStorage.removeItem('biz_user');
-      } catch (e) {}
+      });
     }
-
-    // 4. Trigger user notification
     const notif: AppNotification = {
-      id: `notif-${Date.now()}`,
+      id: newRecordId('notif'),
       title: `${plan} Plan Activated!`,
       titleBn: `${plan} প্ল্যান সক্রিয় হয়েছে!`,
       message: `Your ${plan} subscription is active and ready to use.`,
@@ -2914,7 +3306,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       read: false,
       linkTab: 'subscription',
     };
-    notifyUser(userId, notif);
+    notifyUser(targetUser?.id || userId, notif);
     logActivity('Activated Subscription', 'সাবস্ক্রিপশন সক্রিয় করা হয়েছে', `${plan} (${billingPeriod})`);
   };
 
@@ -2932,433 +3324,502 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!user) {
       throw new Error('User must be logged in to submit a request.');
     }
-
-    const targetUid = user.id;
-    const userEmail = user.email || '';
-    const generatedId = `sub_req_${Date.now()}`;
-
-    try {
-      // 1. Primary write to Supabase PostgreSQL subscription_requests table
-      await createSupabaseSubscriptionRequest({
-        id: generatedId,
-        userId: targetUid,
-        userEmail: userEmail,
-        userName: user.ownerName || user.fullName || 'Merchant',
-        brandName: user.brandName || user.storeName || 'My Store',
-        currentPlan: normalizePlan(user.subscriptionPlan),
-        requestedPlan: normalizePlan(data.requestedPlan || 'Pro'),
-        billingCycle: data.billingCycle || 'monthly',
-        paymentMethod: data.paymentMethod || 'Manual',
-        paymentProvider: data.paymentProvider || data.paymentMethod || 'Manual',
-        paymentRegion: data.paymentRegion || 'bangladesh',
-        transactionId: data.transactionId ? String(data.transactionId).trim() : '',
-        amount: typeof data.amount === 'number' ? data.amount : 0,
-        currency: data.currency || (data.paymentRegion === 'bangladesh' ? 'BDT' : 'USD'),
-        status: 'pending',
-      });
-
-      // 2. Mark user subscriptionStatus as 'pending' in Supabase (keeping their current plan active until approved)
-      if (targetUid) {
-        try {
-          await supabase
-            .from('users')
-            .update({
-              subscription_status: 'pending',
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', targetUid);
-        } catch (uErr) {
-          console.warn('Notice updating user status in Supabase:', uErr);
-        }
-      }
-
-      // (Removed 2026-11-28 with the Firebase cleanup: the Firestore
-      // fallback write never ran — no Firebase Auth session exists. The
-      // Supabase request + status update above are the persistence.)
-
-      // 4. Update local user state: remains on currentPlan, but subscriptionStatus is 'pending' and pendingPlan is set
-      const updatedUser: UserProfile = {
-        ...user,
-        pendingPlan: data.requestedPlan,
-        subscriptionStatus: 'pending',
-      };
-      setUser(updatedUser);
-      setAllUsers((prev) => prev.map((u) => (u.id === user.id ? updatedUser : u)));
-
-      // 5. Add to local subscriptionRequests state so Owner Panel and user see it immediately
-      const newReq: SubscriptionRequest = {
-        id: generatedId,
-        userId: targetUid,
-        userName: user.ownerName || user.fullName || 'Merchant',
-        userEmail: userEmail,
-        brandName: user.brandName || user.storeName || 'My Store',
-        currentPlan: normalizePlan(user.subscriptionPlan),
-        requestedPlan: normalizePlan(data.requestedPlan || 'Pro'),
-        billingCycle: data.billingCycle || 'monthly',
-        paymentMethod: data.paymentMethod || 'Manual',
-        paymentProvider: data.paymentProvider || data.paymentMethod || 'Manual',
-        paymentRegion: data.paymentRegion || 'bangladesh',
-        currency: data.currency || (data.paymentRegion === 'bangladesh' ? 'BDT' : 'USD'),
-        transactionId: data.transactionId ? String(data.transactionId).trim() : '',
-        amount: typeof data.amount === 'number' ? data.amount : 0,
-        status: 'pending',
-        requestDate: new Date().toISOString(),
-        billingPeriod: data.billingCycle || 'monthly',
-      };
-      setSubscriptionRequests((prev) => [newReq, ...prev.filter((r) => r.id !== generatedId)]);
-
-      // 6. User notification
-      const notif: AppNotification = {
-        id: `notif-${Date.now()}`,
-        title: 'Subscription Request Pending',
-        titleBn: 'সাবস্ক্রিপশন আবেদন পেন্ডিং রয়েছে',
-        message: `Your request for the ${data.requestedPlan} Plan has been submitted and is pending approval by the platform owner.`,
-        messageBn: `আপনার ${data.requestedPlan} প্ল্যানের আবেদনটি সফলভাবে জমা হয়েছে এবং ওনার প্যানেলের অনুমোদনের অপেক্ষায় পেন্ডিং রয়েছে।`,
-        type: 'subscription',
-        priority: 'info',
-        date: new Date().toISOString().split('T')[0],
-        read: false,
-        linkTab: 'subscription',
-      };
-      addManualNotification(notif);
-      logActivity('Requested Subscription Upgrade', 'সাবস্ক্রিপশন আপগ্রেড আবেদন করা হয়েছে', data.requestedPlan);
-
-      return true;
-    } catch (error: any) {
-      console.error('[Subscription Request Error]:', error);
-      throw error;
+    // Staff act for the store: the subscription belongs to the
+    // store owner, never to a staff shadow account.
+    if (user.storeOwnerId && !isPlatformOwner) {
+      requirePermission('subscription', 'requesting a subscription');
     }
+    const requestedPlan = normalizePlan(data.requestedPlan || 'Pro');
+    if (requestedPlan === 'Free') {
+      throw new Error('Free plan does not need a payment request. Use plan switch instead.');
+    }
+    const trxId = data.transactionId ? String(data.transactionId).trim() : '';
+    if ((data.paymentRegion || 'bangladesh') === 'bangladesh' && !trxId) {
+      throw new Error('Please enter the Transaction ID from your payment so it can be verified.');
+    }
+    if (!amountMatchesPlan(data.amount, requestedPlan, data.billingCycle, data.paymentRegion, data.currency)) {
+      throw new Error(
+        `Amount does not cover the ${requestedPlan} ${data.billingCycle} price (${expectedPlanAmount(requestedPlan, data.billingCycle, data.paymentRegion, data.currency)} ${data.currency || ''}).`
+      );
+    }
+    const dup = duplicateTrxRequest(trxId);
+    if (dup) {
+      throw new Error('This Transaction ID has already been submitted. Please check and try again.');
+    }
+    const targetUid = storeOwnerId || user.id;
+    const alreadyPending = subscriptionRequests.find(
+      (r) =>
+        isMatchingUser({ id: r.userId, email: r.userEmail }, targetUid, user.email) &&
+        r.status === 'pending' &&
+        normalizePlan(r.requestedPlan) === requestedPlan
+    );
+    if (alreadyPending) {
+      throw new Error(`A ${requestedPlan} request is already pending approval.`);
+    }
+    const generatedId = newRecordId('sub_req');
+
+    const createdId = await createSupabaseSubscriptionRequest({
+      id: generatedId,
+      userId: targetUid,
+      userEmail: user.email || '',
+      userName: user.ownerName || user.fullName || 'Merchant',
+      brandName: user.brandName || user.storeName || 'My Store',
+      currentPlan: normalizePlan(user.subscriptionPlan),
+      requestedPlan,
+      billingCycle: data.billingCycle || 'monthly',
+      paymentMethod: data.paymentMethod || 'Manual',
+      paymentProvider: data.paymentProvider || data.paymentMethod || 'Manual',
+      paymentRegion: data.paymentRegion || 'bangladesh',
+      transactionId: trxId,
+      amount: typeof data.amount === 'number' ? data.amount : 0,
+      currency: data.currency || (data.paymentRegion === 'bangladesh' ? 'BDT' : 'USD'),
+      status: 'pending',
+    }).catch(() => null);
+    if (!createdId) {
+      throw new Error('Could not submit your payment request. Please check your connection and try again.');
+    }
+
+    // Mark the STORE owner's status pending (current plan stays
+    // active until approval). Only the owner/platform can write
+    // that row from here; staff submissions surface the limit.
+    if (targetUid === user.id || isPlatformOwner) {
+      const { error } = await supabase
+        .from('users')
+        .update({ subscription_status: 'pending', updated_at: new Date().toISOString() })
+        .eq('id', targetUid);
+      if (error) reportCloudError('Marking subscription pending', error.message);
+    }
+
+    const updatedUser: UserProfile = {
+      ...user,
+      pendingPlan: requestedPlan,
+      subscriptionStatus: 'pending',
+    };
+    setUser(updatedUser);
+    setAllUsers((prev) => prev.map((u) => (u.id === targetUid ? { ...u, pendingPlan: requestedPlan, subscriptionStatus: 'pending' } : u)));
+
+    const newReq: SubscriptionRequest = {
+      id: createdId,
+      userId: targetUid,
+      userName: user.ownerName || user.fullName || 'Merchant',
+      userEmail: user.email || '',
+      brandName: user.brandName || user.storeName || 'My Store',
+      currentPlan: normalizePlan(user.subscriptionPlan),
+      requestedPlan,
+      billingCycle: data.billingCycle || 'monthly',
+      paymentMethod: data.paymentMethod || 'Manual',
+      paymentProvider: data.paymentProvider || data.paymentMethod || 'Manual',
+      paymentRegion: data.paymentRegion || 'bangladesh',
+      currency: data.currency || (data.paymentRegion === 'bangladesh' ? 'BDT' : 'USD'),
+      transactionId: trxId,
+      amount: typeof data.amount === 'number' ? data.amount : 0,
+      status: 'pending',
+      requestDate: new Date().toISOString(),
+      billingPeriod: data.billingCycle || 'monthly',
+    };
+    setSubscriptionRequests((prev) => [newReq, ...prev.filter((r) => r.id !== createdId)]);
+
+    const notif: AppNotification = {
+      id: newRecordId('notif'),
+      title: 'Subscription Request Pending',
+      titleBn: 'সাবস্ক্রিপশন আবেদন পেন্ডিং রয়েছে',
+      message: `Your request for the ${requestedPlan} Plan has been submitted and is pending approval by the platform owner.`,
+      messageBn: `আপনার ${requestedPlan} প্ল্যানের আবেদনটি সফলভাবে জমা হয়েছে এবং ওনার প্যানেলের অনুমোদনের অপেক্ষায় পেন্ডিং রয়েছে।`,
+      type: 'subscription',
+      priority: 'info',
+      date: new Date().toISOString().split('T')[0],
+      read: false,
+      linkTab: 'subscription',
+    };
+    addManualNotification(notif);
+    logActivity('Requested Subscription Upgrade', 'সাবস্ক্রিপশন আপগ্রেড আবেদন করা হয়েছে', requestedPlan);
+    return true;
   };
 
   const approveSubscriptionRequest = async (requestId: string): Promise<void> => {
     if (!requirePlatform('approveSubscriptionRequest')) return;
     const req = subscriptionRequests.find((r) => r.id === requestId);
     if (!req) return;
+    if (req.status !== 'pending') {
+      reportCloudError('Approving subscription request', `Request is already ${req.status}.`);
+      return;
+    }
+    const requestedPlan = normalizePlan(req.requestedPlan);
+    const billingPeriod = req.billingCycle || req.billingPeriod || 'monthly';
+    if (!amountMatchesPlan(Number(req.amount) || 0, requestedPlan, billingPeriod, req.paymentRegion, req.currency)) {
+      reportCloudError(
+        'Approving subscription request',
+        `Paid amount ${req.amount} ${req.currency || ''} does not cover the ${requestedPlan} ${billingPeriod} price (${expectedPlanAmount(requestedPlan, billingPeriod, req.paymentRegion, req.currency)} ${req.currency || ''}). Request left pending.`
+      );
+      return;
+    }
+    const dup = duplicateTrxRequest(req.transactionId, req.id);
+    if (dup) {
+      reportCloudError(
+        'Approving subscription request',
+        `Transaction ID ${req.transactionId} was already used on request ${dup.id}. Request left pending.`
+      );
+      return;
+    }
 
     const nowIso = new Date().toISOString();
     const ownerIdentifier = user?.email || user?.ownerName || 'Owner';
-    const billingPeriod = req.billingCycle || req.billingPeriod || 'monthly';
-    const startDate = nowIso;
-    const expiryDate = req.requestedPlan === 'Lifetime' || req.requestedPlan === 'Free' ? undefined : calculateSubscriptionExpiry(startDate, billingPeriod);
-
     const targetUser = allUsers.find((u) => isMatchingUser(u, req.userId, req.userEmail)) || (isMatchingUser(user, req.userId, req.userEmail) ? user : null);
-    const existingOwned = Array.isArray(targetUser?.ownedPlans) && targetUser.ownedPlans.length > 0
-      ? targetUser.ownedPlans
-      : [targetUser?.subscriptionPlan || 'Free'];
-    const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, req.requestedPlan, 'Free']);
-    if (normalizePlan(req.requestedPlan) === 'Premium') {
-      newOwnedSet.add('Pro');
+    const targetId = targetUser?.id || req.userId;
+    // Remaining paid days carry over on renewal/upgrade.
+    const expiryDate = renewalExpiry(targetUser, requestedPlan, billingPeriod);
+    const newOwnedPlans = ownedPlansWith(targetUser, requestedPlan);
+
+    const planOk = await updateSupabaseUserPlan(
+      targetId,
+      requestedPlan,
+      'active',
+      expiryDate,
+      req.userEmail
+    ).catch(() => false);
+    if (!planOk) {
+      reportCloudError('Approving subscription request', 'Plan update failed in the database. Request left pending.');
+      return;
     }
-    const newOwnedPlans = Array.from(newOwnedSet);
+    const statusOk = await updateSupabaseSubscriptionRequestStatus(requestId, 'approved', {
+      approvedBy: ownerIdentifier,
+      startDate: nowIso,
+      ...(expiryDate ? { expiryDate } : {}),
+    }).catch(() => false);
+    if (!statusOk) {
+      reportCloudError('Approving subscription request', 'Plan was updated but the request status could not be saved.');
+      return;
+    }
+    await persistOwnedPlans(targetId, newOwnedPlans);
 
-    try {
-      console.log('[Supabase DB] Approving request:', requestId, req.userEmail || req.userId);
-
-      // 1. Update status in Supabase subscription_requests (records the
-      // approver email, notes, and the approved start/expiry dates)
-      await updateSupabaseSubscriptionRequestStatus(requestId, 'approved', {
-        approvedBy: ownerIdentifier,
-        startDate,
-        ...(expiryDate ? { expiryDate } : {}),
-      });
-
-      // 2. Update merchant user plan in Supabase users table (by both id and email)
-      await updateSupabaseUserPlan(req.userId, normalizePlan(req.requestedPlan), 'active', expiryDate, req.userEmail);
-      persistOwnedPlans(req.userId, newOwnedPlans);
-
-      // (Removed 2026-11-28 with the Firebase cleanup: the Firestore
-      // fallback never ran — no Firebase Auth session exists. The Supabase
-      // status + plan updates above are the persistence.)
-
-      // 4. Update local subscriptionRequests state
-      setSubscriptionRequests((prev) =>
-        prev.map((r) =>
-          r.id === requestId || (isMatchingUser({ id: r.userId, email: r.userEmail }, req.userId, req.userEmail) && r.status === 'pending')
-            ? {
-                ...r,
-                status: 'approved',
-                reviewedDate: nowIso,
-                approvedBy: ownerIdentifier,
-                startDate,
-                expiryDate,
-              }
-            : r
-        )
-      );
-
-      // 5. Update local allUsers and current user (if affected)
-      setAllUsers((prev) =>
-        prev.map((u) => {
-          if (isMatchingUser(u, req.userId, req.userEmail)) {
-            return {
-              ...u,
-              subscriptionPlan: req.requestedPlan,
-              subscriptionStatus: 'active',
-              startDate,
+    setSubscriptionRequests((prev) =>
+      prev.map((r) =>
+        r.id === requestId
+          ? {
+              ...r,
+              status: 'approved',
+              reviewedDate: nowIso,
+              approvedBy: ownerIdentifier,
+              startDate: nowIso,
               expiryDate,
+            }
+          : r
+      )
+    );
+    setAllUsers((prev) =>
+      prev.map((u) =>
+        isMatchingUser(u, req.userId, req.userEmail)
+          ? {
+              ...u,
+              subscriptionPlan: requestedPlan,
+              subscriptionStatus: 'active',
+              startDate: nowIso,
+              expiryDate,
+              planExpiresAt: expiryDate,
+              subscriptionExpiresAt: expiryDate,
               billingPeriod,
               transactionId: req.transactionId || u.transactionId,
               paymentMethod: req.paymentMethod || req.paymentProvider || u.paymentMethod,
               pendingPlan: undefined,
               ownedPlans: newOwnedPlans,
-            };
-          }
-          return u;
-        })
-      );
-
-      if (user && isMatchingUser(user, req.userId, req.userEmail)) {
-        const updatedUser: UserProfile = {
-          ...user,
-          subscriptionPlan: req.requestedPlan,
-          subscriptionStatus: 'active',
-          startDate,
-          expiryDate,
-          billingPeriod,
-          transactionId: req.transactionId || user.transactionId,
-          paymentMethod: req.paymentMethod || req.paymentProvider || user.paymentMethod,
-          pendingPlan: undefined,
-          ownedPlans: newOwnedPlans,
-        };
-        setUser(updatedUser);
-        try {
-          localStorage.removeItem('biz_user');
-        } catch (e) {}
-      }
-
-      const notif: AppNotification = {
-        id: `notif-${Date.now()}`,
-        title: 'Subscription Plan Activated!',
-        titleBn: 'সাবস্ক্রিপশন প্ল্যান সক্রিয় হয়েছে!',
-        message: `Your request for the ${req.requestedPlan} Plan has been reviewed and APPROVED by the owner.`,
-        messageBn: `আপনার ${req.requestedPlan} প্ল্যানের আবেদনটি ওনার প্যানেল থেকে অনুমোদন করা হয়েছে এবং ফিচারগুলো সক্রিয় করা হয়েছে!`,
-        type: 'subscription',
-        priority: 'info',
-        date: new Date().toISOString().split('T')[0],
-        read: false,
-        linkTab: 'subscription',
-      };
-      notifyUser(req.userId, notif);
-      logActivity('Approved Subscription Request', 'সাবস্ক্রিপশন আবেদন অনুমোদন করা হয়েছে', req.userEmail || req.userId);
-    } catch (error: any) {
-      console.error('[Error approving subscription request]:', error);
+            }
+          : u
+      )
+    );
+    if (user && isMatchingUser(user, req.userId, req.userEmail)) {
+      setUser({
+        ...user,
+        subscriptionPlan: requestedPlan,
+        subscriptionStatus: 'active',
+        startDate: nowIso,
+        expiryDate,
+        planExpiresAt: expiryDate,
+        subscriptionExpiresAt: expiryDate,
+        billingPeriod,
+        transactionId: req.transactionId || user.transactionId,
+        paymentMethod: req.paymentMethod || req.paymentProvider || user.paymentMethod,
+        pendingPlan: undefined,
+        ownedPlans: newOwnedPlans,
+      });
     }
+    const notif: AppNotification = {
+      id: newRecordId('notif'),
+      title: 'Subscription Plan Activated!',
+      titleBn: 'সাবস্ক্রিপশন প্ল্যান সক্রিয় হয়েছে!',
+      message: `Your request for the ${requestedPlan} Plan has been reviewed and APPROVED by the owner.`,
+      messageBn: `আপনার ${requestedPlan} প্ল্যানের আবেদনটি ওনার প্যানেল থেকে অনুমোদন করা হয়েছে এবং ফিচারগুলো সক্রিয় করা হয়েছে!`,
+      type: 'subscription',
+      priority: 'info',
+      date: new Date().toISOString().split('T')[0],
+      read: false,
+      linkTab: 'subscription',
+    };
+    notifyUser(targetId, notif);
+    logActivity('Approved Subscription Request', 'সাবস্ক্রিপশন আবেদন অনুমোদন করা হয়েছে', req.userEmail || req.userId);
+  };
+
+  /** Shared revoke: paid plan removed, back to Free/cancelled,
+   * owned paid plans dropped so plan-switch cannot resurrect it. */
+  const revokeSubscription = async (
+    targetId: string,
+    targetEmail: string | undefined,
+    ownerIdentifier: string
+  ): Promise<boolean> => {
+    const ok = await updateSupabaseUserPlan(targetId, 'Free', 'cancelled', undefined, targetEmail).catch(
+      () => false
+    );
+    if (!ok) {
+      reportCloudError('Cancelling subscription');
+      return false;
+    }
+    await persistOwnedPlans(targetId, ['Free']);
+    const nowIso = new Date().toISOString();
+    setAllUsers((prev) =>
+      prev.map((u) =>
+        isMatchingUser(u, targetId, targetEmail)
+          ? {
+              ...u,
+              subscriptionPlan: 'Free',
+              subscriptionStatus: 'cancelled',
+              pendingPlan: undefined,
+              expiryDate: undefined,
+              planExpiresAt: undefined,
+              subscriptionExpiresAt: undefined,
+              ownedPlans: ['Free'],
+              cancelledAt: nowIso,
+              cancelledBy: ownerIdentifier,
+            }
+          : u
+      )
+    );
+    if (user && isMatchingUser(user, targetId, targetEmail)) {
+      setUser({
+        ...user,
+        subscriptionPlan: 'Free',
+        subscriptionStatus: 'cancelled',
+        pendingPlan: undefined,
+        expiryDate: undefined,
+        planExpiresAt: undefined,
+        subscriptionExpiresAt: undefined,
+        ownedPlans: ['Free'],
+        cancelledAt: nowIso,
+        cancelledBy: ownerIdentifier,
+      });
+    }
+    return true;
   };
 
   const cancelSubscriptionRequest = async (requestId: string, notes?: string): Promise<void> => {
     if (!requirePlatform('cancelSubscriptionRequest')) return;
     const req = subscriptionRequests.find((r) => r.id === requestId);
     if (!req) return;
-
-    const nowIso = new Date().toISOString();
     const ownerIdentifier = user?.ownerName || user?.email || 'Owner';
+    const targetUser = allUsers.find((u) => isMatchingUser(u, req.userId, req.userEmail));
+    const targetId = targetUser?.id || req.userId;
 
-    try {
-      // 1. Supabase write
-      await updateSupabaseSubscriptionRequestStatus(requestId, 'cancelled', { approvedBy: ownerIdentifier, notes });
-      if (req.userId) {
-        await updateSupabaseUserPlan(req.userId, 'free', 'cancelled', undefined, req.userEmail);
-      }
-
-      // (Removed 2026-11-28 with the Firebase cleanup: the Firestore
-      // fallback never ran — no Firebase Auth session exists. The Supabase
-      // status + plan updates above are the persistence.)
-
-      // 3. Update local user state
-      setSubscriptionRequests((prev) =>
-        prev.map((r) => (r.id === requestId ? { ...r, status: 'cancelled', notes } : r))
-      );
-
-      setAllUsers((prev) =>
-        prev.map((u) => {
-          if (isMatchingUser(u, req.userId, req.userEmail)) {
-            return {
-              ...u,
-              subscriptionPlan: 'Free',
-              subscriptionStatus: 'cancelled',
-              pendingPlan: undefined,
-              cancelledAt: nowIso,
-              cancelledBy: ownerIdentifier,
-            };
-          }
-          return u;
-        })
-      );
-
-      if (user && isMatchingUser(user, req.userId, req.userEmail)) {
-        const updatedUser: UserProfile = {
-          ...user,
-          subscriptionPlan: 'Free',
-          subscriptionStatus: 'cancelled',
-          pendingPlan: undefined,
-          cancelledAt: nowIso,
-          cancelledBy: ownerIdentifier,
-        };
-        setUser(updatedUser);
-        try {
-          localStorage.removeItem('biz_user');
-        } catch (e) {}
-      }
-
-      const notif: AppNotification = {
-        id: `notif-${Date.now()}`,
-        title: 'Subscription Plan Cancelled',
-        titleBn: 'সাবস্ক্রিপশন বাতিল করা হয়েছে',
-        message: `Your ${req.requestedPlan || req.currentPlan} Plan subscription has been cancelled.`,
-        messageBn: `আপনার ${req.requestedPlan || req.currentPlan} প্ল্যানটি বাতিল করা হয়েছে।`,
-        type: 'subscription',
-        priority: 'info',
-        date: new Date().toISOString().split('T')[0],
-        read: false,
-        linkTab: 'subscription',
-      };
-      notifyUser(req.userId, notif);
-    } catch (error: any) {
-      console.warn('Error cancelling subscription request:', error);
+    const statusOk = await updateSupabaseSubscriptionRequestStatus(requestId, 'cancelled', {
+      approvedBy: ownerIdentifier,
+      notes,
+    }).catch(() => false);
+    if (!statusOk) {
+      reportCloudError('Cancelling subscription request');
+      return;
     }
+    setSubscriptionRequests((prev) =>
+      prev.map((r) => (r.id === requestId ? { ...r, status: 'cancelled', notes } : r))
+    );
+
+    if (req.status === 'approved') {
+      // Cancelling an approved request revokes the subscription.
+      const revoked = await revokeSubscription(targetId, req.userEmail, ownerIdentifier);
+      if (!revoked) return;
+    } else {
+      // Cancelling a pending request must NOT downgrade the
+      // merchant: their current plan stays exactly as it was.
+      const { error } = await supabase
+        .from('users')
+        .update({ subscription_status: 'active', updated_at: new Date().toISOString() })
+        .eq('id', targetId);
+      if (error) reportCloudError('Restoring subscription status', error.message);
+      setAllUsers((prev) =>
+        prev.map((u) =>
+          isMatchingUser(u, req.userId, req.userEmail)
+            ? { ...u, subscriptionStatus: 'active', pendingPlan: undefined }
+            : u
+        )
+      );
+      if (user && isMatchingUser(user, req.userId, req.userEmail)) {
+        setUser({ ...user, subscriptionStatus: 'active', pendingPlan: undefined });
+      }
+    }
+    const notif: AppNotification = {
+      id: newRecordId('notif'),
+      title: req.status === 'approved' ? 'Subscription Plan Cancelled' : 'Subscription Request Cancelled',
+      titleBn: 'সাবস্ক্রিপশন বাতিল করা হয়েছে',
+      message:
+        req.status === 'approved'
+          ? `Your ${req.requestedPlan || req.currentPlan} Plan subscription has been cancelled.`
+          : `Your pending ${req.requestedPlan} Plan request has been cancelled. Your current plan is unchanged.`,
+      messageBn: `আপনার ${req.requestedPlan || req.currentPlan} প্ল্যানটি বাতিল করা হয়েছে।`,
+      type: 'subscription',
+      priority: 'info',
+      date: new Date().toISOString().split('T')[0],
+      read: false,
+      linkTab: 'subscription',
+    };
+    notifyUser(targetId, notif);
   };
 
   const cancelUserSubscription = async (userId: string, notes?: string): Promise<void> => {
     if (!requirePlatform('cancelUserSubscription')) return;
     const targetUser = allUsers.find((u) => isMatchingUser(u, userId)) || (isMatchingUser(user, userId) ? user : null);
     if (!targetUser) return;
-
-    const nowIso = new Date().toISOString();
     const ownerIdentifier = user?.ownerName || user?.email || 'Owner';
+    const targetId = targetUser.id || userId;
 
-    try {
-      const userReqs = subscriptionRequests.filter(
-        (r) => isMatchingUser({ id: r.userId, email: r.userEmail }, userId, targetUser.email) && (r.status === 'approved' || r.status === 'pending')
-      );
-
-      for (const req of userReqs) {
-        await updateSupabaseSubscriptionRequestStatus(req.id, 'cancelled', { approvedBy: ownerIdentifier, notes });
+    const userReqs = subscriptionRequests.filter(
+      (r) =>
+        isMatchingUser({ id: r.userId, email: r.userEmail }, userId, targetUser.email) &&
+        (r.status === 'approved' || r.status === 'pending')
+    );
+    for (const req of userReqs) {
+      const ok = await updateSupabaseSubscriptionRequestStatus(req.id, 'cancelled', {
+        approvedBy: ownerIdentifier,
+        notes,
+      }).catch(() => false);
+      if (!ok) {
+        reportCloudError('Cancelling subscription', `Request ${req.id} could not be cancelled.`);
+        return;
       }
-      await updateSupabaseUserPlan(userId, 'free', 'cancelled', undefined, targetUser.email);
-
-      setAllUsers((prev) =>
-        prev.map((u) => {
-          if (isMatchingUser(u, userId, targetUser.email)) {
-            return {
-              ...u,
-              subscriptionPlan: 'Free',
-              subscriptionStatus: 'cancelled',
-              pendingPlan: undefined,
-              cancelledAt: nowIso,
-              cancelledBy: ownerIdentifier,
-            };
-          }
-          return u;
-        })
-      );
-
-      if (user && isMatchingUser(user, userId, targetUser.email)) {
-        const updatedUser: UserProfile = {
-          ...user,
-          subscriptionPlan: 'Free',
-          subscriptionStatus: 'cancelled',
-          pendingPlan: undefined,
-          cancelledAt: nowIso,
-          cancelledBy: ownerIdentifier,
-        };
-        setUser(updatedUser);
-        try {
-          localStorage.removeItem('biz_user');
-        } catch (e) {}
-      }
-    } catch (error: any) {
-      console.warn('Error cancelling user subscription:', error);
     }
+    setSubscriptionRequests((prev) =>
+      prev.map((r) =>
+        userReqs.some((req) => req.id === r.id) ? { ...r, status: 'cancelled', notes } : r
+      )
+    );
+    await revokeSubscription(targetId, targetUser.email, ownerIdentifier);
   };
 
   const rejectSubscriptionRequest = async (requestId: string, notes?: string): Promise<void> => {
     if (!requirePlatform('rejectSubscriptionRequest')) return;
     const req = subscriptionRequests.find((r) => r.id === requestId);
     if (!req) return;
-
-    try {
-      await updateSupabaseSubscriptionRequestStatus(requestId, 'rejected', { approvedBy: user?.email || user?.ownerName || 'Owner', notes });
-      if (req.userId) {
-        await supabase.from('users').update({
-          subscription_status: 'active',
-          updated_at: new Date().toISOString(),
-        }).eq('id', req.userId);
-      }
-      if (req.userEmail) {
-        await supabase.from('users').update({
-          subscription_status: 'active',
-          updated_at: new Date().toISOString(),
-        }).eq('email', req.userEmail.toLowerCase().trim());
-      }
-
-      setSubscriptionRequests((prev) =>
-        prev.map((r) => (r.id === requestId ? { ...r, status: 'rejected', notes } : r))
-      );
-
-      setAllUsers((prev) =>
-        prev.map((u) => {
-          if (isMatchingUser(u, req.userId, req.userEmail)) {
-            return {
-              ...u,
-              subscriptionStatus: 'active',
-              pendingPlan: undefined,
-            };
-          }
-          return u;
-        })
-      );
-
-      if (user && isMatchingUser(user, req.userId, req.userEmail)) {
-        const updatedUser: UserProfile = {
-          ...user,
-          subscriptionStatus: 'active',
-          pendingPlan: undefined,
-        };
-        setUser(updatedUser);
-        try {
-          localStorage.removeItem('biz_user');
-        } catch (e) {}
-      }
-
-      const notif: AppNotification = {
-        id: `notif-${Date.now()}`,
-        title: 'Subscription Request Rejected',
-        titleBn: 'সাবস্ক্রিপশন আবেদন প্রত্যাখ্যাত হয়েছে',
-        message: `Your request for the ${req.requestedPlan} Plan was rejected.${notes ? ` Note: ${notes}` : ''}`,
-        messageBn: `আপনার ${req.requestedPlan} প্ল্যানের আবেদন বাতিল করা হয়েছে।`,
-        type: 'subscription',
-        priority: 'info',
-        date: new Date().toISOString().split('T')[0],
-        read: false,
-        linkTab: 'subscription',
-      };
-      notifyUser(req.userId, notif);
-      logActivity('Rejected Subscription Request', 'সাবস্ক্রিপশন আবেদন প্রত্যাখ্যান করা হয়েছে', req.userEmail || req.userId);
-    } catch (error) {
-      console.error('Error rejecting subscription request:', error);
+    if (req.status !== 'pending') {
+      reportCloudError('Rejecting subscription request', `Request is already ${req.status}.`);
+      return;
     }
+    const statusOk = await updateSupabaseSubscriptionRequestStatus(requestId, 'rejected', {
+      approvedBy: user?.email || user?.ownerName || 'Owner',
+      notes,
+    }).catch(() => false);
+    if (!statusOk) {
+      reportCloudError('Rejecting subscription request');
+      return;
+    }
+    const targetUser = allUsers.find((u) => isMatchingUser(u, req.userId, req.userEmail));
+    const targetId = targetUser?.id || req.userId;
+    // Current plan stays; only the pending marker clears (unless
+    // another request is still pending for this merchant).
+    const otherPending = subscriptionRequests.some(
+      (r) =>
+        r.id !== requestId &&
+        r.status === 'pending' &&
+        isMatchingUser({ id: r.userId, email: r.userEmail }, req.userId, req.userEmail)
+    );
+    if (!otherPending) {
+      const { error } = await supabase
+        .from('users')
+        .update({ subscription_status: 'active', updated_at: new Date().toISOString() })
+        .eq('id', targetId);
+      if (error) reportCloudError('Restoring subscription status', error.message);
+    }
+    setSubscriptionRequests((prev) =>
+      prev.map((r) => (r.id === requestId ? { ...r, status: 'rejected', notes } : r))
+    );
+    if (!otherPending) {
+      setAllUsers((prev) =>
+        prev.map((u) =>
+          isMatchingUser(u, req.userId, req.userEmail)
+            ? { ...u, subscriptionStatus: 'active', pendingPlan: undefined }
+            : u
+        )
+      );
+      if (user && isMatchingUser(user, req.userId, req.userEmail)) {
+        setUser({ ...user, subscriptionStatus: 'active', pendingPlan: undefined });
+      }
+    }
+    const notif: AppNotification = {
+      id: newRecordId('notif'),
+      title: 'Subscription Request Rejected',
+      titleBn: 'সাবস্ক্রিপশন আবেদন প্রত্যাখ্যাত হয়েছে',
+      message: `Your request for the ${req.requestedPlan} Plan was rejected.${notes ? ` Note: ${notes}` : ''}`,
+      messageBn: `আপনার ${req.requestedPlan} প্ল্যানের আবেদন বাতিল করা হয়েছে।`,
+      type: 'subscription',
+      priority: 'info',
+      date: new Date().toISOString().split('T')[0],
+      read: false,
+      linkTab: 'subscription',
+    };
+    notifyUser(targetId, notif);
+    logActivity('Rejected Subscription Request', 'সাবস্ক্রিপশন আবেদন প্রত্যাখ্যান করা হয়েছে', req.userEmail || req.userId);
   };
 
   const switchActivePlan = async (rawTargetPlan: SubscriptionPlan): Promise<boolean> => {
     if (!user) return false;
+    if (user.storeOwnerId && !isPlatformOwner) {
+      requirePermission('subscription', 'switching the store plan');
+    }
     const targetPlan = normalizePlan(rawTargetPlan);
-    const owned = (user.ownedPlans || [user.subscriptionPlan || 'Free']).map((plan) =>
-      normalizePlan(plan)
-    );
+    const owned = ownedPlansWith(user, normalizePlan(user.subscriptionPlan));
     if (!isPlatformOwner && targetPlan !== 'Free' && !owned.includes(targetPlan)) {
-      console.warn('[Security] Blocked switch to unowned plan:', targetPlan);
+      reportCloudError('Switching plan', `The ${targetPlan} plan is not owned by this store.`);
       return false;
     }
-
-    // Maintain and union all owned plans
-    const existingOwned = Array.isArray(user.ownedPlans) && user.ownedPlans.length > 0
-      ? user.ownedPlans
-      : [user.subscriptionPlan || 'Free'];
-    const newOwnedSet = new Set<SubscriptionPlan>([...existingOwned, targetPlan, 'Free']);
-    if (targetPlan === 'Premium') {
-      newOwnedSet.add('Pro');
+    // An expired/cancelled paid plan cannot be switched back on;
+    // it must be renewed through a new payment request.
+    if (
+      !isPlatformOwner &&
+      targetPlan !== 'Free' &&
+      targetPlan !== 'Lifetime' &&
+      (isPaidPlanExpired() ||
+        // Currently on Free after a switch: the paid expiry still
+        // governs whether the paid plan can be switched back on.
+        (planExpiryTime() !== null && planExpiryTime()! < Date.now()) ||
+        user.subscriptionStatus === 'cancelled' ||
+        user.subscriptionStatus === 'expired')
+    ) {
+      reportCloudError(
+        'Switching plan',
+        `The ${targetPlan} plan has expired or was cancelled. Please renew to reactivate it.`
+      );
+      return false;
     }
-    const newOwnedPlans = Array.from(newOwnedSet);
+    const newOwnedPlans = ownedPlansWith(user, targetPlan);
+    const targetId = storeOwnerId || user.id;
+
+    // Persist first (store owner's settings); on failure keep
+    // the current plan instead of showing a phantom switch.
+    if (!isDemoMode) {
+      const ok = await updateSupabaseStoreSettings(targetId, {
+        activePlan: targetPlan,
+      }).catch(() => false);
+      if (!ok) {
+        reportCloudError('Switching plan');
+        return false;
+      }
+      if (isPlatformOwner) {
+        const planOk = await updateSupabaseUserPlan(
+          targetId,
+          targetPlan,
+          'active',
+          targetPlan === 'Free' || targetPlan === 'Lifetime'
+            ? undefined
+            : user.planExpiresAt || user.expiryDate,
+          user.email
+        ).catch(() => false);
+        if (!planOk) reportCloudError('Switching plan');
+      }
+    }
 
     const updatedUser: UserProfile = {
       ...user,
@@ -3366,45 +3827,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       subscriptionStatus: 'active',
       pendingPlan: undefined,
       ownedPlans: newOwnedPlans,
+      // Switching to Free keeps the paid expiry so switching back
+      // within the paid period still works.
     };
-
     setUser(updatedUser);
     setAllUsers((prev) =>
       prev.map((u) =>
-        isMatchingUser(u, user.id, user.email)
-          ? {
-              ...u,
-              subscriptionPlan: targetPlan,
-              subscriptionStatus: 'active',
-              pendingPlan: undefined,
-              ownedPlans: newOwnedPlans,
-            }
+        isMatchingUser(u, targetId, user.email)
+          ? { ...u, subscriptionPlan: targetPlan, subscriptionStatus: 'active', pendingPlan: undefined, ownedPlans: newOwnedPlans }
           : u
       )
     );
-    try {
-      localStorage.removeItem('biz_user');
-    } catch (e) {}
-
-    // Persist the active-plan choice in store_settings; the
-    // paid plan column itself is platform-controlled.
-    try {
-      await updateSupabaseStoreSettings(user.id, { activePlan: targetPlan });
-      if (isPlatformOwner) {
-        await updateSupabaseUserPlan(user.id, targetPlan, 'active', undefined, user.email);
-      }
-    } catch (sbErr) {
-      console.warn('[Supabase DB] Error in switchActivePlan:', sbErr);
-    }
-
-    // (Removed 2026-11-28 with the Firebase cleanup: the Firestore write
-    // never ran — no Firebase Auth session exists. The Supabase plan
-    // update above is the persistence.)
-
     logActivity('Switched Active Subscription Plan', 'অ্যাক্টিভ সাবস্ক্রিপশন প্ল্যান পরিবর্তন করা হয়েছে', `${user.subscriptionPlan} -> ${targetPlan}`);
-
     const notif: AppNotification = {
-      id: `notif-${Date.now()}`,
+      id: newRecordId('notif'),
       title: 'Active Plan Switched!',
       titleBn: 'প্ল্যান সফলভাবে পরিবর্তন করা হয়েছে!',
       message: `You have successfully switched your active store plan to ${targetPlan}.`,
@@ -3416,59 +3852,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       linkTab: 'subscription',
     };
     addManualNotification(notif);
-
     return true;
   };
 
   const cancelActivePendingRequest = async (): Promise<boolean> => {
     if (!user) return false;
-    try {
-      const userPendingReqs = subscriptionRequests.filter(
-        (r) => isMatchingUser({ id: r.userId, email: r.userEmail }, user.id, user.email) && r.status === 'pending'
-      );
-      for (const req of userPendingReqs) {
-        await updateSupabaseSubscriptionRequestStatus(req.id, 'cancelled', { notes: 'Cancelled by user' });
-      }
-      setSubscriptionRequests((prev) =>
-        prev.map((r) =>
-          isMatchingUser({ id: r.userId, email: r.userEmail }, user.id, user.email) && r.status === 'pending'
-            ? { ...r, status: 'cancelled' }
-            : r
-        )
-      );
-
-      const updatedUser: UserProfile = {
-        ...user,
-        subscriptionStatus: 'active',
-        pendingPlan: undefined,
-      };
-      setUser(updatedUser);
-      setAllUsers((prev) =>
-        prev.map((u) =>
-          isMatchingUser(u, user.id, user.email)
-            ? { ...u, subscriptionStatus: 'active', pendingPlan: undefined }
-            : u
-        )
-      );
-      try {
-        localStorage.removeItem('biz_user');
-      } catch (e) {}
-
-      try {
-        await supabase.from('users').update({ subscription_status: 'active' }).eq('id', user.id);
-        if (user.email) {
-          await supabase.from('users').update({ subscription_status: 'active' }).eq('email', user.email);
-        }
-      } catch (e) {}
-      return true;
-    } catch (err) {
-      console.warn('Error cancelling active pending request:', err);
-      return false;
+    if (user.storeOwnerId && !isPlatformOwner) {
+      requirePermission('subscription', 'cancelling a subscription request');
     }
+    const targetId = storeOwnerId || user.id;
+    const userPendingReqs = subscriptionRequests.filter(
+      (r) =>
+        isMatchingUser({ id: r.userId, email: r.userEmail }, targetId, user.email) &&
+        r.status === 'pending'
+    );
+    if (!userPendingReqs.length) return false;
+    for (const req of userPendingReqs) {
+      const ok = await updateSupabaseSubscriptionRequestStatus(req.id, 'cancelled', {
+        notes: 'Cancelled by user',
+      }).catch(() => false);
+      if (!ok) {
+        reportCloudError('Cancelling pending request');
+        return false;
+      }
+    }
+    setSubscriptionRequests((prev) =>
+      prev.map((r) =>
+        userPendingReqs.some((req) => req.id === r.id) ? { ...r, status: 'cancelled' } : r
+      )
+    );
+    // Current plan is unchanged; status returns to active (or
+    // expired if the paid period already ran out).
+    const restoredStatus = isPaidPlanExpired() ? 'expired' : 'active';
+    if (targetId === user.id || isPlatformOwner) {
+      const { error } = await supabase
+        .from('users')
+        .update({ subscription_status: restoredStatus, updated_at: new Date().toISOString() })
+        .eq('id', targetId);
+      if (error) reportCloudError('Restoring subscription status', error.message);
+    }
+    setUser({ ...user, subscriptionStatus: restoredStatus as UserProfile['subscriptionStatus'], pendingPlan: undefined });
+    setAllUsers((prev) =>
+      prev.map((u) =>
+        isMatchingUser(u, targetId, user.email)
+          ? { ...u, subscriptionStatus: restoredStatus as UserProfile['subscriptionStatus'], pendingPlan: undefined }
+          : u
+      )
+    );
+    return true;
   };
 
   const updateProfile = async (data: Partial<UserProfile>) => {
     if (!user) return;
+    if (
+      data.subscriptionPlan &&
+      normalizePlan(data.subscriptionPlan) === 'Free' &&
+      normalizePlan(user.subscriptionPlan) !== 'Free' &&
+      Object.keys(data).length === 1
+    ) {
+      await switchActivePlan('Free');
+      return;
+    }
     let processedData = { ...data };
     if (!isPlatformOwner) {
       delete processedData.subscriptionPlan;
@@ -3502,14 +3946,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
     }
-    // Persist profile fields to Supabase (photo has no column — local only).
+    // Persist profile fields to Supabase. A staff member's brand
+    // name is the store's, so it is never written to their own
+    // (shadow) users row — it goes through store settings below.
     updateSupabaseUserProfile(user.id, {
       ownerName: data.ownerName,
-      brandName: data.brandName,
+      brandName: user.storeOwnerId ? undefined : data.brandName,
       mobile: data.mobile,
       email: data.email,
       businessType: data.businessType,
-    }).catch((err) => console.warn('Sync profile error:', err));
+    })
+      .then((ok) => {
+        if (!ok) reportCloudError('Saving profile');
+      })
+      .catch((err) => reportCloudError('Saving profile', err));
+    if (data.brandName && user.storeOwnerId) {
+      updateSettings({ brandName: data.brandName });
+    }
     updateSupabaseStoreSettings(user.id, {
       profile: {
         ...(data.country ? { country: data.country } : {}),
@@ -3520,12 +3973,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { photoUrl: processedData.photoUrl }
           : {}),
       },
-    }).catch(() => {});
+    });
     logActivity('Updated Profile', 'প্রোফাইল আপডেট করা হয়েছে');
   };
 
   const updateUser = async (data: Partial<UserProfile>) => {
     if (!user) return;
+    if (
+      data.subscriptionPlan &&
+      normalizePlan(data.subscriptionPlan) === 'Free' &&
+      normalizePlan(user.subscriptionPlan) !== 'Free' &&
+      Object.keys(data).length === 1
+    ) {
+      await switchActivePlan('Free');
+      return;
+    }
     let processedData = { ...data };
     if (!isPlatformOwner) {
       delete processedData.subscriptionPlan;
@@ -3559,14 +4021,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
     }
-    // Persist profile fields to Supabase (photo has no column — local only).
     updateSupabaseUserProfile(user.id, {
       ownerName: data.ownerName,
-      brandName: data.brandName,
+      brandName: user.storeOwnerId ? undefined : data.brandName,
       mobile: data.mobile,
       email: data.email,
       businessType: data.businessType,
-    }).catch((err) => console.warn('Sync user error:', err));
+    })
+      .then((ok) => {
+        if (!ok) reportCloudError('Saving profile');
+      })
+      .catch((err) => reportCloudError('Saving profile', err));
+    if (data.brandName && user.storeOwnerId) {
+      updateSettings({ brandName: data.brandName });
+    }
     updateSupabaseStoreSettings(user.id, {
       profile: {
         ...(data.country ? { country: data.country } : {}),
@@ -3577,7 +4045,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? { photoUrl: processedData.photoUrl }
           : {}),
       },
-    }).catch(() => {});
+    })
+      .then((ok) => {
+        if (!ok) reportCloudError('Saving profile settings');
+      })
+      .catch((err) => reportCloudError('Saving profile settings', err));
   };
 
   const uploadProfilePhoto = async (photoInput: string | File | Blob): Promise<void> => {
@@ -3602,8 +4074,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch (e) {
         console.warn('Storage quota notice in uploadProfilePhoto:', e);
       }
-      // Profile photo stays local-only (Supabase users table has no photo
-      // column; the old Firestore write never ran).
+      const ok = await updateSupabaseStoreSettings(user.id, {
+        profile: { photoUrl: compressedPhoto },
+      }).catch(() => false);
+      if (!ok) reportCloudError('Saving profile photo');
       logActivity('Uploaded Profile Photo', 'প্রোফাইল ছবি পরিবর্তন করা হয়েছে');
     } catch (err) {
       console.error('Error in uploadProfilePhoto:', err);
@@ -3625,13 +4099,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (e) {
       console.warn('Storage quota notice in removeProfilePhoto:', e);
     }
-    // Profile photo stays local-only (Supabase users table has no photo
-    // column; the old Firestore write never ran).
+    const ok = await updateSupabaseStoreSettings(user.id, {
+      profile: { photoUrl: '' },
+    }).catch(() => false);
+    if (!ok) reportCloudError('Removing profile photo');
     logActivity('Removed Profile Photo', 'প্রোফাইল ছবি মুছে ফেলা হয়েছে');
   };
 
   const updateSettings = (newSettings: Partial<BusinessSettings>) => {
-    requirePermission('settings', 'changing store settings');
+    // Granular staff permissions: branding-only saves need
+    // storeBranding, payment/QR saves need paymentSettings,
+    // everything else needs settings. A currency-only change is a
+    // display preference any signed-in user may make locally.
+    const keys = Object.keys(newSettings);
+    const brandingKeys = ['brandName', 'logoUrl', 'siteLogoUrl', 'siteBrandName', 'siteSubBrandName'];
+    const isCurrencyOnly = keys.length > 0 && keys.every((k) => k === 'currency');
+    const isBrandingOnly = keys.length > 0 && keys.every((k) => brandingKeys.includes(k));
+    const isPaymentSave =
+      keys.length > 0 &&
+      keys.every((k) => brandingKeys.includes(k) || k === 'paymentSettings');
+    let localOnly = false;
+    if (user && user.storeOwnerId && !isPlatformOwner) {
+      if (hasPermission('settings')) {
+        // full access
+      } else if (isCurrencyOnly) {
+        localOnly = true;
+      } else if (isBrandingOnly) {
+        requirePermission('storeBranding', 'changing store branding');
+      } else if (isPaymentSave) {
+        requireAnyPermission(['paymentSettings', 'storeBranding'], 'changing payment settings');
+      } else {
+        requirePermission('settings', 'changing store settings');
+      }
+    }
     let nextSettings: BusinessSettings | null = null;
     setSettings((prev) => {
       // Deep-merge payment/online settings so a branding save
@@ -3663,14 +4163,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     const sid = isDemoMode ? undefined : getStoreId();
-    if (sid && nextSettings) {
-      // Settings/branding persist to users.store_settings so a
-      // device change keeps them (audit 13).
-      saveUserCloudCollection(sid, 'settings', { settings: nextSettings }).catch(() => {});
+    if (sid && nextSettings && !localOnly) {
+      // Settings/branding persist to the STORE OWNER's
+      // store_settings (sid = storeOwnerId for staff), never to a
+      // staff member's shadow store. If the cloud write is
+      // rejected the failure is surfaced, not swallowed.
+      void persistCollection(sid, 'settings', { settings: nextSettings }, 'Saving store settings');
       if (newSettings.brandName && !user?.storeOwnerId) {
-        updateSupabaseUserProfile(sid, { brandName: newSettings.brandName }).catch((err) =>
-          console.warn('Sync settings error:', err)
-        );
+        updateSupabaseUserProfile(sid, { brandName: newSettings.brandName })
+          .then((ok) => {
+            if (!ok) reportCloudError('Saving store name');
+          })
+          .catch((err) => reportCloudError('Saving store name', err));
       }
     }
     if (newSettings.brandName) {
@@ -3834,7 +4338,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     const newSale: Sale = {
-      id: `sale-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      id: newRecordId('sale'),
       invoiceNo,
       customerId: saleData.customerId || '',
       customerName: saleData.customerName || 'Walk-in Customer',
@@ -3872,6 +4376,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let nextCustomers = customers;
     const changedCustomers: Customer[] = [];
     if (saleData.customerId) {
+      // Loyalty points are earned on checkout when enabled:
+      // pointsPerAmount points per spendingAmountUnit spent.
+      const loyaltyUnit = Number(loyaltySettings.spendingAmountUnit) || 0;
+      const loyaltyRate = Number(loyaltySettings.pointsPerAmount) || 0;
+      const earnedPoints =
+        loyaltySettings.enabled && loyaltyUnit > 0 && loyaltyRate > 0
+          ? Math.floor(grandTotal / loyaltyUnit) * loyaltyRate
+          : 0;
       nextCustomers = customers.map((c) => {
         if (c.id !== saleData.customerId) return c;
         const updated = {
@@ -3880,6 +4392,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           dueAmount: (Number(c.dueAmount) || 0) + dueAmount,
           lifetimePurchasesCount: (Number(c.lifetimePurchasesCount) || 0) + 1,
           lastPurchaseDate: new Date().toISOString(),
+          ...(earnedPoints > 0
+            ? {
+                loyaltyPoints: (Number(c.loyaltyPoints) || 0) + earnedPoints,
+                totalPointsEarned: (Number(c.totalPointsEarned) || 0) + earnedPoints,
+                lastLoyaltyAdjustmentReason: `Earned on invoice ${invoiceNo}`,
+                lastLoyaltyAdjustmentAt: new Date().toISOString(),
+              }
+            : {}),
         };
         changedCustomers.push(updated);
         return updated;
@@ -3913,15 +4433,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           customers: changedCustomers,
         });
         newSale.opId = opId;
+        // Persist the pending sale (with opId) locally so it is
+        // still in the UI after an offline reload.
+        const pendingSales = nextSales.map((sale) =>
+          sale.id === newSale.id ? { ...sale, opId } : sale
+        );
+        setSales(pendingSales);
+        scopedSet('biz_sales', JSON.stringify(pendingSales));
+        offlineDb.setCollection(uid, 'sales', pendingSales).catch(() => {});
         // If already online the queue flushes immediately; the
         // onResult listener flips the sale to SYNCED/FAILED.
-        syncQueueService.triggerSync().catch(() => {});
-      } catch (err) {
-        console.warn('[SyncQueue] Notice enqueuing sale:', err);
-        setLastCheckoutSyncStatus('FAILED');
-        setSales((prev) =>
-          prev.map((sale) => (sale.id === newSale.id ? { ...sale, syncStatus: 'FAILED' } : sale))
+        syncQueueService.triggerSync().catch((err) =>
+          reportCloudError('Syncing sale', err)
         );
+      } catch (err) {
+        reportCloudError('Queueing sale for sync', err);
+        setLastCheckoutSyncStatus('FAILED');
+        setSales((prev) => {
+          const next = prev.map((sale) =>
+            sale.id === newSale.id ? { ...sale, syncStatus: 'FAILED' as const } : sale
+          );
+          scopedSet('biz_sales', JSON.stringify(next));
+          offlineDb.setCollection(uid, 'sales', next).catch(() => {});
+          return next;
+        });
       }
     }
 
@@ -3945,7 +4480,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const exists = categories.find((c) => c.name.toLowerCase() === trimmed.toLowerCase());
     if (exists) return;
     const newCat: Category = {
-      id: `cat-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: newRecordId('cat'),
       name: trimmed,
       description: description || '',
       productCount: 0,
@@ -3953,7 +4488,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = [...categories, newCat];
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'categories', { items: next });
+      await persistCollection(uid, 'categories', { items: next });
     }
     setCategories(next);
   };
@@ -3963,7 +4498,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = categories.filter((c) => c.id !== id);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'categories', { items: next });
+      await persistCollection(uid, 'categories', { items: next });
     }
     setCategories(next);
   };
@@ -3975,14 +4510,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const exists = brands.find((b) => b.name.toLowerCase() === trimmed.toLowerCase());
     if (exists) return;
     const newBrand: Brand = {
-      id: `brand-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: newRecordId('brand'),
       name: trimmed,
       description: description || '',
     };
     const next = [...brands, newBrand];
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'brands', { items: next });
+      await persistCollection(uid, 'brands', { items: next });
     }
     setBrands(next);
   };
@@ -3992,7 +4527,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = brands.filter((b) => b.id !== id);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'brands', { items: next });
+      await persistCollection(uid, 'brands', { items: next });
     }
     setBrands(next);
   };
@@ -4026,7 +4561,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...data,
       sku,
       barcode,
-      id: `prod-${Date.now()}`,
+      id: newRecordId('prod'),
       status,
       createdAt: new Date().toISOString().split('T')[0],
     };
@@ -4035,7 +4570,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting product ${newProd.name} to Supabase...`);
-      await saveUserCloudCollection(uid, 'products', { items: nextProducts });
+      await persistCollection(uid, 'products', { items: nextProducts });
       console.log(`[CloudSync] Product ${newProd.name} persisted.`);
     }
 
@@ -4078,7 +4613,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting updated product ${id} to Supabase...`);
-      await saveUserCloudCollection(uid, 'products', { items: nextProducts });
+      await persistCollection(uid, 'products', { items: nextProducts });
       console.log(`[CloudSync] Product ${id} updated.`);
     }
 
@@ -4097,7 +4632,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting deleted product ${id} to Supabase...`);
-      await saveUserCloudCollection(uid, 'products', { items: nextProducts });
+      await persistCollection(uid, 'products', { items: nextProducts });
       console.log(`[CloudSync] Product ${id} deleted.`);
     }
 
@@ -4114,7 +4649,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     requirePermission('deleteProduct', 'deleting products');
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'products', { items: [] });
+      await persistCollection(uid, 'products', { items: [] });
     }
 
     setProducts([]);
@@ -4149,7 +4684,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     const newAdj: StockAdjustment = {
-      id: `adj-${Date.now()}`,
+      id: newRecordId('adj'),
       productId,
       productName: prod.name,
       type,
@@ -4163,7 +4698,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       console.log(`[CloudSync] Persisting stock adjustment for product ${productId} to Supabase...`);
-      await saveUserCloudCollectionsBatch(uid, {
+      await persistBatch(uid, {
         products: { items: nextProducts },
         adjustments: { items: nextAdjustments },
       });
@@ -4185,7 +4720,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     requirePermission('customers', 'managing customers');
     const newCust: Customer = {
       ...custData,
-      id: `cust-${Date.now()}`,
+      id: newRecordId('cust'),
       dueAmount: 0,
       totalSpent: 0,
       lifetimePurchasesCount: 0,
@@ -4195,7 +4730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
+      await persistCollection(uid, 'customers', { items: nextCustomers });
     }
 
     setCustomers(nextCustomers);
@@ -4213,7 +4748,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextCustomers = customers.map((c) => (c.id === id ? { ...c, ...custData } : c));
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
+      await persistCollection(uid, 'customers', { items: nextCustomers });
     }
 
     setCustomers(nextCustomers);
@@ -4230,7 +4765,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextCustomers = customers.filter((c) => c.id !== id);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'customers', { items: nextCustomers });
+      await persistCollection(uid, 'customers', { items: nextCustomers });
     }
 
     setCustomers(nextCustomers);
@@ -4246,7 +4781,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     requirePermission('suppliers', 'managing suppliers');
     const newSupp: Supplier = {
       ...suppData,
-      id: `supp-${Date.now()}`,
+      id: newRecordId('supp'),
       dueAmount: 0,
       totalPurchasesCount: 0,
       createdAt: new Date().toISOString().split('T')[0],
@@ -4254,7 +4789,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextSuppliers = [newSupp, ...suppliers];
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
+      await persistCollection(uid, 'suppliers', { items: nextSuppliers });
     }
 
     setSuppliers(nextSuppliers);
@@ -4272,7 +4807,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextSuppliers = suppliers.map((s) => (s.id === id ? { ...s, ...suppData } : s));
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
+      await persistCollection(uid, 'suppliers', { items: nextSuppliers });
     }
 
     setSuppliers(nextSuppliers);
@@ -4289,7 +4824,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextSuppliers = suppliers.filter((s) => s.id !== id);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'suppliers', { items: nextSuppliers });
+      await persistCollection(uid, 'suppliers', { items: nextSuppliers });
     }
 
     setSuppliers(nextSuppliers);
@@ -4302,7 +4837,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetAllDataToZero = async (): Promise<void> => {
+    requirePermission('settings', 'resetting all store data');
     setProducts([]);
+    setCategories([]);
+    setBrands([]);
     setCustomers([]);
     setSuppliers([]);
     setSales([]);
@@ -4314,40 +4852,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCapitalWithdrawals([]);
     setAdjustments([]);
     setTeamMembers([]);
+    setDevices([]);
     setEmployees([]);
     setPayrollPayments([]);
     setSalaryAdjustments([]);
+    setAuditLogs([]);
+    setActivityLogs([]);
+    setManualNotifications([]);
+    setReadNotificationIds({});
+    setOnlineProducts([]);
+    setOnlineOrders([]);
+    setOnlineCustomers([]);
     setGeneratedProductCodes([]);
     setProductQRCounts({});
-    scopedSet('biz_products', JSON.stringify([]));
-    scopedSet('biz_customers', JSON.stringify([]));
-    scopedSet('biz_suppliers', JSON.stringify([]));
-    scopedSet('biz_sales', JSON.stringify([]));
-    scopedSet('biz_expenses', JSON.stringify([]));
-    scopedSet('biz_purchases', JSON.stringify([]));
-    scopedSet('biz_investments', JSON.stringify([]));
-    scopedSet('biz_capital_withdrawals', JSON.stringify([]));
+    payrollRef.current = { employees: [], payments: [], adjustments: [] };
+    const emptyKeys = [
+      'biz_products', 'biz_categories', 'biz_brands', 'biz_customers',
+      'biz_suppliers', 'biz_sales', 'biz_expenses', 'biz_purchases',
+      'biz_investments', 'biz_capital_withdrawals', 'biz_adjustments',
+      'biz_due_collections', 'biz_team_members', 'biz_devices',
+      'biz_employees', 'biz_payroll_payments', 'biz_salary_adjustments',
+      'biz_audit_logs', 'biz_manual_notifications', 'biz_online_products',
+      'biz_online_orders', 'biz_online_customers', 'biz_generated_codes',
+      'biz_cart',
+    ];
+    emptyKeys.forEach((key) => scopedSet(key, JSON.stringify([])));
+    scopedSet('biz_product_qr_counts', JSON.stringify({}));
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'products', { items: [] });
-      await saveUserCloudCollection(uid, 'sales', { items: [] });
-      await saveUserCloudCollection(uid, 'customers', { items: [] });
-      await saveUserCloudCollection(uid, 'suppliers', { items: [] });
-      await saveUserCloudCollection(uid, 'expenses', { items: [] });
-      await saveUserCloudCollection(uid, 'purchases', { items: [] });
-      await saveUserCloudCollection(uid, 'investments', { items: [] });
-      await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: [] });
-      await saveUserCloudCollection(uid, 'adjustments', { items: [] });
-      await saveUserCloudCollection(uid, 'dueCollections', { items: [] });
-      await saveUserCloudCollection(uid, 'team', { items: [] });
-      await saveUserCloudCollection(uid, 'payroll', { employees: [], payments: [], adjustments: [] });
-      await saveUserCloudCollection(uid, 'qrTracking', { generatedCodes: [], productQRCounts: {} });
+      await persistBatch(
+        uid,
+        {
+          products: { items: [] },
+          categories: { items: [] },
+          brands: { items: [] },
+          sales: { items: [] },
+          customers: { items: [] },
+          suppliers: { items: [] },
+          expenses: { items: [] },
+          purchases: { items: [] },
+          investments: { items: [] },
+          capitalWithdrawals: { items: [] },
+          adjustments: { items: [] },
+          dueCollections: { items: [] },
+          team: { items: [] },
+          devices: { items: [] },
+          auditLogs: { items: [] },
+          onlineProducts: { items: [] },
+          onlineOrders: { items: [] },
+          onlineCustomers: { items: [] },
+          notifications: { manual: [], readMap: {} },
+          payroll: { employees: [], payments: [], adjustments: [] },
+          qrTracking: { generatedCodes: [], productQRCounts: {} },
+        },
+        'Resetting store data'
+      );
+      // IndexedDB mirrors must not resurrect reset data offline.
+      await Promise.all(
+        [
+          'products', 'categories', 'sales', 'customers', 'suppliers',
+          'expenses', 'purchases', 'onlineProducts', 'onlineOrders',
+          'onlineCustomers',
+        ].map((name) => offlineDb.setCollection(uid, name, []).catch(() => {}))
+      );
     }
     logActivity('Reset All Data', 'সকল ডাটা ০ তে রিসেট করা হয়েছে');
   };
 
   const loadSampleDemoData = async (): Promise<void> => {
+    requirePermission('settings', 'loading sample data');
     setProducts(initialProducts);
+    setCategories(initialCategories);
+    setBrands(initialBrands);
     setCustomers(initialCustomers);
     setSuppliers(initialSuppliers);
     setSales(initialSales);
@@ -4355,12 +4931,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPurchases(initialPurchases);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'products', { items: initialProducts });
-      await saveUserCloudCollection(uid, 'sales', { items: initialSales });
-      await saveUserCloudCollection(uid, 'customers', { items: initialCustomers });
-      await saveUserCloudCollection(uid, 'suppliers', { items: initialSuppliers });
-      await saveUserCloudCollection(uid, 'expenses', { items: initialExpenses });
-      await saveUserCloudCollection(uid, 'purchases', { items: initialPurchases });
+      await persistBatch(
+        uid,
+        {
+          products: { items: initialProducts },
+          categories: { items: initialCategories },
+          brands: { items: initialBrands },
+          sales: { items: initialSales },
+          customers: { items: initialCustomers },
+          suppliers: { items: initialSuppliers },
+          expenses: { items: initialExpenses },
+          purchases: { items: initialPurchases },
+        },
+        'Loading sample data'
+      );
     }
     logActivity('Loaded Demo Data', 'স্যাম্পল ডেমো ডাটা লোড করা হয়েছে');
   };
@@ -4370,12 +4954,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     requirePermission('expenses', 'managing expenses');
     const newExp: Expense = {
       ...expData,
-      id: `exp-${Date.now()}`,
+      id: newRecordId('exp'),
     };
     const next = [newExp, ...expenses];
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'expenses', { items: next });
+      await persistCollection(uid, 'expenses', { items: next });
     }
 
     setExpenses(next);
@@ -4393,7 +4977,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = expenses.map((e) => (e.id === id ? { ...e, ...expData } : e));
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'expenses', { items: next });
+      await persistCollection(uid, 'expenses', { items: next });
     }
 
     setExpenses(next);
@@ -4414,7 +4998,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = expenses.filter((e) => e.id !== id);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'expenses', { items: next });
+      await persistCollection(uid, 'expenses', { items: next });
     }
 
     setExpenses(next);
@@ -4431,6 +5015,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addPurchase = async (pData: Omit<Purchase, 'id' | 'purchaseNo'>): Promise<Purchase> => {
     requirePermission('purchases', 'recording purchases');
     assertPlanAllows('recording purchases');
+    // Supplier guard: a named supplier must exist in this store,
+    // and a due balance cannot be owed to nobody. (Smart reorder
+    // orders with no linked supplier must be recorded as paid.)
+    if (!pData.items || pData.items.length === 0) {
+      throw new Error('Purchase has no items.');
+    }
+    const linkedSupplier = pData.supplierId
+      ? suppliers.find((sup) => sup.id === pData.supplierId)
+      : undefined;
+    if (pData.supplierId && !linkedSupplier) {
+      const msg = 'Selected supplier was not found in this store. Please choose a supplier first.';
+      alert(msg);
+      throw new Error(msg);
+    }
+    // Totals are recomputed from items so caller arithmetic
+    // (smart reorder included) cannot diverge from the record.
+    const recomputedItems = pData.items.map((item) => ({
+      ...item,
+      quantity: Math.max(0, Number(item.quantity) || 0),
+      buyingPrice: Math.max(0, Number(item.buyingPrice) || 0),
+      total: roundMoney(
+        Math.max(0, Number(item.quantity) || 0) * Math.max(0, Number(item.buyingPrice) || 0)
+      ),
+    }));
+    const recomputedTotal = roundMoney(
+      recomputedItems.reduce((sum, item) => sum + item.total, 0)
+    );
+    const recomputedPaid = roundMoney(
+      Math.min(Math.max(0, Number(pData.paidAmount) || 0), recomputedTotal)
+    );
+    const recomputedDue = roundMoney(Math.max(0, recomputedTotal - recomputedPaid));
+    if (recomputedDue > 0 && !linkedSupplier) {
+      const msg =
+        'This purchase has a due amount but no linked supplier. Link a supplier or record it as fully paid.';
+      alert(msg);
+      throw new Error(msg);
+    }
+    pData = {
+      ...pData,
+      items: recomputedItems,
+      totalAmount: recomputedTotal,
+      paidAmount: recomputedPaid,
+      dueAmount: recomputedDue,
+      supplierName: linkedSupplier ? linkedSupplier.name : pData.supplierName,
+    };
     assertStockCapacity(
       totalStockUnits() +
         pData.items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0)
@@ -4438,7 +5067,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const purchaseNo = generateDocumentNumber('PUR');
     const newPurchase: Purchase = {
       ...pData,
-      id: `pur-${Date.now()}`,
+      id: newRecordId('pur'),
       purchaseNo,
     };
 
@@ -4481,13 +5110,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // Record-level writes only (audit 20): the purchase, the
       // changed products and the changed supplier.
       const changedProductIds = new Set(pData.items.map((item) => item.productId));
-      await saveUserCloudRecords(uid, 'purchases', [newPurchase]);
-      await saveUserCloudRecords(
+      await persistRecords(uid, 'purchases', [newPurchase]);
+      await persistRecords(
         uid,
         'products',
         nextProducts.filter((prod) => changedProductIds.has(prod.id))
       );
-      await saveUserCloudRecords(
+      await persistRecords(
         uid,
         'suppliers',
         nextSuppliers.filter((sup) => sup.id === pData.supplierId)
@@ -4510,7 +5139,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return newPurchase;
   };
 
-  // Due Collection
+  // Due Collection — the entity aggregate AND the underlying
+  // sale/purchase records move together (oldest open record
+  // first), otherwise invoice due and customer due diverge.
   const collectDue = async (data: {
     type: 'customer' | 'supplier';
     entityId: string;
@@ -4518,20 +5149,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     paymentMethod: string;
     note?: string;
   }): Promise<DueCollection | undefined> => {
-    requirePermission('customerDue', 'collecting due payments');
+    if (data.type === 'customer') {
+      requirePermission('customerDue', 'collecting due payments');
+    } else {
+      requireAnyPermission(['customerDue', 'suppliers', 'purchases'], 'paying supplier due');
+    }
     const uid = isDemoMode ? undefined : getStoreId();
     if (data.type === 'customer') {
       const target = customers.find((c) => c.id === data.entityId);
       if (!target) return;
 
-      const previousDue = target.dueAmount;
-      const appliedAmount = Math.min(Math.max(0, data.amountPaid), Math.max(0, previousDue));
-      const remainingDue = Math.max(0, previousDue - appliedAmount);
+      const previousDue = Math.max(0, Number(target.dueAmount) || 0);
+      const appliedAmount = roundMoney(
+        Math.min(Math.max(0, Number(data.amountPaid) || 0), previousDue)
+      );
+      const remainingDue = roundMoney(Math.max(0, previousDue - appliedAmount));
+      const nextCustomers = customers.map((c) =>
+        c.id === data.entityId ? { ...c, dueAmount: remainingDue } : c
+      );
 
-      const nextCustomers = customers.map((c) => (c.id === data.entityId ? { ...c, dueAmount: remainingDue } : c));
+      let toAllocate = appliedAmount;
+      const openSales = [...sales]
+        .filter((sale) => sale.customerId === data.entityId && (Number(sale.dueAmount) || 0) > 0)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const allocations = new Map<string, number>();
+      for (const sale of openSales) {
+        if (toAllocate <= 0) break;
+        const cut = Math.min(Number(sale.dueAmount) || 0, toAllocate);
+        allocations.set(sale.id, cut);
+        toAllocate = roundMoney(toAllocate - cut);
+      }
+      const nextSales = sales.map((sale) => {
+        const cut = allocations.get(sale.id);
+        if (!cut) return sale;
+        return {
+          ...sale,
+          dueAmount: roundMoney(Math.max(0, (Number(sale.dueAmount) || 0) - cut)),
+          paidAmount: roundMoney((Number(sale.paidAmount) || 0) + cut),
+        };
+      });
 
       const record: DueCollection = {
-        id: `due-rec-${Date.now()}`,
+        id: newRecordId('due-rec'),
         type: 'customer',
         entityId: data.entityId,
         entityName: target.name,
@@ -4546,33 +5205,60 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const nextDueCollections = [record, ...dueCollections];
 
       if (uid) {
-        await saveUserCloudCollectionsBatch(uid, {
-          customers: { items: nextCustomers },
-          dueCollections: { items: nextDueCollections },
-        });
+        await persistBatch(
+          uid,
+          {
+            customers: { items: nextCustomers },
+            sales: { items: nextSales },
+            dueCollections: { items: nextDueCollections },
+          },
+          'Saving due collection'
+        );
       }
-
       setCustomers(nextCustomers);
+      setSales(nextSales);
       setDueCollections(nextDueCollections);
-      try {
-        scopedSet('biz_customers', JSON.stringify(nextCustomers));
-        if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
-      } catch (e) {}
-
-      logActivity('Collected Customer Due', 'গ্রাহকের বকেয়া আদায় করা হয়েছে', `${target.name}: ${formatCurrency(data.amountPaid)}`);
+      scopedSet('biz_customers', JSON.stringify(nextCustomers));
+      scopedSet('biz_sales', JSON.stringify(nextSales));
+      scopedSet('biz_due_collections', JSON.stringify(nextDueCollections));
+      logActivity('Collected Customer Due', 'গ্রাহকের বকেয়া আদায় করা হয়েছে', `${target.name}: ${formatCurrency(appliedAmount)}`);
       return record;
     } else {
-      const target = suppliers.find((s) => s.id === data.entityId);
+      const target = suppliers.find((sup) => sup.id === data.entityId);
       if (!target) return;
 
-      const previousDue = target.dueAmount;
-      const appliedAmount = Math.min(Math.max(0, data.amountPaid), Math.max(0, previousDue));
-      const remainingDue = Math.max(0, previousDue - appliedAmount);
+      const previousDue = Math.max(0, Number(target.dueAmount) || 0);
+      const appliedAmount = roundMoney(
+        Math.min(Math.max(0, Number(data.amountPaid) || 0), previousDue)
+      );
+      const remainingDue = roundMoney(Math.max(0, previousDue - appliedAmount));
+      const nextSuppliers = suppliers.map((sup) =>
+        sup.id === data.entityId ? { ...sup, dueAmount: remainingDue } : sup
+      );
 
-      const nextSuppliers = suppliers.map((s) => (s.id === data.entityId ? { ...s, dueAmount: remainingDue } : s));
+      let toAllocate = appliedAmount;
+      const openPurchases = [...purchases]
+        .filter((pur) => pur.supplierId === data.entityId && (Number(pur.dueAmount) || 0) > 0)
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      const allocations = new Map<string, number>();
+      for (const pur of openPurchases) {
+        if (toAllocate <= 0) break;
+        const cut = Math.min(Number(pur.dueAmount) || 0, toAllocate);
+        allocations.set(pur.id, cut);
+        toAllocate = roundMoney(toAllocate - cut);
+      }
+      const nextPurchases = purchases.map((pur) => {
+        const cut = allocations.get(pur.id);
+        if (!cut) return pur;
+        return {
+          ...pur,
+          dueAmount: roundMoney(Math.max(0, (Number(pur.dueAmount) || 0) - cut)),
+          paidAmount: roundMoney((Number(pur.paidAmount) || 0) + cut),
+        };
+      });
 
       const record: DueCollection = {
-        id: `due-rec-${Date.now()}`,
+        id: newRecordId('due-rec'),
         type: 'supplier',
         entityId: data.entityId,
         entityName: target.name,
@@ -4587,20 +5273,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const nextDueCollections = [record, ...dueCollections];
 
       if (uid) {
-        await saveUserCloudCollectionsBatch(uid, {
-          suppliers: { items: nextSuppliers },
-          dueCollections: { items: nextDueCollections },
-        });
+        await persistBatch(
+          uid,
+          {
+            suppliers: { items: nextSuppliers },
+            purchases: { items: nextPurchases },
+            dueCollections: { items: nextDueCollections },
+          },
+          'Saving supplier due payment'
+        );
       }
-
       setSuppliers(nextSuppliers);
+      setPurchases(nextPurchases);
       setDueCollections(nextDueCollections);
-      try {
-        scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
-        if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
-      } catch (e) {}
-
-      logActivity('Paid Supplier Due', 'সরবরাহকারীকে বকেয়া পরিশোধ', `${target.name}: ${formatCurrency(data.amountPaid)}`);
+      scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
+      scopedSet('biz_purchases', JSON.stringify(nextPurchases));
+      scopedSet('biz_due_collections', JSON.stringify(nextDueCollections));
+      logActivity('Paid Supplier Due', 'সরবরাহকারীকে বকেয়া পরিশোধ', `${target.name}: ${formatCurrency(appliedAmount)}`);
       return record;
     }
   };
@@ -4610,14 +5299,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     requirePermission('capitalInvestment', 'capital changes');
     const newInv: Investment = {
       ...invData,
-      id: `inv-${Date.now()}`,
+      id: newRecordId('inv'),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     const next = [newInv, ...investments];
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'investments', { items: next });
+      await persistCollection(uid, 'investments', { items: next });
     }
 
     setInvestments(next);
@@ -4637,7 +5326,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'investments', { items: next });
+      await persistCollection(uid, 'investments', { items: next });
     }
 
     setInvestments(next);
@@ -4654,7 +5343,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = investments.filter((item) => item.id !== id);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'investments', { items: next });
+      await persistCollection(uid, 'investments', { items: next });
     }
 
     setInvestments(next);
@@ -4672,14 +5361,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     requirePermission('capitalInvestment', 'capital changes');
     const newWithdrawal: CapitalWithdrawal = {
       ...wData,
-      id: `cap-wth-${Date.now()}`,
+      id: newRecordId('cap-wth'),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     const next = [newWithdrawal, ...capitalWithdrawals];
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
+      await persistCollection(uid, 'capitalWithdrawals', { items: next });
     }
 
     setCapitalWithdrawals(next);
@@ -4699,7 +5388,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
+      await persistCollection(uid, 'capitalWithdrawals', { items: next });
     }
 
     setCapitalWithdrawals(next);
@@ -4716,7 +5405,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const next = capitalWithdrawals.filter((item) => item.id !== id);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
-      await saveUserCloudCollection(uid, 'capitalWithdrawals', { items: next });
+      await persistCollection(uid, 'capitalWithdrawals', { items: next });
     }
 
     setCapitalWithdrawals(next);
@@ -4749,13 +5438,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Firestore users-doc write was removed 2026-11-28 with the Firebase
     // cleanup — it never ran, no Firebase Auth session exists).
     if (uid) {
-      saveUserCloudCollection(uid, 'notifications', {
-        manual: updatedManual,
-        readMap: nextReadMap,
-      }).catch((err) => {
-        console.warn('[Notification] Cloud sync save notice:', err);
-      });
-      markNotificationReadInCloud(uid, id).catch(() => {});
+      if (!user?.storeOwnerId) {
+        void persistCollection(uid, 'notifications', {
+          manual: updatedManual,
+          readMap: nextReadMap,
+        }, 'Saving notification read state');
+      }
+      markNotificationReadInCloud(uid, id).catch((err) =>
+        reportCloudError('Saving notification read state', err)
+      );
     }
   };
 
@@ -4786,23 +5477,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // 3. Cloud persistence via saveUserCloudCollection (Supabase; the old
     // Firestore users-doc write was removed 2026-11-28 — it never ran).
-    if (uid) {
-      saveUserCloudCollection(uid, 'notifications', {
+    if (uid && !user?.storeOwnerId) {
+      void persistCollection(uid, 'notifications', {
         manual: updatedManual,
         readMap: nextReadMap,
-      }).then(() => {
-        console.log('[Notification] Successfully marked all notifications as read in cloud.');
-      }).catch((err) => {
-        console.warn('[Notification] Cloud sync save notice:', err);
-      });
+      }, 'Saving notification read state');
     }
   };
 
-  // Backup & Export
+  // Backup & Export — complete store backup (no credentials),
+  // restore persists to cloud + local cache, with per-collection
+  // permission checks (import is also the void-sale/purchase path).
   const exportDataJSON = () => {
+    const { password: _pw, ...safeUser } = (user || {}) as UserProfile & {
+      password?: string;
+    };
     const backupObj = {
       exportDate: new Date().toISOString(),
-      user,
+      storeOwnerId,
+      user: user ? safeUser : null,
       settings,
       products,
       categories,
@@ -4812,9 +5505,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       expenses,
       sales,
       purchases,
+      adjustments,
       dueCollections,
       investments,
       capitalWithdrawals,
+      teamMembers,
+      devices,
+      employees,
+      payrollPayments,
+      salaryAdjustments,
+      auditLogs,
+      loyaltySettings,
+      onlineProducts,
+      onlineOrders,
+      onlineCustomers,
+      generatedProductCodes,
+      productQRCounts,
     };
     return JSON.stringify(backupObj, null, 2);
   };
@@ -4822,28 +5528,177 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const importDataJSON = (jsonStr: string): boolean => {
     try {
       const parsed = JSON.parse(jsonStr);
-      if (parsed.products && Array.isArray(parsed.products)) setProducts(parsed.products);
-      if (parsed.customers && Array.isArray(parsed.customers)) setCustomers(parsed.customers);
-      if (parsed.suppliers && Array.isArray(parsed.suppliers)) setSuppliers(parsed.suppliers);
-      if (parsed.expenses && Array.isArray(parsed.expenses)) setExpenses(parsed.expenses);
-      if (parsed.sales && Array.isArray(parsed.sales)) setSales(parsed.sales);
-      if (parsed.purchases && Array.isArray(parsed.purchases)) setPurchases(parsed.purchases);
-      if (parsed.investments && Array.isArray(parsed.investments)) setInvestments(parsed.investments);
-      if (parsed.capitalWithdrawals && Array.isArray(parsed.capitalWithdrawals)) setCapitalWithdrawals(parsed.capitalWithdrawals);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+
+      const collectionKeys = [
+        'products', 'categories', 'brands', 'customers', 'suppliers',
+        'expenses', 'sales', 'purchases', 'adjustments', 'dueCollections',
+        'investments', 'capitalWithdrawals', 'teamMembers', 'devices',
+        'employees', 'payrollPayments', 'salaryAdjustments', 'auditLogs',
+        'onlineProducts', 'onlineOrders', 'onlineCustomers',
+      ] as const;
+      const present = collectionKeys.filter((key) => Array.isArray(parsed[key]));
+      const hasSettings = parsed.settings && typeof parsed.settings === 'object';
+      if (!present.length && !hasSettings) return false;
+      for (const key of present) {
+        if (!parsed[key].every((item: any) => item && typeof item === 'object')) {
+          reportCloudError(`Importing ${key}`, 'Backup contains invalid records.');
+          return false;
+        }
+      }
+
+      // Permission checks: a full backup restore needs settings;
+      // targeted collection replaces (void sale/purchase, payroll
+      // expense shrink) need the matching module permission.
+      if (user?.storeOwnerId && !isPlatformOwner) {
+        if (present.length >= 4 || hasSettings) {
+          requirePermission('settings', 'restoring a backup');
+        } else {
+          const permFor: Record<string, (keyof TeamPermissions)[]> = {
+            sales: ['refund'],
+            purchases: ['purchases'],
+            products: ['editProduct', 'refund', 'purchases'],
+            customers: ['customers', 'refund'],
+            suppliers: ['suppliers', 'purchases'],
+            expenses: ['expenses', 'payroll'],
+            categories: ['categories'],
+            brands: ['categories'],
+            dueCollections: ['customerDue'],
+            investments: ['capitalInvestment'],
+            capitalWithdrawals: ['capitalInvestment'],
+            teamMembers: ['teamManagement'],
+            devices: ['teamManagement'],
+            employees: ['payroll'],
+            payrollPayments: ['payroll'],
+            salaryAdjustments: ['payroll'],
+            auditLogs: ['auditLog'],
+            onlineProducts: ['editProduct'],
+            onlineOrders: ['sales', 'refund'],
+            onlineCustomers: ['customers'],
+            adjustments: ['stockAdjustment'],
+          };
+          for (const key of present) {
+            requireAnyPermission(permFor[key] || ['settings'], `importing ${key}`);
+          }
+        }
+      }
+
+      const setters: Record<string, (items: any[]) => void> = {
+        products: setProducts,
+        categories: setCategories,
+        brands: setBrands,
+        customers: setCustomers,
+        suppliers: setSuppliers,
+        expenses: setExpenses,
+        sales: setSales,
+        purchases: setPurchases,
+        adjustments: setAdjustments,
+        dueCollections: setDueCollections,
+        investments: setInvestments,
+        capitalWithdrawals: setCapitalWithdrawals,
+        teamMembers: setTeamMembers,
+        devices: setDevices,
+        employees: setEmployees,
+        payrollPayments: setPayrollPayments,
+        salaryAdjustments: setSalaryAdjustments,
+        auditLogs: setAuditLogs,
+        onlineProducts: setOnlineProducts,
+        onlineOrders: setOnlineOrders,
+        onlineCustomers: setOnlineCustomers,
+      };
+      const cacheKeys: Record<string, string> = {
+        products: 'biz_products', categories: 'biz_categories', brands: 'biz_brands',
+        customers: 'biz_customers', suppliers: 'biz_suppliers', expenses: 'biz_expenses',
+        sales: 'biz_sales', purchases: 'biz_purchases', adjustments: 'biz_adjustments',
+        dueCollections: 'biz_due_collections', investments: 'biz_investments',
+        capitalWithdrawals: 'biz_capital_withdrawals', teamMembers: 'biz_team_members',
+        devices: 'biz_devices', employees: 'biz_employees',
+        payrollPayments: 'biz_payroll_payments', salaryAdjustments: 'biz_salary_adjustments',
+        auditLogs: 'biz_audit_logs', onlineProducts: 'biz_online_products',
+        onlineOrders: 'biz_online_orders', onlineCustomers: 'biz_online_customers',
+      };
+      const cloudKeys: Record<string, string> = {
+        teamMembers: 'team',
+      };
+
+      const cloudBatch: Record<string, Record<string, any>> = {};
+      for (const key of present) {
+        setters[key](parsed[key]);
+        scopedSet(cacheKeys[key], JSON.stringify(parsed[key]));
+        if (key === 'employees' || key === 'payrollPayments' || key === 'salaryAdjustments') {
+          payrollRef.current = {
+            employees: Array.isArray(parsed.employees) ? parsed.employees : payrollRef.current.employees,
+            payments: Array.isArray(parsed.payrollPayments) ? parsed.payrollPayments : payrollRef.current.payments,
+            adjustments: Array.isArray(parsed.salaryAdjustments) ? parsed.salaryAdjustments : payrollRef.current.adjustments,
+          };
+        } else {
+          cloudBatch[cloudKeys[key] || key] = { items: parsed[key] };
+        }
+      }
+      if (
+        present.includes('employees') ||
+        present.includes('payrollPayments') ||
+        present.includes('salaryAdjustments')
+      ) {
+        cloudBatch.payroll = { ...payrollRef.current };
+      }
+      if (parsed.loyaltySettings && typeof parsed.loyaltySettings === 'object') {
+        setLoyaltySettings(parsed.loyaltySettings);
+        scopedSet('biz_loyalty_settings', JSON.stringify(parsed.loyaltySettings));
+        cloudBatch.loyalty = { settings: parsed.loyaltySettings };
+      }
+      if (Array.isArray(parsed.generatedProductCodes) || parsed.productQRCounts) {
+        const codes = Array.isArray(parsed.generatedProductCodes)
+          ? parsed.generatedProductCodes
+          : generatedProductCodes;
+        const counts =
+          parsed.productQRCounts && typeof parsed.productQRCounts === 'object'
+            ? parsed.productQRCounts
+            : productQRCounts;
+        setGeneratedProductCodes(codes);
+        setProductQRCounts(counts);
+        cloudBatch.qrTracking = { generatedCodes: codes, productQRCounts: counts };
+      }
+      if (hasSettings) {
+        // Never restore another store's identity/payment account
+        // blindly: parse strips platform-default QR accounts.
+        const restored: BusinessSettings = {
+          ...defaultSettings,
+          ...parsed.settings,
+          paymentSettings: parseOwnerPaymentSettings(parsed.settings.paymentSettings),
+        };
+        setSettings(restored);
+        scopedSet('biz_settings', JSON.stringify(restored));
+        cloudBatch.settings = { settings: restored };
+      }
+
+      const uid = isDemoMode ? undefined : getStoreId();
+      if (uid && Object.keys(cloudBatch).length) {
+        void persistBatch(uid, cloudBatch, 'Restoring backup to the cloud');
+        // IndexedDB mirrors for the main collections.
+        for (const key of present) {
+          void offlineDb.setCollection(uid, key, parsed[key]).catch(() => {});
+        }
+      }
       logActivity('Imported Database Backup', 'ডাটাবেজ ব্যাকআপ ইমপোর্ট করা হয়েছে');
       return true;
     } catch (e) {
+      // Permission errors already alerted; parse errors surface too.
+      if (e instanceof SyntaxError) {
+        reportCloudError('Importing backup', 'The backup file is not valid JSON.');
+      }
       console.error(e);
       return false;
     }
   };
 
   const saveDevices = async (updated: EmployeeDevice[]) => {
+    requirePermission('teamManagement', 'managing devices');
     setDevices(updated);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(updated));
-      await saveUserCloudCollection(uid, 'devices', { items: updated });
+      await persistCollection(uid, 'devices', { items: updated });
     }
   };
 
@@ -4870,7 +5725,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const existingIndex = devices.findIndex((d) => d.deviceId === devInfo.deviceId);
     const isOwner = user?.role === 'Owner' || user?.role === 'owner';
     const newDevice: EmployeeDevice = {
-      id: existingIndex >= 0 ? devices[existingIndex].id : `dev_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      id: existingIndex >= 0 ? devices[existingIndex].id : newRecordId('dev'),
       deviceId: devInfo.deviceId,
       deviceName: customName,
       employeeId: user?.id || 'unknown',
@@ -4897,12 +5752,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
-      await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
+      await persistCollection(uid, 'devices', { items: nextDevices });
     }
     return newDevice;
   };
 
   const approveDevice = async (deviceIdToApprove: string): Promise<void> => {
+    requirePermission('teamManagement', 'approving devices');
     const approver = user?.ownerName || user?.fullName || user?.email || 'Owner';
     const nextDevices = devices.map((d) =>
       d.deviceId === deviceIdToApprove || d.id === deviceIdToApprove
@@ -4919,12 +5775,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
-      await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
+      await persistCollection(uid, 'devices', { items: nextDevices });
     }
     logActivity('Approved Device Access', 'ডিভাইস অ্যাক্সেস অনুমোদন করা হয়েছে', deviceIdToApprove);
   };
 
   const revokeDevice = async (deviceIdToRevoke: string, reason?: string): Promise<void> => {
+    requirePermission('teamManagement', 'revoking devices');
     const nextDevices = devices.map((d) =>
       d.deviceId === deviceIdToRevoke || d.id === deviceIdToRevoke
         ? {
@@ -4938,23 +5795,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
-      await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
+      await persistCollection(uid, 'devices', { items: nextDevices });
     }
     logActivity('Revoked Device Access', 'ডিভাইস অ্যাক্সেস বাতিল করা হয়েছে', deviceIdToRevoke);
   };
 
   const deleteDevice = async (deviceIdToDelete: string): Promise<void> => {
+    requirePermission('teamManagement', 'deleting devices');
     const nextDevices = devices.filter((d) => d.deviceId !== deviceIdToDelete && d.id !== deviceIdToDelete);
     setDevices(nextDevices);
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
-      await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
+      await persistCollection(uid, 'devices', { items: nextDevices });
     }
     logActivity('Deleted Device Record', 'ডিভাইস রেকর্ড মুছে ফেলা হয়েছে', deviceIdToDelete);
   };
 
   const renameDevice = async (deviceIdToRename: string, newName: string): Promise<void> => {
+    if (deviceIdToRename !== currentDeviceId) {
+      requirePermission('teamManagement', 'renaming devices');
+    }
     const nextDevices = devices.map((d) =>
       d.deviceId === deviceIdToRename || d.id === deviceIdToRename
         ? { ...d, deviceName: newName.trim() }
@@ -4964,7 +5825,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
-      await saveUserCloudCollection(uid, 'devices', { items: nextDevices });
+      await persistCollection(uid, 'devices', { items: nextDevices });
     }
     if (deviceIdToRename === currentDeviceId) {
       setLocalDeviceName(newName.trim());
@@ -5049,11 +5910,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...newPrefs,
     };
     setDashboardPreferences(updated);
-    scopedSet('biz_dashboard_preferences', JSON.stringify(updated));
-    const sid = isDemoMode ? undefined : getStoreId();
-    if (sid) {
+    // Personal preference: keyed to the signed-in person, not the
+    // store owner (staff must not overwrite the owner's layout,
+    // and their own save must not fail against the owner's row).
+    const personalId = isDemoMode ? undefined : user?.id;
+    if (personalId) {
+      try {
+        localStorage.setItem(
+          `biz_dashboard_preferences_${personalId}`,
+          JSON.stringify(updated)
+        );
+      } catch (e) {}
       setUser((prev) => (prev ? { ...prev, dashboardPreferences: updated } : prev));
-      updateSupabaseStoreSettings(sid, { dashboardPreferences: updated }).catch(() => {});
+      const ok = await updateSupabaseStoreSettings(personalId, {
+        dashboardPreferences: updated,
+      }).catch(() => false);
+      if (!ok) reportCloudError('Saving dashboard preferences');
     }
   };
 
@@ -5068,6 +5940,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleOnlineBusinessMode = async (
     enabled: boolean
   ): Promise<{ success: boolean; error?: string; reason?: 'free' | 'expired' | 'unauthorized' }> => {
+    if (user?.storeOwnerId && !isPlatformOwner && !hasPermission('settings')) {
+      return {
+        success: false,
+        reason: 'unauthorized',
+        error: 'Your team role does not allow changing online business settings.',
+      };
+    }
     if (enabled) {
       const eligibility = isOnlineBusinessEligible(user);
       if (!eligibility.eligible) {
@@ -5081,70 +5960,79 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       }
     }
-
     const updatedOnlineSettings: OnlineBusinessSettings = {
       ...onlineSettings,
       enabled,
     };
-
-    const updatedSettings = {
-      ...settings,
-      onlineBusiness: updatedOnlineSettings,
-    };
-
+    const updatedSettings = { ...settings, onlineBusiness: updatedOnlineSettings };
     setSettings(updatedSettings);
     scopedSet('biz_settings', JSON.stringify(updatedSettings));
-
     const currentUserId = isDemoMode ? undefined : getStoreId();
     if (currentUserId) {
-      localStorage.setItem(`biz_settings_${currentUserId}`, JSON.stringify(updatedSettings));
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineSettings', updatedOnlineSettings);
-      } catch (err) {
-        console.warn('Could not push onlineSettings to cloud immediately, queuing offline sync:', err);
+      const ok = await persistCollection(
+        currentUserId,
+        'onlineSettings',
+        updatedOnlineSettings as unknown as Record<string, any>,
+        'Saving online business settings'
+      );
+      if (!ok) {
+        await syncQueueService.enqueue('UPDATE_ONLINE_SETTINGS', updatedOnlineSettings);
+        return {
+          success: false,
+          error: 'Online settings saved on this device only; cloud sync failed and was queued.',
+        };
       }
-
-      await syncQueueService.enqueue('UPDATE_ONLINE_SETTINGS', updatedOnlineSettings);
     }
-
     return { success: true };
   };
 
   const updateOnlineSettings = async (newSettings: Partial<OnlineBusinessSettings>) => {
+    requirePermission('settings', 'changing online business settings');
+    if (newSettings.enabled) {
+      const eligibility = isOnlineBusinessEligible(user);
+      if (!eligibility.eligible) {
+        const msg = 'Online Business Mode requires an active Pro or Premium subscription plan.';
+        alert(msg);
+        throw new Error(msg);
+      }
+    }
     const updatedOnlineSettings: OnlineBusinessSettings = {
       ...onlineSettings,
       ...newSettings,
     };
-
-    const updatedSettings = {
-      ...settings,
-      onlineBusiness: updatedOnlineSettings,
-    };
-
+    const updatedSettings = { ...settings, onlineBusiness: updatedOnlineSettings };
     setSettings(updatedSettings);
     scopedSet('biz_settings', JSON.stringify(updatedSettings));
-
     const currentUserId = isDemoMode ? undefined : getStoreId();
     if (currentUserId) {
-      localStorage.setItem(`biz_settings_${currentUserId}`, JSON.stringify(updatedSettings));
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineSettings', updatedOnlineSettings);
-      } catch (err) {
-        console.warn('Cloud sync offline queue used for onlineSettings');
+      const ok = await persistCollection(
+        currentUserId,
+        'onlineSettings',
+        updatedOnlineSettings as unknown as Record<string, any>,
+        'Saving online business settings'
+      );
+      if (!ok) {
+        await syncQueueService.enqueue('UPDATE_ONLINE_SETTINGS', updatedOnlineSettings);
       }
-
-      await syncQueueService.enqueue('UPDATE_ONLINE_SETTINGS', updatedOnlineSettings);
     }
   };
 
   const createOnlineCustomer = async (
-    customerData: Partial<OnlineCustomer>
+    customerData: Partial<OnlineCustomer>,
+    internal = false
   ): Promise<OnlineCustomer> => {
+    if (!internal) requirePermission('customers', 'managing online customers');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
+    // Same phone = same online customer; never duplicate.
+    const phone = (customerData.phone || '').trim();
+    if (phone) {
+      const existing = onlineCustomers.find((c) => (c.phone || '').trim() === phone);
+      if (existing) return existing;
+    }
     const newCustomer: OnlineCustomer = {
-      id: `cust_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+      id: newRecordId('cust'),
       name: customerData.name || 'Unnamed Customer',
-      phone: customerData.phone || '',
+      phone,
       email: customerData.email,
       address: customerData.address || '',
       city: customerData.city || 'Inside City',
@@ -5153,95 +6041,185 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       lastOrderDate: customerData.lastOrderDate,
       createdAt: new Date().toISOString(),
     };
-
     const updated = [newCustomer, ...onlineCustomers];
     setOnlineCustomers(updated);
     localStorage.setItem(`biz_online_customers_${currentUserId}`, JSON.stringify(updated));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineCustomers', updated);
-    } catch (e) {}
-
+    await offlineDb.setCollection(currentUserId, 'onlineCustomers', updated).catch(() => {});
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineCustomers', { items: updated });
-      } catch (e) {}
-
-      await syncQueueService.enqueue('CREATE_ONLINE_CUSTOMER', newCustomer);
+      const ok = await persistCollection(
+        currentUserId,
+        'onlineCustomers',
+        { items: updated },
+        'Saving online customer'
+      );
+      if (!ok) await syncQueueService.enqueue('CREATE_ONLINE_CUSTOMER', newCustomer);
     }
-
     return newCustomer;
   };
 
   const updateOnlineCustomer = async (
     customerId: string,
-    updates: Partial<OnlineCustomer>
+    updates: Partial<OnlineCustomer>,
+    internal = false
   ) => {
+    if (!internal) requirePermission('customers', 'managing online customers');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const updated = onlineCustomers.map((c) =>
       c.id === customerId ? { ...c, ...updates } : c
     );
     setOnlineCustomers(updated);
     localStorage.setItem(`biz_online_customers_${currentUserId}`, JSON.stringify(updated));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineCustomers', updated);
-    } catch (e) {}
-
+    await offlineDb.setCollection(currentUserId, 'onlineCustomers', updated).catch(() => {});
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineCustomers', { items: updated });
-      } catch (e) {}
+      await persistCollection(
+        currentUserId,
+        'onlineCustomers',
+        { items: updated },
+        'Saving online customer'
+      );
     }
+  };
+
+  /** Aggregate item quantities per product (duplicate lines). */
+  const aggregateOrderQty = (items: OnlineOrderItem[]) => {
+    const map = new Map<string, number>();
+    items.forEach((item) => {
+      map.set(item.productId, (map.get(item.productId) || 0) + (Number(item.quantity) || 0));
+    });
+    return map;
+  };
+  /** Apply a stock delta (+restore / -deduct) to both catalogs
+   * and persist. Returns false when a deduction exceeds stock. */
+  const applyOnlineStockDelta = async (
+    items: OnlineOrderItem[],
+    sign: 1 | -1,
+    currentUserId: string
+  ): Promise<boolean> => {
+    const qtyByProduct = aggregateOrderQty(items);
+    if (sign === -1) {
+      for (const [productId, qty] of qtyByProduct) {
+        const online = onlineProducts.find((prod) => prod.id === productId);
+        const pos = products.find((prod) => prod.id === productId);
+        const available = online
+          ? Number(online.stock) || 0
+          : pos
+            ? Number(pos.currentStock) || 0
+            : null;
+        if (available !== null && qty > available) return false;
+      }
+    }
+    const updatedOnlineProducts = onlineProducts.map((prod) => {
+      const qty = qtyByProduct.get(prod.id);
+      if (!qty) return prod;
+      return { ...prod, stock: Math.max(0, (Number(prod.stock) || 0) + sign * qty) };
+    });
+    const updatedProducts = products.map((prod) => {
+      const qty = qtyByProduct.get(prod.id);
+      if (!qty) return prod;
+      const newStock = Math.max(0, (Number(prod.currentStock) || 0) + sign * qty);
+      return {
+        ...prod,
+        currentStock: newStock,
+        status: (newStock === 0
+          ? 'out_of_stock'
+          : newStock <= (Number(prod.minStockAlert) || 5)
+            ? 'low'
+            : 'active') as Product['status'],
+      };
+    });
+    setOnlineProducts(updatedOnlineProducts);
+    setProducts(updatedProducts);
+    localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updatedOnlineProducts));
+    localStorage.setItem(`biz_products_${currentUserId}`, JSON.stringify(updatedProducts));
+    scopedSet('biz_products', JSON.stringify(updatedProducts));
+    if (currentUserId !== 'default') {
+      await persistBatch(
+        currentUserId,
+        {
+          onlineProducts: { items: updatedOnlineProducts },
+          products: { items: updatedProducts },
+        },
+        'Updating stock for online order'
+      );
+    }
+    return true;
+  };
+  /** Customer order stats follow order lifecycle (+1 / -1). */
+  const adjustOnlineCustomerStats = async (order: OnlineOrder, sign: 1 | -1) => {
+    if (!order.customerId) return;
+    const existing = onlineCustomers.find((c) => c.id === order.customerId);
+    if (!existing) return;
+    await updateOnlineCustomer(
+      existing.id,
+      {
+        totalOrders: Math.max(0, (Number(existing.totalOrders) || 0) + sign),
+        totalSpent: Math.max(
+          0,
+          roundMoney((Number(existing.totalSpent) || 0) + sign * (Number(order.grandTotal) || 0))
+        ),
+        ...(sign === 1 ? { lastOrderDate: new Date().toISOString() } : {}),
+      },
+      true
+    );
   };
 
   const createOnlineOrder = async (
     orderData: Partial<OnlineOrder>
   ): Promise<OnlineOrder> => {
+    requirePermission('sales', 'creating online orders');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
-    const orderNumber = generateDocumentNumber('ONL');
+    if (!orderData.items || orderData.items.length === 0) {
+      throw new Error('Online order has no items.');
+    }
 
-    // Normalize and compute items list with valid numbers
-    const items: OnlineOrderItem[] = (orderData.items || []).map((item) => {
-      const buyingPrice = Number(item.buyingPrice) || 0;
-      const sellingPrice = Number(item.sellingPrice) || 0;
+    // Item totals and buying prices are recomputed/filled from
+    // the catalog so profit is never based on caller arithmetic
+    // or a missing (0) buying price.
+    const items: OnlineOrderItem[] = orderData.items.map((item) => {
+      const online = onlineProducts.find((prod) => prod.id === item.productId);
+      const pos = products.find((prod) => prod.id === item.productId);
+      const buyingPrice =
+        Number(item.buyingPrice) ||
+        Number(online?.buyingPrice) ||
+        Number(pos?.buyingPrice) ||
+        0;
+      const sellingPrice =
+        Number(item.sellingPrice) || Number(online?.sellingPrice) || Number(pos?.sellingPrice) || 0;
       const quantity = Math.max(1, Number(item.quantity) || 1);
-      const total = Number(item.total) > 0 ? Number(item.total) : sellingPrice * quantity;
       return {
         ...item,
+        productName: item.productName || online?.name || pos?.name || 'Item',
         buyingPrice,
         sellingPrice,
         quantity,
-        total,
+        total: roundMoney(sellingPrice * quantity),
       };
     });
-
-    const itemsSum = items.reduce((sum, item) => sum + item.total, 0);
-    const subtotal = orderData.subtotal !== undefined && Number(orderData.subtotal) > 0
-      ? Number(orderData.subtotal)
-      : itemsSum;
-
-    const deliveryCharge = Number(orderData.deliveryCharge) || 0;
+    const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
+    const deliveryCharge = Math.max(0, Number(orderData.deliveryCharge) || 0);
     const deliveryPayer = orderData.deliveryPayer || 'Customer';
-    const discount = Number(orderData.discount) || 0;
-
-    // Strict Calculation:
-    // When delivery is paid by Customer: Grand Total = Subtotal + Delivery Charge - Discount
-    // When delivery is paid by Owner: Grand Total = Subtotal - Discount
-    const calculatedGrandTotal = deliveryPayer === 'Customer'
-      ? Math.max(0, subtotal + deliveryCharge - discount)
-      : Math.max(0, subtotal - discount);
-
-    const grandTotal = calculatedGrandTotal;
-    const ownerDeliveryExpense = deliveryPayer === 'Owner' ? deliveryCharge : 0;
-    const codAmount = orderData.paymentMethod === 'COD' || !orderData.paymentMethod ? grandTotal : 0;
-    const courierCost = orderData.courierCost !== undefined
-      ? Number(orderData.courierCost)
-      : (deliveryPayer === 'Owner' ? deliveryCharge : (orderData.deliveryCity === 'Outside City' ? 150 : 80));
+    const discount = roundMoney(
+      Math.min(
+        Math.max(0, Number(orderData.discount) || 0),
+        subtotal + (deliveryPayer === 'Customer' ? deliveryCharge : 0)
+      )
+    );
+    const grandTotal = roundMoney(
+      deliveryPayer === 'Customer'
+        ? Math.max(0, subtotal + deliveryCharge - discount)
+        : Math.max(0, subtotal - discount)
+    );
+    const courierCost =
+      orderData.courierCost !== undefined
+        ? Math.max(0, Number(orderData.courierCost) || 0)
+        : deliveryCharge;
+    const paymentMethod = orderData.paymentMethod || 'COD';
+    const initialStatus = orderData.status || 'Pending';
+    const isInactive = initialStatus === 'Cancelled' || initialStatus === 'Returned';
 
     const newOrder: OnlineOrder = {
-      id: `ord_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-      orderNo: orderData.orderNo || orderNumber,
+      id: newRecordId('ord'),
+      orderNo: orderData.orderNo || generateDocumentNumber('ONL'),
       userId: currentUserId,
       customerId: orderData.customerId,
       customerName: orderData.customerName || 'Customer',
@@ -5256,132 +6234,205 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       courierCost,
       discount,
       grandTotal,
-      ownerDeliveryExpense,
-      paymentMethod: orderData.paymentMethod || 'COD',
+      // Owner absorbs the actual courier cost when delivery is free.
+      ownerDeliveryExpense: deliveryPayer === 'Owner' ? courierCost : 0,
+      paymentMethod,
       paymentStatus: orderData.paymentStatus || 'Pending',
-      status: orderData.status || 'Pending',
+      status: initialStatus,
       courierName: orderData.courierName,
       trackingNumber: orderData.trackingNumber,
       notes: orderData.notes,
-      codAmount: orderData.codAmount !== undefined ? Number(orderData.codAmount) : codAmount,
-      codCollected: orderData.codCollected || false,
-      codCollectedAmount: orderData.codCollectedAmount,
-      codCollectedAt: orderData.codCollectedAt,
+      codAmount: paymentMethod === 'COD' ? grandTotal : 0,
+      codCollected: false,
+      codCollectedAmount: 0,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
-    // 1. Update product inventory stocks for each item sold
-    if (newOrder.items && newOrder.items.length > 0) {
-      // Deduct from online products catalog
-      const updatedOnlineProducts = onlineProducts.map((prod) => {
-        const itemSold = newOrder.items.find((it) => it.productId === prod.id);
-        if (itemSold) {
-          const newStock = Math.max(0, (prod.stock || 0) - itemSold.quantity);
-          return { ...prod, stock: newStock };
-        }
-        return prod;
-      });
-      setOnlineProducts(updatedOnlineProducts);
-      localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updatedOnlineProducts));
-      if (currentUserId !== 'default') {
-        saveUserCloudCollection(currentUserId, 'onlineProducts', { items: updatedOnlineProducts }).catch(() => {});
-      }
-
-      // Deduct from offline POS products if matching ID exists
-      const updatedProducts = (products || []).map((prod) => {
-        const itemSold = newOrder.items.find((it) => it.productId === prod.id);
-        if (itemSold) {
-          const curStock = prod.currentStock !== undefined ? (Number(prod.currentStock) || 0) : (Number((prod as any).stock) || 0);
-          const newQty = Math.max(0, curStock - itemSold.quantity);
-          return { ...prod, currentStock: newQty };
-        }
-        return prod;
-      });
-      setProducts(updatedProducts);
-      localStorage.setItem(`biz_products_${currentUserId}`, JSON.stringify(updatedProducts));
-      if (currentUserId !== 'default') {
-        saveUserCloudCollection(currentUserId, 'products', { items: updatedProducts }).catch(() => {});
+    // Stock is deducted once, in aggregate, and only when the
+    // order is live; insufficient stock blocks the order.
+    if (!isInactive) {
+      const deducted = await applyOnlineStockDelta(items, -1, currentUserId);
+      if (!deducted) {
+        const msg = 'Not enough stock for one or more items in this online order.';
+        alert(msg);
+        throw new Error(msg);
       }
     }
 
-    // 2. Auto catalog customer in onlineCustomers if not present or update stats
     const existingCustomer = orderData.customerId
-      ? (onlineCustomers || []).find((c) => c.id === orderData.customerId)
-      : (onlineCustomers || []).find((c) => c.phone === newOrder.customerPhone);
-
+      ? onlineCustomers.find((c) => c.id === orderData.customerId)
+      : onlineCustomers.find(
+          (c) => c.phone && c.phone === newOrder.customerPhone
+        );
     if (existingCustomer) {
       newOrder.customerId = existingCustomer.id;
-      await updateOnlineCustomer(existingCustomer.id, {
-        totalOrders: (Number(existingCustomer.totalOrders) || 0) + 1,
-        totalSpent: (Number(existingCustomer.totalSpent) || 0) + newOrder.grandTotal,
-        lastOrderDate: new Date().toISOString(),
-        address: newOrder.deliveryAddress || existingCustomer.address,
-        city: newOrder.deliveryCity || existingCustomer.city,
-      });
+      if (!isInactive) {
+        await updateOnlineCustomer(
+          existingCustomer.id,
+          {
+            totalOrders: (Number(existingCustomer.totalOrders) || 0) + 1,
+            totalSpent: roundMoney(
+              (Number(existingCustomer.totalSpent) || 0) + grandTotal
+            ),
+            lastOrderDate: new Date().toISOString(),
+            address: newOrder.deliveryAddress || existingCustomer.address,
+            city: newOrder.deliveryCity || existingCustomer.city,
+          },
+          true
+        );
+      }
     } else if (newOrder.customerName && newOrder.customerPhone) {
-      const createdCust = await createOnlineCustomer({
-        name: newOrder.customerName,
-        phone: newOrder.customerPhone,
-        email: newOrder.customerEmail,
-        address: newOrder.deliveryAddress,
-        city: newOrder.deliveryCity,
-        totalOrders: 1,
-        totalSpent: newOrder.grandTotal,
-        lastOrderDate: new Date().toISOString(),
-      });
+      const createdCust = await createOnlineCustomer(
+        {
+          name: newOrder.customerName,
+          phone: newOrder.customerPhone,
+          email: newOrder.customerEmail,
+          address: newOrder.deliveryAddress,
+          city: newOrder.deliveryCity,
+          totalOrders: isInactive ? 0 : 1,
+          totalSpent: isInactive ? 0 : grandTotal,
+          lastOrderDate: new Date().toISOString(),
+        },
+        true
+      );
       newOrder.customerId = createdCust.id;
     }
 
-    // 3. Save Order in state, IndexedDB, and Cloud Sync
-    const updatedOrders = [newOrder, ...(onlineOrders || [])];
+    const updatedOrders = [newOrder, ...onlineOrders];
     setOnlineOrders(updatedOrders);
     localStorage.setItem(`biz_online_orders_${currentUserId}`, JSON.stringify(updatedOrders));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineOrders', updatedOrders);
-    } catch (e) {
-      console.warn('[OfflineDB] Could not cache onlineOrders:', e);
-    }
-
+    await offlineDb.setCollection(currentUserId, 'onlineOrders', updatedOrders).catch(() => {});
     if (currentUserId !== 'default') {
-      const saved = await saveUserCloudCollection(currentUserId, 'onlineOrders', {
-        items: updatedOrders,
-      }).catch(() => false);
+      const saved = await persistCollection(
+        currentUserId,
+        'onlineOrders',
+        { items: updatedOrders },
+        'Saving online order'
+      );
       if (!saved) {
-        throw new Error('Failed to save order to the cloud database. Please check your connection and try again.');
+        // Kept locally + queued; the toast already surfaced it.
+        await syncQueueService.enqueue('CREATE_ONLINE_ORDER', newOrder);
       }
-
-      await syncQueueService.enqueue('CREATE_ONLINE_ORDER', newOrder);
     }
-
     return newOrder;
   };
 
   const updateOnlineOrder = async (
     orderId: string,
-    updates: Partial<OnlineOrder>
+    updates: Partial<OnlineOrder>,
+    internal = false
   ) => {
+    if (!internal) requirePermission('sales', 'updating online orders');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
-    const updated = onlineOrders.map((o) =>
-      o.id === orderId ? { ...o, ...updates, updatedAt: new Date().toISOString() } : o
-    );
+    const existing = onlineOrders.find((o) => o.id === orderId);
+    if (!existing) return;
+
+    const merged: OnlineOrder = {
+      ...existing,
+      ...updates,
+      id: existing.id,
+      updatedAt: new Date().toISOString(),
+    };
+    // Financial fields are recomputed together so grandTotal /
+    // codAmount can never diverge from items+delivery-discount.
+    const financialTouched =
+      updates.items !== undefined ||
+      updates.subtotal !== undefined ||
+      updates.deliveryCharge !== undefined ||
+      updates.deliveryPayer !== undefined ||
+      updates.discount !== undefined ||
+      updates.grandTotal !== undefined;
+    if (financialTouched) {
+      merged.items = (merged.items || []).map((item) => ({
+        ...item,
+        quantity: Math.max(1, Number(item.quantity) || 1),
+        sellingPrice: Number(item.sellingPrice) || 0,
+        buyingPrice: Number(item.buyingPrice) || 0,
+        total: roundMoney(
+          (Number(item.sellingPrice) || 0) * Math.max(1, Number(item.quantity) || 1)
+        ),
+      }));
+      merged.subtotal = roundMoney(
+        merged.items.reduce((sum, item) => sum + item.total, 0)
+      );
+      merged.deliveryCharge = Math.max(0, Number(merged.deliveryCharge) || 0);
+      merged.discount = roundMoney(
+        Math.min(
+          Math.max(0, Number(merged.discount) || 0),
+          merged.subtotal +
+            (merged.deliveryPayer === 'Customer' ? merged.deliveryCharge : 0)
+        )
+      );
+      merged.grandTotal = roundMoney(
+        merged.deliveryPayer === 'Customer'
+          ? Math.max(0, merged.subtotal + merged.deliveryCharge - merged.discount)
+          : Math.max(0, merged.subtotal - merged.discount)
+      );
+      merged.ownerDeliveryExpense =
+        merged.deliveryPayer === 'Owner'
+          ? Math.max(0, Number(merged.courierCost ?? merged.deliveryCharge) || 0)
+          : 0;
+      if (merged.paymentMethod === 'COD') {
+        merged.codAmount = merged.grandTotal;
+        const collected = Number(merged.codCollectedAmount) || 0;
+        merged.codCollected = collected >= merged.codAmount && merged.codAmount > 0;
+        if (merged.status !== 'Cancelled' && merged.status !== 'Returned') {
+          merged.paymentStatus = merged.codCollected
+            ? 'Paid'
+            : collected > 0
+              ? 'Partially Paid'
+              : 'Pending';
+        }
+      }
+    }
+    // Item changes on a live order move stock by the delta.
+    const wasInactive = existing.status === 'Cancelled' || existing.status === 'Returned';
+    const isInactive = merged.status === 'Cancelled' || merged.status === 'Returned';
+    if (updates.items !== undefined && !wasInactive && !isInactive) {
+      const before = aggregateOrderQty(existing.items || []);
+      const after = aggregateOrderQty(merged.items || []);
+      const deltaItems: OnlineOrderItem[] = [];
+      const ids = new Set([...before.keys(), ...after.keys()]);
+      ids.forEach((productId) => {
+        const delta = (after.get(productId) || 0) - (before.get(productId) || 0);
+        if (delta !== 0) {
+          deltaItems.push({
+            productId,
+            productName: '',
+            buyingPrice: 0,
+            sellingPrice: 0,
+            quantity: Math.abs(delta),
+            total: 0,
+          } as OnlineOrderItem);
+          // sign handled below per item via two passes
+          (deltaItems[deltaItems.length - 1] as any)._sign = delta > 0 ? -1 : 1;
+        }
+      });
+      for (const item of deltaItems) {
+        const sign = (item as any)._sign as 1 | -1;
+        delete (item as any)._sign;
+        const ok = await applyOnlineStockDelta([item], sign, currentUserId);
+        if (!ok) {
+          const msg = 'Not enough stock for the updated online order items.';
+          alert(msg);
+          throw new Error(msg);
+        }
+      }
+    }
+
+    const updated = onlineOrders.map((o) => (o.id === orderId ? merged : o));
     setOnlineOrders(updated);
     localStorage.setItem(`biz_online_orders_${currentUserId}`, JSON.stringify(updated));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineOrders', updated);
-    } catch (e) {}
-
-    const targetOrder = updated.find((o) => o.id === orderId);
+    await offlineDb.setCollection(currentUserId, 'onlineOrders', updated).catch(() => {});
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineOrders', { items: updated });
-      } catch (e) {}
-
-      if (targetOrder) {
-        await syncQueueService.enqueue('UPDATE_ONLINE_ORDER', targetOrder);
-      }
+      const ok = await persistCollection(
+        currentUserId,
+        'onlineOrders',
+        { items: updated },
+        'Saving online order'
+      );
+      if (!ok) await syncQueueService.enqueue('UPDATE_ONLINE_ORDER', merged);
     }
   };
 
@@ -5403,20 +6454,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notes?: string;
     }
   ) => {
+    if (status === 'Cancelled' || status === 'Returned') {
+      requireAnyPermission(['sales', 'refund'], 'cancelling/returning online orders');
+    } else {
+      requirePermission('sales', 'updating online order status');
+    }
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const existing = onlineOrders.find((o) => o.id === orderId);
-    if (!existing) return;
-
+    if (!existing || existing.status === status) return;
     const previousStatus = existing.status;
-    const isAlreadyCancelledOrReturned = previousStatus === 'Cancelled' || previousStatus === 'Returned';
-
-    const opts = typeof optionsOrReason === 'string'
-      ? { reason: optionsOrReason, notes: optionsOrReason }
-      : (optionsOrReason || {});
-
+    const wasInactive = previousStatus === 'Cancelled' || previousStatus === 'Returned';
+    const isInactive = status === 'Cancelled' || status === 'Returned';
+    const opts =
+      typeof optionsOrReason === 'string'
+        ? { reason: optionsOrReason, notes: optionsOrReason }
+        : optionsOrReason || {};
     const updates: Partial<OnlineOrder> = {
       status,
       updatedAt: new Date().toISOString(),
+      ...(opts.notes ? { notes: opts.notes } : {}),
     };
 
     if (status === 'Confirmed') {
@@ -5427,134 +6483,122 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updates.shippedAt = existing.shippedAt || new Date().toISOString();
     } else if (status === 'Delivered') {
       updates.deliveredAt = new Date().toISOString();
-      if (existing.paymentMethod !== 'COD') {
-        updates.paymentStatus = 'Paid';
-      }
+      if (existing.paymentMethod !== 'COD') updates.paymentStatus = 'Paid';
     } else if (status === 'Cancelled') {
       updates.cancelledAt = new Date().toISOString();
-      updates.cancellationReason = opts.cancellationReason || opts.reason || existing.cancellationReason || 'Order Cancelled';
+      updates.cancellationReason =
+        opts.cancellationReason || opts.reason || existing.cancellationReason || 'Order Cancelled';
       updates.cancelledBy = opts.cancelledBy || user?.ownerName || user?.name || user?.email || 'Admin';
       updates.cancellationStage = opts.cancellationStage || previousStatus;
-      updates.paymentStatus = 'Cancelled';
-
-      // Determine courier and cancellation cost incurred:
-      const isAfterCourier = previousStatus === 'Shipped' || previousStatus === 'Processing' || opts.cancellationStage === 'Shipped' || opts.cancellationStage === 'Processing';
-      let courierFee = 0;
-      if (opts.courierCost !== undefined) {
-        courierFee = Number(opts.courierCost);
-      } else if (isAfterCourier) {
-        courierFee = existing.courierCost !== undefined
-          ? Number(existing.courierCost)
-          : (existing.deliveryCharge || (existing.deliveryCity === 'Outside City' ? 150 : 80));
-      }
-
-      const cancelFee = opts.cancellationCost !== undefined ? Number(opts.cancellationCost) : courierFee;
-      const totalLost = opts.totalLoss !== undefined
-        ? Number(opts.totalLoss)
-        : (cancelFee > 0 ? cancelFee : courierFee);
-
+      // Paid orders are refunded; unpaid COD is simply cancelled.
+      const wasPaid =
+        existing.paymentStatus === 'Paid' ||
+        existing.codCollected ||
+        (Number(existing.codCollectedAmount) || 0) > 0;
+      updates.paymentStatus = wasPaid ? 'Refunded' : 'Cancelled';
+      const isAfterCourier =
+        previousStatus === 'Shipped' ||
+        previousStatus === 'Processing' ||
+        opts.cancellationStage === 'Shipped' ||
+        opts.cancellationStage === 'Processing';
+      const courierFee =
+        opts.courierCost !== undefined
+          ? Math.max(0, Number(opts.courierCost) || 0)
+          : isAfterCourier
+            ? Math.max(0, Number(existing.courierCost ?? existing.deliveryCharge) || 0)
+            : 0;
+      const cancelFee =
+        opts.cancellationCost !== undefined
+          ? Math.max(0, Number(opts.cancellationCost) || 0)
+          : courierFee;
+      const totalLost =
+        opts.totalLoss !== undefined ? Math.max(0, Number(opts.totalLoss) || 0) : cancelFee;
       updates.courierCost = courierFee;
       updates.cancellationCost = cancelFee;
       updates.totalLoss = totalLost;
-      updates.financialImpact = totalLost > 0 ? -Math.abs(totalLost) : 0;
-
-      // Restore inventory back to products if cancelling from an active state
-      if (!isAlreadyCancelledOrReturned && existing.items && existing.items.length > 0) {
-        const updatedOnlineProducts = onlineProducts.map((prod) => {
-          const itemSold = existing.items.find((it) => it.productId === prod.id);
-          if (itemSold) {
-            return { ...prod, stock: (prod.stock || 0) + itemSold.quantity };
-          }
-          return prod;
-        });
-        setOnlineProducts(updatedOnlineProducts);
-        localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updatedOnlineProducts));
-        if (currentUserId !== 'default') {
-          saveUserCloudCollection(currentUserId, 'onlineProducts', { items: updatedOnlineProducts }).catch(() => {});
-        }
-
-        const updatedPosProducts = products.map((prod) => {
-          const itemSold = existing.items.find((it) => it.productId === prod.id);
-          if (itemSold) {
-            return { ...prod, currentStock: prod.currentStock + itemSold.quantity };
-          }
-          return prod;
-        });
-        setProducts(updatedPosProducts);
-        localStorage.setItem(`biz_products_${currentUserId}`, JSON.stringify(updatedPosProducts));
-        if (currentUserId !== 'default') {
-          saveUserCloudCollection(currentUserId, 'products', { items: updatedPosProducts }).catch(() => {});
-        }
-      }
+      updates.financialImpact = totalLost > 0 ? -totalLost : 0;
     } else if (status === 'Returned') {
       updates.returnedAt = new Date().toISOString();
-      updates.returnReason = opts.returnReason || opts.reason || existing.returnReason || 'Parcel returned by customer';
+      updates.returnReason =
+        opts.returnReason || opts.reason || existing.returnReason || 'Parcel returned by customer';
       updates.returnedBy = opts.returnedBy || user?.ownerName || user?.name || user?.email || 'Admin';
       updates.paymentStatus = 'Refunded';
-
-      const courierReturnCost = opts.returnCourierCost !== undefined
-        ? Number(opts.returnCourierCost)
-        : (opts.courierCost !== undefined
-            ? Number(opts.courierCost)
-            : (existing.courierCost !== undefined ? Number(existing.courierCost) : (existing.deliveryCharge || (existing.deliveryCity === 'Outside City' ? 150 : 80))));
-
-      const totalReturnLoss = opts.totalReturnLoss !== undefined
-        ? Number(opts.totalReturnLoss)
-        : (opts.totalLoss !== undefined ? Number(opts.totalLoss) : courierReturnCost);
-
+      const courierReturnCost = Math.max(
+        0,
+        Number(
+          opts.returnCourierCost ??
+            opts.courierCost ??
+            existing.courierCost ??
+            existing.deliveryCharge ??
+            0
+        ) || 0
+      );
+      const totalReturnLoss = Math.max(
+        0,
+        Number(opts.totalReturnLoss ?? opts.totalLoss ?? courierReturnCost) || 0
+      );
       updates.courierCost = courierReturnCost;
       updates.returnCourierCost = courierReturnCost;
       updates.totalReturnLoss = totalReturnLoss;
       updates.totalLoss = totalReturnLoss;
-      updates.financialImpact = totalReturnLoss > 0 ? -Math.abs(totalReturnLoss) : 0;
+      updates.financialImpact = totalReturnLoss > 0 ? -totalReturnLoss : 0;
+    }
 
-      // Restore inventory if returning
-      if (!isAlreadyCancelledOrReturned && existing.items && existing.items.length > 0) {
-        const updatedOnlineProducts = onlineProducts.map((prod) => {
-          const itemSold = existing.items.find((it) => it.productId === prod.id);
-          if (itemSold) {
-            return { ...prod, stock: (prod.stock || 0) + itemSold.quantity };
-          }
-          return prod;
-        });
-        setOnlineProducts(updatedOnlineProducts);
-        localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updatedOnlineProducts));
-        if (currentUserId !== 'default') {
-          saveUserCloudCollection(currentUserId, 'onlineProducts', { items: updatedOnlineProducts }).catch(() => {});
-        }
-
-        const updatedPosProducts = products.map((prod) => {
-          const itemSold = existing.items.find((it) => it.productId === prod.id);
-          if (itemSold) {
-            return { ...prod, currentStock: prod.currentStock + itemSold.quantity };
-          }
-          return prod;
-        });
-        setProducts(updatedPosProducts);
-        localStorage.setItem(`biz_products_${currentUserId}`, JSON.stringify(updatedPosProducts));
-        if (currentUserId !== 'default') {
-          saveUserCloudCollection(currentUserId, 'products', { items: updatedPosProducts }).catch(() => {});
-        }
+    // Stock + customer stats move exactly once per lifecycle
+    // transition: live -> inactive restores, inactive -> live
+    // re-deducts (and can fail on insufficient stock).
+    if (!wasInactive && isInactive) {
+      await applyOnlineStockDelta(existing.items || [], 1, currentUserId);
+      await adjustOnlineCustomerStats(existing, -1);
+    } else if (wasInactive && !isInactive) {
+      const deducted = await applyOnlineStockDelta(existing.items || [], -1, currentUserId);
+      if (!deducted) {
+        const msg = 'Not enough stock to reactivate this online order.';
+        alert(msg);
+        throw new Error(msg);
+      }
+      await adjustOnlineCustomerStats(existing, 1);
+      updates.financialImpact = 0;
+      updates.totalLoss = 0;
+      updates.cancellationCost = 0;
+      updates.totalReturnLoss = 0;
+      if (existing.paymentMethod === 'COD') {
+        const collected = Number(existing.codCollectedAmount) || 0;
+        updates.paymentStatus =
+          collected >= (Number(existing.codAmount) || existing.grandTotal)
+            ? 'Paid'
+            : collected > 0
+              ? 'Partially Paid'
+              : 'Pending';
+      } else if (status !== 'Delivered') {
+        updates.paymentStatus = 'Pending';
       }
     }
 
-    await updateOnlineOrder(orderId, updates);
+    await updateOnlineOrder(orderId, updates, true);
   };
 
   const deleteOnlineOrder = async (orderId: string) => {
+    requireAnyPermission(['sales', 'refund'], 'deleting online orders');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
+    const existing = onlineOrders.find((o) => o.id === orderId);
+    if (!existing) return;
+    const wasInactive = existing.status === 'Cancelled' || existing.status === 'Returned';
+    if (!wasInactive) {
+      await applyOnlineStockDelta(existing.items || [], 1, currentUserId);
+      await adjustOnlineCustomerStats(existing, -1);
+    }
     const updated = onlineOrders.filter((o) => o.id !== orderId);
     setOnlineOrders(updated);
     localStorage.setItem(`biz_online_orders_${currentUserId}`, JSON.stringify(updated));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineOrders', updated);
-    } catch (e) {}
-
+    await offlineDb.setCollection(currentUserId, 'onlineOrders', updated).catch(() => {});
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineOrders', { items: updated });
-      } catch (e) {}
+      await persistCollection(
+        currentUserId,
+        'onlineOrders',
+        { items: updated },
+        'Deleting online order'
+      );
     }
   };
 
@@ -5563,28 +6607,61 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     amount: number,
     courierNote?: string
   ) => {
-    await updateOnlineOrder(orderId, {
-      codCollected: true,
-      codAmount: amount,
-      codCollectedAt: new Date().toISOString(),
-      paymentStatus: 'Paid',
-      notes: courierNote || undefined,
-    });
+    requireAnyPermission(['customerDue', 'sales'], 'recording COD collection');
+    const existing = onlineOrders.find((o) => o.id === orderId);
+    if (!existing) return;
+    if (existing.status === 'Cancelled' || existing.status === 'Returned') {
+      const msg = 'COD cannot be collected on a cancelled/returned order.';
+      alert(msg);
+      throw new Error(msg);
+    }
+    // codAmount is the amount due and never overwritten by a
+    // collection; collections accumulate in codCollectedAmount.
+    // Partial collection stays Partially Paid, not Paid.
+    const codDue = Math.max(
+      0,
+      Number(existing.codAmount) || Number(existing.grandTotal) || 0
+    );
+    const previouslyCollected = Math.max(0, Number(existing.codCollectedAmount) || 0);
+    const applied = roundMoney(
+      Math.min(Math.max(0, Number(amount) || 0), Math.max(0, codDue - previouslyCollected))
+    );
+    const collectedTotal = roundMoney(previouslyCollected + applied);
+    const fullyCollected = codDue > 0 && collectedTotal >= codDue;
+    await updateOnlineOrder(
+      orderId,
+      {
+        codAmount: codDue,
+        codCollectedAmount: collectedTotal,
+        codCollected: fullyCollected,
+        codCollectedAt: new Date().toISOString(),
+        paymentStatus: fullyCollected ? 'Paid' : collectedTotal > 0 ? 'Partially Paid' : 'Pending',
+        ...(courierNote
+          ? {
+              notes: existing.notes
+                ? `${existing.notes}\n${courierNote}`
+                : courierNote,
+            }
+          : {}),
+      },
+      true
+    );
   };
 
   const createOnlineProduct = async (
     productData: Partial<OnlineProduct> & { name: string; sellingPrice: number }
   ): Promise<OnlineProduct> => {
+    requirePermission('createProduct', 'adding online products');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const newProduct: OnlineProduct = {
-      id: `onl_prod_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+      id: newRecordId('onl_prod'),
       name: productData.name,
-      sku: productData.sku || `ONL-${Math.floor(1000 + Math.random() * 9000)}`,
+      sku: productData.sku || `ONL-${randomToken(8)}`,
       barcode: productData.barcode,
       category: productData.category || 'General',
       buyingPrice: Number(productData.buyingPrice) || 0,
-      sellingPrice: Number(productData.sellingPrice),
-      stock: Number(productData.stock) || 0,
+      sellingPrice: Number(productData.sellingPrice) || 0,
+      stock: Math.max(0, Number(productData.stock) || 0),
       minStockAlert: Number(productData.minStockAlert) || 3,
       unit: productData.unit || 'Piece',
       description: productData.description,
@@ -5593,21 +6670,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-
     const updated = [newProduct, ...onlineProducts];
     setOnlineProducts(updated);
     localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updated));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineProducts', updated);
-    } catch (e) {}
-
+    await offlineDb.setCollection(currentUserId, 'onlineProducts', updated).catch(() => {});
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineProducts', { items: updated });
-      } catch (e) {}
+      await persistCollection(
+        currentUserId,
+        'onlineProducts',
+        { items: updated },
+        'Saving online product'
+      );
     }
-
     return newProduct;
   };
 
@@ -5615,53 +6689,57 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     productIdOrData: string | OnlineProduct,
     updates?: Partial<OnlineProduct>
   ) => {
+    requirePermission('editProduct', 'editing online products');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const targetId = typeof productIdOrData === 'string' ? productIdOrData : productIdOrData.id;
-    const targetUpdates = typeof productIdOrData === 'string' ? (updates || {}) : productIdOrData;
-
-    const updated = onlineProducts.map((p) =>
-      p.id === targetId ? { ...p, ...targetUpdates, updatedAt: new Date().toISOString() } : p
+    const targetUpdates = typeof productIdOrData === 'string' ? updates || {} : productIdOrData;
+    const updated = onlineProducts.map((prod) =>
+      prod.id === targetId
+        ? {
+            ...prod,
+            ...targetUpdates,
+            id: prod.id,
+            stock: Math.max(0, Number(targetUpdates.stock ?? prod.stock) || 0),
+            updatedAt: new Date().toISOString(),
+          }
+        : prod
     );
     setOnlineProducts(updated);
     localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updated));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineProducts', updated);
-    } catch (e) {}
-
+    await offlineDb.setCollection(currentUserId, 'onlineProducts', updated).catch(() => {});
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineProducts', { items: updated });
-      } catch (e) {}
+      await persistCollection(
+        currentUserId,
+        'onlineProducts',
+        { items: updated },
+        'Saving online product'
+      );
     }
   };
 
   const deleteOnlineProduct = async (productId: string) => {
+    requirePermission('deleteProduct', 'deleting online products');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
-    const updated = onlineProducts.filter((p) => p.id !== productId);
+    const updated = onlineProducts.filter((prod) => prod.id !== productId);
     setOnlineProducts(updated);
     localStorage.setItem(`biz_online_products_${currentUserId}`, JSON.stringify(updated));
-
-    try {
-      await offlineDb.setCollection(currentUserId, 'onlineProducts', updated);
-    } catch (e) {}
-
+    await offlineDb.setCollection(currentUserId, 'onlineProducts', updated).catch(() => {});
     if (currentUserId !== 'default') {
-      try {
-        await saveUserCloudCollection(currentUserId, 'onlineProducts', { items: updated });
-      } catch (e) {}
+      await persistCollection(
+        currentUserId,
+        'onlineProducts',
+        { items: updated },
+        'Deleting online product'
+      );
     }
   };
 
-  // ==============================================================
-  // PERSONAL LEDGER ("ব্যক্তিগত খাতা") CRUD & SETTLEMENT METHODS
-  // 100% Isolated from business sales, metrics, stocks, & accounting
   // ==============================================================
 
   const addPersonalContact = async (contactData: Omit<PersonalContact, 'id' | 'createdAt'>): Promise<PersonalContact> => {
     const currentUserId = (!isDemoMode && user?.id) || 'default';
     const newContact: PersonalContact = {
-      id: `pcon-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: newRecordId('pcon'),
       name: contactData.name.trim(),
       phone: contactData.phone?.trim() || '',
       address: contactData.address?.trim() || '',
@@ -5681,7 +6759,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (currentUserId !== 'default') {
       try {
-        await saveUserCloudCollection(currentUserId, 'personalLedgerContacts', { items: updated });
+        await persistCollection(currentUserId, 'personalLedgerContacts', { items: updated });
       } catch (e) {}
     }
 
@@ -5702,7 +6780,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (currentUserId !== 'default') {
       try {
-        await saveUserCloudCollection(currentUserId, 'personalLedgerContacts', { items: updated });
+        await persistCollection(currentUserId, 'personalLedgerContacts', { items: updated });
       } catch (e) {}
     }
   };
@@ -5725,8 +6803,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (currentUserId !== 'default') {
       try {
-        await saveUserCloudCollection(currentUserId, 'personalLedgerContacts', { items: updatedContacts });
-        await saveUserCloudCollection(currentUserId, 'personalLedgerTransactions', { items: updatedTxs });
+        await persistCollection(currentUserId, 'personalLedgerContacts', { items: updatedContacts });
+        await persistCollection(currentUserId, 'personalLedgerTransactions', { items: updatedTxs });
       } catch (e) {}
     }
   };
@@ -5736,7 +6814,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): Promise<PersonalTransaction> => {
     const currentUserId = (!isDemoMode && user?.id) || 'default';
     const newTx: PersonalTransaction = {
-      id: `ptx-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: newRecordId('ptx'),
       contactId: txData.contactId,
       contactName: txData.contactName,
       contactPhone: txData.contactPhone || '',
@@ -5761,7 +6839,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (currentUserId !== 'default') {
       try {
-        await saveUserCloudCollection(currentUserId, 'personalLedgerTransactions', { items: updated });
+        await persistCollection(currentUserId, 'personalLedgerTransactions', { items: updated });
       } catch (e) {}
     }
 
@@ -5782,7 +6860,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (currentUserId !== 'default') {
       try {
-        await saveUserCloudCollection(currentUserId, 'personalLedgerTransactions', { items: updated });
+        await persistCollection(currentUserId, 'personalLedgerTransactions', { items: updated });
       } catch (e) {}
     }
   };
@@ -5799,7 +6877,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     if (currentUserId !== 'default') {
       try {
-        await saveUserCloudCollection(currentUserId, 'personalLedgerTransactions', { items: updated });
+        await persistCollection(currentUserId, 'personalLedgerTransactions', { items: updated });
       } catch (e) {}
     }
   };
@@ -5842,6 +6920,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         teamPermissions,
         hasPermission,
         lastCheckoutSyncStatus,
+        cloudSyncError,
+        dismissCloudSyncError,
         isEmailVerified,
         login,
         signup,
@@ -6047,6 +7127,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }}
     >
       {children}
+      {cloudSyncError && (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed',
+            left: '50%',
+            bottom: 24,
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            maxWidth: 'min(92vw, 560px)',
+            background: '#7f1d1d',
+            color: '#fff',
+            borderRadius: 12,
+            padding: '12px 16px',
+            boxShadow: '0 12px 32px rgba(0,0,0,0.35)',
+            display: 'flex',
+            gap: 12,
+            alignItems: 'flex-start',
+            fontSize: 13,
+            lineHeight: 1.45,
+          }}
+        >
+          <span style={{ flex: 1 }}>{cloudSyncError}</span>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={dismissCloudSyncError}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#fff',
+              cursor: 'pointer',
+              fontWeight: 800,
+              fontSize: 16,
+              lineHeight: 1,
+              padding: 2,
+            }}
+          >
+            ×
+          </button>
+        </div>
+      )}
     </AppContext.Provider>
   );
 };

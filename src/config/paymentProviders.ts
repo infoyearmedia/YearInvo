@@ -144,7 +144,7 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     badge: 'Most Popular',
     logoType: 'bkash',
     instructions: {
-      accountName: 'YearInvo POS Ltd',
+      accountName: 'YearInvo',
       accountNumber: '01915181309',
       note: '1. Go to bKash App -> Send Money\n2. Enter Number: 01915181309\n3. Enter Amount & Reference (Store Name)\n4. Copy TrxID and enter below.',
     },

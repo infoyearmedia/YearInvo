@@ -62,12 +62,60 @@ export const isMissingTableError = (error: any): boolean => {
   );
 };
 
+/**
+ * True when RLS / a guard trigger refused the write because of
+ * the caller's role (reaudit slice A). This is an expected
+ * outcome for role-restricted collections (e.g. a cashier
+ * touching payroll), NOT a sync outage: callers must surface
+ * "not saved" to their own caller without pinning the global
+ * sync-error banner or retrying the op forever.
+ */
+export const isPermissionDeniedError = (error: any): boolean => {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return (
+    code === '42501' ||
+    msg.includes('row-level security') ||
+    msg.includes('permission denied') ||
+    msg.includes('not allowed to adjust stock') ||
+    msg.includes('can only be changed by the platform owner')
+  );
+};
+
+/** Throw a typed permission error so cloudSync / the sync queue
+ *  can tell a role refusal apart from a transient failure. */
+const throwIfPermissionDenied = (error: any): void => {
+  if (error && isPermissionDeniedError(error)) {
+    throw Object.assign(new Error(error.message || 'Permission denied'), {
+      code: '42501',
+    });
+  }
+};
+
 const OPTIONAL_COLUMNS = ['brand', 'expiry_date', 'metadata', 'loyalty_points', 'note'];
 
-/** Upsert, retrying without post-migration columns if needed. */
+/** True only for "column does not exist yet" (pre-migration),
+ *  so we never silently strip metadata to mask a real error. */
+const isMissingColumnError = (error: any): boolean => {
+  const code = String(error?.code || '');
+  const msg = String(error?.message || '').toLowerCase();
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    (msg.includes('column') && (msg.includes('does not exist') || msg.includes('could not find')))
+  );
+};
+
+/** Upsert, retrying without post-migration columns if needed.
+ *  Throws on permission-denied (see isPermissionDeniedError). */
 async function upsertRow(table: string, payload: Record<string, any>): Promise<boolean> {
   const { error } = await supabase.from(table).upsert(payload);
   if (!error) return true;
+  throwIfPermissionDenied(error);
+  if (!isMissingColumnError(error)) {
+    console.warn(`[Supabase DB] Error saving ${table}:`, error.message);
+    return false;
+  }
   const stripped: Record<string, any> = { ...payload };
   let removed = false;
   for (const key of OPTIONAL_COLUMNS) {
@@ -82,6 +130,7 @@ async function upsertRow(table: string, payload: Record<string, any>): Promise<b
   }
   const retry = await supabase.from(table).upsert(stripped);
   if (retry.error) {
+    throwIfPermissionDenied(retry.error);
     console.warn(`[Supabase DB] Error saving ${table}:`, retry.error.message);
     return false;
   }
@@ -92,26 +141,56 @@ async function deleteRow(table: string, id: string, ownerId?: string): Promise<b
   let query = supabase.from(table).delete().eq('id', id);
   if (ownerId) query = query.eq('user_id', ownerId);
   const { error } = await query;
+  throwIfPermissionDenied(error);
   return !error;
 }
 
-/** Delete rows of `table` belonging to owner whose ids are in `ids`. */
+/** Delete rows of `table` belonging to owner whose ids are in `ids`.
+ *  Chunked so a large delete-diff never builds an over-long URL.
+ *  Throws on permission-denied. */
 export async function deleteSupabaseRows(
   table: string,
   ownerId: string,
   ids: string[]
 ): Promise<boolean> {
-  if (!ids.length) return true;
-  const { error } = await supabase
-    .from(table)
-    .delete()
-    .eq('user_id', ownerId)
-    .in('id', ids);
-  if (error) {
-    console.warn(`[Supabase DB] Error deleting ${table} rows:`, error.message);
-    return false;
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error } = await supabase
+      .from(table)
+      .delete()
+      .eq('user_id', ownerId)
+      .in('id', ids.slice(i, i + 200));
+    if (error) {
+      throwIfPermissionDenied(error);
+      console.warn(`[Supabase DB] Error deleting ${table} rows:`, error.message);
+      return false;
+    }
   }
   return true;
+}
+
+/**
+ * Page through a PostgREST query until a short page comes back.
+ * PostgREST caps a response at 1000 rows by default, so a plain
+ * select silently truncated every collection past 1000 rows
+ * (reaudit slice A). `build` must return a fresh query each call
+ * with a deterministic ORDER BY (callers add an id tiebreaker).
+ */
+export const SUPABASE_PAGE_SIZE = 1000;
+async function fetchAllRows(build: () => any, label: string): Promise<any[]> {
+  const rows: any[] = [];
+  for (let from = 0; ; from += SUPABASE_PAGE_SIZE) {
+    const { data, error } = await build().range(from, from + SUPABASE_PAGE_SIZE - 1);
+    if (error) {
+      // Keep the PostgREST code: isMissingTableError /
+      // isPermissionDeniedError classify by it.
+      throw Object.assign(new Error(error.message || `Could not load ${label}`), {
+        code: error.code,
+      });
+    }
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < SUPABASE_PAGE_SIZE) return rows;
+  }
 }
 
 /** Existing row ids for one store table (delete-diff source). */
@@ -119,12 +198,11 @@ export async function listSupabaseRowIds(
   table: string,
   ownerId: string
 ): Promise<string[]> {
-  const { data, error } = await supabase
-    .from(table)
-    .select('id')
-    .eq('user_id', ownerId);
-  if (error) throw new Error(error.message || `Could not list ${table}`);
-  return (data || []).map((r: any) => String(r.id));
+  const data = await fetchAllRows(
+    () => supabase.from(table).select('id').eq('user_id', ownerId).order('id', { ascending: true }),
+    table
+  );
+  return data.map((r: any) => String(r.id));
 }
 
 const meta = (row: any): Record<string, any> =>
@@ -218,12 +296,16 @@ const mapUserRow = (row: any): UserProfile => {
  */
 export async function getSupabaseAllUsers(): Promise<UserProfile[]> {
   if (!(await isCurrentUserPlatformOwner())) return [];
-  const { data, error } = await supabase
-    .from('users')
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load users');
-  return (data || []).map(mapUserRow);
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('users')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'users'
+  );
+  return data.map(mapUserRow);
 }
 
 /** Platform-only account status change. */
@@ -288,14 +370,17 @@ export async function updateSupabaseUserProfile(
 }
 
 /** Merge a patch into users.store_settings (settings, profile
- * extras, ownedPlans, signup fields). Own row or platform. */
+ * extras, ownedPlans, signup fields). Own row, platform, or a
+ * team member holding the settings/storeBranding permission —
+ * RLS + the guard trigger decide (a member may change ONLY
+ * store_settings on the owner's row); no client-side id gate,
+ * which used to make every manager settings save fail. */
 export async function updateSupabaseStoreSettings(
   userId: string,
   patch: Record<string, any>
 ): Promise<boolean> {
   const me = await currentSessionUser();
   if (!me) return false;
-  if (!isPlatformOwnerEmail(me.email) && me.id !== userId) return false;
   let existing: Record<string, any> = {};
   try {
     const row = await getSupabaseUser(userId);
@@ -425,13 +510,17 @@ export async function upsertSupabaseUser(
 // ==================== CATEGORIES ====================
 
 export async function getSupabaseCategories(userId: string): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: true });
-  if (error) throw new Error(error.message || 'Could not load categories');
-  return (data || []).map((row: any) => ({
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('categories')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true }),
+    'categories'
+  );
+  return data.map((row: any) => ({
     id: row.id,
     name: row.name,
     description: row.description || meta(row).description || '',
@@ -456,13 +545,17 @@ export async function deleteSupabaseCategory(categoryId: string, ownerId?: strin
 // ==================== PRODUCTS ====================
 
 export async function getSupabaseProducts(userId: string): Promise<Product[]> {
-  const { data, error } = await supabase
-    .from('products')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load products');
-  return (data || []).map((row: any) => {
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('products')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'products'
+  );
+  return data.map((row: any) => {
     const stock = Number(row.stock) || 0;
     const minStock = Number(row.min_stock) || 5;
     const expiryDate = row.expiry_date || meta(row).expiryDate || undefined;
@@ -529,19 +622,35 @@ export async function deleteSupabaseProduct(productId: string, ownerId?: string)
  * new stock, or null when the RPC does not exist yet
  * (migration not applied) so callers can fall back to an
  * absolute product upsert.
+ *
+ * With `opId` (the sync queue's stable operation id) this calls
+ * adjust_product_stock_once: the delta is applied at most once
+ * per (store, op, product), so retrying a partially-synced
+ * CREATE_SALE / CREATE_PURCHASE can never decrement/increment
+ * the same line twice (reaudit slice A). The op id MUST be
+ * stable across retries — never regenerate it per attempt.
  */
 export async function adjustSupabaseProductStock(
   ownerId: string,
   productId: string,
-  delta: number
+  delta: number,
+  opId?: string
 ): Promise<number | null> {
-  const { data, error } = await supabase.rpc('adjust_product_stock', {
-    p_owner_id: ownerId,
-    p_product_id: productId,
-    p_delta: delta,
-  });
+  const { data, error } = opId
+    ? await supabase.rpc('adjust_product_stock_once', {
+        p_owner_id: ownerId,
+        p_product_id: productId,
+        p_delta: delta,
+        p_op_id: opId,
+      })
+    : await supabase.rpc('adjust_product_stock', {
+        p_owner_id: ownerId,
+        p_product_id: productId,
+        p_delta: delta,
+      });
   if (error) {
     if (isMissingTableError(error)) return null;
+    throwIfPermissionDenied(error);
     throw new Error(error.message || 'Stock adjustment failed');
   }
   return Number(data);
@@ -550,13 +659,17 @@ export async function adjustSupabaseProductStock(
 // ==================== SALES ====================
 
 export async function getSupabaseSales(userId: string): Promise<Sale[]> {
-  const { data, error } = await supabase
-    .from('sales')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load sales');
-  return (data || []).map((row: any) => {
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('sales')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'sales'
+  );
+  return data.map((row: any) => {
     const subtotal = Number(row.subtotal) || 0;
     const discount = Number(row.discount) || 0;
     const vat = Number(row.vat) || 0;
@@ -625,13 +738,17 @@ export async function deleteSupabaseSale(saleId: string, ownerId?: string): Prom
 // ==================== CUSTOMERS ====================
 
 export async function getSupabaseCustomers(userId: string): Promise<Customer[]> {
-  const { data, error } = await supabase
-    .from('customers')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load customers');
-  return (data || []).map((row: any) => {
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'customers'
+  );
+  return data.map((row: any) => {
     const m = meta(row);
     return {
       id: row.id,
@@ -688,13 +805,17 @@ export async function deleteSupabaseCustomer(customerId: string, ownerId?: strin
 // ==================== SUPPLIERS ====================
 
 export async function getSupabaseSuppliers(userId: string): Promise<Supplier[]> {
-  const { data, error } = await supabase
-    .from('suppliers')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load suppliers');
-  return (data || []).map((row: any) => ({
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('suppliers')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'suppliers'
+  );
+  return data.map((row: any) => ({
     id: row.id,
     name: row.name,
     company: row.company || '',
@@ -730,13 +851,17 @@ export async function deleteSupabaseSupplier(supplierId: string, ownerId?: strin
 // ==================== EXPENSES ====================
 
 export async function getSupabaseExpenses(userId: string): Promise<Expense[]> {
-  const { data, error } = await supabase
-    .from('expenses')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load expenses');
-  return (data || []).map((row: any) => {
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('expenses')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'expenses'
+  );
+  return data.map((row: any) => {
     const m = meta(row);
     return {
       id: row.id,
@@ -783,13 +908,17 @@ export async function deleteSupabaseExpense(expenseId: string, ownerId?: string)
 // ==================== PURCHASES ====================
 
 export async function getSupabasePurchases(userId: string): Promise<Purchase[]> {
-  const { data, error } = await supabase
-    .from('purchases')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load purchases');
-  return (data || []).map((row: any) => ({
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('purchases')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'purchases'
+  );
+  return data.map((row: any) => ({
     id: row.id,
     purchaseNo: row.invoice_no,
     supplierId: row.supplier_id || '',
@@ -801,7 +930,8 @@ export async function getSupabasePurchases(userId: string): Promise<Purchase[]> 
     paymentMethod: (meta(row).paymentMethod || row.payment_method || 'Cash') as any,
     date: meta(row).date || row.created_at || new Date().toISOString(),
     note: row.note || meta(row).note || '',
-  }));
+    opId: meta(row).opId,
+  } as Purchase));
 }
 
 export async function saveSupabasePurchase(userId: string, purchase: Purchase): Promise<boolean> {
@@ -822,6 +952,7 @@ export async function saveSupabasePurchase(userId: string, purchase: Purchase): 
       note: purchase.note || '',
       paymentMethod: purchase.paymentMethod || 'Cash',
       date: purchase.date || null,
+      opId: (purchase as any).opId || null,
     },
     updated_at: new Date().toISOString(),
   });
@@ -834,13 +965,17 @@ export async function deleteSupabasePurchase(purchaseId: string, ownerId?: strin
 // ==================== ONLINE ORDERS ====================
 
 export async function getSupabaseOnlineOrders(userId: string): Promise<OnlineOrder[]> {
-  const { data, error } = await supabase
-    .from('online_orders')
-    .select('*')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message || 'Could not load online orders');
-  return (data || []).map((row: any) => {
+  const data = await fetchAllRows(
+    () =>
+      supabase
+        .from('online_orders')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true }),
+    'online_orders'
+  );
+  return data.map((row: any) => {
     const m = meta(row);
     const total = Number(row.total_amount) || 0;
     return {
@@ -948,13 +1083,19 @@ export async function fetchStoreCollection(
   ownerId: string,
   collection: string
 ): Promise<StoreCollectionResult> {
-  const { data, error } = await supabase
-    .from('store_records')
-    .select('record_id, data')
-    .eq('owner_id', ownerId)
-    .eq('collection', collection);
-  if (error) throw error;
-  const rows = data || [];
+  // Paginated: audit logs / due history pass 1000 rows quickly.
+  // RLS filters role-restricted collections to just the __meta
+  // row, which still marks the (empty) cloud copy authoritative.
+  const rows = await fetchAllRows(
+    () =>
+      supabase
+        .from('store_records')
+        .select('record_id, data')
+        .eq('owner_id', ownerId)
+        .eq('collection', collection)
+        .order('record_id', { ascending: true }),
+    `store_records/${collection}`
+  );
   const items = rows
     .filter((r: any) => r.record_id !== '__meta' && r.record_id !== '__singleton')
     .map((r: any) => r.data);
@@ -996,23 +1137,27 @@ export async function saveStoreCollection(
     data: { count: rows.length, updatedAt: now },
     updated_at: now,
   });
-  const { error } = await supabase.from('store_records').upsert(rows);
-  if (error) {
-    if (isMissingTableError(error)) throw error;
-    console.warn(`[Supabase DB] Error saving store_records/${collection}:`, error.message);
-    return false;
+  for (let i = 0; i < rows.length; i += 500) {
+    const { error } = await supabase.from('store_records').upsert(rows.slice(i, i + 500));
+    if (error) {
+      if (isMissingTableError(error)) throw error;
+      throwIfPermissionDenied(error);
+      console.warn(`[Supabase DB] Error saving store_records/${collection}:`, error.message);
+      return false;
+    }
   }
   if (knownIds && knownIds.size) {
     const keep = new Set(rows.map((r) => r.record_id));
     const removed = [...knownIds].filter((id) => !keep.has(id));
-    if (removed.length) {
+    for (let i = 0; i < removed.length; i += 200) {
       const del = await supabase
         .from('store_records')
         .delete()
         .eq('owner_id', ownerId)
         .eq('collection', collection)
-        .in('record_id', removed);
+        .in('record_id', removed.slice(i, i + 200));
       if (del.error) {
+        throwIfPermissionDenied(del.error);
         console.warn(`[Supabase DB] Error deleting store_records/${collection}:`, del.error.message);
         return false;
       }
@@ -1033,30 +1178,35 @@ export async function saveStoreSingleton(
   ]);
   if (error) {
     if (isMissingTableError(error)) throw error;
+    throwIfPermissionDenied(error);
     console.warn(`[Supabase DB] Error saving store_records/${collection}:`, error.message);
     return false;
   }
   return true;
 }
 
-/** Best-effort __meta marker for mapped tables, so an empty
- * table can be told apart from a never-migrated one. */
+/** __meta marker for mapped tables, so an empty table can be
+ * told apart from a never-migrated one. Returns the real
+ * outcome: for an EMPTY collection this marker is the only
+ * thing that makes the cloud copy authoritative, so callers
+ * must not report success when it failed. */
 export async function touchStoreCollectionMeta(
   ownerId: string,
   collection: string,
   count: number
-): Promise<void> {
-  try {
-    await supabase.from('store_records').upsert({
-      owner_id: ownerId,
-      collection,
-      record_id: '__meta',
-      data: { count, updatedAt: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
-    });
-  } catch {
-    /* pre-migration: delete-diff still works without the marker */
+): Promise<boolean> {
+  const { error } = await supabase.from('store_records').upsert({
+    owner_id: ownerId,
+    collection,
+    record_id: '__meta',
+    data: { count, updatedAt: new Date().toISOString() },
+    updated_at: new Date().toISOString(),
+  });
+  if (error) {
+    console.warn(`[Supabase DB] Error saving store_records/${collection} __meta:`, error.message);
+    return false;
   }
+  return true;
 }
 
 export async function hasStoreCollectionMeta(
@@ -1113,15 +1263,17 @@ export async function getSupabaseSubscriptionRequests(
   if (!me) return [];
   const isPlatform = isPlatformOwnerEmail(me.email);
   if (!isPlatform && !userId) return [];
-  let query = supabase
-    .from('subscription_requests')
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (!isPlatform) query = query.eq('user_id', me.id);
-  else if (userId) query = query.eq('user_id', userId);
-  const { data, error } = await query;
-  if (error) throw new Error(error.message || 'Could not load subscription requests');
-  return (data || []).map(mapSubscriptionRequest);
+  const data = await fetchAllRows(() => {
+    let query = supabase
+      .from('subscription_requests')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true });
+    if (!isPlatform) query = query.eq('user_id', userId || me.id);
+    else if (userId) query = query.eq('user_id', userId);
+    return query;
+  }, 'subscription_requests');
+  return data.map(mapSubscriptionRequest);
 }
 
 export async function createSupabaseSubscriptionRequest(
@@ -1131,8 +1283,8 @@ export async function createSupabaseSubscriptionRequest(
   if (!me) return null;
   const payload: Record<string, any> = {
     id: req.id || undefined,
-    // Always the signed-in user — never a caller-supplied id.
-    user_id: me.id,
+    // Store owner target (staff request for their store); RLS verifies membership.
+    user_id: (req as any).userId || me.id,
     email: me.email,
     user_name: req.userName || '',
     brand_name: req.brandName || '',

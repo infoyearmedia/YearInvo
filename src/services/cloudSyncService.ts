@@ -25,7 +25,43 @@ import {
   touchStoreCollectionMeta,
   hasStoreCollectionMeta,
   isMissingTableError,
+  isPermissionDeniedError,
 } from './supabaseDbService';
+
+/** Role refusal (RLS) vs real sync failure — see CloudSaveOutcome. */
+export const isCloudPermissionError = isPermissionDeniedError;
+
+/**
+ * Honest save outcome (reaudit slice A). `ok:false` always means
+ * "not saved to the cloud". `permissionDenied` / `migrationPending`
+ * explain WHY, so the global sync banner is only pinned for real
+ * failures — a cashier being refused payroll, or a table that
+ * does not exist yet, is not a sync outage. Callers still get
+ * the plain boolean from the public save functions.
+ */
+export interface CloudSaveOutcome {
+  ok: boolean;
+  collectionKey: string;
+  permissionDenied?: boolean;
+  migrationPending?: boolean;
+}
+
+const reportSaveOutcome = (outcome: CloudSaveOutcome): void => {
+  if (outcome.permissionDenied || outcome.migrationPending) {
+    if (!outcome.ok) {
+      console.warn(
+        `[CloudSync] ${outcome.collectionKey} not saved (${
+          outcome.permissionDenied ? 'not permitted for this role' : 'migration pending'
+        }); kept locally.`
+      );
+    }
+    return;
+  }
+  syncQueueService.reportCloudResult(
+    outcome.ok,
+    outcome.ok ? undefined : `Could not save ${outcome.collectionKey} to the cloud database.`
+  );
+};
 import { offlineDb } from './offlineDb';
 import { syncQueueService } from './syncQueueService';
 import {
@@ -182,7 +218,11 @@ async function saveMappedCollection(
   }
   if (ok) {
     rememberIds(userId, collectionKey, itemIds(items));
-    await touchStoreCollectionMeta(userId, collectionKey, items.length);
+    const metaOk = await touchStoreCollectionMeta(userId, collectionKey, items.length);
+    // For an empty collection the __meta row is the only proof the
+    // cloud copy is authoritative; if it failed, do not claim the
+    // save succeeded (a stale cache would resurrect the rows).
+    if (!metaOk && items.length === 0) ok = false;
   }
   return ok;
 }
@@ -191,41 +231,116 @@ async function saveMappedCollection(
  * Record-level upsert WITHOUT delete-diff (audit 20): used by
  * checkout/purchase/stock paths so one sale never rewrites —
  * or deletes from — the whole collection.
+ * Unknown / singleton collections are NOT silently reported as
+ * saved: they return false (use saveUserCloudCollection).
  */
 export async function saveUserCloudRecords(
   userId: string,
   collectionKey: string,
   items: any[]
 ): Promise<boolean> {
-  if (!userId || !items.length) return Boolean(userId);
-  let ok = true;
-  const mapped = MAPPED_TABLES[collectionKey];
-  if (mapped) {
-    for (const item of items) {
-      if (!(await mapped.save(userId, item))) ok = false;
+  if (!userId) return false;
+  if (!items.length) return true;
+  const outcome: CloudSaveOutcome = { ok: true, collectionKey };
+  try {
+    const mapped = MAPPED_TABLES[collectionKey];
+    if (mapped) {
+      for (const item of items) {
+        if (!(await mapped.save(userId, item))) outcome.ok = false;
+      }
+      if (outcome.ok) {
+        const known = getKnownIds(userId, collectionKey) || new Set<string>();
+        itemIds(items).forEach((id) => known.add(id));
+        knownIds.set(knownKey(userId, collectionKey), known);
+      }
+    } else if (RECORD_COLLECTIONS.has(collectionKey)) {
+      // No delete-diff: knownIds is not passed, so records absent
+      // from this batch are never deleted.
+      outcome.ok = await saveStoreCollection(userId, collectionKey, items, undefined);
+      if (outcome.ok) {
+        const known = getKnownIds(userId, collectionKey) || new Set<string>();
+        itemIds(items).forEach((id) => known.add(id));
+        knownIds.set(knownKey(userId, collectionKey), known);
+      }
+    } else {
+      console.warn(
+        `[CloudSync] saveUserCloudRecords: '${collectionKey}' is not a record collection; nothing saved.`
+      );
+      outcome.ok = false;
     }
-    const known = getKnownIds(userId, collectionKey) || new Set<string>();
-    itemIds(items).forEach((id) => known.add(id));
-    knownIds.set(knownKey(userId, collectionKey), known);
-  } else if (RECORD_COLLECTIONS.has(collectionKey)) {
-    // Merge into the known set; saveStoreCollection deletes
-    // known-but-absent, so pass the union as the item list is
-    // not possible here — upsert records directly instead.
-    ok = await saveStoreCollection(userId, collectionKey, items, undefined);
-    const known = getKnownIds(userId, collectionKey) || new Set<string>();
-    itemIds(items).forEach((id) => known.add(id));
-    knownIds.set(knownKey(userId, collectionKey), known);
+  } catch (err) {
+    outcome.ok = false;
+    outcome.permissionDenied = isPermissionDeniedError(err);
+    outcome.migrationPending = isMissingTableError(err);
+    console.warn(`[CloudSync] Notice saving records ${collectionKey}:`, err);
   }
-  syncQueueService.reportCloudResult(
-    ok,
-    ok ? undefined : `Could not save ${collectionKey} to the cloud database.`
-  );
-  return ok;
+  reportSaveOutcome(outcome);
+  return outcome.ok;
+}
+
+async function saveCollectionOutcome(
+  userId: string,
+  collectionKey: string,
+  data: Record<string, any>
+): Promise<CloudSaveOutcome> {
+  const outcome: CloudSaveOutcome = { ok: true, collectionKey };
+  try {
+    if (collectionKey === 'settings') {
+      const settings = data.settings || data;
+      outcome.ok = await updateSupabaseStoreSettings(userId, {
+        settings,
+        ...(settings?.onlineBusiness ? { onlineBusiness: settings.onlineBusiness } : {}),
+      });
+    } else if (MAPPED_TABLES[collectionKey]) {
+      outcome.ok = await saveMappedCollection(userId, collectionKey, data.items || []);
+    } else if (RECORD_COLLECTIONS.has(collectionKey)) {
+      const items = data.items || [];
+      outcome.ok = await saveStoreCollection(
+        userId,
+        collectionKey,
+        items,
+        getKnownIds(userId, collectionKey)
+      );
+      if (outcome.ok) rememberIds(userId, collectionKey, itemIds(items));
+    } else if (SINGLETON_COLLECTIONS.has(collectionKey)) {
+      outcome.ok = await saveStoreSingleton(userId, collectionKey, data);
+      if (outcome.ok && collectionKey === 'onlineSettings') {
+        // Also mirror into store_settings so settings load sees it.
+        // A failed mirror is a failed save, not a silent success.
+        const settings = data.settings || data;
+        const mirrored = await updateSupabaseStoreSettings(userId, {
+          onlineBusiness: settings,
+        }).catch(() => false);
+        if (!mirrored) outcome.ok = false;
+      }
+    } else {
+      // Unknown collection: persist generically rather than drop it.
+      const items = data.items;
+      outcome.ok = Array.isArray(items)
+        ? await saveStoreCollection(userId, collectionKey, items, getKnownIds(userId, collectionKey))
+        : await saveStoreSingleton(userId, collectionKey, data);
+      if (outcome.ok && Array.isArray(items)) rememberIds(userId, collectionKey, itemIds(items));
+    }
+  } catch (err) {
+    outcome.ok = false;
+    outcome.permissionDenied = isPermissionDeniedError(err);
+    outcome.migrationPending = isMissingTableError(err);
+    console.warn(`[CloudSync] Notice saving ${collectionKey}:`, err);
+  }
+
+  try {
+    if (Array.isArray(data.items)) {
+      offlineDb.setCollection(userId, collectionKey, data.items).catch(() => {});
+    }
+  } catch (e) {}
+
+  return outcome;
 }
 
 /**
  * Write a whole business-data collection for a store.
- * Returns the real cloud outcome (false = not synced).
+ * Returns the real cloud outcome (false = not synced, including
+ * role refusals; those just don't pin the sync-error banner).
  */
 export async function saveUserCloudCollection(
   userId: string,
@@ -236,64 +351,9 @@ export async function saveUserCloudCollection(
     console.warn(`[CloudSync] Cannot save ${collectionKey}: User ID is missing.`);
     return false;
   }
-
-  let ok = true;
-  let migrationPending = false;
-  try {
-    if (collectionKey === 'settings') {
-      const settings = data.settings || data;
-      ok = await updateSupabaseStoreSettings(userId, {
-        settings,
-        ...(settings?.onlineBusiness ? { onlineBusiness: settings.onlineBusiness } : {}),
-      });
-    } else if (MAPPED_TABLES[collectionKey]) {
-      ok = await saveMappedCollection(userId, collectionKey, data.items || []);
-    } else if (RECORD_COLLECTIONS.has(collectionKey)) {
-      const items = data.items || [];
-      ok = await saveStoreCollection(
-        userId,
-        collectionKey,
-        items,
-        getKnownIds(userId, collectionKey)
-      );
-      if (ok) rememberIds(userId, collectionKey, itemIds(items));
-    } else if (SINGLETON_COLLECTIONS.has(collectionKey)) {
-      ok = await saveStoreSingleton(userId, collectionKey, data);
-      if (collectionKey === 'onlineSettings') {
-        // Also mirror into store_settings so settings load sees it.
-        const settings = data.settings || data;
-        await updateSupabaseStoreSettings(userId, { onlineBusiness: settings }).catch(() => false);
-      }
-    } else {
-      // Unknown collection: persist generically rather than drop it.
-      const items = data.items;
-      ok = Array.isArray(items)
-        ? await saveStoreCollection(userId, collectionKey, items, getKnownIds(userId, collectionKey))
-        : await saveStoreSingleton(userId, collectionKey, data);
-      if (ok && Array.isArray(items)) rememberIds(userId, collectionKey, itemIds(items));
-    }
-  } catch (err) {
-    ok = false;
-    migrationPending = isMissingTableError(err);
-    console.warn(`[CloudSync] Notice saving ${collectionKey}:`, err);
-  }
-
-  // Pre-migration store_records saves stay local; don't pin a
-  // permanent sync-error banner on every account for that.
-  if (!migrationPending) {
-    syncQueueService.reportCloudResult(
-      ok,
-      ok ? undefined : `Could not save ${collectionKey} to the cloud database.`
-    );
-  }
-
-  try {
-    if (Array.isArray(data.items)) {
-      offlineDb.setCollection(userId, collectionKey, data.items).catch(() => {});
-    }
-  } catch (e) {}
-
-  return ok;
+  const outcome = await saveCollectionOutcome(userId, collectionKey, data);
+  reportSaveOutcome(outcome);
+  return outcome.ok;
 }
 
 export async function saveUserCloudCollectionsBatch(
@@ -301,9 +361,25 @@ export async function saveUserCloudCollectionsBatch(
   collections: Record<string, Record<string, any>>
 ): Promise<boolean> {
   if (!userId || !userId.trim()) return false;
-  let ok = true;
+  const outcomes: CloudSaveOutcome[] = [];
   for (const [collectionKey, data] of Object.entries(collections)) {
-    if (!(await saveUserCloudCollection(userId, collectionKey, data))) ok = false;
+    outcomes.push(await saveCollectionOutcome(userId, collectionKey, data));
+  }
+  const ok = outcomes.every((o) => o.ok);
+  // Report the AGGREGATE once: per-collection reporting let a
+  // later success clear an earlier failure from the indicator.
+  const realFailures = outcomes.filter(
+    (o) => !o.ok && !o.permissionDenied && !o.migrationPending
+  );
+  if (realFailures.length) {
+    syncQueueService.reportCloudResult(
+      false,
+      `Could not save ${realFailures.map((o) => o.collectionKey).join(', ')} to the cloud database.`
+    );
+  } else if (ok) {
+    syncQueueService.reportCloudResult(true);
+  } else {
+    outcomes.forEach(reportSaveOutcome);
   }
   return ok;
 }

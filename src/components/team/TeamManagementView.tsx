@@ -195,9 +195,14 @@ const PERMISSION_GROUPS: {
 export const TeamManagementView: React.FC = () => {
   const {
     user,
+    storeOwnerId,
     teamMembers: contextTeamMembers,
     saveTeamMembers: contextSaveTeamMembers,
   } = useApp();
+  // The store this team belongs to: for a team member with
+  // teamManagement permission that is the inviting owner's store,
+  // never their own user id (shadow store).
+  const ownerId = storeOwnerId || user?.storeOwnerId || user?.id || null;
 
   // Synced with Supabase cloud state
   const teamMembers = contextTeamMembers || [];
@@ -207,7 +212,9 @@ export const TeamManagementView: React.FC = () => {
       contextSaveTeamMembers(updated);
     }
     try {
-      localStorage.setItem(`biz_team_members_${user?.id || 'default'}`, JSON.stringify(updated));
+      if (ownerId) {
+        localStorage.setItem(`biz_team_members_${ownerId}`, JSON.stringify(updated));
+      }
     } catch (e) {}
   };
 
@@ -247,10 +254,10 @@ export const TeamManagementView: React.FC = () => {
   // invitee name, so display names are enriched from the local member list
   // (same email) and fall back to the email address.
   const fetchInvitations = async () => {
-    if (!user?.id) return;
+    if (!ownerId) return;
     try {
       setLoadingInvitations(true);
-      const rows = await listInvitations(user.id);
+      const rows = await listInvitations(ownerId);
       const tokens: Record<string, string> = {};
       const enriched = rows.map((inv) => {
         tokens[inv.id] = inv.token;
@@ -281,9 +288,9 @@ export const TeamManagementView: React.FC = () => {
   teamMembersRef.current = teamMembers;
 
   const syncAcceptedMembers = async () => {
-    if (!user?.id) return;
+    if (!ownerId) return;
     try {
-      const accepted = await listTeamMembers(user.id);
+      const accepted = await listTeamMembers(ownerId);
       if (accepted.length === 0) return;
       const current = teamMembersRef.current;
       let changed = false;
@@ -329,7 +336,7 @@ export const TeamManagementView: React.FC = () => {
   useEffect(() => {
     fetchInvitations();
     syncAcceptedMembers();
-  }, [user?.id]);
+  }, [ownerId]);
 
   const openAddModal = () => {
     setEditingMember(null);
@@ -349,7 +356,9 @@ export const TeamManagementView: React.FC = () => {
     setFormName(member.name);
     setFormEmail(member.email);
     setFormPhone(member.phone || '');
-    setFormRole(member.role);
+    // Owner is never offered as an assignable role. A legacy Owner
+    // record is edited as Custom Role keeping its exact permissions.
+    setFormRole(member.role === 'Owner' ? 'Custom Role' : member.role);
     setFormStatus(member.status);
     setFormError(null);
     setFormSuccess(null);
@@ -362,6 +371,7 @@ export const TeamManagementView: React.FC = () => {
   };
 
   const handleRoleChange = (newRole: TeamRole) => {
+    if (newRole === 'Owner') return; // Owner role is never assignable here.
     setFormRole(newRole);
     setFormPermissions(roleDefaultPermissions[newRole]);
   };
@@ -386,8 +396,61 @@ export const TeamManagementView: React.FC = () => {
       setFormError('Please provide a staff name and a valid email address.');
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setFormError('Please provide a valid email address.');
+      return;
+    }
+    if (formRole === 'Owner') {
+      setFormError('The Owner role cannot be assigned to a team member. Choose another role.');
+      return;
+    }
+    if (!ownerId) {
+      setFormError('You must be signed in to manage team members.');
+      return;
+    }
+    if (isSending) return;
+    // Self / duplicate / existing checks (case-insensitive email identity).
+    if (cleanEmail === (user?.email || '').trim().toLowerCase()) {
+      setFormError('You cannot invite yourself or assign your own email to a team member.');
+      return;
+    }
+    const duplicateMember = teamMembers.find(
+      (m) => m.email.trim().toLowerCase() === cleanEmail && m.id !== editingMember?.id
+    );
+    if (duplicateMember) {
+      setFormError(
+        `${cleanEmail} is already a team member (${duplicateMember.status}). Edit that member instead of inviting them again.`
+      );
+      return;
+    }
+    if (editingMember && cleanEmail !== editingMember.email.trim().toLowerCase()) {
+      setFormError(
+        'A team member\'s email cannot be changed — it is their sign-in identity. Remove the member and invite the new email instead.'
+      );
+      return;
+    }
+    if (!editingMember) {
+      const existingInvite = invitations.find(
+        (inv) =>
+          inv.invitedEmail.trim().toLowerCase() === cleanEmail &&
+          (inv.status === 'pending' || inv.status === 'accepted')
+      );
+      if (existingInvite) {
+        setFormError(
+          existingInvite.status === 'pending'
+            ? `${cleanEmail} already has a pending invitation. Resend or revoke it from the Invitations tab.`
+            : `${cleanEmail} has already accepted an invitation to this store.`
+        );
+        return;
+      }
+    }
 
     if (editingMember) {
+      setIsSending(true);
+      // An Invited member becomes Active only by accepting the
+      // invitation — editing must never activate them early.
+      const effectiveStatus =
+        editingMember.status === 'Invited' ? 'Invited' : formStatus;
       // Persist role + customPermissions through the team API when the
       // member is Supabase-backed (audit 7: edit was local-only), then
       // mirror locally. updateTeamMember is used when available; status
@@ -403,29 +466,31 @@ export const TeamManagementView: React.FC = () => {
               name: cleanName,
               phone: formPhone.trim(),
               role: formRole,
-              ...(formStatus === 'Active' || formStatus === 'Disabled'
-                ? { status: formStatus === 'Active' ? 'active' : 'disabled' }
+              ...(effectiveStatus === 'Active' || effectiveStatus === 'Disabled'
+                ? { status: effectiveStatus === 'Active' ? 'active' : 'disabled' }
                 : {}),
               permissions: formPermissions,
             });
           }
         } catch (err: any) {
           setFormError(err?.message || 'Could not save the team member. Please try again.');
+          setIsSending(false);
           return;
         }
-      } else if (user?.id && formStatus !== 'Invited') {
+      } else if (ownerId && effectiveStatus !== 'Invited') {
         try {
-          await (teamApi as any).upsertTeamMemberByEmail?.(user.id, {
+          await (teamApi as any).upsertTeamMemberByEmail?.(ownerId, {
             ...editingMember,
             name: cleanName,
             email: cleanEmail,
             phone: formPhone.trim(),
             role: formRole,
-            status: formStatus,
+            status: effectiveStatus,
             customPermissions: formPermissions,
           });
         } catch (err: any) {
           setFormError(err?.message || 'Could not save the team member. Please try again.');
+          setIsSending(false);
           return;
         }
       }
@@ -437,12 +502,13 @@ export const TeamManagementView: React.FC = () => {
               email: cleanEmail,
               phone: formPhone.trim(),
               role: formRole,
-              status: formStatus,
+              status: effectiveStatus,
               customPermissions: formPermissions,
             }
           : m
       );
       saveTeamMembers(updated);
+      setIsSending(false);
       setIsModalOpen(false);
       return;
     }
@@ -452,8 +518,34 @@ export const TeamManagementView: React.FC = () => {
     setLastInviteLink(null);
 
     try {
-      const ownerId = user?.id || 'default_store';
       const ownerName = user?.name || 'Store Owner';
+
+      // Fresh server-side duplicate/existing check (local state may be
+      // stale). Fail closed: if we cannot verify, do not create a
+      // second invitation/membership for the same email.
+      const [freshInvitations, freshMembers] = await Promise.all([
+        listInvitations(ownerId),
+        listTeamMembers(ownerId),
+      ]);
+      if (freshMembers.some((m) => m.email.trim().toLowerCase() === cleanEmail)) {
+        setFormError(`${cleanEmail} is already an active team member of this store.`);
+        setIsSending(false);
+        return;
+      }
+      const freshInvite = freshInvitations.find(
+        (inv) =>
+          inv.invitedEmail.trim().toLowerCase() === cleanEmail &&
+          (inv.status === 'pending' || inv.status === 'accepted')
+      );
+      if (freshInvite) {
+        setFormError(
+          freshInvite.status === 'pending'
+            ? `${cleanEmail} already has a pending invitation. Resend or revoke it from the Invitations tab.`
+            : `${cleanEmail} has already accepted an invitation to this store.`
+        );
+        setIsSending(false);
+        return;
+      }
 
       // Pass invite-time permissions/name/phone through; older API
       // signatures simply ignore the extra argument.
@@ -542,7 +634,7 @@ export const TeamManagementView: React.FC = () => {
 
   // Revoke invitation action
   const handleRevokeInvite = async (invitationId: string, name: string) => {
-    if (!user?.id) return;
+    if (!ownerId) return;
     if (!confirm(`Are you sure you want to revoke the invitation for "${name}"? They will no longer be able to accept it.`)) {
       return;
     }
@@ -582,6 +674,13 @@ export const TeamManagementView: React.FC = () => {
   const handleToggleStatus = async (id: string) => {
     const member = teamMembers.find((m) => m.id === id);
     if (!member) return;
+    if (member.status === 'Invited') {
+      setActionNotice({
+        type: 'error',
+        message: `${member.name} has not accepted the invitation yet, so they cannot be activated. They become Active automatically when they accept the invite link.`,
+      });
+      return;
+    }
     const nextStatus: 'Active' | 'Disabled' = member.status === 'Active' ? 'Disabled' : 'Active';
     // Keep the Supabase row in step so a disabled member is not re-activated
     // by the next sync (listTeamMembers only returns 'active' rows).
@@ -939,6 +1038,11 @@ export const TeamManagementView: React.FC = () => {
                             <UserX className="w-3.5 h-3.5" />
                             <span>Disable</span>
                           </>
+                        ) : member.status === 'Invited' ? (
+                          <>
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Awaiting Acceptance</span>
+                          </>
                         ) : (
                           <>
                             <UserCheck className="w-3.5 h-3.5" />
@@ -1232,6 +1336,8 @@ export const TeamManagementView: React.FC = () => {
                       required
                       value={formEmail}
                       onChange={(e) => setFormEmail(e.target.value)}
+                      disabled={Boolean(editingMember)}
+                      title={editingMember ? 'Email is the member sign-in identity and cannot be changed' : undefined}
                       placeholder="staff@store.com"
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                     />
@@ -1264,7 +1370,6 @@ export const TeamManagementView: React.FC = () => {
                       <option value="Inventory Manager">Inventory Manager (Stock, Products &amp; Suppliers)</option>
                       <option value="Accountant">Accountant (Sales Reports, Expenses &amp; Payroll)</option>
                       <option value="Custom Role">Custom Role (Fine-grained toggles)</option>
-                      <option value="Owner">Owner (Full Store Admin)</option>
                     </select>
                   </div>
                 </div>

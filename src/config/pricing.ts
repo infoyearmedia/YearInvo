@@ -188,7 +188,9 @@ export const PLAN_LIMITS: Record<'Free' | 'Pro' | 'Premium', Omit<PlanLimits, 'p
     isCustomerLoyaltyAllowed: true,
     isAuditLogAllowed: true,
     isAdvancedPermissionsAllowed: true,
-    isMultiBranchAllowed: true,
+    // No multi-branch feature exists in the app (one store per
+    // account), so no plan grants it — do not advertise it.
+    isMultiBranchAllowed: false,
   },
 };
 

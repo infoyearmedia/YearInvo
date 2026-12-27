@@ -24,9 +24,11 @@
  * dueCollections, investments, withdrawals, payroll, online
  * products/customers, personal ledger...) persist in
  * public.store_records; settings in users.store_settings.
- * CREATE_SALE decrements stock through the atomic
- * adjust_product_stock RPC when available (audit 20/21), so
- * checkout sync is record-level, never whole-array overwrite.
+ * CREATE_SALE / CREATE_PURCHASE adjust stock through the
+ * idempotent adjust_product_stock_once RPC keyed by the stable
+ * queue op id (reaudit slice A), so a retried op can never
+ * apply the same stock delta twice; checkout sync stays
+ * record-level, never whole-array overwrite.
  */
 
 import { offlineDb, SyncQueueItem } from './offlineDb';
@@ -43,6 +45,7 @@ import {
   saveStoreSingleton,
   updateSupabaseStoreSettings,
   isMissingTableError,
+  isPermissionDeniedError,
 } from './supabaseDbService';
 
 export type SyncStatus = 'online' | 'offline' | 'syncing' | 'synced' | 'error';
@@ -236,7 +239,14 @@ class SyncQueueService {
     operationType: SyncQueueItem['operationType'],
     payload: any
   ): Promise<string> {
-    const opId = `op_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    // The opId is the stock-idempotency key (adjust_product_stock_once
+    // applies a delta at most once per op), so it must be unique and
+    // stable: generated once here, persisted with the queued item,
+    // and reused verbatim on every retry.
+    const opId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `op_${crypto.randomUUID()}`
+        : `op_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     if (!this.currentUserId) {
       // Never queue under a shared placeholder account: that was
       // a cross-account contamination path (audit 6).
@@ -304,11 +314,42 @@ class SyncQueueService {
     for (const op of pendingOps) {
       try {
         await offlineDb.updateOperationStatus(op.opId, 'SYNCING');
-        await this.processSingleOperation(userId, op);
+        const outcome = await this.processSingleOperation(userId, op);
         await offlineDb.removeOperation(op.opId);
-        console.log(`[SyncQueue] Operation ${op.opId} (${op.operationType}) synced successfully.`);
-        this.emitResult({ opId: op.opId, operationType: op.operationType, ok: true, payload: op.payload });
+        if (outcome === 'dropped') {
+          // Permanently refused (role-restricted collection, missing
+          // table, unknown op): the data stays in local storage, the
+          // op leaves the queue instead of retrying forever, and the
+          // result is reported honestly as NOT synced — without
+          // pinning the sync-error banner for an expected refusal.
+          console.warn(`[SyncQueue] Operation ${op.opId} (${op.operationType}) dropped (not synced).`);
+          this.emitResult({
+            opId: op.opId,
+            operationType: op.operationType,
+            ok: false,
+            payload: op.payload,
+            error: 'Not permitted for this account role, or cloud table missing; kept locally.',
+          });
+        } else {
+          console.log(`[SyncQueue] Operation ${op.opId} (${op.operationType}) synced successfully.`);
+          this.emitResult({ opId: op.opId, operationType: op.operationType, ok: true, payload: op.payload });
+        }
       } catch (err: any) {
+        if (isPermissionDeniedError(err)) {
+          // Role refusal on a record-level op (e.g. a cashier's
+          // CREATE_EXPENSE): retrying can never succeed, so drop it
+          // like above instead of poisoning the queue.
+          await offlineDb.removeOperation(op.opId);
+          console.warn(`[SyncQueue] Operation ${op.opId} (${op.operationType}) dropped: permission denied.`);
+          this.emitResult({
+            opId: op.opId,
+            operationType: op.operationType,
+            ok: false,
+            payload: op.payload,
+            error: err?.message || 'Permission denied',
+          });
+          continue;
+        }
         console.warn(`[SyncQueue] Operation ${op.opId} failed:`, err);
         anyFailed = true;
         const errMsg = err?.message || 'Sync failed';
@@ -364,33 +405,66 @@ class SyncQueueService {
    * path. Before this fix its sale/product/customer rows went to the dead
    * Firestore queue and never reached Supabase at all.
    */
-  private async processSingleOperation(userId: string, op: SyncQueueItem): Promise<void> {
+  /**
+   * Apply a sale/purchase stock delta exactly once per queued op.
+   * Line items are aggregated per product first (the guard table
+   * keys on store+op+product), then each product goes through
+   * adjust_product_stock_once with the STABLE op id: if the op
+   * partially synced and retries, already-applied products are
+   * no-ops instead of double-decrementing (reaudit slice A).
+   * Only when the RPC does not exist yet (migration b pending)
+   * do we fall back to upserting the changed product rows with
+   * their absolute new stock, which is itself retry-idempotent.
+   */
+  private async applyStockOnce(
+    userId: string,
+    op: SyncQueueItem,
+    items: any[],
+    sign: 1 | -1
+  ): Promise<void> {
+    const deltaByProduct = new Map<string, number>();
+    for (const item of items || []) {
+      const qty = Math.abs(Number(item?.quantity) || 0);
+      if (!item?.productId || !qty || !Number.isFinite(qty)) continue;
+      const id = String(item.productId);
+      deltaByProduct.set(id, (deltaByProduct.get(id) || 0) + sign * qty);
+    }
+    let rpcMissing = false;
+    for (const [productId, delta] of deltaByProduct) {
+      if (!delta) continue;
+      const next = await adjustSupabaseProductStock(userId, productId, delta, op.opId);
+      if (next === null) {
+        rpcMissing = true;
+        break;
+      }
+    }
+    if (rpcMissing) {
+      const products = this.toArray(op.payload?.products);
+      if (deltaByProduct.size && !products.length) {
+        // No absolute-stock payload to fall back to: stay queued
+        // (retryable) rather than silently losing the stock change.
+        throw new Error('Stock RPC unavailable and no product payload to fall back to');
+      }
+      await this.saveAll(userId, products, saveSupabaseProduct, 'products');
+    }
+  }
+
+  /** Returns 'dropped' for permanently-refused ops (see triggerSync). */
+  private async processSingleOperation(
+    userId: string,
+    op: SyncQueueItem
+  ): Promise<'synced' | 'dropped'> {
     switch (op.operationType) {
       case 'CREATE_SALE': {
         const sale = op.payload?.sale;
         if (!sale) throw new Error('CREATE_SALE payload has no sale');
+        // Stamp the stable queue op id onto the sale row too, so the
+        // cloud record can be traced back to this exact operation.
+        if (!sale.opId) sale.opId = op.opId;
         if (!(await saveSupabaseSale(userId, sale))) {
           throw new Error('Supabase write failed (sale)');
         }
-        // Atomic per-item stock decrement (audit 20). Only when
-        // the RPC is unavailable do we fall back to upserting the
-        // changed product rows with their absolute new stock.
-        let rpcOk = true;
-        for (const item of sale.items || []) {
-          if (!item?.productId || !item?.quantity) continue;
-          const next = await adjustSupabaseProductStock(
-            userId,
-            item.productId,
-            -Math.abs(Number(item.quantity) || 0)
-          );
-          if (next === null) {
-            rpcOk = false;
-            break;
-          }
-        }
-        if (!rpcOk) {
-          await this.saveAll(userId, this.toArray(op.payload?.products), saveSupabaseProduct, 'products');
-        }
+        await this.applyStockOnce(userId, op, sale.items || [], -1);
         await this.saveAll(userId, this.toArray(op.payload?.customers), saveSupabaseCustomer, 'customers');
         break;
       }
@@ -428,25 +502,11 @@ class SyncQueueService {
       case 'CREATE_PURCHASE': {
         const purchase = op.payload?.purchase;
         if (!purchase) throw new Error('CREATE_PURCHASE payload has no purchase');
+        if (!purchase.opId) purchase.opId = op.opId;
         if (!(await saveSupabasePurchase(userId, purchase))) {
           throw new Error('Supabase write failed (purchase)');
         }
-        let rpcOk = true;
-        for (const item of purchase.items || []) {
-          if (!item?.productId || !item?.quantity) continue;
-          const next = await adjustSupabaseProductStock(
-            userId,
-            item.productId,
-            Math.abs(Number(item.quantity) || 0)
-          );
-          if (next === null) {
-            rpcOk = false;
-            break;
-          }
-        }
-        if (!rpcOk) {
-          await this.saveAll(userId, this.toArray(op.payload?.products), saveSupabaseProduct, 'products');
-        }
+        await this.applyStockOnce(userId, op, purchase.items || [], 1);
         await this.saveAll(userId, this.toArray(op.payload?.suppliers), saveSupabaseSupplier, 'suppliers');
         break;
       }
@@ -476,14 +536,15 @@ class SyncQueueService {
       case 'SALARY_ADJUSTMENT':
       case 'UPDATE_SETTINGS':
       case 'UPDATE_ONLINE_SETTINGS': {
-        await this.processStoreRecordOperation(userId, op);
-        break;
+        return this.processStoreRecordOperation(userId, op);
       }
 
       default: {
         console.warn(`[SyncQueue] Unknown operation type: ${(op as any).operationType}`);
+        return 'dropped';
       }
     }
+    return 'synced';
   }
 
   /**
@@ -491,10 +552,15 @@ class SyncQueueService {
    * users.store_settings. Payloads are either a whole
    * collection ({items:[...]} / singleton object) or a single
    * record; single records upsert without delete-diff.
-   * Pre-migration (table missing) the op drains quietly — the
-   * data is still in local storage and migrates on next save.
+   * Pre-migration (table missing) or role-restricted
+   * (permission denied, e.g. a cashier's PAYROLL_PAYMENT) the op
+   * is 'dropped': data stays in local storage and migrates on a
+   * later permitted save, instead of retrying forever.
    */
-  private async processStoreRecordOperation(userId: string, op: SyncQueueItem): Promise<void> {
+  private async processStoreRecordOperation(
+    userId: string,
+    op: SyncQueueItem
+  ): Promise<'synced' | 'dropped'> {
     const collectionByOp: Record<string, string> = {
       CREATE_ONLINE_CUSTOMER: 'onlineCustomers',
       UPDATE_ONLINE_CUSTOMER: 'onlineCustomers',
@@ -514,7 +580,7 @@ class SyncQueueService {
         if (!(await updateSupabaseStoreSettings(userId, { settings }))) {
           throw new Error('Supabase write failed (settings)');
         }
-        return;
+        return 'synced';
       }
       if (op.operationType === 'UPDATE_ONLINE_SETTINGS') {
         const settings = op.payload?.settings || op.payload;
@@ -525,10 +591,10 @@ class SyncQueueService {
         if (!okSingleton && !okSettings) {
           throw new Error('Supabase write failed (onlineSettings)');
         }
-        return;
+        return 'synced';
       }
       const collection = op.payload?.collectionKey || collectionByOp[op.operationType];
-      if (!collection) return;
+      if (!collection) return 'dropped';
       const items = Array.isArray(op.payload?.items)
         ? op.payload.items
         : op.payload && op.payload.id
@@ -538,12 +604,17 @@ class SyncQueueService {
         ? await saveStoreCollection(userId, collection, items, undefined)
         : await saveStoreSingleton(userId, collection, op.payload);
       if (!ok) throw new Error(`Supabase write failed (${collection})`);
+      return 'synced';
     } catch (err: any) {
-      if (isMissingTableError(err)) {
+      if (isMissingTableError(err) || isPermissionDeniedError(err)) {
         console.log(
-          `[SyncQueue] Operation ${op.opId} (${op.operationType}): cloud table missing (migration pending); kept locally.`
+          `[SyncQueue] Operation ${op.opId} (${op.operationType}): ${
+            isMissingTableError(err)
+              ? 'cloud table missing (migration pending)'
+              : 'not permitted for this role'
+          }; kept locally.`
         );
-        return;
+        return 'dropped';
       }
       throw err;
     }
