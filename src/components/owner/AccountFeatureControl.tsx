@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { UserProfile, DashboardPreferences, defaultDashboardPreferences } from '../../types';
+import { supabase } from '../../lib/supabase';
+import { updateSupabaseStoreSettings } from '../../services/supabaseDbService';
 import {
   SlidersHorizontal,
   Search,
@@ -55,7 +57,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     key: 'dashboard',
     name: 'Dashboard',
     nameBn: 'ড্যাশবোর্ড',
-    description: 'Main overview dashboard, live analytics & KPI metrics summary',
+    description: 'Main overview dashboard, analytics & KPI metrics summary',
     category: 'core',
     icon: LayoutDashboard,
   },
@@ -159,7 +161,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     key: 'customerLoyalty',
     name: 'Customer Loyalty',
     nameBn: 'কাস্টমার লয়্যালটি',
-    description: 'Reward points, membership tiers & loyalty discounts',
+    description: 'Customer loyalty points, adjusted manually by the store (no automatic earning or checkout redemption)',
     category: 'sales',
     icon: Award,
   },
@@ -191,7 +193,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     key: 'notifications',
     name: 'Notifications',
     nameBn: 'নোটিফিকেশন',
-    description: 'System alerts, low stock pings, due alerts & activity messages',
+    description: 'In-app alerts for low stock, dues & activity (not email)',
     category: 'system',
     icon: Bell,
   },
@@ -294,18 +296,39 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
   );
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoadingFeatures, setIsLoadingFeatures] = useState(false);
   const [saveNotification, setSaveNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Sync state whenever selected user changes
+  // Sync state whenever selected user changes. The user list
+  // does not carry dashboardPreferences, so load the target
+  // account's saved value from users.store_settings — otherwise
+  // the panel would show defaults and overwrite real settings.
   React.useEffect(() => {
-    if (selectedUser) {
-      setFeaturesState(
-        selectedUser.dashboardPreferences
-          ? { ...defaultDashboardPreferences, ...selectedUser.dashboardPreferences }
-          : defaultDashboardPreferences
-      );
-    }
-  }, [selectedUser]);
+    if (!selectedUser) return;
+    let cancelled = false;
+    setFeaturesState(
+      selectedUser.dashboardPreferences
+        ? { ...defaultDashboardPreferences, ...selectedUser.dashboardPreferences }
+        : defaultDashboardPreferences
+    );
+    setIsLoadingFeatures(true);
+    Promise.resolve(supabase
+      .from('users')
+      .select('store_settings')
+      .eq('id', selectedUser.id)
+      .maybeSingle())
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        const saved = !error && data?.store_settings?.dashboardPreferences;
+        if (saved && typeof saved === 'object') {
+          setFeaturesState({ ...defaultDashboardPreferences, ...saved });
+        }
+      })
+      .catch(() => { /* keep the fallback state above */ })
+      .finally(() => { if (!cancelled) setIsLoadingFeatures(false); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedUser?.id]);
 
   // Sync with parent prop if provided
   React.useEffect(() => {
@@ -374,13 +397,23 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
     setFeaturesState(defaultDashboardPreferences);
   };
 
-  // Save changes (persists via updateUserData → Supabase)
+  // Save changes: persist to the TARGET account's
+  // users.store_settings.dashboardPreferences (what their app
+  // loads at sign-in). updateUserData alone only wrote
+  // localStorage when editing yourself, so another merchant's
+  // feature control never actually saved.
   const handleSaveChanges = async () => {
-    if (!selectedUser) return;
+    if (!selectedUser || isLoadingFeatures) return;
     setIsSaving(true);
     setSaveNotification(null);
 
     try {
+      const persisted = await updateSupabaseStoreSettings(selectedUser.id, {
+        dashboardPreferences: featuresState,
+      });
+      if (!persisted) {
+        throw new Error('Could not save to the account in Supabase. Nothing was changed — please retry.');
+      }
       await updateUserData(selectedUser.id, {
         dashboardPreferences: featuresState,
       });
@@ -393,7 +426,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
 
       setSaveNotification({
         type: 'success',
-        message: `Feature permissions successfully saved for "${selectedUser.brandName || selectedUser.ownerName}". Changes take effect immediately!`,
+        message: `Feature permissions saved for "${selectedUser.brandName || selectedUser.ownerName}". They apply the next time that account loads the app.`,
       });
 
       setTimeout(() => {
@@ -411,7 +444,11 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
 
   // Enabled counts
   const enabledCount = useMemo(() => {
-    return Object.values(featuresState).filter((v) => v !== false).length;
+    // Count only the features this panel controls (the state
+    // object also carries other preference keys).
+    return FEATURE_DEFINITIONS.filter(
+      (f) => (featuresState as any)[f.key] !== false
+    ).length;
   }, [featuresState]);
 
   const totalCount = FEATURE_DEFINITIONS.length;
@@ -436,14 +473,14 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
               <span>Account Feature Control</span>
             </h2>
             <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
-              Granularly grant or restrict access to any module for individual registered merchant/owner accounts. Disabled features will be hidden from their navigation menus and completely blocked.
+              Grant or restrict modules for individual registered merchant accounts. Disabled features are hidden from that account's navigation and dashboard; the change is saved to their account and applies when they next load the app.
             </p>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
             <button
               onClick={handleSaveChanges}
-              disabled={isSaving || !selectedUser}
+              disabled={isSaving || isLoadingFeatures || !selectedUser}
               className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-50 text-white rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-purple-600/25 transition-all cursor-pointer"
             >
               {isSaving ? (
@@ -779,7 +816,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleSaveChanges}
-                    disabled={isSaving}
+                    disabled={isSaving || isLoadingFeatures}
                     className="px-5 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-purple-600/20 transition-all cursor-pointer"
                   >
                     {isSaving ? (

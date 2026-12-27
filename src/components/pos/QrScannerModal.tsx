@@ -36,7 +36,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   language,
   onProductScanned,
 }) => {
-  const { settings, user } = useApp();
+  const { settings, user, storeOwnerId } = useApp();
   const symbol = settings.currency || '৳';
   const isBn = language === 'bn';
 
@@ -186,7 +186,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       }
 
       // 3. SECURITY & STORE VERIFICATION
-      const currentStoreId = user?.id || user?.brandName || '';
+      const currentStoreId = storeOwnerId || user?.brandName || '';
       const result = findProductWithStoreCheck(products, raw, currentStoreId);
 
       if (result.error === 'different_store') {
@@ -253,7 +253,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       setScannerError(null);
       onClose();
     },
-    [products, user, isBn, playSuccessBeep, playErrorBeep, onProductScanned, stopCameraScanner, onClose]
+    [products, user, storeOwnerId, isBn, playSuccessBeep, playErrorBeep, onProductScanned, stopCameraScanner, onClose]
   );
 
   /**

@@ -3,6 +3,11 @@ import { useApp } from '../../context/AppContext';
 import { SubscriptionPlan, UserProfile, UserRole, SubscriptionRequest } from '../../types';
 import { AccountFeatureControl } from './AccountFeatureControl';
 import { LocalPaymentManagement } from './LocalPaymentManagement';
+import { broadcastNotificationToAllUsers } from '../../services/notificationService';
+import {
+  fetchPlatformBrandingSettings,
+  savePlatformBrandingSettings,
+} from '../../services/platformSettings';
 import {
   ShieldCheck,
   Users,
@@ -103,7 +108,6 @@ export const OwnerDashboard: React.FC = () => {
     cancelUserSubscription,
     settings,
     updateSettings,
-    sales,
     t,
     formatNumber,
     formatCurrency,
@@ -172,13 +176,30 @@ export const OwnerDashboard: React.FC = () => {
   // Announcement State
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcementMsg, setAnnouncementMsg] = useState('');
-  const [announcementSuccess, setAnnouncementSuccess] = useState(false);
+  const [announcementSuccess, setAnnouncementSuccess] = useState<string | null>(null);
+  const [announcementError, setAnnouncementError] = useState<string | null>(null);
+  const [isBroadcasting, setIsBroadcasting] = useState(false);
 
   // Platform Branding State
   const [siteBrandName, setSiteBrandName] = useState(settings.siteBrandName || 'YearInvo');
   const [siteSubBrand, setSiteSubBrand] = useState(settings.siteSubBrandName || 'by Year Media');
   const [siteLogoUrl, setSiteLogoUrl] = useState(settings.siteLogoUrl || '');
   const [settingsSaved, setSettingsSaved] = useState(false);
+  const [brandingError, setBrandingError] = useState<string | null>(null);
+  const [isSavingBranding, setIsSavingBranding] = useState(false);
+
+  // Load the GLOBAL branding from platform_settings (the local
+  // store settings are only a fallback until it loads).
+  useEffect(() => {
+    let cancelled = false;
+    fetchPlatformBrandingSettings().then((branding) => {
+      if (cancelled || !branding) return;
+      setSiteBrandName(branding.siteBrandName);
+      setSiteSubBrand(branding.siteSubBrandName);
+      setSiteLogoUrl(branding.siteLogoUrl);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   // Settings Sub-tab State
   const [settingsSubTab, setSettingsSubTab] = useState<'payment' | 'branding'>('payment');
@@ -277,15 +298,18 @@ export const OwnerDashboard: React.FC = () => {
     return filteredUsers.slice(start, start + pageSize);
   }, [filteredUsers, currentPage, pageSize]);
 
-  // Calculated Stats
-  const totalUsers = allUsers.length;
-  const activeUsers = allUsers.filter((u) => !u.status || u.status === 'active').length;
-  const blockedUsers = allUsers.filter((u) => u.status === 'blocked' || u.status === 'suspended').length;
-  const todayRegistrations = allUsers.filter((u) => u.createdAt === todayStr).length;
-  const premiumUsers = allUsers.filter(
-    (u) => u.subscriptionPlan === 'Pro' || u.subscriptionPlan === 'Business' || u.subscriptionPlan === 'Lifetime'
+  // Calculated Stats (deleted accounts are not counted).
+  const countedUsers = allUsers.filter((u) => u.status !== 'deleted');
+  const totalUsers = countedUsers.length;
+  const activeUsers = countedUsers.filter((u) => !u.status || u.status === 'active').length;
+  const blockedUsers = countedUsers.filter((u) => u.status === 'blocked' || u.status === 'suspended').length;
+  const todayRegistrations = countedUsers.filter((u) => u.createdAt === todayStr).length;
+  // Paid = Pro (incl. legacy Tier2) + Premium (incl. legacy
+  // Business) + Lifetime. Premium itself was previously missed.
+  const premiumUsers = countedUsers.filter((u) =>
+    ['Pro', 'Tier2', 'Premium', 'Business', 'Lifetime'].includes(u.subscriptionPlan)
   ).length;
-  const freeUsers = allUsers.filter((u) => u.subscriptionPlan === 'Free' || u.subscriptionPlan === 'Starter').length;
+  const freeUsers = countedUsers.filter((u) => u.subscriptionPlan === 'Free' || u.subscriptionPlan === 'Starter').length;
   // Subscription Management States & Modals
   const [subFilterTab, setSubFilterTab] = useState<'all' | 'pending' | 'approved' | 'cancelled' | 'rejected' | 'expired'>('all');
   const [cancelConfirmModal, setCancelConfirmModal] = useState<{
@@ -395,25 +419,34 @@ export const OwnerDashboard: React.FC = () => {
     }
   };
 
-  // Platform Sales & Revenue Estimates
-  const totalSalesRevenue = sales.reduce((acc, s) => acc + (s.totalAmount || 0), 0);
+  // Platform revenue = approved subscription payments only.
+  // (Previously this summed the platform owner's OWN store sales
+  // and labelled it platform volume.) BDT requests only, so
+  // currencies are never mixed into one number.
+  const approvedBdtRequests = approvedRequests.filter(
+    (r) => !r.currency || r.currency === 'BDT' || r.currency === '৳'
+  );
+  const subscriptionRevenueBdt = approvedBdtRequests.reduce(
+    (acc, r) => acc + (Number(r.amount) || 0),
+    0
+  );
 
   // Chart Data: Registrations trend by month/date
   const registrationChartData = useMemo(() => {
     const dateMap: Record<string, number> = {};
-    allUsers.forEach((u) => {
+    countedUsers.forEach((u) => {
       const d = u.createdAt || 'Recent';
       dateMap[d] = (dateMap[d] || 0) + 1;
     });
     const keys = Object.keys(dateMap).sort().slice(-7);
-    if (keys.length === 0) return [{ date: 'Today', users: 1 }];
+    if (keys.length === 0) return [{ date: 'Today', users: 0 }];
     return keys.map((k) => ({ date: k, users: dateMap[k] }));
-  }, [allUsers]);
+  }, [countedUsers]);
 
   // Chart Data: Subscription Plan Breakdown
   const planDistributionData = useMemo(() => {
-    const planCounts: Record<string, number> = { Free: 0, Starter: 0, Pro: 0, Business: 0, Lifetime: 0 };
-    allUsers.forEach((u) => {
+    const planCounts: Record<string, number> = { Free: 0, Starter: 0, Pro: 0, Tier2: 0, Premium: 0, Business: 0, Lifetime: 0 };
+    countedUsers.forEach((u) => {
       const p = u.subscriptionPlan || 'Free';
       planCounts[p] = (planCounts[p] || 0) + 1;
     });
@@ -421,10 +454,10 @@ export const OwnerDashboard: React.FC = () => {
     // (Starter, Business, Lifetime) are grouped under them.
     return [
       { name: 'Free', value: planCounts.Free + planCounts.Starter, color: '#64748B' },
-      { name: 'Pro', value: planCounts.Pro, color: '#8B5CF6' },
+      { name: 'Pro', value: planCounts.Pro + planCounts.Tier2, color: '#8B5CF6' },
       { name: 'Premium', value: (planCounts.Premium || 0) + planCounts.Business + planCounts.Lifetime, color: '#EC4899' },
     ].filter((item) => item.value > 0);
-  }, [allUsers]);
+  }, [countedUsers]);
 
   // Edit User Modal Open Handler
   const handleOpenEditModal = (u: UserProfile) => {
@@ -497,16 +530,61 @@ export const OwnerDashboard: React.FC = () => {
     setConfirmActionModal(null);
   };
 
-  // Branding Settings Handler
-  const handleSaveSettings = (e: React.FormEvent) => {
+  // Branding Settings Handler — persists GLOBALLY to
+  // platform_settings (id='branding'); local store settings are
+  // updated only after the global save succeeds.
+  const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSettings({
-      siteBrandName,
-      siteSubBrandName: siteSubBrand,
-      siteLogoUrl,
-    });
-    setSettingsSaved(true);
-    setTimeout(() => setSettingsSaved(false), 3000);
+    setBrandingError(null);
+    setSettingsSaved(false);
+    setIsSavingBranding(true);
+    try {
+      const saved = await savePlatformBrandingSettings({
+        siteBrandName,
+        siteSubBrandName: siteSubBrand,
+        siteLogoUrl,
+      });
+      setSiteBrandName(saved.siteBrandName);
+      setSiteSubBrand(saved.siteSubBrandName);
+      setSiteLogoUrl(saved.siteLogoUrl);
+      updateSettings({
+        siteBrandName: saved.siteBrandName,
+        siteSubBrandName: saved.siteSubBrandName,
+        siteLogoUrl: saved.siteLogoUrl,
+      });
+      setSettingsSaved(true);
+      setTimeout(() => setSettingsSaved(false), 3000);
+    } catch (err: any) {
+      setBrandingError(err?.message || 'Could not save platform branding. Nothing was published.');
+    } finally {
+      setIsSavingBranding(false);
+    }
+  };
+
+  // Broadcast Handler — inserts a real notification row for
+  // every registered (non-deleted) user; success is shown only
+  // after the insert completes.
+  const handleBroadcast = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!announcementTitle.trim() || !announcementMsg.trim() || isBroadcasting) return;
+    setAnnouncementError(null);
+    setAnnouncementSuccess(null);
+    setIsBroadcasting(true);
+    try {
+      const sent = await broadcastNotificationToAllUsers(
+        countedUsers.map((u) => u.id),
+        { title: announcementTitle, message: announcementMsg }
+      );
+      setAnnouncementSuccess(
+        `Announcement sent to ${sent} registered user${sent === 1 ? '' : 's'}. It appears in their in-app notifications.`
+      );
+      setAnnouncementTitle('');
+      setAnnouncementMsg('');
+    } catch (err: any) {
+      setAnnouncementError(err?.message || 'Broadcast failed. Nothing was sent.');
+    } finally {
+      setIsBroadcasting(false);
+    }
   };
 
   // Export User CSV
@@ -546,7 +624,7 @@ export const OwnerDashboard: React.FC = () => {
               </span>
               <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-extrabold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Realtime Supabase Active
+                Supabase Data — Refresh to Update
               </span>
             </div>
             <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight flex items-center gap-3">
@@ -666,7 +744,7 @@ export const OwnerDashboard: React.FC = () => {
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 shadow-md">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider">Premium Merchants</span>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider">Paid Merchants</span>
                 <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
                   <Crown className="w-5 h-5" />
                 </div>
@@ -695,11 +773,11 @@ export const OwnerDashboard: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-bold uppercase">Total Platform Volume</span>
+                <span className="text-xs font-bold uppercase">Approved Subscription Revenue (BDT)</span>
                 <DollarSign className="w-5 h-5 text-emerald-400" />
               </div>
-              <p className="text-2xl font-black text-white">{formatCurrency(totalSalesRevenue)}</p>
-              <p className="text-xs text-slate-400">Cumulative store transactions processed</p>
+              <p className="text-2xl font-black text-white">{formatCurrency(subscriptionRevenueBdt, { sourceCurrency: 'BDT' })}</p>
+              <p className="text-xs text-slate-400">From {approvedBdtRequests.length} approved subscription payment{approvedBdtRequests.length === 1 ? '' : 's'} (manually verified)</p>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
@@ -734,7 +812,7 @@ export const OwnerDashboard: React.FC = () => {
                   <p className="text-xs text-slate-400">New merchant signups over recent period</p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 text-xs font-bold">
-                  Live Supabase
+                  Loaded from Supabase
                 </span>
               </div>
 
@@ -1715,28 +1793,24 @@ export const OwnerDashboard: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-white">Broadcast Announcement</h3>
-                <p className="text-xs text-slate-400">Publish a system banner notice visible to all store managers</p>
+                <p className="text-xs text-slate-400">Send an in-app notification to all {totalUsers} registered users. It appears in their notification list when they next load the app — it is not an email.</p>
               </div>
             </div>
 
             {announcementSuccess && (
-              <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Announcement published successfully!</span>
+              <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold flex items-center gap-2" role="status">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{announcementSuccess}</span>
+              </div>
+            )}
+            {announcementError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs font-bold flex items-center gap-2" role="alert">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{announcementError}</span>
               </div>
             )}
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!announcementTitle.trim()) return;
-                setAnnouncementSuccess(true);
-                setAnnouncementTitle('');
-                setAnnouncementMsg('');
-                setTimeout(() => setAnnouncementSuccess(false), 3000);
-              }}
-              className="space-y-4"
-            >
+            <form onSubmit={handleBroadcast} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1">Announcement Title</label>
                 <input
@@ -1763,10 +1837,11 @@ export const OwnerDashboard: React.FC = () => {
 
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-2"
+                disabled={isBroadcasting || !announcementTitle.trim() || !announcementMsg.trim()}
+                className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Broadcast Notice</span>
+                <span>{isBroadcasting ? 'Sending…' : `Broadcast to ${totalUsers} Users`}</span>
               </button>
             </form>
           </div>
@@ -1814,14 +1889,20 @@ export const OwnerDashboard: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base text-white">Platform System Branding</h3>
-                  <p className="text-xs text-slate-400">Configure global site branding for YearInvo platform</p>
+                  <p className="text-xs text-slate-400">Global site branding, saved to platform_settings for the whole platform (not just this store)</p>
                 </div>
               </div>
 
               {settingsSaved && (
-                <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Branding settings saved successfully!</span>
+                <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400 text-xs font-bold flex items-center gap-2" role="status">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>Branding saved to platform settings.</span>
+                </div>
+              )}
+              {brandingError && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs font-bold flex items-center gap-2" role="alert">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{brandingError}</span>
                 </div>
               )}
 
@@ -1860,9 +1941,10 @@ export const OwnerDashboard: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer"
+                  disabled={isSavingBranding}
+                  className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer"
                 >
-                  Save Branding Settings
+                  {isSavingBranding ? 'Saving…' : 'Save Branding Settings'}
                 </button>
               </form>
             </div>

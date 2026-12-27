@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../../../context/AppContext';
 import { MainWebsiteLogo } from '../../common/MainWebsiteLogo';
+import { usePlatformBranding } from '../usePlatformBranding';
 import { getDisplayBrandName } from '../../../utils/brand';
 import { Language } from '../../../types';
 import { calculatePlanPricing, BillingCycle } from '../../../config/pricing';
@@ -61,6 +62,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
   onOpenDemo,
 }) => {
   const { settings, updateSettings, language, setLanguage, theme, toggleTheme, exchangeRates, convertMoney, displayCurrencySymbol } = useApp();
+  const { siteBrandName, siteSubBrandName, siteLogoUrl } = usePlatformBranding();
   const isBn = language === 'bn';
   const displayCurrency = settings.currency || '৳';
   const isBDT = normalizeCurrencyCode(displayCurrency) === 'BDT';
@@ -160,7 +162,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       title: isBn ? 'সেলস ও প্রফিট রিপোর্ট' : 'Sales & Profit Reports',
       desc: isBn
         ? 'দৈনিক ও মাসিক অটোম্যাটিক বিক্রি, খরচ এবং নিট লাভের বিস্তারিত হিসাব।'
-        : 'Real-time sales summaries, cost of goods sold, and net profit analytics.',
+        : 'Sales summaries, cost of goods sold, and net profit analytics, with CSV export.',
       icon: FileSpreadsheet,
       gradient: 'from-emerald-500 to-teal-600',
     },
@@ -247,7 +249,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'সর্বোচ্চ ৫টি প্রোডাক্ট' : 'Up to 5 Products',
         isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
-        isBn ? 'দৈনিক সেভার ক্লাউড ব্যাকআপ' : 'Daily Cloud Sync',
+        isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
       ],
       buttonText: isBn ? '৩০ দিনের ফ্রি অ্যাকাউন্ট খুলুন' : 'Start 30-Day Free Trial',
       popular: false,
@@ -261,7 +263,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Products & Variants',
         isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
-        isBn ? 'দৈনিক সেভার ক্লাউড ব্যাকআপ' : 'Daily Cloud Sync',
+        isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
         isBn ? 'থার্মাল মেমো ইনভয়েস প্রিন্ট' : 'Thermal Invoice Printing',
         isBn ? 'কাস্টমার ও সাপ্লায়ার বাকী খাতা' : 'Customer & Supplier Ledger',
         isBn ? 'স্টক ও মেয়ার্দ উত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
@@ -279,14 +281,14 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Products & Variants',
         isBn ? 'স্ট্যান্ডার্ড POS ক্যাশ কাউন্টার' : 'Standard POS Checkout Terminal',
         isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
-        isBn ? 'দৈনিক সেভার ক্লাউড ব্যাকআপ' : 'Daily Cloud Sync',
+        isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
         isBn ? 'হাই-স্পীড বারকোড স্টিকার প্রিন্ট' : 'High-Speed Barcode Label Printing',
         isBn ? 'থার্মাল মেমো ইনভয়েস প্রিন্ট' : 'Thermal Invoice Printing',
         isBn ? 'কাস্টমার ও সাপ্লায়ার বাকী খাতা' : 'Customer & Supplier Ledger',
         isBn ? 'স্টক ও মেয়ার্দ উত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার রোলস' : 'Multi-Staff Manager Roles',
         isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Profit & Sales Predictor (coming soon)',
-        isBn ? 'কাস্টম ডোমেইন ও লোগো ব্র্যান্ডিং' : 'Custom Branding & Domain',
+        isBn ? 'কাস্টম লোগো ও ইনভয়েস ব্র্যান্ডিং' : 'Custom Logo & Invoice Branding',
         isBn ? 'ইমেইল সাপোর্ট' : 'Email Support',
       ],
       buttonText: isBn ? 'প্রিমিয়াম প্ল্যান বেছে নিন' : 'Get Started Premium',
@@ -311,8 +313,8 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     {
       q: isBn ? 'ডাটা কি হারিয়ে যাবে?' : 'Is my store data safe in the cloud?',
       a: isBn
-        ? 'না, সুপাবেস সিকিউর ক্লাউড ডাটাবেসে আপনার সকল হিসাব শতভাগ সংরক্ষিত ও এনক্রিপ্টেড থাকে।'
-        : 'Your store data is continuously backed up using Supabase Cloud encryption and strict authentication.',
+        ? 'না, আপনার হিসাব সুপাবেস ক্লাউড ডাটাবেসে আপনার অ্যাকাউন্টের সাইন-ইনের পেছনে সংরক্ষিত থাকে, ডিভাইসে লোকাল ক্যাশও থাকে।'
+        : 'Your store data is saved to Supabase cloud storage behind your account sign-in, with a local cache on your device.',
     },
     {
       q: isBn ? 'ফ্রি ট্রায়ালের জন্য কি ক্রেডিট কার্ড লাগবে?' : 'Do I need a credit card for the free trial?',
@@ -329,8 +331,8 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     {
       q: isBn ? 'কোন কোন পেমেন্ট মাধ্যম সমর্থিত?' : 'Which payment methods are supported?',
       a: isBn
-        ? 'বাংলাদেশে বিকাশে ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। নগদ, রকেট, ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
-        : 'In Bangladesh you can pay manually via bKash and submit your Transaction ID; we verify it and activate your plan. Nagad, Rocket, bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
+        ? 'বাংলাদেশে বিকাশ, নগদ বা রকেটে — তিনটিই 01915181309 নম্বরে — ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
+        : 'In Bangladesh you can pay manually via bKash, Nagad or Rocket — all on 01915181309 — and submit your Transaction ID; we verify it and activate your plan. Bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
     },
   ];
 
@@ -349,21 +351,21 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         >
           <MainWebsiteLogo
             size={28}
-            customUrl={settings.siteLogoUrl}
-            siteName={settings.siteBrandName || 'YearInvo'}
-            subName={settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+            customUrl={siteLogoUrl}
+            siteName={siteBrandName}
+            subName={siteSubBrandName}
           />
           <div className="flex flex-col">
             <div className="flex items-center gap-1">
               <span className="font-black text-sm text-slate-900 dark:text-white tracking-tight leading-none">
-                {settings.siteBrandName || 'YearInvo'}
+                {siteBrandName}
               </span>
               <span className="text-[8px] font-extrabold px-1 py-0.2 rounded bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20">
                 POS
               </span>
             </div>
             <span className="text-[11px] font-bold text-slate-400 leading-tight">
-              {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+              {siteSubBrandName}
             </span>
           </div>
         </div>
@@ -461,16 +463,16 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   <div className="flex items-center gap-2">
                     <MainWebsiteLogo
                       size={28}
-                      customUrl={settings.siteLogoUrl}
-                      siteName={settings.siteBrandName || 'YearInvo'}
-                      subName={settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+                      customUrl={siteLogoUrl}
+                      siteName={siteBrandName}
+                      subName={siteSubBrandName}
                     />
                     <div>
                       <h3 className="font-black text-sm text-slate-900 dark:text-white">
-                        {settings.siteBrandName || 'YearInvo'}
+                        {siteBrandName}
                       </h3>
                       <p className="text-[11px] font-bold text-slate-400">
-                        {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+                        {siteSubBrandName}
                       </p>
                     </div>
                   </div>
@@ -1051,17 +1053,17 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         <div className="flex items-center justify-center gap-2">
           <MainWebsiteLogo
             size={24}
-            customUrl={settings.siteLogoUrl}
-            siteName={settings.siteBrandName || 'YearInvo'}
-            subName={settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+            customUrl={siteLogoUrl}
+            siteName={siteBrandName}
+            subName={siteSubBrandName}
           />
           <span className="font-black text-slate-900 dark:text-white text-sm">
-            {settings.siteBrandName || 'YearInvo'}
+            {siteBrandName}
           </span>
         </div>
 
         <p className="text-[11px] leading-relaxed">
-          {settings.siteBrandName || 'YearInvo'} {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'} • Smart POS &amp; Inventory Software
+          {siteBrandName} {siteSubBrandName} • Smart POS &amp; Inventory Software
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold text-slate-700 dark:text-slate-300">
@@ -1081,7 +1083,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         </div>
 
         <p className="text-[11px] text-slate-400 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
-          © {new Date().getFullYear()} {settings.siteBrandName || 'YearInvo'}. All rights reserved.
+          © {new Date().getFullYear()} {siteBrandName}. All rights reserved.
         </p>
       </footer>
 

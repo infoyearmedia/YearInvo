@@ -51,19 +51,19 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
   // payment numbers every customer sees at subscription checkout.
   const [localPaymentEnabled, setLocalPaymentEnabled] = useState<boolean>(true);
   const [bkashEnabled, setBkashEnabled] = useState<boolean>(true);
-  const [bkashNumber, setBkashNumber] = useState<string>('');
+  const [bkashNumber, setBkashNumber] = useState<string>('01915181309');
   const [bkashType, setBkashType] = useState<string>('Personal');
   const [bkashInstructions, setBkashInstructions] = useState<string>(
     '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
-  const [nagadEnabled, setNagadEnabled] = useState<boolean>(false);
-  const [nagadNumber, setNagadNumber] = useState<string>('');
+  const [nagadEnabled, setNagadEnabled] = useState<boolean>(true);
+  const [nagadNumber, setNagadNumber] = useState<string>('01915181309');
   const [nagadType, setNagadType] = useState<string>('Personal');
   const [nagadInstructions, setNagadInstructions] = useState<string>(
     '1. Open Nagad App or dial *167#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
-  const [rocketEnabled, setRocketEnabled] = useState<boolean>(false);
-  const [rocketNumber, setRocketNumber] = useState<string>('');
+  const [rocketEnabled, setRocketEnabled] = useState<boolean>(true);
+  const [rocketNumber, setRocketNumber] = useState<string>('01915181309');
   const [rocketType, setRocketType] = useState<string>('Personal');
   const [rocketInstructions, setRocketInstructions] = useState<string>(
     '1. Open Rocket App or dial *322#\n2. Select "Send Money"\n3. Enter the Rocket Account & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
@@ -77,7 +77,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
   const [bankInstructions, setBankInstructions] = useState<string>(
     '1. Transfer via BEFTN / NPSB / EFT to the bank account above\n2. Mention your Store Name or Email in the transfer note\n3. Enter the transaction reference / slip number below'
   );
-  const [receiverName, setReceiverName] = useState<string>('');
+  const [receiverName, setReceiverName] = useState<string>('YearInvo');
   const [storeName, setStoreName] = useState<string>('YearInvo');
   const [transactionIdInstruction, setTransactionIdInstruction] = useState<string>(
     'Copy your transaction ID (TrxID) or bank reference number and enter it below. Payment is verified manually before your plan is activated.'
@@ -99,6 +99,20 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
     return v && !isPlaceholderNumber(v) ? v : '';
   };
 
+  // Confirmed fallback: bKash, Nagad and Rocket all enabled on
+  // 01915181309 (Boss, 2026-12-27).
+  const applyFallback = () => {
+    const fb: any = PLATFORM_BANGLADESH_PAYMENT as any;
+    const applyFb = (m: any, setEnabled: any, setNumber: any, setType: any) => {
+      setEnabled(m?.enabled !== false);
+      setNumber(cleanNumber(m?.number));
+      if (m?.type) setType(m.type);
+    };
+    applyFb(fb?.bkash, setBkashEnabled, setBkashNumber, setBkashType);
+    applyFb(fb?.nagad, setNagadEnabled, setNagadNumber, setNagadType);
+    applyFb(fb?.rocket, setRocketEnabled, setRocketNumber, setRocketType);
+  };
+
   // Load the current GLOBAL settings (not this browser's store settings).
   useEffect(() => {
     let cancelled = false;
@@ -111,12 +125,10 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
         const methods = bd?.methods || root?.methods || root;
         const hasGlobal = !!(bd || root?.methods || methods?.bkash || methods?.nagad || methods?.rocket || methods?.bank);
         if (!hasGlobal) {
-          // Nothing saved globally yet: start from the bKash-only fallback.
-          const fb: any = (PLATFORM_BANGLADESH_PAYMENT as any)?.bkash;
-          setBkashEnabled(fb?.enabled !== false);
-          setBkashNumber(cleanNumber(fb?.number));
-          setBkashType(fb?.type || 'Personal');
-          setLoadNotice('No global payment settings saved yet. Showing the current bKash fallback — save to publish these numbers to all customers.');
+          // Nothing saved globally yet: start from the confirmed
+          // fallback (bKash, Nagad and Rocket on 01915181309).
+          applyFallback();
+          setLoadNotice('No global payment settings saved yet. Showing bKash, Nagad and Rocket enabled on 01915181309 — save to publish these numbers to all customers.');
           return;
         }
         setLocalPaymentEnabled(bd?.enabled ?? root?.localPaymentEnabled ?? true);
@@ -143,10 +155,8 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
         }
       } catch {
         if (cancelled) return;
-        const fb: any = (PLATFORM_BANGLADESH_PAYMENT as any)?.bkash;
-        setBkashEnabled(fb?.enabled !== false);
-        setBkashNumber(cleanNumber(fb?.number));
-        setLoadNotice('Could not load global payment settings. Showing the bKash fallback only — check your connection before saving.');
+        applyFallback();
+        setLoadNotice('Could not load global payment settings. Showing the confirmed fallback (bKash, Nagad and Rocket on 01915181309) — check your connection before saving.');
       } finally {
         if (!cancelled) setIsLoadingGlobal(false);
       }
@@ -204,10 +214,13 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
     if (!storeName.trim()) { setValidationError('Store / platform name cannot be empty.'); return; }
     if (!transactionIdInstruction.trim()) { setValidationError('Transaction ID instructions cannot be empty.'); return; }
 
+    // explicitlyDisabled marks a deliberate owner switch-off with
+    // a cleared number, so sanitize does not restore the enabled
+    // 01915181309 default over the owner's choice.
     const methods = {
-      bkash: { enabled: bkashEnabled && !!bkashNumber.trim(), number: bkashNumber.trim(), type: bkashType, instructions: bkashInstructions.trim() },
-      nagad: { enabled: nagadEnabled && !!nagadNumber.trim(), number: nagadNumber.trim(), type: nagadType, instructions: nagadInstructions.trim() },
-      rocket: { enabled: rocketEnabled && !!rocketNumber.trim(), number: rocketNumber.trim(), type: rocketType, instructions: rocketInstructions.trim() },
+      bkash: { enabled: bkashEnabled && !!bkashNumber.trim(), number: bkashNumber.trim(), type: bkashType, instructions: bkashInstructions.trim(), explicitlyDisabled: !bkashEnabled && !bkashNumber.trim() },
+      nagad: { enabled: nagadEnabled && !!nagadNumber.trim(), number: nagadNumber.trim(), type: nagadType, instructions: nagadInstructions.trim(), explicitlyDisabled: !nagadEnabled && !nagadNumber.trim() },
+      rocket: { enabled: rocketEnabled && !!rocketNumber.trim(), number: rocketNumber.trim(), type: rocketType, instructions: rocketInstructions.trim(), explicitlyDisabled: !rocketEnabled && !rocketNumber.trim() },
       bank: {
         enabled: bankEnabled && !!bankNumber,
         number: bankNumber,
@@ -273,7 +286,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                 Bangladesh payment methods (bKash, Nagad, Rocket, Bank Transfer) shown to every customer at subscription checkout.
               </p>
               <p className="text-[11px] text-amber-400/90 mt-1">
-                These settings are GLOBAL: saving here updates the payment numbers for all customers on all devices. Methods that are disabled or have no number are shown to customers as “Coming soon / contact support” with no number. Payment is verified manually — there is no automatic activation.
+                These settings are GLOBAL: saving here updates the payment numbers for all customers on all devices. bKash, Nagad and Rocket are enabled on 01915181309 by default; a method you disable is shown to customers as “Coming soon / contact support” with no number. Payment is verified manually — there is no automatic activation.
               </p>
             </div>
           </div>

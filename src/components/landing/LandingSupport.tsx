@@ -62,7 +62,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
       q: isBn ? 'ইন্টারনেট সাময়িক না থাকলে কি বিক্রি বন্ধ হয়ে যাবে?' : 'How does cloud backup work?',
       a: isBn
         ? 'মোটেও না! লোকাল স্টোরেজ ক্যাশ থাকার কারণে বিক্রি স্বাভাবিক থাকবে এবং ইন্টারনেট এলে অটোম্যাটিক ক্লাউডে সিঙ্ক হয়ে যাবে।'
-        : 'Your data is securely stored in Supabase cloud storage. Changes sync across all logged-in devices.',
+        : 'Your data is stored in Supabase cloud storage and syncs to your other logged-in devices when they load or refresh.',
     },
     {
       q: isBn ? 'আমি কি পরে প্ল্যান পরিবর্তন করতে পারবো?' : 'Can I upgrade or change my plan anytime?',
@@ -80,13 +80,13 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
       q: isBn ? 'একাধিক ডিভাইস থেকে কি ব্যবহার করা যাবে?' : 'Can I use YearInvo on multiple devices?',
       a: isBn
         ? 'হ্যাঁ, ক্লাউড সিঙ্কের মাধ্যমে মোবাইল ও পিসি থেকে একই অ্যাকাউন্টে একই স্টোর পরিচালনা করা যায়।'
-        : 'Yes, cloud sync lets you run the same store from mobile and PC with the same account.',
+        : 'Yes, cloud sync lets you run the same store from mobile and PC with the same account; each device loads the latest saved data.',
     },
     {
       q: isBn ? 'কোন কোন পেমেন্ট মাধ্যম সমর্থিত?' : 'Which payment methods are supported?',
       a: isBn
-        ? 'বাংলাদেশে বিকাশে ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। নগদ, রকেট, ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
-        : 'In Bangladesh you can pay manually via bKash and submit your Transaction ID; we verify it and activate your plan. Nagad, Rocket, bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
+        ? 'বাংলাদেশে বিকাশ, নগদ বা রকেটে — তিনটিই 01915181309 নম্বরে — ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
+        : 'In Bangladesh you can pay manually via bKash, Nagad or Rocket — all on 01915181309 — and submit your Transaction ID; we verify it and activate your plan. Bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
     },
     {
       q: isBn ? 'ফ্রি ট্রায়াল শেষ হলে কী হবে?' : 'What happens after my free trial ends?',
@@ -115,8 +115,8 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'আমার স্টাফরা কি একই দোকান ব্যবহার করতে পারবে?' : 'Can my staff use the same store?',
       a: isBn
-        ? 'হ্যাঁ, Pro ও Premium প্ল্যানে মাল্টি-স্টাফ রোল আছে। প্রত্যেক স্টাফ নিজের লগইন পাবে, আর কে কী দেখবে তা আপনি ঠিক করে দিতে পারবেন।'
-        : 'Yes. Pro and Premium include multi-staff roles — each staff member gets their own login, and you control what they can see and do.',
+        ? 'হ্যাঁ, Premium প্ল্যানে মাল্টি-স্টাফ রোল আছে। প্রত্যেক স্টাফ নিজের লগইন পাবে, আর কে কী দেখবে তা আপনি ঠিক করে দিতে পারবেন।'
+        : 'Yes. The Premium plan includes multi-staff roles — each staff member gets their own login, and you control what they can see and do.',
     },
   ];
 
@@ -260,7 +260,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
                 <div>
                   <p className="text-[11px] font-bold text-slate-400 uppercase">Email Support</p>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">yearinvo@gmail.com</p>
-                  <p className="text-[11px] text-slate-500">support@yearinvo.com</p>
+                  <p className="text-[11px] text-slate-500">yearinvo@gmail.com</p>
                 </div>
               </div>
 

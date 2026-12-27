@@ -201,6 +201,7 @@ export function allocateAdvanceSettlement(args: {
 export const PayrollView: React.FC = () => {
   const {
     user,
+    storeOwnerId,
     expenses,
     addExpense,
     deleteExpense,
@@ -218,36 +219,49 @@ export const PayrollView: React.FC = () => {
     saveSalaryAdjustments: contextSaveSalaryAdjustments,
   } = useApp();
 
-  // Synced with Supabase cloud state
+  // Synced with Supabase cloud state. Cache keys are scoped to the
+  // STORE OWNER (a team member's payroll data belongs to the owner's
+  // store, never their own user id, and never an unscoped/'default' key
+  // shared between accounts). Saves are awaited by callers in sequence
+  // so the whole-collection cloud writes cannot race each other.
   const employees = contextEmployees || [];
-  const saveEmployees = (updated: Employee[]) => {
-    if (contextSaveEmployees) {
-      contextSaveEmployees(updated);
-    }
+  const saveEmployees = async (updated: Employee[]) => {
+    await (contextSaveEmployees as any)?.(updated);
     try {
-      localStorage.setItem(`biz_employees_${user?.id || 'default'}`, JSON.stringify(updated));
+      if (storeOwnerId && !isDemoMode) {
+        localStorage.setItem(`biz_employees_${storeOwnerId}`, JSON.stringify(updated));
+      }
     } catch (e) {}
   };
 
   const payrollPayments = contextPayrollPayments || [];
-  const savePayrollPayments = (updated: PayrollPayment[]) => {
-    if (contextSavePayrollPayments) {
-      contextSavePayrollPayments(updated);
-    }
+  const savePayrollPayments = async (updated: PayrollPayment[]) => {
+    await (contextSavePayrollPayments as any)?.(updated);
     try {
-      localStorage.setItem(`biz_payroll_payments_${user?.id || 'default'}`, JSON.stringify(updated));
+      if (storeOwnerId && !isDemoMode) {
+        localStorage.setItem(`biz_payroll_payments_${storeOwnerId}`, JSON.stringify(updated));
+      }
     } catch (e) {}
   };
 
   const salaryAdjustments = contextSalaryAdjustments || [];
-  const saveSalaryAdjustments = (updated: SalaryAdjustment[]) => {
-    if (contextSaveSalaryAdjustments) {
-      contextSaveSalaryAdjustments(updated);
-    }
+  const saveSalaryAdjustments = async (updated: SalaryAdjustment[]) => {
+    await (contextSaveSalaryAdjustments as any)?.(updated);
     try {
-      localStorage.setItem(`biz_salary_adjustments_${user?.id || 'default'}`, JSON.stringify(updated));
+      if (storeOwnerId && !isDemoMode) {
+        localStorage.setItem(`biz_salary_adjustments_${storeOwnerId}`, JSON.stringify(updated));
+      }
     } catch (e) {}
   };
+
+  const [isSavingEmployee, setIsSavingEmployee] = useState(false);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [isSavingAdjustment, setIsSavingAdjustment] = useState(false);
+  const [deletingAdjustmentId, setDeletingAdjustmentId] = useState<string | null>(null);
+  // Stable id for the payment being created in the open modal, so a
+  // retry after a failed expense sync updates the same record instead
+  // of creating a duplicate payment.
+  const [payPaymentId, setPayPaymentId] = useState('');
 
   // Navigation Tabs inside Payroll
   const [activePayrollTab, setActivePayrollTab] = useState<'dashboard' | 'employees' | 'process' | 'advances' | 'reports'>('dashboard');
@@ -357,12 +371,15 @@ export const PayrollView: React.FC = () => {
     setIsEmployeeModalOpen(true);
   };
 
-  const handleSaveEmployee = (e: React.FormEvent) => {
+  const handleSaveEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingEmployee) return;
     if (!empFullName.trim() || !empPhone.trim()) {
       alert('Please enter employee name and phone number.');
       return;
     }
+    setIsSavingEmployee(true);
+    try {
 
     if (editingEmployee) {
       const updated = employees.map((emp) =>
@@ -384,7 +401,7 @@ export const PayrollView: React.FC = () => {
             }
           : emp
       );
-      saveEmployees(updated);
+      await saveEmployees(updated);
     } else {
       const newEmp: Employee = {
         id: `emp-${Date.now()}`,
@@ -402,15 +419,28 @@ export const PayrollView: React.FC = () => {
         notes: empNotes.trim(),
         createdAt: new Date().toISOString().split('T')[0],
       };
-      saveEmployees([...employees, newEmp]);
+      await saveEmployees([...employees, newEmp]);
     }
 
     setIsEmployeeModalOpen(false);
+    } catch (err: any) {
+      alert(`Could not save the employee: ${err?.message || 'Please try again.'}`);
+    } finally {
+      setIsSavingEmployee(false);
+    }
   };
 
-  const handleDeleteEmployee = (id: string, name: string) => {
+  const handleDeleteEmployee = async (id: string, name: string) => {
+    if (isSavingEmployee) return;
     if (confirm(`Are you sure you want to remove employee "${name}"?`)) {
-      saveEmployees(employees.filter((e) => e.id !== id));
+      setIsSavingEmployee(true);
+      try {
+        await saveEmployees(employees.filter((e) => e.id !== id));
+      } catch (err: any) {
+        alert(`Could not remove the employee: ${err?.message || 'Please try again.'}`);
+      } finally {
+        setIsSavingEmployee(false);
+      }
     }
   };
 
@@ -418,6 +448,7 @@ export const PayrollView: React.FC = () => {
   const openPaySalaryModal = (emp: Employee, existingRecord?: PayrollPayment) => {
     setSelectedEmployeeForPay(emp);
     setExistingPaymentRecord(existingRecord || null);
+    setPayPaymentId(existingRecord?.id || `pay-${Date.now()}`);
 
     const period = existingRecord?.period || selectedMonth;
     setPayPeriod(period);
@@ -500,9 +531,11 @@ export const PayrollView: React.FC = () => {
 
   const handleProcessPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedEmployeeForPay) return;
+    if (!selectedEmployeeForPay || isProcessingPayment) return;
+    setIsProcessingPayment(true);
+    try {
 
-    const paymentId = existingPaymentRecord ? existingPaymentRecord.id : `pay-${Date.now()}`;
+    const paymentId = existingPaymentRecord ? existingPaymentRecord.id : payPaymentId || `pay-${Date.now()}`;
     const paymentDateStr = new Date().toISOString().split('T')[0];
     const totalPaid = previouslyPaid + payingNowClamped;
     const newRemaining = Math.max(0, calculatedNetSalary - totalPaid);
@@ -563,12 +596,15 @@ export const PayrollView: React.FC = () => {
       createdAt: existingPaymentRecord?.createdAt || new Date().toISOString(),
     };
 
-    savePayrollPayments(
-      existingPaymentRecord
+    // Awaited in sequence: both saves write the whole payroll cloud
+    // collection, so firing them together races and can lose one.
+    const paymentAlreadyRecorded = payrollPayments.some((pay) => pay.id === paymentId);
+    await savePayrollPayments(
+      paymentAlreadyRecorded
         ? payrollPayments.map((pay) => (pay.id === paymentId ? updatedPayment : pay))
         : [updatedPayment, ...payrollPayments]
     );
-    saveSalaryAdjustments(allocation.adjustments);
+    await saveSalaryAdjustments(allocation.adjustments);
 
     // Expense sync: the salary-payment expense total for this payment must
     // equal the net CASH actually paid (totalPaid). The advance portion
@@ -608,26 +644,39 @@ export const PayrollView: React.FC = () => {
           .filter((exp) => !(exp.expenseReferenceId === paymentId && (Number(exp.amount) || 0) <= 0));
         importDataJSON(JSON.stringify({ expenses: nextExpenses }));
         try {
-          localStorage.setItem('biz_expenses', JSON.stringify(nextExpenses));
-          if (user?.id) localStorage.setItem(`biz_expenses_${user.id}`, JSON.stringify(nextExpenses));
+          if (storeOwnerId && !isDemoMode) {
+            localStorage.setItem(`biz_expenses_${storeOwnerId}`, JSON.stringify(nextExpenses));
+          }
         } catch (err) {}
-        if (user?.id && !isDemoMode) {
-          await saveUserCloudCollection(user.id, 'expenses', { items: nextExpenses });
+        if (storeOwnerId && !isDemoMode) {
+          await saveUserCloudCollection(storeOwnerId, 'expenses', { items: nextExpenses });
         }
       }
     }
 
     setIsPayModalOpen(false);
+    } catch (err: any) {
+      // The payment record may already be saved; reopening/editing it
+      // reconciles the linked expense, so tell the user exactly that
+      // instead of silently leaving a half-synced payment.
+      alert(
+        `Payment could not be fully saved: ${err?.message || 'Please try again.'} ` +
+          'If the payment appears in the list, edit it and save again to finish syncing its expense.'
+      );
+    } finally {
+      setIsProcessingPayment(false);
+    }
   };
 
   // Handle Adjustment Save
-  const handleSaveAdjustment = (e: React.FormEvent) => {
+  const handleSaveAdjustment = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingAdjustment) return;
     if (!adjEmployeeId || adjAmount <= 0) {
       alert('Please select an employee and enter a valid amount.');
       return;
     }
-
+    setIsSavingAdjustment(true);
     const newAdj: SalaryAdjustmentExt = {
       id: `adj-${Date.now()}`,
       employeeId: adjEmployeeId,
@@ -644,24 +693,39 @@ export const PayrollView: React.FC = () => {
       expenseRecorded: adjType === 'advance',
     };
 
-    saveSalaryAdjustments([newAdj, ...salaryAdjustments]);
+    try {
+      await saveSalaryAdjustments([newAdj, ...salaryAdjustments]);
 
-    // If it's a salary advance paid out, optionally record in expenses
-    if (adjType === 'advance') {
-      const emp = employees.find((e) => e.id === adjEmployeeId);
-      addExpense({
-        title: `Salary Advance - ${emp?.fullName || 'Staff'}`,
-        category: 'Salary',
-        amount: adjAmount,
-        currency: displayCurrency,
-        date: adjDate,
-        note: `Salary advance paid to ${emp?.fullName || 'Staff'} (expensed once here; deducted from net salary payment later, not expensed again). Reason: ${adjReason}`,
-        paymentMethod: 'Cash',
-        expenseReferenceId: newAdj.id,
-      });
+      // If it's a salary advance paid out, record it in expenses.
+      // Awaited: closing the modal before this finished let a second
+      // submit duplicate the advance + expense, and a failure here
+      // left an advance with no expense (double-counted later).
+      if (adjType === 'advance') {
+        const emp = employees.find((e) => e.id === adjEmployeeId);
+        try {
+          await addExpense({
+            title: `Salary Advance - ${emp?.fullName || 'Staff'}`,
+            category: 'Salary',
+            amount: adjAmount,
+            currency: displayCurrency,
+            date: adjDate,
+            note: `Salary advance paid to ${emp?.fullName || 'Staff'} (expensed once here; deducted from net salary payment later, not expensed again). Reason: ${adjReason}`,
+            paymentMethod: 'Cash',
+            expenseReferenceId: newAdj.id,
+          });
+        } catch (expenseErr) {
+          // Roll the adjustment back so retrying cannot duplicate it.
+          await saveSalaryAdjustments(salaryAdjustments).catch(() => {});
+          throw expenseErr;
+        }
+      }
+
+      setIsAdjustmentModalOpen(false);
+    } catch (err: any) {
+      alert(`Could not save the adjustment: ${err?.message || 'Please try again.'}`);
+    } finally {
+      setIsSavingAdjustment(false);
     }
-
-    setIsAdjustmentModalOpen(false);
   };
 
   // Metrics Calculations
@@ -1307,7 +1371,9 @@ export const PayrollView: React.FC = () => {
                       <td className="py-3 px-4 text-right">
                         <button
                           aria-label={`Delete adjustment for ${emp?.fullName || 'employee'}`}
+                          disabled={deletingAdjustmentId === adj.id}
                           onClick={async () => {
+                            if (deletingAdjustmentId) return;
                             const settledAmt = settledById.get(adj.id) || 0;
                             if (adj.type === 'advance' && settledAmt > 0) {
                               alert(
@@ -1316,11 +1382,19 @@ export const PayrollView: React.FC = () => {
                               return;
                             }
                             if (confirm('Delete this adjustment record?')) {
-                              saveSalaryAdjustments(salaryAdjustments.filter((a) => a.id !== adj.id));
-                              // Remove the expense recorded for this advance
-                              // so it does not stay in profit reports.
-                              const linked = expenses.find((exp) => exp.expenseReferenceId === adj.id);
-                              if (linked) await deleteExpense(linked.id);
+                              setDeletingAdjustmentId(adj.id);
+                              try {
+                                // Remove the linked expense FIRST (awaited):
+                                // if it fails, the adjustment stays, so the
+                                // pair never ends up half-deleted.
+                                const linked = expenses.find((exp) => exp.expenseReferenceId === adj.id);
+                                if (linked) await deleteExpense(linked.id);
+                                await saveSalaryAdjustments(salaryAdjustments.filter((a) => a.id !== adj.id));
+                              } catch (err: any) {
+                                alert(`Could not delete the adjustment: ${err?.message || 'Please try again.'}`);
+                              } finally {
+                                setDeletingAdjustmentId(null);
+                              }
                             }
                           }}
                           className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg cursor-pointer"
@@ -1598,9 +1672,10 @@ export const PayrollView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-xs font-bold text-white shadow-md shadow-[#ff5c01]/20 cursor-pointer"
+                  disabled={isSavingEmployee}
+                  className="px-5 py-2 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-[#ff5c01]/20 cursor-pointer"
                 >
-                  {editingEmployee ? 'Save Changes' : 'Add Employee'}
+                  {isSavingEmployee ? 'Saving…' : editingEmployee ? 'Save Changes' : 'Add Employee'}
                 </button>
               </div>
             </form>
@@ -1839,9 +1914,10 @@ export const PayrollView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow-md shadow-emerald-600/20 cursor-pointer"
+                  disabled={isProcessingPayment}
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-emerald-600/20 cursor-pointer"
                 >
-                  Confirm Disbursement ({formatMoney(payingNowClamped)})
+                  {isProcessingPayment ? 'Processing…' : `Confirm Disbursement (${formatMoney(payingNowClamped)})`}
                 </button>
               </div>
             </form>
@@ -1956,9 +2032,10 @@ export const PayrollView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white shadow-md shadow-amber-600/20 cursor-pointer"
+                  disabled={isSavingAdjustment}
+                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-amber-600/20 cursor-pointer"
                 >
-                  Save Record
+                  {isSavingAdjustment ? 'Saving…' : 'Save Record'}
                 </button>
               </div>
             </form>

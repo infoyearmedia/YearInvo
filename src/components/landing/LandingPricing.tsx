@@ -134,7 +134,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'থার্মাল মেমো ইনভয়েস প্রিন্ট' : 'Thermal Invoice & Receipt Printing',
         isBn ? 'কাস্টমার ও সাপ্লায়ার বকেয়া ট্র্যাকিং' : 'Advanced Customer & Supplier Ledger',
         isBn ? 'স্টক অ্যালার্ট ও ডেট এক্সপায়ার্ড অ্যালার্ট' : 'Stock Reorder & Expired Product Warning',
-        isBn ? 'Excel / PDF রিপোর্ট এক্সপোর্ট' : 'Excel & PDF Export for All Reports',
+        isBn ? 'CSV রিপোর্ট এক্সপোর্ট' : 'CSV Export for Reports',
       ],
       notIncluded: [
         isBn ? 'স্ট্যান্ডার্ড POS ক্যাশ কাউন্টার' : 'Standard POS Checkout Terminal',
@@ -166,10 +166,10 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'কাস্টমার ও সাপ্লায়ার বকেয়া ট্র্যাকিং' : 'Advanced Customer & Supplier Ledger',
         isBn ? 'স্টক অ্যালার্ট ও ডেট এক্সপায়ার্ড অ্যালার্ট' : 'Stock Reorder & Expired Product Warning',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার/স্টাফ রোলস' : 'Multi-Staff Roles & Access Controls',
-        isBn ? 'Excel / PDF রিপোর্ট এক্সপোর্ট' : 'Excel & PDF Export for All Reports',
+        isBn ? 'CSV রিপোর্ট এক্সপোর্ট' : 'CSV Export for Reports',
         isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Smart Profit Predictor & Forecasting (coming soon)',
         isBn ? 'নিজস্ব লোগো ও ইনভয়েস ব্র্যান্ডিং' : 'Custom Invoice Branding',
-        isBn ? 'ক্লাউড ডাটা সিঙ্ক ও ব্যাকআপ এক্সপোর্ট' : 'Cloud Data Sync & Backup Export',
+        isBn ? 'ক্লাউড ডাটা সিঙ্ক ও CSV এক্সপোর্ট' : 'Cloud Data Sync & CSV Export',
         isBn ? 'ইমেইল সাপোর্ট' : 'Email Support',
       ],
       notIncluded: [],
@@ -401,8 +401,8 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
               </h4>
               <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                 {isBn
-                  ? 'বাংলাদেশে ম্যানুয়াল পেমেন্ট (বিকাশ) — যাচাইয়ের পর প্ল্যান চালু হয়। আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে; সাপোর্ট ইমেইলে।'
-                  : 'Manual Bangladesh payment (bKash) with verification by our team before activation. International card checkout is coming soon; support is by email.'}
+                  ? 'বাংলাদেশে ম্যানুয়াল পেমেন্ট — বিকাশ, নগদ বা রকেট, তিনটিই 01915181309 নম্বরে; যাচাইয়ের পর প্ল্যান চালু হয়। আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে; সাপোর্ট ইমেইলে।'
+                  : 'Manual Bangladesh payment via bKash, Nagad or Rocket (all on 01915181309), verified before activation. International card checkout is coming soon; support is by email.'}
               </p>
             </div>
           </div>

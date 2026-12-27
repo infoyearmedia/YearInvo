@@ -1724,7 +1724,13 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
 
               <div className="text-center pt-3 text-[11px] text-slate-500 border-t border-dashed border-slate-300">
                 <p>Payment: {selectedOrderForInvoice.paymentMethod} ({selectedOrderForInvoice.paymentStatus})</p>
-                <p className="mt-1">{settings.receiptFooter || 'Thank you for shopping online with us!'}</p>
+                <p className="mt-1">
+                  {/* Strip the old default fake support number if still stored. */}
+                  {(settings.receiptFooter || '')
+                    .replace(/\s*For support:\s*\+?880[\s-]?1700[\s-]?000000\.?/i, '')
+                    .replace(/\+?880[\s-]?1700[\s-]?000000/g, '')
+                    .trim() || 'Thank you for shopping online with us!'}
+                </p>
               </div>
             </div>
           </div>

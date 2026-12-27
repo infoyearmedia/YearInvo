@@ -90,7 +90,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
               >
                 {isBn
                   ? 'দ্রুত বিলিং, অটো স্টক অ্যালার্ট, কাস্টমার বকেয়া খাতা ট্র্যাকিং, বারকোড স্টিকার প্রিন্ট — এআই বিজনেস অ্যাডভাইজর শীঘ্রই আসছে; আপনার দোকানের হিসাব এক জায়গায়।'
-                  : 'Fast billing, automated stock alerts, customer due khata tracking, thermal barcode sticker printing, with an AI Business Advisor coming soon — all in one platform.'}
+                  : 'Fast billing, in-app stock alerts, customer due khata tracking, thermal barcode sticker printing, with an AI Business Advisor coming soon — all in one platform.'}
               </motion.p>
 
               {/* CTAs */}

@@ -46,6 +46,7 @@ export const PosSystem: React.FC = () => {
   const pendingSync: unknown = (appContext as any).pendingSync;
   const {
     user,
+    storeOwnerId,
     setActiveTab,
     products,
     categories,
@@ -136,7 +137,7 @@ export const PosSystem: React.FC = () => {
       if (e.key === 'Enter') {
         if (barcodeBuffer.trim()) {
           const code = barcodeBuffer.trim();
-          const currentStoreId = user?.id || user?.brandName || '';
+          const currentStoreId = storeOwnerId || user?.brandName || '';
           const result = findProductWithStoreCheck(products, code, currentStoreId);
 
           if (result.error === 'different_store') {
@@ -385,7 +386,7 @@ export const PosSystem: React.FC = () => {
                 setSearchQuery(val);
                 // Instant code match check
                 if (val.trim()) {
-                  const currentStoreId = user?.id || user?.brandName || '';
+                  const currentStoreId = storeOwnerId || user?.brandName || '';
                   const result = findProductWithStoreCheck(products, val, currentStoreId);
                   if (result.product) {
                     const matched = result.product;
@@ -404,7 +405,7 @@ export const PosSystem: React.FC = () => {
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && searchQuery.trim()) {
-                  const currentStoreId = user?.id || user?.brandName || '';
+                  const currentStoreId = storeOwnerId || user?.brandName || '';
                   const result = findProductWithStoreCheck(products, searchQuery, currentStoreId);
                   if (result.error === 'different_store') {
                     alert('Product not found in this store.');
