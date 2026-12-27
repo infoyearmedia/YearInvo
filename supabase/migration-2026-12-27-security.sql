@@ -138,10 +138,10 @@ INSERT INTO public.platform_settings (id, data)
 VALUES (
   'payment',
   '{
-    "bkash":  {"enabled": true,  "number": "01880769909", "type": "Personal", "accountName": "YearInvo",
+    "bkash":  {"enabled": true,  "number": "01915181309", "type": "Personal", "accountName": "YearInvo",
                "instructions": "1. Open bKash App or dial *247#\n2. Select Send Money\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below"},
-    "nagad":  {"enabled": true, "number": "01880769909", "type": "Personal", "accountName": "YearInvo", "instructions": "Send Money, then enter TrxID below."},
-    "rocket": {"enabled": true, "number": "01880769909", "type": "Personal", "accountName": "YearInvo", "instructions": "Send Money, then enter TrxID below."},
+    "nagad":  {"enabled": true, "number": "01915181309", "type": "Personal", "accountName": "YearInvo", "instructions": "Send Money, then enter TrxID below."},
+    "rocket": {"enabled": true, "number": "01915181309", "type": "Personal", "accountName": "YearInvo", "instructions": "Send Money, then enter TrxID below."},
     "bank":   {"enabled": false, "number": "", "type": "Bank Account", "accountName": "",
                "bankName": "", "branchName": "", "routingNumber": "", "instructions": ""},
     "receiverName": "YearInvo",

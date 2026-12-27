@@ -145,8 +145,8 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     logoType: 'bkash',
     instructions: {
       accountName: 'YearInvo POS Ltd',
-      accountNumber: '01880769909',
-      note: '1. Go to bKash App -> Send Money\n2. Enter Number: 01880769909\n3. Enter Amount & Reference (Store Name)\n4. Copy TrxID and enter below.',
+      accountNumber: '01915181309',
+      note: '1. Go to bKash App -> Send Money\n2. Enter Number: 01915181309\n3. Enter Amount & Reference (Store Name)\n4. Copy TrxID and enter below.',
     },
     supportedPlans: bdSupportedPlans,
   },
@@ -161,8 +161,8 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     logoType: 'nagad',
     instructions: {
       accountName: 'YearInvo',
-      accountNumber: '01880769909',
-      note: 'Send Money to 01880769909, then enter TrxID below.',
+      accountNumber: '01915181309',
+      note: 'Send Money to 01915181309, then enter TrxID below.',
     },
     supportedPlans: bdSupportedPlans,
   },
@@ -177,8 +177,8 @@ export const PAYMENT_PROVIDERS: PaymentProviderConfig[] = [
     logoType: 'rocket',
     instructions: {
       accountName: 'YearInvo',
-      accountNumber: '01880769909',
-      note: 'Send Money to 01880769909, then enter TrxID below.',
+      accountNumber: '01915181309',
+      note: 'Send Money to 01915181309, then enter TrxID below.',
     },
     supportedPlans: bdSupportedPlans,
   },
@@ -249,9 +249,9 @@ export const getProviderById = (id: string): PaymentProviderConfig | undefined =
 // Subscription money always goes to the platform owner. These values are
 // deliberately NOT read from a customer's store settings.
 export const PLATFORM_BANGLADESH_PAYMENT: Record<string, any> = {
-  bkash: { enabled: true, number: '01880769909', type: 'Personal' },
-  nagad: { enabled: true, number: '01880769909', type: 'Personal' },
-  rocket: { enabled: true, number: '01880769909', type: 'Personal' },
+  bkash: { enabled: true, number: '01915181309', type: 'Personal' },
+  nagad: { enabled: true, number: '01915181309', type: 'Personal' },
+  rocket: { enabled: true, number: '01915181309', type: 'Personal' },
   bank: {
     enabled: false,
     number: '',

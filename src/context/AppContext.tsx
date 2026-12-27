@@ -534,9 +534,9 @@ function parseOwnerPaymentSettings(pData: any): OwnerPaymentSettings {
     const num = typeof value === 'string' ? value.trim() : '';
     return !num || PLACEHOLDERS.has(num) ? fallback : num;
   };
-  const defaultBkashNum = cleanNum(bdMethods?.bkash?.number ?? pData?.paymentNumber ?? pData?.accountNumber, '01880769909');
-  const defaultNagadNum = cleanNum(bdMethods?.nagad?.number, '01880769909');
-  const defaultRocketNum = cleanNum(bdMethods?.rocket?.number, '01880769909');
+  const defaultBkashNum = cleanNum(bdMethods?.bkash?.number ?? pData?.paymentNumber ?? pData?.accountNumber, '01915181309');
+  const defaultNagadNum = cleanNum(bdMethods?.nagad?.number, '01915181309');
+  const defaultRocketNum = cleanNum(bdMethods?.rocket?.number, '01915181309');
   const defaultBankNum = cleanNum(bdMethods?.bank?.number ?? bdMethods?.bank?.accountNumber, '');
 
   const bangladeshConfig: BangladeshPaymentConfig = {
@@ -612,7 +612,7 @@ const defaultSettings: BusinessSettings = {
   paymentSettings: {
     localPaymentEnabled: true,
     paymentMethod: 'bKash',
-    paymentNumber: '01880769909',
+    paymentNumber: '01915181309',
     receiverName: 'YearInvo Store',
     storeName: 'YearInvo Store',
     transactionIdInstruction: 'Copy your transaction ID (TrxID) or Bank Reference Number and enter it below.',
@@ -621,19 +621,19 @@ const defaultSettings: BusinessSettings = {
       methods: {
         bkash: {
           enabled: true,
-          number: '01880769909',
+          number: '01915181309',
           type: 'Personal',
           instructions: '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
         },
         nagad: {
           enabled: true,
-          number: '01880769909',
+          number: '01915181309',
           type: 'Personal',
           instructions: '1. Open Nagad App or dial *167#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
         },
         rocket: {
           enabled: true,
-          number: '01880769909',
+          number: '01915181309',
           type: 'Personal',
           instructions: '1. Open Rocket App or dial *322#\n2. Select "Send Money"\n3. Enter the Rocket Account & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below',
         },
@@ -656,7 +656,7 @@ const defaultSettings: BusinessSettings = {
     qrProvider: 'bKash',
     qrImageUrl: '',
     accountName: 'YearInvo Store',
-    accountNumber: '01880769909',
+    accountNumber: '01915181309',
   },
   onlineBusiness: defaultOnlineBusinessSettings,
 };
