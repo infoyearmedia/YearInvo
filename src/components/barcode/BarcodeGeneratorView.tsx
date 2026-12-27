@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useApp } from '../../context/AppContext';
 import { getDisplayBrandName } from '../../utils/brand';
 import { buildProductQrPayload } from '../../utils/scanner';
+import { clampLabelCopies, defaultLabelCopies, stockLimit } from '../../utils/barcodeProtections';
 import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
 import { jsPDF } from 'jspdf';
@@ -34,9 +35,8 @@ export type PrintLayoutType =
   | 'thermal-30x20'
   | 'thermal-15x30';
 
-const MAX_LABEL_COPIES = 500;
-const clampCopies = (value: unknown): number =>
-  Math.min(MAX_LABEL_COPIES, Math.max(1, Math.floor(Number(value) || 1)));
+// Copies are capped by current stock (stock 25 -> max 25 labels, stock 0 -> none).
+const clampCopies = clampLabelCopies;
 const escapeHtml = (value: unknown): string =>
   String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -81,7 +81,7 @@ export const BarcodeGeneratorView: React.FC = () => {
   const brandName = getDisplayBrandName(settings.brandName) || user?.brandName || 'Store';
 
   const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id || '');
-  const [copiesInput, setCopiesInput] = useState<number>(24);
+  const [copiesInput, setCopiesInput] = useState<number>(() => defaultLabelCopies(products[0]?.currentStock));
   const [codeType, setCodeType] = useState<'barcode' | 'qrcode' | 'both'>('both');
   const [showPrice, setShowPrice] = useState<boolean>(true);
   const [showSKU, setShowSKU] = useState<boolean>(true);
@@ -99,6 +99,9 @@ export const BarcodeGeneratorView: React.FC = () => {
     () => products.find((p) => p.id === selectedProductId) || products[0],
     [products, selectedProductId]
   );
+
+  const selectedStock = stockLimit(selectedProduct?.currentStock);
+  const maxCopies = selectedStock;
 
   const totalProductsCount = products.length;
   const usedCodesCount = generatedProductCodes.length;
@@ -121,6 +124,19 @@ export const BarcodeGeneratorView: React.FC = () => {
     }
   }, [products, selectedProductId]);
 
+  // On product switch default copies = min(24, stock); if stock drops
+  // below the chosen copies, clamp down. Stock 0 -> 0 copies (blocked).
+  const prevProductIdRef = useRef<string>('');
+  useEffect(() => {
+    if (!selectedProduct) return;
+    if (prevProductIdRef.current !== selectedProduct.id) {
+      prevProductIdRef.current = selectedProduct.id;
+      setCopiesInput(defaultLabelCopies(selectedProduct.currentStock));
+    } else {
+      setCopiesInput((prev) => clampCopies(prev, selectedProduct.currentStock));
+    }
+  }, [selectedProduct]);
+
   // Invalidate a generated label whenever anything it was built from
   // changes (product fields, brand, code type, toggles, copies), so a
   // stale label for another product/price can never be printed.
@@ -134,7 +150,7 @@ export const BarcodeGeneratorView: React.FC = () => {
       generatedConfig.sku === (prod.sku || prod.id.slice(0, 8)) &&
       generatedConfig.barcode === (prod.barcode || prod.sku || prod.id || '').trim() &&
       generatedConfig.sellingPrice === (prod.sellingPrice || 0) &&
-      generatedConfig.copies === clampCopies(copiesInput) &&
+      generatedConfig.copies === clampCopies(copiesInput, prod.currentStock) &&
       generatedConfig.codeType === codeType &&
       generatedConfig.showPrice === showPrice &&
       generatedConfig.showSKU === showSKU &&
@@ -156,8 +172,9 @@ export const BarcodeGeneratorView: React.FC = () => {
       sBrand = showBrand
     ): Promise<GeneratedLabelConfig | null> => {
       if (!prod) return null;
+      if (stockLimit(prod.currentStock) <= 0) return null;
 
-      const copies = clampCopies(numCopies);
+      const copies = clampCopies(numCopies, prod.currentStock);
       const barcodeValue = (prod.barcode || prod.sku || prod.id || '').trim();
 
       let barcodeDataUrl = '';
@@ -230,6 +247,10 @@ export const BarcodeGeneratorView: React.FC = () => {
   const handleExplicitGenerate = async () => {
     if (!selectedProduct) {
       alert(language === 'bn' ? 'দয়া করে একটি পণ্য নির্বাচন করুন।' : 'Please select a product first.');
+      return;
+    }
+    if (selectedStock <= 0) {
+      alert(language === 'bn' ? 'স্টক ০ — স্টক না থাকলে লেবেল তৈরি/প্রিন্ট করা যাবে না। আগে স্টক যোগ করুন।' : 'Stock is 0 — labels cannot be generated or printed without stock. Add stock first.');
       return;
     }
     setIsGenerating(true);
@@ -305,7 +326,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           : is30x20
             ? both ? { barW: 17, barH: 9, qr: 10 } : { barW: 26, barH: 8, qr: 11 }
             : both ? { barW: 17, barH: 7, qr: 8 } : { barW: 26, barH: 7, qr: 9 };
-    const cardsHtml = Array.from({ length: clampCopies(config.copies) })
+    const cardsHtml = Array.from({ length: clampCopies(config.copies, selectedStock) })
       .map(
         (_, i) => `
       <div class="sticker-card">
@@ -490,11 +511,15 @@ export const BarcodeGeneratorView: React.FC = () => {
   // job and aborts if recording fails.
   const resolveConfigForOutput = async (): Promise<GeneratedLabelConfig | null> => {
     if (!selectedProduct) return null;
+    if (selectedStock <= 0) {
+      alert(language === 'bn' ? 'স্টক ০ — স্টক না থাকলে লেবেল প্রিন্ট/ডাউনলোড করা যাবে না। আগে স্টক যোগ করুন।' : 'Stock is 0 — labels cannot be printed or downloaded without stock. Add stock first.');
+      return null;
+    }
     let config = generatedConfig;
     if (!config || config.productId !== selectedProduct.id) {
       config = await generateLabelData(
         selectedProduct,
-        clampCopies(copiesInput),
+        clampCopies(copiesInput, selectedProduct.currentStock),
         codeType,
         showPrice,
         showSKU,
@@ -503,7 +528,7 @@ export const BarcodeGeneratorView: React.FC = () => {
       if (config) setGeneratedConfig(config);
     }
     if (!config) return null;
-    const recordResult = recordGeneratedQRCodes(config.productId, clampCopies(config.copies));
+    const recordResult = recordGeneratedQRCodes(config.productId, clampCopies(config.copies, selectedProduct.currentStock));
     if (!recordResult.success) {
       alert(
         language === 'bn'
@@ -594,7 +619,7 @@ export const BarcodeGeneratorView: React.FC = () => {
         const cellHeight = (pageHeight - marginY * 2 - (rows - 1) * 2.5) / rows; // ~32mm
 
         let currentCopy = 0;
-        const totalCopies = clampCopies(config.copies);
+        const totalCopies = clampCopies(config.copies, selectedStock);
 
         while (currentCopy < totalCopies) {
           if (currentCopy > 0) {
@@ -732,7 +757,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           format: [heightMm, widthMm],
         });
 
-        for (let i = 0; i < clampCopies(config.copies); i++) {
+        for (let i = 0; i < clampCopies(config.copies, selectedStock); i++) {
           if (i > 0) {
             pdf.addPage([heightMm, widthMm], widthMm >= heightMm ? 'landscape' : 'portrait');
           }
@@ -1107,6 +1132,12 @@ export const BarcodeGeneratorView: React.FC = () => {
                     {formatCurrency(selectedProduct.sellingPrice)}
                   </strong>
                 </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500">{language === 'bn' ? 'বর্তমান স্টক:' : 'Current Stock:'}</span>
+                  <strong className={selectedStock > 0 ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-rose-600 dark:text-rose-400 font-black'}>
+                    {selectedStock} {language === 'bn' ? 'টি' : 'pcs'}
+                  </strong>
+                </div>
                 <div className="flex justify-between items-center pt-1 border-t border-slate-200/50 dark:border-slate-700/50 text-[11px]">
                   <span className="text-slate-500">{language === 'bn' ? 'দোকানের নাম (লেবেলে ছাপা হবে):' : 'Brand Name (printed on label):'}</span>
                   <span className="font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[160px]">
@@ -1233,11 +1264,12 @@ export const BarcodeGeneratorView: React.FC = () => {
             <div className="relative">
               <input
                 type="number"
-                min="1"
-                max="500"
+                min={selectedStock > 0 ? '1' : '0'}
+                max={maxCopies}
+                disabled={selectedStock <= 0}
                 value={copiesInput}
                 onChange={(e) => {
-                  setCopiesInput(clampCopies(e.target.value));
+                  setCopiesInput(clampCopies(e.target.value, selectedStock));
                   setGeneratedConfig(null);
                 }}
                 className="w-full px-4 py-2.5 text-sm font-black bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
@@ -1252,8 +1284,9 @@ export const BarcodeGeneratorView: React.FC = () => {
                 <button
                   key={num}
                   type="button"
+                  disabled={selectedStock <= 0 || num > selectedStock}
                   onClick={() => {
-                    setCopiesInput(clampCopies(num));
+                    setCopiesInput(clampCopies(num, selectedStock));
                     setGeneratedConfig(null);
                   }}
                   className={`py-1.5 text-xs font-black rounded-xl border transition-all cursor-pointer ${
@@ -1272,6 +1305,15 @@ export const BarcodeGeneratorView: React.FC = () => {
                 ? '💡 ১টি A4 পেজে সাধারণত ২৪টি স্টিকার ধরে (৩×৮ গ্রিড)।'
                 : '💡 Standard A4 sheet fits 24 labels (3×8 grid).'}
             </p>
+            <p className={`text-[11px] font-bold ${selectedStock > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+              {selectedStock > 0
+                ? language === 'bn'
+                  ? `স্টক ${selectedStock}টি — সর্বোচ্চ ${maxCopies}টি লেবেল তৈরি করা যাবে, স্টকের বেশি নয়।`
+                  : `Stock ${selectedStock} pcs — maximum ${maxCopies} labels, never more than stock.`
+                : language === 'bn'
+                  ? 'স্টক ০ — স্টক না থাকলে লেবেল তৈরি/প্রিন্ট করা যাবে না। আগে স্টক যোগ করুন।'
+                  : 'Stock is 0 — labels cannot be generated or printed without stock. Add stock first.'}
+            </p>
           </div>
         </div>
 
@@ -1281,7 +1323,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           <button
             type="button"
             onClick={handleExplicitGenerate}
-            disabled={isGenerating || !selectedProduct}
+            disabled={isGenerating || !selectedProduct || selectedStock <= 0}
             className="w-full sm:w-auto px-8 py-3.5 font-black text-sm rounded-2xl transition-all flex items-center justify-center gap-2.5 cursor-pointer bg-gradient-to-r from-[#ff5c01] to-[#e05100] hover:from-[#e05100] hover:to-[#c44300] text-white shadow-xl shadow-[#ff5c01]/25 hover:scale-[1.02] disabled:opacity-50"
           >
             {isGenerating ? (

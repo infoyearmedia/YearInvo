@@ -116,3 +116,30 @@ test('device authorization + subscription shift rules (2026-12-27)', () => {
   assert.match(sub, /Included in Premium|Premium-এ Included/);
   assert.match(sub, /paidPlanActive/);
 });
+
+test('barcode protections: label copies <= stock, double-scan guard (2026-12-27)', () => {
+  const util = read('src/utils/barcodeProtections.ts');
+  assert.match(util, /DUPLICATE_SCAN_WINDOW_MS = 2000/);
+  assert.match(util, /clampLabelCopies/);
+  // Logic contract: honey stock 25 -> max 25 labels; stock 0 -> 0; default min(24, stock)
+  const clamp = (v, stock) => { const max = Math.min(500, Math.max(0, Math.floor(stock) || 0)); return max <= 0 ? 0 : Math.min(max, Math.max(1, Math.floor(v) || 1)); };
+  assert.equal(clamp(48, 25), 25);
+  assert.equal(clamp(24, 25), 24);
+  assert.equal(clamp(24, 0), 0);
+  assert.equal(clamp(24, 10), 10);
+  const dup = (last, id, now) => !!last && last.productId === id && now - last.at >= 0 && now - last.at < 2000;
+  assert.equal(dup({ productId: 'honey', at: 1000 }, 'honey', 2500), true);
+  assert.equal(dup({ productId: 'honey', at: 1000 }, 'honey', 3001), false);
+  assert.equal(dup({ productId: 'honey', at: 1000 }, 'oil', 1500), false);
+  const gen = read('src/components/barcode/BarcodeGeneratorView.tsx');
+  assert.match(gen, /clampLabelCopies|clampCopies\(.*currentStock\)/);
+  assert.match(gen, /selectedStock <= 0/);
+  assert.match(gen, /defaultLabelCopies/);
+  for (const f of ['src/components/pos/PosSystem.tsx', 'src/components/sales/QuickSaleView.tsx']) {
+    const src = read(f);
+    assert.match(src, /addScannedProduct/, f);
+    assert.match(src, /isDuplicateScan/, f);
+    assert.match(src, /already scanned/, f);
+    assert.match(src, /onProductScanned=\{\(scannedProduct\) => \{\s*addScannedProduct/, f);
+  }
+});

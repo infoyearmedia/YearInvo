@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Sale, Product } from '../../types';
 import { QuickReceiptModal } from './QuickReceiptModal';
 import { CustomerSelector } from '../common/CustomerSelector';
 import { DeviceAuthorizationGuard } from '../common/DeviceAuthorizationGuard';
 import { findProductWithStoreCheck } from '../../utils/scanner';
+import { isDuplicateScan, LastScan } from '../../utils/barcodeProtections';
 import { roundMoney } from '../../utils/format';
 import { playSuccessSound, playBeepSound } from '../../utils/audio';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
@@ -69,6 +70,40 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
   const [searchQuery, setSearchQuery] = useState('');
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [lastScannedProductId, setLastScannedProductId] = useState<string | null>(null);
+  const [scanNotice, setScanNotice] = useState<string | null>(null);
+  const lastScanRef = useRef<LastScan | null>(null);
+  const scanNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cartRef = useRef(cart);
+  cartRef.current = cart;
+
+  // Accidental double-scan protection: same product scanned again within
+  // 2 seconds (camera, gun via search box, or manual Enter) does not add
+  // a second quantity. After 2s an intentional second piece adds qty+1,
+  // capped at stock (addToCart also caps).
+  const addScannedProduct = (prod: Product): boolean => {
+    const showNotice = (msg: string) => {
+      setScanNotice(msg);
+      if (scanNoticeTimerRef.current) clearTimeout(scanNoticeTimerRef.current);
+      scanNoticeTimerRef.current = setTimeout(() => setScanNotice(null), 3000);
+    };
+    if (isDuplicateScan(lastScanRef.current, prod.id)) {
+      showNotice(language === 'bn'
+        ? `⚠️ "${prod.name}" ইতিমধ্যে স্ক্যান হয়েছে — পরিমাণ (quantity) চেক করুন। ভুলে দুইবার স্ক্যান হলে দ্বিতীয়টি যোগ হয়নি।`
+        : `⚠️ "${prod.name}" already scanned — please check quantity. The accidental second scan was not added.`);
+      return false;
+    }
+    const inCart = cartRef.current.find((i) => i.product.id === prod.id)?.quantity || 0;
+    if (inCart >= prod.currentStock) {
+      showNotice(language === 'bn'
+        ? `⚠️ "${prod.name}" স্টকের বেশি যোগ করা যাবে না (স্টক ${prod.currentStock}টি)।`
+        : `⚠️ Cannot add more than stock for "${prod.name}" (stock ${prod.currentStock}).`);
+      return false;
+    }
+    lastScanRef.current = { productId: prod.id, at: Date.now() };
+    addToCart(prod);
+    setLastScannedProductId(prod.id);
+    return true;
+  };
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [isAddCustModalOpen, setIsAddCustModalOpen] = useState(false);
   const [newCustName, setNewCustName] = useState('');
@@ -239,6 +274,11 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
   return (
     <DeviceAuthorizationGuard moduleName="Quick Counter Sale">
       <div className="space-y-4">
+        {scanNotice && (
+          <div role="alert" className="px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-bold">
+            {scanNotice}
+          </div>
+        )}
         {/* Top Clean Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass-card border border-white/20 dark:border-white/10 rounded-2xl p-4 shadow-xl">
           <div className="flex items-center gap-3">
@@ -289,8 +329,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                         matched.currentStock > 0 &&
                         matched.status !== 'out_of_stock'
                       ) {
-                        addToCart(matched);
-                        playBeepSound();
+                        if (addScannedProduct(matched)) playBeepSound();
                         setSearchQuery('');
                       }
                     }
@@ -310,8 +349,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                       } else if (matched.currentStock <= 0 || matched.status === 'out_of_stock') {
                         alert(`"${matched.name}" ${t('outOfStock') || 'is out of stock!'}`);
                       } else {
-                        addToCart(matched);
-                        playBeepSound();
+                        if (addScannedProduct(matched)) playBeepSound();
                         setSearchQuery('');
                       }
                     }
@@ -964,8 +1002,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
         products={products}
         language={language}
         onProductScanned={(scannedProduct) => {
-          addToCart(scannedProduct);
-          setLastScannedProductId(scannedProduct.id);
+          addScannedProduct(scannedProduct);
         }}
       />
 
