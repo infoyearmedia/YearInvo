@@ -166,11 +166,11 @@ export const BarcodeGeneratorView: React.FC = () => {
           const canvas = document.createElement('canvas');
           JsBarcode(canvas, barcodeValue, {
             format: 'CODE128',
-            width: 2,
-            height: 55,
+            width: 3,
+            height: 70,
             displayValue: true,
-            fontSize: 13,
-            margin: 6,
+            fontSize: 15,
+            margin: 24,
             background: '#ffffff',
             lineColor: '#000000',
           });
@@ -188,8 +188,8 @@ export const BarcodeGeneratorView: React.FC = () => {
           const qrPayload = buildProductQrPayload(prod);
 
           qrDataUrl = await QRCode.toDataURL(qrPayload, {
-            width: 250,
-            margin: 1,
+            width: 400,
+            margin: 2,
             color: {
               dark: '#000000',
               light: '#ffffff',
@@ -291,6 +291,20 @@ export const BarcodeGeneratorView: React.FC = () => {
       labelH = '15mm';
     }
 
+    // Exact physical code sizes in mm (CSS px were 5-10mm and failed
+    // decode at 203dpi thermal in 2026-12-27 testing). Barcode image
+    // is stretched to its box (object-fit: fill) like the PDF path;
+    // contain shrank it by aspect ratio to ~18mm on a 50mm label.
+    const both = config.codeType === 'both';
+    const dims = isA4
+      ? both ? { barW: 42, barH: 12, qr: 13 } : { barW: 52, barH: 14, qr: 15 }
+      : is50x30
+        ? both ? { barW: 32, barH: 12, qr: 13 } : { barW: 46, barH: 13, qr: 16 }
+        : is40x30
+          ? both ? { barW: 24, barH: 11, qr: 11 } : { barW: 36, barH: 13, qr: 15 }
+          : is30x20
+            ? both ? { barW: 17, barH: 9, qr: 10 } : { barW: 26, barH: 8, qr: 11 }
+            : both ? { barW: 17, barH: 7, qr: 8 } : { barW: 26, barH: 7, qr: 9 };
     const cardsHtml = Array.from({ length: clampCopies(config.copies) })
       .map(
         (_, i) => `
@@ -342,7 +356,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           }
           body {
             margin: 0;
-            padding: ${isA4 ? '6mm' : '0'};
+            padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background: #ffffff;
             color: #000000;
@@ -389,13 +403,17 @@ export const BarcodeGeneratorView: React.FC = () => {
               text-align: center;
               page-break-after: always;
               break-after: page;
+            }
+            .sticker-card:last-child {
+              page-break-after: auto;
+              break-after: auto;
               overflow: hidden;
             }
           `
           }
 
           .brand-text {
-            font-size: ${is30x20 || is15x30 ? '7px' : '9px'};
+            font-size: ${is30x20 || is15x30 ? '1.9mm' : '2.3mm'};
             font-weight: 800;
             letter-spacing: 0.5px;
             text-transform: uppercase;
@@ -407,7 +425,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             text-overflow: ellipsis;
           }
           .product-title {
-            font-size: ${is30x20 || is15x30 ? '8px' : '9.5px'};
+            font-size: ${is30x20 || is15x30 ? '2.1mm' : '2.6mm'};
             font-weight: 700;
             line-height: 1.1;
             white-space: nowrap;
@@ -426,13 +444,13 @@ export const BarcodeGeneratorView: React.FC = () => {
             overflow: hidden;
           }
           .barcode-img {
-            max-height: ${is30x20 || is15x30 ? '18px' : isA4 ? '36px' : '26px'};
-            max-width: 95%;
-            object-fit: contain;
+            width: ${dims.barW}mm;
+            height: ${dims.barH}mm;
+            object-fit: fill;
           }
           .qr-img {
-            max-height: ${is30x20 || is15x30 ? '20px' : isA4 ? '38px' : '28px'};
-            max-width: ${is30x20 || is15x30 ? '20px' : isA4 ? '38px' : '28px'};
+            width: ${dims.qr}mm;
+            height: ${dims.qr}mm;
             object-fit: contain;
           }
           .footer-row {
@@ -442,7 +460,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             width: 100%;
             border-top: 0.5px solid #dddddd;
             padding-top: 1px;
-            font-size: ${is30x20 || is15x30 ? '7px' : '8.5px'};
+            font-size: ${is30x20 || is15x30 ? '2mm' : '2.4mm'};
           }
           .sku-text {
             font-family: monospace;
@@ -1758,6 +1776,14 @@ export const BarcodeGeneratorView: React.FC = () => {
                   </button>
                 </div>
               </div>
+
+              {(activePrintLayout === 'thermal-30x20' || activePrintLayout === 'thermal-15x30') && codeType === 'both' && (
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl px-3 py-2">
+                  {language === 'bn'
+                    ? 'সতর্কতা: 30mm ছোট লেবেলে বারকোড+QR দুটো একসাথে 203dpi প্রিন্টারে নির্ভরযোগ্যভাবে স্ক্যান নাও হতে পারে (টেস্টে fail)। এই সাইজে শুধু Barcode অথবা শুধু QR ব্যবহার করুন, দুটো চাইলে 50×30mm নিন।'
+                    : 'Warning: barcode+QR together on a 30mm label may not scan reliably on a 203dpi printer (failed in testing). Use barcode-only or QR-only at this size, or 50x30mm for both.'}
+                </p>
+              )}
 
               {/* Sample Render Box */}
               <div className="p-5 bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center">
