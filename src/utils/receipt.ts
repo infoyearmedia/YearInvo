@@ -1,4 +1,5 @@
 import type { Sale } from '../types';
+import QRCode from 'qrcode';
 
 /**
  * Thermal receipt print + invoice image share (2026-12-27).
@@ -16,9 +17,28 @@ export interface ReceiptMeta {
   storePhone?: string;
   storeAddress?: string;
   formatCurrency: (n: number) => string;
+  /** Public online invoice URL for this sale (QR target). */
+  invoiceUrl?: string;
 }
 
-export function thermalReceiptHtml(sale: Sale, meta: ReceiptMeta, width: ThermalWidth): string {
+export const YEARINVO_URL = 'https://yearinvo.vercel.app';
+
+/** Public invoice link: scan opens this sale online (total/paid/due/status). */
+export function publicInvoiceUrl(sale: Sale): string {
+  const base = typeof window !== 'undefined' && window.location?.origin
+    ? window.location.origin + window.location.pathname
+    : YEARINVO_URL + '/';
+  return `${base}?invoice=${encodeURIComponent(sale.invoiceNo)}`;
+}
+
+export async function invoiceQrDataUrl(sale: Sale, meta: ReceiptMeta, width = 480): Promise<string> {
+  return QRCode.toDataURL(meta.invoiceUrl || publicInvoiceUrl(sale), {
+    width, margin: 2, errorCorrectionLevel: 'M',
+    color: { dark: '#000000', light: '#ffffff' },
+  });
+}
+
+export function thermalReceiptHtml(sale: Sale, meta: ReceiptMeta, width: ThermalWidth, qrDataUrl?: string): string {
   const printable = width === 80 ? 72 : 48;
   const base = width === 80 ? 12 : 10.5;
   const f = meta.formatCurrency;
@@ -57,15 +77,20 @@ ${sale.tax > 0 ? `<div class="tot"><span>Tax</span><span>${esc(f(sale.tax))}</sp
 ${sale.dueAmount > 0 ? `<div class="tot b"><span>Due</span><span>${esc(f(sale.dueAmount))}</span></div>` : ''}
 ${sale.changeAmount > 0 ? `<div class="tot"><span>Change</span><span>${esc(f(sale.changeAmount))}</span></div>` : ''}
 <div class="hr"></div>
+${qrDataUrl ? `<div class="c" style="margin-top:3mm"><img src="${qrDataUrl}" alt="Invoice QR" style="width:${width === 80 ? 22 : 16}mm;height:${width === 80 ? 22 : 16}mm" /></div>
+<p class="c small b">Scan to view invoice online</p>
+<p class="c small">অনলাইনে ইনভয়েস দেখুন</p>` : ''}
 <p class="c small">Thank you for your business!</p>
-<p class="c small">Powered by YearInvo</p>
+<p class="c small">Powered by YearInvo • yearinvo.vercel.app</p>
 </body></html>`;
 }
 
-export function printThermalReceipt(sale: Sale, meta: ReceiptMeta, width: ThermalWidth): void {
+export async function printThermalReceipt(sale: Sale, meta: ReceiptMeta, width: ThermalWidth): Promise<void> {
   const w = window.open('', '_blank', 'width=420,height=640');
   if (!w) { window.print(); return; }
-  w.document.write(thermalReceiptHtml(sale, meta, width));
+  let qr = '';
+  try { qr = await invoiceQrDataUrl(sale, meta); } catch { /* receipt still prints without QR */ }
+  w.document.write(thermalReceiptHtml(sale, meta, width, qr));
   w.document.close();
   w.focus();
   setTimeout(() => { w.print(); }, 250);
@@ -75,7 +100,7 @@ export function printThermalReceipt(sale: Sale, meta: ReceiptMeta, width: Therma
 export async function invoiceImageFile(sale: Sale, meta: ReceiptMeta): Promise<File> {
   const W = 880;
   const rowH = 44;
-  const H = 560 + sale.items.length * rowH + 320;
+  const H = 560 + sale.items.length * rowH + 560;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d')!;
@@ -119,11 +144,24 @@ export async function invoiceImageFile(sale: Sale, meta: ReceiptMeta): Promise<F
   line('GRAND TOTAL', f(sale.total), true, '#0f172a');
   line(`Paid (${sale.paymentMethod === 'bKash/Mobile' ? 'Mobile Banking' : sale.paymentMethod})`, f(sale.paidAmount), false, '#059669');
   if (sale.dueAmount > 0) line('Due', f(sale.dueAmount), true, '#e11d48');
-  y += 70;
+  y += 56;
+  try {
+    const qrUrl = await invoiceQrDataUrl(sale, meta, 440);
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error('qr')); img.src = qrUrl; });
+    const qrSize = 220;
+    ctx.drawImage(img, (W - qrSize) / 2, y, qrSize, qrSize);
+    y += qrSize + 42;
+    ctx.font = 'bold 27px Arial'; ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+    ctx.fillText('Scan to view invoice online', W / 2, y);
+    ctx.font = '25px Arial'; ctx.fillStyle = '#475569';
+    ctx.fillText('অনলাইনে ইনভয়েস দেখুন', W / 2, y + 38);
+    y += 92;
+  } catch { /* image still valid without QR */ }
   ctx.font = '26px Arial'; ctx.fillStyle = '#64748b'; ctx.textAlign = 'center';
   ctx.fillText('Thank you for your business!', W / 2, y);
   ctx.font = '22px Arial';
-  ctx.fillText('Powered by YearInvo', W / 2, y + 38);
+  ctx.fillText('Powered by YearInvo • yearinvo.vercel.app', W / 2, y + 38);
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('image failed'))), 'image/png'));
   return new File([blob], `invoice-${sale.invoiceNo}.png`, { type: 'image/png' });

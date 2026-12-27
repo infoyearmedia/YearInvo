@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sale } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { getCustomerStoreName } from '../../utils/brand';
-import { shareInvoiceImage } from '../../utils/receipt';
+import { shareInvoiceImage, publicInvoiceUrl, invoiceQrDataUrl } from '../../utils/receipt';
 import {
   X,
   Share2,
@@ -24,7 +24,9 @@ interface ShareInvoiceModalProps {
 }
 
 export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({ sale, isOpen, onClose }) => {
-  const { settings, user, customers, formatCurrency } = useApp();
+  const { settings, user, customers, formatCurrency, isDemoMode } = useApp();
+  const [qrUrl, setQrUrl] = useState('');
+  useEffect(() => { if (isOpen && sale) invoiceQrDataUrl(sale, { storeName: '', formatCurrency }, 440).then(setQrUrl).catch(() => {}); }, [isOpen, sale, formatCurrency]);
 
   const [copied, setCopied] = useState(false);
 
@@ -38,7 +40,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({ sale, isOp
   const customerEmail = saleCustomer?.email || '';
 
   const rawBrand = settings.brandName || user?.brandName || '';
-  const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'Our Store';
+  const storeName = isDemoMode ? (rawBrand || 'Demo Store') : (getCustomerStoreName(rawBrand) || (rawBrand && !/demo/i.test(rawBrand) ? rawBrand : '') || 'Our Store');
   const storePhone = settings.phone || user?.mobile || '';
 
   // Generate clean text summary for messaging apps
@@ -59,7 +61,7 @@ ${(sale.dueAmount || 0) > 0 ? `DUE AMOUNT: ${formatCurrency((sale.dueAmount || 0
 ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
 `.trim();
 
-  const currentUrl = window.location.origin + window.location.pathname + `?invoice=${sale.invoiceNo}`;
+  const currentUrl = publicInvoiceUrl(sale);
   const shareSummaryWithUrl = `${invoiceText}\n\nView Invoice Online: ${currentUrl}`;
 
   const handleCopyText = async () => {
@@ -75,7 +77,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
   const [imageMsg, setImageMsg] = useState('');
   const handleShareImage = async () => {
     try {
-      const result = await shareInvoiceImage(sale, { storeName, storePhone, storeAddress: settings.address, formatCurrency });
+      const result = await shareInvoiceImage(sale, { storeName, storePhone, storeAddress: settings.address, formatCurrency, invoiceUrl: currentUrl });
       setImageMsg(result === 'shared' ? 'Invoice image shared ✓' : 'Invoice image downloaded — WhatsApp-এ attach করে পাঠান');
     } catch (err) {
       console.log('Image share dismissed', err);
@@ -268,6 +270,11 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                   <span>{formatCurrency((sale.dueAmount || 0))}</span>
                 </div>
               )}
+              <div className="text-center pt-2">
+                {qrUrl && <img src={qrUrl} alt="Scan to view invoice online" className="w-24 h-24 mx-auto" />}
+                <p className="text-[11px] font-extrabold text-slate-800 dark:text-slate-100">Scan to view invoice online</p>
+                <p className="text-[10px] text-slate-500">অনলাইনে ইনভয়েস দেখুন • Powered by YearInvo</p>
+              </div>
             </div>
           </div>
         </div>

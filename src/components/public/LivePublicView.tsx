@@ -97,6 +97,8 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
         total: num(pick(r, 'total', 'grandTotal', 'grand_total')),
         paidAmount: num(pick(r, 'paidAmount', 'paid_amount', 'paid')),
         dueAmount: num(pick(r, 'dueAmount', 'due_amount', 'due')),
+        paymentMethod: pick(r, 'paymentMethod', 'payment_method', 'method') || 'Cash',
+        customerName: pick(r, 'customerName', 'customer_name') || '',
         subtotal: num(pick(r, 'subtotal', 'subTotal')),
         discount: num(pick(r, 'discount')),
         tax: num(pick(r, 'tax')),
@@ -505,12 +507,18 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                     <span>Paid Amount</span>
                     <span>{formatCurrency(targetInvoice.paidAmount)}</span>
                   </div>
-                  {targetInvoice.dueAmount > 0 && (
-                    <div className="flex justify-between text-rose-600 font-black text-sm pt-1">
-                      <span>Remaining Due</span>
-                      <span>{formatCurrency(targetInvoice.dueAmount)}</span>
-                    </div>
-                  )}
+                  <div className={`flex justify-between font-black text-sm pt-1 ${targetInvoice.dueAmount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                    <span>{isBn ? 'বাকি (Due)' : 'Remaining Due'}</span>
+                    <span>{formatCurrency(targetInvoice.dueAmount)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600 dark:text-slate-300 font-bold">
+                    <span>{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</span>
+                    <span>{targetInvoice.paymentMethod === 'bKash/Mobile' ? 'Mobile Banking' : (targetInvoice.paymentMethod || 'Cash')}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600 dark:text-slate-300 font-bold">
+                    <span>{isBn ? 'পেমেন্ট অবস্থা' : 'Payment Status'}</span>
+                    <span>{targetInvoice.dueAmount > 0 ? (targetInvoice.paidAmount > 0 ? 'Partially Paid' : 'Due') : 'Fully Paid'}</span>
+                  </div>
                 </div>
 
                 {/* Status Badge */}

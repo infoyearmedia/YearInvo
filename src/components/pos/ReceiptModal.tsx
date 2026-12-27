@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sale } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { getCustomerStoreName } from '../../utils/brand';
 import { ShareInvoiceModal } from '../sales/ShareInvoiceModal';
-import { printThermalReceipt, type ThermalWidth } from '../../utils/receipt';
+import { printThermalReceipt, publicInvoiceUrl, invoiceQrDataUrl, type ThermalWidth } from '../../utils/receipt';
 import {
   X,
   Printer,
@@ -19,20 +19,27 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClose }) => {
-  const { settings, user, formatCurrency } = useApp();
+  const { settings, user, formatCurrency, isDemoMode } = useApp();
   const [isShareOpen, setIsShareOpen] = useState(false);
-
-  if (!isOpen || !sale) return null;
-
   const [thermalWidth, setThermalWidth] = useState<ThermalWidth>(() =>
     (localStorage.getItem('biz_thermal_width') === '58' ? 58 : 80));
+  const [qrUrl, setQrUrl] = useState('');
+  useEffect(() => {
+    if (!isOpen || !sale) return;
+    let live = true;
+    invoiceQrDataUrl(sale, { storeName: '', formatCurrency }, 440)
+      .then((u) => { if (live) setQrUrl(u); }).catch(() => {});
+    return () => { live = false; };
+  }, [isOpen, sale, formatCurrency]);
+
+  if (!isOpen || !sale) return null;
   const handlePrint = () => {
     localStorage.setItem('biz_thermal_width', String(thermalWidth));
-    printThermalReceipt(sale, { storeName: getCustomerStoreName(settings.brandName || user?.brandName || '') || settings.brandName || 'My Store', storePhone: settings.phone || user?.mobile || '', storeAddress: settings.address, formatCurrency }, thermalWidth);
+    printThermalReceipt(sale, { storeName, invoiceUrl: publicInvoiceUrl(sale), storePhone: settings.phone || user?.mobile || '', storeAddress: settings.address, formatCurrency }, thermalWidth);
   };
 
   const rawBrand = settings.brandName || user?.brandName || '';
-  const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'My Store';
+  const storeName = isDemoMode ? (rawBrand || 'Demo Store') : (getCustomerStoreName(rawBrand) || (rawBrand && !/demo/i.test(rawBrand) ? rawBrand : '') || 'My Store');
   const storePhone = settings.phone || user?.mobile || '';
   const cashierName = sale.cashierName || user?.ownerName || 'Cashier';
 
@@ -213,6 +220,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                   {(sale.dueAmount || 0) > 0 ? 'PARTIALLY PAID' : 'PAID IN FULL'}
                 </span>
               </div>
+            </div>
+
+            {/* Online invoice QR */}
+            <div className="text-center space-y-1 pt-1">
+              {qrUrl && <img src={qrUrl} alt="Scan to view invoice online" className="w-28 h-28 mx-auto" />}
+              <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">Scan to view invoice online</p>
+              <p className="text-[11px] text-slate-500">অনলাইনে ইনভয়েস দেখুন • Total / Paid / Due</p>
+              <p className="text-[10px] text-slate-400">Powered by YearInvo • yearinvo.vercel.app</p>
             </div>
           </div>
 
