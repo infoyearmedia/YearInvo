@@ -3,6 +3,7 @@ import { Sale } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { getCustomerStoreName } from '../../utils/brand';
 import { ShareInvoiceModal } from '../sales/ShareInvoiceModal';
+import { printThermalReceipt, type ThermalWidth } from '../../utils/receipt';
 import {
   X,
   Printer,
@@ -23,8 +24,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
 
   if (!isOpen || !sale) return null;
 
+  const [thermalWidth, setThermalWidth] = useState<ThermalWidth>(() =>
+    (localStorage.getItem('biz_thermal_width') === '58' ? 58 : 80));
   const handlePrint = () => {
-    window.print();
+    localStorage.setItem('biz_thermal_width', String(thermalWidth));
+    printThermalReceipt(sale, { storeName: getCustomerStoreName(settings.brandName || user?.brandName || '') || settings.brandName || 'My Store', storePhone: settings.phone || user?.mobile || '', storeAddress: settings.address, formatCurrency }, thermalWidth);
   };
 
   const rawBrand = settings.brandName || user?.brandName || '';
@@ -213,6 +217,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
           </div>
 
           {/* Action Buttons Footer */}
+          <div className="flex items-center justify-center gap-2 px-5 pt-3 print:hidden">
+            <span className="text-[11px] font-bold text-slate-500">Thermal:</span>
+            {([80, 58] as ThermalWidth[]).map((w) => (
+              <button key={w} onClick={() => setThermalWidth(w)}
+                className={`px-3 py-1 rounded-lg text-[11px] font-black cursor-pointer ${thermalWidth === w ? 'bg-[#ff5c01] text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`}>
+                {w}mm
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-3 gap-2 px-5 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 print:hidden">
             <button
               onClick={handlePrint}

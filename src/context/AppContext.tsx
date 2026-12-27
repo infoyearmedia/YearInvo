@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { generateUniqueSku, generateUniqueBarcode } from '../utils/scanner';
 import { compressImage } from '../utils/imageCompressor';
+import { saveViewState, loadViewState, consumePendingRestore, markPendingRestore } from '../utils/viewState';
 import { supabase } from '../lib/supabase';
 import {
   getSupabaseSubscriptionRequests,
@@ -1168,7 +1169,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // profile re-sync must not reset the tab mid-work.
       if (initialTabForUserRef.current !== sbUser.id) {
         initialTabForUserRef.current = sbUser.id;
-        setActiveTabState(isAdmin ? 'owner' : 'dashboard');
+        // Reload/update must return to the tab in use, not Dashboard.
+        // App's canAccessTab still gates permissions/plan/device.
+        const pending = consumePendingRestore();
+        const scope = `${profile.storeOwnerId || profile.id}_${profile.id}`;
+        const saved = loadViewState(scope);
+        const restoreTab = pending?.tab || saved?.tab;
+        if (restoreTab && restoreTab !== 'owner') {
+          setActiveTabState(restoreTab);
+          const y = pending?.scrollY || saved?.scrollY || 0;
+          if (y > 0) setTimeout(() => { const m = document.querySelector('main'); if (m) m.scrollTop = y; window.scrollTo(0, y); }, 600);
+        } else {
+          setActiveTabState(isAdmin ? 'owner' : 'dashboard');
+        }
       }
       return profile;
     } catch (err) {
@@ -1328,7 +1341,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     setActiveTabState(tab);
+    if (user && storeOwnerId) saveViewState(`${storeOwnerId}_${user.id}`, tab);
   };
+  // Manual reload / browser restart also returns to the same tab.
+  useEffect(() => {
+    const onBeforeUnload = () => {
+      if (user && storeOwnerId) {
+        saveViewState(`${storeOwnerId}_${user.id}`, activeTab);
+        markPendingRestore();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [user, storeOwnerId, activeTab]);
   const [globalSearch, setGlobalSearch] = useState<string>('');
 
   // Main data repositories start EMPTY. Account-scoped cache

@@ -1,4 +1,5 @@
 import React, { Suspense, useState } from 'react';
+import { markPendingRestore } from './utils/viewState';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
@@ -77,6 +78,12 @@ const MainLayout: React.FC = () => {
   const user = ctx.currentUser ?? ctx.user;
   const authChecked = ctx.authChecked;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  React.useEffect(() => {
+    const onUpdate = () => setUpdateAvailable(true);
+    window.addEventListener('yearinvo:update-available', onUpdate);
+    return () => window.removeEventListener('yearinvo:update-available', onUpdate);
+  }, []);
   const [showFirstTimeBizModal, setShowFirstTimeBizModal] = useState(() => {
     if (!user) return false;
     const hasPrompted = localStorage.getItem(`biz_type_prompted_${user.id}`);
@@ -456,6 +463,19 @@ const MainLayout: React.FC = () => {
           >
             Exit Demo
           </button>
+        </div>
+      )}
+
+      {updateAvailable && (
+        <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-emerald-600 px-4 py-2 text-center text-xs font-bold text-white">
+          <span>নতুন version এসেছে — আপনার কাজ/cart ঠিক থাকবে, একই page-এ ফিরবেন।</span>
+          <button
+            onClick={() => { markPendingRestore(); window.location.reload(); }}
+            className="px-3 py-1 rounded-lg bg-white text-emerald-700 text-[11px] font-black hover:bg-emerald-50 transition-colors cursor-pointer"
+          >
+            Update করুন
+          </button>
+          <button onClick={() => setUpdateAvailable(false)} className="px-2 py-1 text-[11px] font-bold text-emerald-100 hover:text-white cursor-pointer">পরে</button>
         </div>
       )}
 

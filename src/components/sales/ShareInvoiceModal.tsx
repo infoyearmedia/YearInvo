@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sale } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { getCustomerStoreName } from '../../utils/brand';
+import { shareInvoiceImage } from '../../utils/receipt';
 import {
   X,
   Share2,
@@ -71,6 +72,16 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
     }
   };
 
+  const [imageMsg, setImageMsg] = useState('');
+  const handleShareImage = async () => {
+    try {
+      const result = await shareInvoiceImage(sale, { storeName, storePhone, storeAddress: settings.address, formatCurrency });
+      setImageMsg(result === 'shared' ? 'Invoice image shared ✓' : 'Invoice image downloaded — WhatsApp-এ attach করে পাঠান');
+    } catch (err) {
+      console.log('Image share dismissed', err);
+    }
+  };
+
   const handleNativeShare = async () => {
     if (navigator.share) {
       try {
@@ -126,6 +137,11 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
             <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2.5">
               Select Platform
             </span>
+            <button type="button" onClick={handleShareImage}
+              className="w-full mb-2.5 p-3.5 rounded-2xl bg-[#ff5c01] hover:bg-[#e05100] text-white font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer">
+              <Share2 className="w-4 h-4" /> Share Invoice as Image (ছবি হিসেবে পাঠান)
+            </button>
+            {imageMsg && <p className="text-[11px] font-bold text-emerald-600 mb-2.5 text-center">{imageMsg}</p>}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {/* WhatsApp */}
               <a

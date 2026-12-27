@@ -792,7 +792,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
                     { id: 'Cash', label: t('paymentCash') || 'Cash' },
-                    { id: 'bKash/Mobile', label: 'bKash/Nagad/Rocket' },
+                    { id: 'bKash/Mobile', label: 'Mobile Banking' },
                     { id: 'Card', label: t('paymentCard') || 'Card' },
                     { id: 'Due/Credit', label: t('paymentDueCredit') || 'Due / Credit' },
                   ].map((pm) => {

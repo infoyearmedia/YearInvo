@@ -9,6 +9,8 @@
  * fresh index.html + chunk hashes — guarded so it can never loop.
  */
 
+import { markPendingRestore } from './viewState';
+
 const RELOAD_KEY = 'yearinvo_chunk_reload_at';
 /** At most one auto-reload per window; a later deploy can recover again. */
 const RELOAD_WINDOW_MS = 2 * 60 * 1000;
@@ -43,6 +45,7 @@ export function reloadOnceForChunkError(): boolean {
     // sessionStorage unavailable: still reload — a fresh build is the fix,
     // and the error boundary remains as the fallback if it recurs.
   }
+  markPendingRestore();
   window.location.reload();
   return true;
 }

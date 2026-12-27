@@ -943,7 +943,7 @@ export const PosSystem: React.FC = () => {
             <div className="grid grid-cols-5 gap-1.5">
               {[
                 { id: 'Cash', label: 'Cash', icon: Banknote },
-                { id: 'bKash/Mobile', label: 'bKash/Nagad/Rocket', icon: Smartphone },
+                { id: 'bKash/Mobile', label: 'Mobile Banking', icon: Smartphone },
                 { id: 'Card', label: 'Card', icon: CreditCard },
                 { id: 'Due/Credit', label: 'Due / Credit', icon: Tag },
                 { id: 'Split', label: 'Split', icon: Tag },

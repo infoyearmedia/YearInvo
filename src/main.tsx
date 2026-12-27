@@ -4,6 +4,7 @@ import App from './App.tsx';
 import {ErrorBoundary} from './components/common/ErrorBoundary';
 import './index.css';
 import { installChunkRecoveryHandlers } from './utils/chunkRecovery';
+import { markPendingRestore } from './utils/viewState';
 
 // Stale lazy chunk after a deploy -> one guarded auto-reload (2026-12-27).
 installChunkRecoveryHandlers();
@@ -34,7 +35,15 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       /* fall through to the in-memory guard */
     }
     swReloaded = true;
-    window.location.reload();
+    if (document.visibilityState === 'hidden') {
+      // Nobody is mid-work in a hidden tab: update quietly.
+      markPendingRestore();
+      window.location.reload();
+    } else {
+      // Never yank the screen mid-sale: App shows a small
+      // 'new version — tap to update' banner instead.
+      window.dispatchEvent(new CustomEvent('yearinvo:update-available'));
+    }
   });
   window.addEventListener('load', () => {
     navigator.serviceWorker
