@@ -27,7 +27,7 @@ export const AboutView: React.FC = () => {
   const [activeModal, setActiveModal] = useState<'privacy' | 'terms' | null>(null);
 
   const brandName = getDisplayBrandName(settings.brandName || user?.brandName);
-  const appVersion = 'v2.5.0';
+  const appVersion = 'v1.0.0';
 
   const features = [
     {
@@ -37,8 +37,8 @@ export const AboutView: React.FC = () => {
       color: 'text-amber-500 bg-amber-500/10',
     },
     {
-      title: 'Real-time Inventory Audit',
-      desc: 'Stock tracking, low-stock warnings, and expiry date management.',
+      title: 'Inventory Audit & Alerts',
+      desc: 'Stock tracking, in-app low-stock warnings, and expiry date management.',
       icon: Layers,
       color: 'text-indigo-500 bg-indigo-500/10',
     },
@@ -77,7 +77,6 @@ export const AboutView: React.FC = () => {
               <span className="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-200 font-bold">
                 Version: {appVersion}
               </span>
-              <span>Build: #2026.08.01</span>
               <span>Plans: Free / Pro / Premium</span>
             </div>
           </div>
@@ -88,7 +87,7 @@ export const AboutView: React.FC = () => {
             </div>
             <p className="font-extrabold text-sm text-white">{brandName}</p>
             <p className="text-[11px] text-emerald-400 font-semibold flex items-center justify-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> System Healthy
+              <CheckCircle2 className="w-3 h-3" /> Free / Pro / Premium
             </p>
           </div>
         </div>
@@ -151,7 +150,7 @@ export const AboutView: React.FC = () => {
               <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Headquarters</span>
               <p className="flex items-center gap-1.5 mt-0.5 font-medium">
                 <MapPin className="w-3.5 h-3.5 text-[#ff5c01]" />
-                Level 8, Tech Hub Tower, Gulshan-2, Dhaka, Bangladesh
+                Dhaka, Bangladesh
               </p>
             </div>
           </div>

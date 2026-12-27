@@ -57,7 +57,7 @@ export const HelpSupportView: React.FC = () => {
     {
       category: 'Subscription & Account',
       question: 'How do I upgrade from Free to Pro or Premium Plan?',
-      answer: 'Go to the Subscription menu in the sidebar or click "Upgrade Plan". Select your desired plan (Pro or Premium), pay manually via bKash, and submit your Transaction ID. We verify the payment and activate your plan after approval — activation is not automatic.',
+      answer: 'Go to the Subscription menu in the sidebar or click "Upgrade Plan". Select your desired plan (Pro or Premium), pay manually via bKash, Nagad or Rocket (all on 01915181309), and submit your Transaction ID. We verify the payment and activate your plan after approval — activation is not automatic.',
     },
     {
       category: 'General',
@@ -369,15 +369,15 @@ export const HelpSupportView: React.FC = () => {
             </div>
           </div>
 
-          {/* Download Documentation PDF Box */}
+          {/* Print / save this guide (browser print, no PDF file) */}
           <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 to-slate-950 text-white border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-[#ff5c01] text-white flex items-center justify-center shrink-0 shadow-lg shadow-[#ff5c01]/20">
                 <FileText className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="font-extrabold text-sm text-white">Download Full User Manual (PDF)</h4>
-                <p className="text-xs text-slate-300">Complete offline PDF documentation guide for staff &amp; cashiers.</p>
+                <h4 className="font-extrabold text-sm text-white">Print or Save This Guide</h4>
+                <p className="text-xs text-slate-300">Use your browser print dialog to print this page or save it as a file for staff &amp; cashiers. There is no separate PDF manual download.</p>
               </div>
             </div>
 
@@ -385,7 +385,7 @@ export const HelpSupportView: React.FC = () => {
               onClick={() => window.print()}
               className="px-5 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white font-extrabold text-xs rounded-xl shadow-lg transition-all cursor-pointer whitespace-nowrap"
             >
-              📄 Print / Save Documentation
+              Print / Save This Page
             </button>
           </div>
         </div>

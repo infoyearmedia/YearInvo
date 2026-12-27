@@ -6,7 +6,7 @@ import { Product } from '../../types';
 import { Tags, Plus, Trash2, Package, Layers, ShieldAlert, ArrowLeft, Folder, ChevronRight, Store } from 'lucide-react';
 
 export const CategoryBrandView: React.FC = () => {
-  const { categories, brands, products, deleteProduct, addCategory, deleteCategory, addBrand, deleteBrand, language, formatCurrency, user, importDataJSON, isDemoMode } = useApp();
+  const { categories, brands, products, deleteProduct, addCategory, deleteCategory, addBrand, deleteBrand, language, formatCurrency, storeOwnerId, importDataJSON, isDemoMode } = useApp();
 
   const [newCatName, setNewCatName] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
@@ -458,7 +458,7 @@ export const CategoryBrandView: React.FC = () => {
           await bulkDeleteProducts({
             products,
             idsToDelete: outOfStockProducts.map((p) => p.id),
-            userId: user?.id,
+            storeOwnerId,
             isDemoMode,
             importDataJSON,
           });

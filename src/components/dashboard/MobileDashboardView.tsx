@@ -135,7 +135,7 @@ export const MobileDashboardView: React.FC = () => {
     (sum, s) => sum + s.items.reduce((itemSum, item) => itemSum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0),
     0
   );
-  const monthlyProfitTotal = Math.max(0, monthlySalesTotal - monthlyBuyingCost - monthlyExpenseTotal);
+  const monthlyNetResult = monthlySalesTotal - monthlyBuyingCost - monthlyExpenseTotal;
 
   // Filter low stock and expired items
   const lowStockProducts = products.filter((p) => p.currentStock <= p.minStockAlert);
@@ -155,12 +155,10 @@ export const MobileDashboardView: React.FC = () => {
   // Sales are stored in the store base currency, so each aggregated value
   // is converted to the display currency with convertMoney before plotting
   // (e.g. a ৳50 sale plots as 0.40 in USD view, ৳50 in BDT view).
+  // Gross profit before expenses; negative on a loss-making sale/day.
   const saleGrossProfit = (s: { items: { buyingPrice: number; quantity: number }[]; total: number }) =>
-    Math.max(
-      0,
-      (Number(s.total) || 0) -
-        s.items.reduce((sum, item) => sum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0)
-    );
+    (Number(s.total) || 0) -
+    s.items.reduce((sum, item) => sum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0);
   const dayNamesBn = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
   const dayNamesEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const weeklyData = Array.from({ length: 7 }, (_, i) => {
@@ -634,7 +632,7 @@ export const MobileDashboardView: React.FC = () => {
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#mobProfitGrad)"
-                  name={isBn ? 'লাভ' : 'Profit'}
+                  name={isBn ? 'মোট লাভ (খরচের আগে)' : 'Gross profit (before expenses)'}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -653,11 +651,11 @@ export const MobileDashboardView: React.FC = () => {
           <div className="flex items-center justify-around pt-2 border-t border-slate-200/80 dark:border-slate-800/80 text-[11px]">
             <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ff5c01]" />
-              <span>{isBn ? 'মোট বিক্রয়:' : 'Total Sales:'} <span className="text-[#ff5c01]">{formatCurrency(monthlySalesTotal)}</span></span>
+              <span>{isBn ? 'এই মাসের মোট বিক্রয়:' : 'Total Sales (this month):'} <span className="text-[#ff5c01]">{formatCurrency(monthlySalesTotal)}</span></span>
             </div>
             <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span>{isBn ? 'মোট লাভ:' : 'Net Profit:'} <span className="text-emerald-500">{formatCurrency(monthlyProfitTotal)}</span></span>
+              <span>{monthlyNetResult < 0 ? (isBn ? 'এই মাসের নিট ক্ষতি:' : 'Net Loss (this month):') : (isBn ? 'এই মাসের নিট লাভ:' : 'Net Profit (this month):')} <span className={monthlyNetResult < 0 ? 'text-rose-500' : 'text-emerald-500'}>{formatCurrency(Math.abs(monthlyNetResult))}</span></span>
             </div>
           </div>
         </div>

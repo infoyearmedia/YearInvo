@@ -101,7 +101,7 @@ export const DashboardView: React.FC = () => {
       (sum, s) => sum + s.items.reduce((itemSum, item) => itemSum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 0), 0),
       0
     );
-    return { day: dayNames[d.getDay()], sales: convertMoney(dayTotal), profit: convertMoney(Math.max(0, dayTotal - dayCost)) };
+    return { day: dayNames[d.getDay()], sales: convertMoney(dayTotal), profit: convertMoney(dayTotal - dayCost) };
   });
   const hasChartData = salesChartData.some((d) => d.sales > 0);
 
@@ -114,7 +114,9 @@ export const DashboardView: React.FC = () => {
   const metricCards = [
     {
       id: 'balance',
-      label: t('totalBalance') || (language === 'bn' ? 'মোট ব্যালেন্স' : 'Current Balance'),
+      // This is today's sales minus today's expenses only — not a
+      // cash/current balance, so it is labelled as exactly that.
+      label: language === 'bn' ? 'আজকের বিক্রয় − খরচ' : "Today's Sales − Expenses",
       value: formatCurrency(calcBalance),
       icon: Wallet,
       iconBg: 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md shadow-blue-500/30 text-white',
@@ -180,7 +182,7 @@ export const DashboardView: React.FC = () => {
     {
       id: 'stock',
       label: t('stockQty') || (language === 'bn' ? 'মোট প্রোডাক্ট স্টক' : 'Total Product Stock'),
-      value: `${formatNumber(metrics.totalStockQty)} pcs`,
+      value: `${formatNumber(metrics.totalStockQty)} ${language === 'bn' ? 'ইউনিট' : 'units'}`,
       icon: Boxes,
       iconBg: 'bg-gradient-to-br from-purple-500 to-indigo-600 shadow-md shadow-purple-500/30 text-white',
       cardBg: 'bg-gradient-to-br from-purple-500/10 via-indigo-500/5 to-violet-500/10 dark:from-purple-500/15 dark:via-indigo-900/20 dark:to-violet-900/15',
@@ -605,7 +607,7 @@ export const DashboardView: React.FC = () => {
           <div className="flex justify-between items-center mb-4">
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                {language === 'bn' ? 'বিক্রয় ও লাভ ট্রেন্ড' : 'Weekly Sales & Profit Revenue'}
+                {language === 'bn' ? 'বিক্রয় ও মোট লাভ ট্রেন্ড' : 'Weekly Sales & Gross Profit'}
               </h3>
               <p className="text-[11px] text-slate-600 dark:text-slate-400">7-Day Sales Performance</p>
             </div>
@@ -614,7 +616,7 @@ export const DashboardView: React.FC = () => {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#ff5c01]"></span> Sales
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Profit
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Gross profit (before expenses)
               </span>
             </div>
           </div>
@@ -648,7 +650,7 @@ export const DashboardView: React.FC = () => {
                   }}
                 />
                 <Area type="monotone" dataKey="sales" stroke="#ff5c01" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" name="Sales" />
-                <Area type="monotone" dataKey="profit" stroke="#10B981" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" name="Profit" />
+                <Area type="monotone" dataKey="profit" stroke="#10B981" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" name="Gross profit (before expenses)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

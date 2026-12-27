@@ -34,6 +34,21 @@ export type PrintLayoutType =
   | 'thermal-30x20'
   | 'thermal-15x30';
 
+const MAX_LABEL_COPIES = 500;
+const clampCopies = (value: unknown): number =>
+  Math.min(MAX_LABEL_COPIES, Math.max(1, Math.floor(Number(value) || 1)));
+const escapeHtml = (value: unknown): string =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+const safeImageSrc = (value: string): string =>
+  /^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-z0-9+/=]+$/i.test(value || '')
+    ? value
+    : '';
+
 interface GeneratedLabelConfig {
   productId: string;
   productName: string;
@@ -47,6 +62,7 @@ interface GeneratedLabelConfig {
   showPrice: boolean;
   showSKU: boolean;
   showBrand: boolean;
+  brandName: string;
   generatedAt: number;
 }
 
@@ -105,6 +121,28 @@ export const BarcodeGeneratorView: React.FC = () => {
     }
   }, [products, selectedProductId]);
 
+  // Invalidate a generated label whenever anything it was built from
+  // changes (product fields, brand, code type, toggles, copies), so a
+  // stale label for another product/price can never be printed.
+  useEffect(() => {
+    if (!generatedConfig) return;
+    const prod = selectedProduct;
+    const stillCurrent =
+      prod &&
+      generatedConfig.productId === prod.id &&
+      generatedConfig.productName === prod.name &&
+      generatedConfig.sku === (prod.sku || prod.id.slice(0, 8)) &&
+      generatedConfig.barcode === (prod.barcode || prod.sku || prod.id || '').trim() &&
+      generatedConfig.sellingPrice === (prod.sellingPrice || 0) &&
+      generatedConfig.copies === clampCopies(copiesInput) &&
+      generatedConfig.codeType === codeType &&
+      generatedConfig.showPrice === showPrice &&
+      generatedConfig.showSKU === showSKU &&
+      generatedConfig.showBrand === showBrand &&
+      generatedConfig.brandName === brandName;
+    if (!stillCurrent) setGeneratedConfig(null);
+  }, [generatedConfig, selectedProduct, copiesInput, codeType, showPrice, showSKU, showBrand, brandName]);
+
   // Core generator function: QR encodes the structured product identity
   // ({type:'yearinvo-product',id,sku,barcode}) so the POS scanner resolves
   // the label back to this exact product. Brand name is print text only.
@@ -119,7 +157,7 @@ export const BarcodeGeneratorView: React.FC = () => {
     ): Promise<GeneratedLabelConfig | null> => {
       if (!prod) return null;
 
-      const copies = Math.max(1, Number(numCopies) || 1);
+      const copies = clampCopies(numCopies);
       const barcodeValue = (prod.barcode || prod.sku || prod.id || '').trim();
 
       let barcodeDataUrl = '';
@@ -138,21 +176,9 @@ export const BarcodeGeneratorView: React.FC = () => {
           });
           barcodeDataUrl = canvas.toDataURL('image/png');
         } catch (err) {
-          console.warn('JsBarcode CODE128 error fallback to CODE39:', err);
-          try {
-            const canvas = document.createElement('canvas');
-            JsBarcode(canvas, barcodeValue.replace(/[^0-9A-Za-z\-]/g, '') || 'ITEM001', {
-              format: 'CODE39',
-              width: 1.8,
-              height: 50,
-              displayValue: true,
-              fontSize: 12,
-              margin: 6,
-            });
-            barcodeDataUrl = canvas.toDataURL('image/png');
-          } catch (e2) {
-            console.error('Failed to generate barcode image:', e2);
-          }
+          // Never fall back to a stripped/invented code: the printed
+          // barcode would scan as a different product.
+          console.error('Failed to generate barcode image:', err);
         }
       }
 
@@ -175,6 +201,9 @@ export const BarcodeGeneratorView: React.FC = () => {
         }
       }
 
+      if ((cType === 'barcode' || cType === 'both') && !barcodeDataUrl) return null;
+      if ((cType === 'qrcode' || cType === 'both') && !qrDataUrl) return null;
+
       const config: GeneratedLabelConfig = {
         productId: prod.id,
         productName: prod.name,
@@ -188,12 +217,13 @@ export const BarcodeGeneratorView: React.FC = () => {
         showPrice: sPrice,
         showSKU: sSKU,
         showBrand: sBrand,
+        brandName,
         generatedAt: Date.now(),
       };
 
       return config;
     },
-    [selectedProduct, copiesInput, codeType, showPrice, showSKU, showBrand]
+    [selectedProduct, copiesInput, codeType, showPrice, showSKU, showBrand, brandName]
   );
 
   // Manual Generate Action when user clicks "Generate Barcode / QR Code"
@@ -204,18 +234,19 @@ export const BarcodeGeneratorView: React.FC = () => {
     }
     setIsGenerating(true);
     try {
-      const numCopies = Math.max(1, Number(copiesInput) || 1);
-      const recordResult = recordGeneratedQRCodes(selectedProduct.id, numCopies);
-      if (!recordResult.success) {
+      // Preview generation only. Copies are recorded once when labels
+      // are actually printed/downloaded — recording here AND at print
+      // double-counted every label.
+      const config = await generateLabelData();
+      if (!config) {
         setCopiedNotification(
           language === 'bn'
-            ? `কোড রেকর্ড করা যায়নি: ${recordResult.message || 'আবার চেষ্টা করুন।'}`
-            : `Could not record generated codes: ${recordResult.message || 'Please try again.'}`
+            ? 'কোড তৈরি করা যায়নি। পণ্যের SKU/বারকোডে শুধু ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন।'
+            : 'Could not generate the code. Use only English letters/numbers in the product SKU/barcode.'
         );
         setTimeout(() => setCopiedNotification(null), 4000);
         return;
       }
-      const config = await generateLabelData();
       if (config) {
         setGeneratedConfig(config);
         setCopiedNotification(
@@ -260,33 +291,33 @@ export const BarcodeGeneratorView: React.FC = () => {
       labelH = '15mm';
     }
 
-    const cardsHtml = Array.from({ length: config.copies })
+    const cardsHtml = Array.from({ length: clampCopies(config.copies) })
       .map(
         (_, i) => `
       <div class="sticker-card">
         ${
           config.showBrand
-            ? `<div class="brand-text">${brandName.toUpperCase()}</div>`
+            ? `<div class="brand-text">${escapeHtml(config.brandName.toUpperCase())}</div>`
             : ''
         }
-        <div class="product-title">${config.productName}</div>
+        <div class="product-title">${escapeHtml(config.productName)}</div>
         
         <div class="code-zone">
           ${
             (config.codeType === 'barcode' || config.codeType === 'both') && config.barcodeDataUrl
-              ? `<img src="${config.barcodeDataUrl}" class="barcode-img" alt="Barcode" />`
+              ? `<img src="${safeImageSrc(config.barcodeDataUrl)}" class="barcode-img" alt="Barcode" />`
               : ''
           }
           ${
             (config.codeType === 'qrcode' || config.codeType === 'both') && config.qrDataUrl
-              ? `<img src="${config.qrDataUrl}" class="qr-img" alt="QR" />`
+              ? `<img src="${safeImageSrc(config.qrDataUrl)}" class="qr-img" alt="QR" />`
               : ''
           }
         </div>
 
         <div class="footer-row">
-          ${config.showSKU ? `<span class="sku-text">#${config.sku}</span>` : '<span></span>'}
-          ${config.showPrice ? `<span class="price-text">${formatCurrency(config.sellingPrice)}</span>` : ''}
+          ${config.showSKU ? `<span class="sku-text">#${escapeHtml(config.sku)}</span>` : '<span></span>'}
+          ${config.showPrice ? `<span class="price-text">${escapeHtml(formatCurrency(config.sellingPrice))}</span>` : ''}
         </div>
       </div>
     `
@@ -298,7 +329,7 @@ export const BarcodeGeneratorView: React.FC = () => {
       <html>
       <head>
         <meta charset="utf-8" />
-        <title>Print Labels - ${config.productName}</title>
+        <title>Print Labels - ${escapeHtml(config.productName)}</title>
         <style>
           @page {
             size: ${pageSize};
@@ -434,26 +465,45 @@ export const BarcodeGeneratorView: React.FC = () => {
     `;
   };
 
+  // Resolve a label config built from the CURRENT product/inputs.
+  // A previously generated config is reused only when it still matches
+  // (the invalidation effect clears it on any change); otherwise a
+  // fresh one is generated. Records the copies once for this output
+  // job and aborts if recording fails.
+  const resolveConfigForOutput = async (): Promise<GeneratedLabelConfig | null> => {
+    if (!selectedProduct) return null;
+    let config = generatedConfig;
+    if (!config || config.productId !== selectedProduct.id) {
+      config = await generateLabelData(
+        selectedProduct,
+        clampCopies(copiesInput),
+        codeType,
+        showPrice,
+        showSKU,
+        showBrand
+      );
+      if (config) setGeneratedConfig(config);
+    }
+    if (!config) return null;
+    const recordResult = recordGeneratedQRCodes(config.productId, clampCopies(config.copies));
+    if (!recordResult.success) {
+      alert(
+        language === 'bn'
+          ? `কোড রেকর্ড করা যায়নি: ${recordResult.message || 'আবার চেষ্টা করুন।'}`
+          : `Could not record generated codes: ${recordResult.message || 'Please try again.'}`
+      );
+      return null;
+    }
+    return config;
+  };
+
   // Robust Print Handler: works in iframes, standalone tabs, and popup windows
   const triggerPrintJob = async (layout: PrintLayoutType = 'a4') => {
     setActivePrintLayout(layout);
-
-    // If config hasn't been explicitly generated yet, generate it first
-    let config = generatedConfig;
-    if (!config && selectedProduct) {
-      config = await generateLabelData(selectedProduct, copiesInput, codeType, showPrice, showSKU, showBrand);
-      if (config) {
-        setGeneratedConfig(config);
-      }
-    }
-
+    const config = await resolveConfigForOutput();
     if (!config) {
       alert(language === 'bn' ? 'দয়া করে পণ্য নির্বাচন করে কোড জেনারেট করুন।' : 'Please select a product and generate code first.');
       return;
-    }
-
-    if (selectedProduct) {
-      recordGeneratedQRCodes(selectedProduct.id, config.copies);
     }
 
     const html = getPrintableHTML(config, layout);
@@ -503,14 +553,8 @@ export const BarcodeGeneratorView: React.FC = () => {
 
   // Download PDF file for sticker paper & thermal printers
   const handleDownloadPDF = async (layout: PrintLayoutType = activePrintLayout) => {
-    let config = generatedConfig;
-    if (!config && selectedProduct) {
-      config = await generateLabelData(selectedProduct, copiesInput, codeType, showPrice, showSKU, showBrand);
-      if (config) {
-        setGeneratedConfig(config);
-      }
-    }
-
+    if (isDownloadingPdf) return;
+    const config = await resolveConfigForOutput();
     if (!config) {
       alert('Please select a product to download label PDF.');
       return;
@@ -532,7 +576,7 @@ export const BarcodeGeneratorView: React.FC = () => {
         const cellHeight = (pageHeight - marginY * 2 - (rows - 1) * 2.5) / rows; // ~32mm
 
         let currentCopy = 0;
-        const totalCopies = config.copies;
+        const totalCopies = clampCopies(config.copies);
 
         while (currentCopy < totalCopies) {
           if (currentCopy > 0) {
@@ -558,7 +602,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 pdf.setFont('helvetica', 'bold');
                 pdf.setFontSize(7.5);
                 pdf.setTextColor(40, 40, 40);
-                pdf.text(brandName.toUpperCase().slice(0, 26), x + cellWidth / 2, cursorY, {
+                pdf.text(config.brandName.toUpperCase().slice(0, 26), x + cellWidth / 2, cursorY, {
                   align: 'center',
                 });
                 cursorY += 3.2;
@@ -597,7 +641,14 @@ export const BarcodeGeneratorView: React.FC = () => {
                 );
                 cursorY += qrSize + 1.5;
               } else if (config.codeType === 'both') {
-                if (config.barcodeDataUrl && config.qrDataUrl) {
+                if (config.barcodeDataUrl && !config.qrDataUrl) {
+                  const imgW = Math.min(cellWidth - 4, 52);
+                  pdf.addImage(config.barcodeDataUrl, 'PNG', x + (cellWidth - imgW) / 2, cursorY, imgW, 14);
+                  cursorY += 15.5;
+                } else if (config.qrDataUrl && !config.barcodeDataUrl) {
+                  pdf.addImage(config.qrDataUrl, 'PNG', x + (cellWidth - 15) / 2, cursorY, 15, 15);
+                  cursorY += 16.5;
+                } else if (config.barcodeDataUrl && config.qrDataUrl) {
                   const qrSize = 13;
                   const barW = cellWidth - qrSize - 6;
                   const barH = 12;
@@ -640,7 +691,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           }
         }
 
-        pdf.save(`Labels_${config.sku || 'A4'}_Sheet.pdf`);
+        pdf.save(`Labels_${(config.sku || 'A4').replace(/[^a-zA-Z0-9_-]/g, '_')}_Sheet.pdf`);
       } else {
         // Thermal Roll Label
         let widthMm = 50;
@@ -663,7 +714,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           format: [heightMm, widthMm],
         });
 
-        for (let i = 0; i < config.copies; i++) {
+        for (let i = 0; i < clampCopies(config.copies); i++) {
           if (i > 0) {
             pdf.addPage([heightMm, widthMm], widthMm >= heightMm ? 'landscape' : 'portrait');
           }
@@ -674,7 +725,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           if (config.showBrand && heightMm >= 20) {
             pdf.setFont('helvetica', 'bold');
             pdf.setFontSize(heightMm <= 20 ? 6 : 7.5);
-            pdf.text(brandName.toUpperCase().slice(0, 22), widthMm / 2, cursorY, {
+            pdf.text(config.brandName.toUpperCase().slice(0, 22), widthMm / 2, cursorY, {
               align: 'center',
             });
             cursorY += heightMm <= 20 ? 2.5 : 3.2;
@@ -686,8 +737,15 @@ export const BarcodeGeneratorView: React.FC = () => {
           pdf.text(config.productName.slice(0, 24), widthMm / 2, cursorY, { align: 'center' });
           cursorY += heightMm <= 20 ? 1.5 : 2;
 
-          // Barcode or QR
-          if (
+          // Barcode and/or QR
+          if (config.codeType === 'both' && config.barcodeDataUrl && config.qrDataUrl) {
+            const qrSize = heightMm <= 20 ? 9 : 13;
+            const barW = widthMm - qrSize - 5;
+            const barH = heightMm <= 20 ? 8 : 12;
+            pdf.addImage(config.qrDataUrl, 'PNG', 2, cursorY, qrSize, qrSize);
+            pdf.addImage(config.barcodeDataUrl, 'PNG', qrSize + 3, cursorY, barW, barH);
+            cursorY += Math.max(qrSize, barH) + 1;
+          } else if (
             (config.codeType === 'barcode' || config.codeType === 'both') &&
             config.barcodeDataUrl
           ) {
@@ -702,7 +760,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               barH
             );
             cursorY += barH + 1;
-          } else if (config.codeType === 'qrcode' && config.qrDataUrl) {
+          } else if (config.qrDataUrl) {
             const qrSize = heightMm <= 20 ? 11 : 16;
             pdf.addImage(
               config.qrDataUrl,
@@ -732,7 +790,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           }
         }
 
-        pdf.save(`Thermal_Labels_${widthMm}x${heightMm}mm_${config.sku}.pdf`);
+        pdf.save(`Thermal_Labels_${widthMm}x${heightMm}mm_${config.sku.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`);
       }
     } catch (err) {
       console.error('Error generating PDF labels:', err);
@@ -1113,9 +1171,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   checked={showPrice}
                   onChange={(e) => {
                     setShowPrice(e.target.checked);
-                    if (generatedConfig) {
-                      setGeneratedConfig({ ...generatedConfig, showPrice: e.target.checked });
-                    }
+                    setGeneratedConfig(null);
                   }}
                   className="rounded text-[#ff5c01] focus:ring-[#ff5c01]"
                 />
@@ -1128,9 +1184,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   checked={showSKU}
                   onChange={(e) => {
                     setShowSKU(e.target.checked);
-                    if (generatedConfig) {
-                      setGeneratedConfig({ ...generatedConfig, showSKU: e.target.checked });
-                    }
+                    setGeneratedConfig(null);
                   }}
                   className="rounded text-[#ff5c01] focus:ring-[#ff5c01]"
                 />
@@ -1143,9 +1197,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   checked={showBrand}
                   onChange={(e) => {
                     setShowBrand(e.target.checked);
-                    if (generatedConfig) {
-                      setGeneratedConfig({ ...generatedConfig, showBrand: e.target.checked });
-                    }
+                    setGeneratedConfig(null);
                   }}
                   className="rounded text-[#ff5c01] focus:ring-[#ff5c01]"
                 />
@@ -1167,11 +1219,8 @@ export const BarcodeGeneratorView: React.FC = () => {
                 max="500"
                 value={copiesInput}
                 onChange={(e) => {
-                  const val = Math.max(1, Number(e.target.value) || 1);
-                  setCopiesInput(val);
-                  if (generatedConfig) {
-                    setGeneratedConfig({ ...generatedConfig, copies: val });
-                  }
+                  setCopiesInput(clampCopies(e.target.value));
+                  setGeneratedConfig(null);
                 }}
                 className="w-full px-4 py-2.5 text-sm font-black bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
               />
@@ -1186,10 +1235,8 @@ export const BarcodeGeneratorView: React.FC = () => {
                   key={num}
                   type="button"
                   onClick={() => {
-                    setCopiesInput(num);
-                    if (generatedConfig) {
-                      setGeneratedConfig({ ...generatedConfig, copies: num });
-                    }
+                    setCopiesInput(clampCopies(num));
+                    setGeneratedConfig(null);
                   }}
                   className={`py-1.5 text-xs font-black rounded-xl border transition-all cursor-pointer ${
                     copiesInput === num

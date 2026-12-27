@@ -1,15 +1,28 @@
 import { roleDefaultPermissions, type TeamPermissions, type TeamRole } from '../../types';
 
 /**
- * Exact-role + customPermissions enforcement (audit 7).
+ * Exact-role + customPermissions enforcement, fail-closed.
+ *
  * The signed-in profile may carry its team role verbatim (e.g.
  * 'Inventory Manager', possibly lowercased from the DB) plus a
  * customPermissions/permissions override map from the team invitation.
  * Effective permission = role defaults merged with those overrides.
- * Store owners and the platform owner keep full access.
+ *
+ * Fail-closed rules:
+ * - No user, or a team member whose role is missing/unknown, gets NO
+ *   permissions (never Owner/Manager defaults).
+ * - A user with no storeOwnerId (or storeOwnerId === own id) owns their
+ *   store and keeps full access, matching AppContext.hasPermission.
+ * - The platform owner keeps full access.
+ * - Unknown tabs are denied; only explicitly safe tabs are allowed.
+ * - Override values are honoured only when they are real booleans for
+ *   known permission keys (a truthy string must not grant access).
  */
 type UserLike = {
+  id?: string | null;
   role?: string | null;
+  teamRole?: string | null;
+  storeOwnerId?: string | null;
   email?: string | null;
   customPermissions?: Partial<TeamPermissions> | null;
   permissions?: Partial<TeamPermissions> | null;
@@ -19,9 +32,12 @@ const ROLE_BY_LOWER: Record<string, TeamRole> = {
   owner: 'Owner',
   manager: 'Manager',
   cashier: 'Cashier',
+  staff: 'Custom Role',
   'inventory manager': 'Inventory Manager',
+  inventory_manager: 'Inventory Manager',
   accountant: 'Accountant',
   'custom role': 'Custom Role',
+  custom: 'Custom Role',
 };
 
 export const normalizeTeamRole = (role?: string | null): TeamRole | null =>
@@ -31,19 +47,52 @@ export const isPlatformOwnerUser = (user: UserLike): boolean =>
   user?.role === 'PlatformOwner' ||
   user?.email?.toLowerCase().trim() === 'yearinvo@gmail.com';
 
-export const getEffectivePermissions = (user: UserLike): TeamPermissions => {
-  if (!user || isPlatformOwnerUser(user) || normalizeTeamRole(user.role) === 'Owner') {
-    return { ...roleDefaultPermissions.Owner };
+const NO_PERMISSIONS: TeamPermissions = Object.fromEntries(
+  Object.keys(roleDefaultPermissions.Owner).map((key) => [key, false])
+) as unknown as TeamPermissions;
+
+const sanitizeOverrides = (
+  overrides: Partial<TeamPermissions> | null | undefined
+): Partial<TeamPermissions> => {
+  if (!overrides || typeof overrides !== 'object') return {};
+  const clean: Partial<TeamPermissions> = {};
+  for (const key of Object.keys(roleDefaultPermissions.Owner) as (keyof TeamPermissions)[]) {
+    const value = (overrides as Record<string, unknown>)[key];
+    if (typeof value === 'boolean') clean[key] = value;
   }
-  const role = normalizeTeamRole(user.role) ?? 'Manager';
+  return clean;
+};
+
+export const getEffectivePermissions = (user: UserLike): TeamPermissions => {
+  if (!user) return { ...NO_PERMISSIONS };
+  if (isPlatformOwnerUser(user)) return { ...roleDefaultPermissions.Owner };
+
+  const isTeamMember = Boolean(user.storeOwnerId && user.storeOwnerId !== user.id);
+  if (!isTeamMember) {
+    // Own store (no inviting owner): full access to their own data.
+    // A profile with neither an id nor a recognised role is not trusted.
+    if (user.id || normalizeTeamRole(user.teamRole ?? user.role)) {
+      return { ...roleDefaultPermissions.Owner };
+    }
+    return { ...NO_PERMISSIONS };
+  }
+
+  const role = normalizeTeamRole(user.teamRole ?? user.role);
+  if (!role) return { ...NO_PERMISSIONS };
   return {
     ...roleDefaultPermissions[role],
-    ...(user.permissions || {}),
-    ...(user.customPermissions || {}),
+    ...sanitizeOverrides(user.permissions),
+    ...sanitizeOverrides(user.customPermissions),
   };
 };
 
-/** Nav tab id -> permission key required to see/open it. */
+/**
+ * Nav tab id -> permission key required to see/open it.
+ * Keys are normalised (lowercase, '-'/'_' removed) so every alias the
+ * router accepts ('team-management', 'teamManagement', 'teammanagement',
+ * 'online_orders', 'onlineOrders', ...) maps to the same permission and
+ * cannot bypass the check by spelling.
+ */
 export const TAB_PERMISSION: Record<string, keyof TeamPermissions> = {
   dashboard: 'dashboard',
   quicksale: 'quickSale',
@@ -51,42 +100,72 @@ export const TAB_PERMISSION: Record<string, keyof TeamPermissions> = {
   pos: 'pos',
   products: 'products',
   categories: 'categories',
+  category: 'categories',
   stock: 'inventory',
-  'smart-reorder': 'inventory',
-  smartReorder: 'inventory',
+  inventory: 'inventory',
+  smartreorder: 'inventory',
+  expired: 'inventory',
   saleshistory: 'salesHistory',
-  'sales-calendar': 'salesHistory',
-  salesCalendar: 'salesHistory',
+  salescalendar: 'salesHistory',
   purchases: 'purchases',
   customers: 'customers',
   loyalty: 'customers',
-  customerLoyalty: 'customers',
+  customerloyalty: 'customers',
   suppliers: 'suppliers',
   due: 'customerDue',
   expenses: 'expenses',
-  'capital-investment': 'capitalInvestment',
-  capitalInvestment: 'capitalInvestment',
+  capitalinvestment: 'capitalInvestment',
+  capital: 'capitalInvestment',
+  investment: 'capitalInvestment',
   team: 'teamManagement',
-  teamManagement: 'teamManagement',
+  teammanagement: 'teamManagement',
+  ceo: 'teamManagement',
+  ceoteam: 'teamManagement',
+  ceoteammanagement: 'teamManagement',
+  staff: 'teamManagement',
+  employees: 'teamManagement',
   payroll: 'payroll',
   salary: 'payroll',
   audit: 'auditLog',
-  'audit-log': 'auditLog',
-  auditLog: 'auditLog',
+  auditlog: 'auditLog',
   reports: 'reports',
   profit: 'profitLoss',
-  expired: 'inventory',
   barcode: 'products',
   branding: 'storeBranding',
   settings: 'settings',
-  'customize-dashboard': 'settings',
+  customizedashboard: 'settings',
   subscription: 'subscription',
+  // Personal ledger is the owner's private book: owner-level only.
+  personalledger: 'settings',
+  personal: 'settings',
 };
 
+/** Tabs any signed-in user may open (no store data). Everything else denied. */
+const SAFE_TABS = new Set(['profile', 'help', 'about', 'ai']);
+
+const normalizeTab = (tab: string): string =>
+  tab.trim().toLowerCase().replace(/[-_\s]/g, '');
+
 export const canAccessTab = (user: UserLike, tab: string): boolean => {
-  if (tab === 'owner') return isPlatformOwnerUser(user);
-  if (tab.startsWith('online')) return getEffectivePermissions(user).sales;
-  const key = TAB_PERMISSION[tab];
-  if (!key) return true; // profile/help/about/ai/personal-ledger etc.
-  return getEffectivePermissions(user)[key] === true;
+  if (!user || !tab) return false;
+  const normalized = normalizeTab(tab);
+  if (normalized === 'owner') return isPlatformOwnerUser(user);
+  if (SAFE_TABS.has(normalized)) return true;
+  const permissions = getEffectivePermissions(user);
+  // Online-business tabs and their non-'online' aliases.
+  if (
+    normalized.startsWith('online') ||
+    normalized === 'cod' ||
+    normalized === 'codmanagement' ||
+    normalized === 'delivery' ||
+    normalized === 'deliveryandreview' ||
+    normalized === 'deliveryrates' ||
+    normalized === 'deliverysettings' ||
+    normalized === 'orderstatus'
+  ) {
+    return permissions.sales === true;
+  }
+  const key = TAB_PERMISSION[normalized];
+  if (!key) return false;
+  return permissions[key] === true;
 };

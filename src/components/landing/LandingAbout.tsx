@@ -24,8 +24,8 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
   const ownerCards = [
     {
       icon: Building2,
-      title: isBn ? 'সব শাখা এক চোখে' : 'All branches at a glance',
-      desc: isBn ? 'প্রতিটি শাখার বিক্রি ও স্টক এক ড্যাশবোর্ডে দেখুন।' : 'Sales and stock of every branch on one dashboard.',
+      title: isBn ? 'পুরো দোকান এক ড্যাশবোর্ডে' : 'Your whole store on one dashboard',
+      desc: isBn ? 'আপনার দোকানের বিক্রি, স্টক ও বকেয়া এক ড্যাশবোর্ডে দেখুন।' : 'Sales, stock and dues for your store on one dashboard.',
     },
     {
       icon: LineChart,
@@ -45,7 +45,7 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
     {
       icon: ShieldCheck,
       title: isBn ? 'নিরাপদ ক্লাউড ব্যাকআপ' : 'Secure cloud backup',
-      desc: isBn ? 'সুপাবেস এনক্রিপশনে আপনার হিসাব নিরাপদে সংরক্ষিত।' : 'Your accounts stay safe with Supabase-encrypted cloud storage.',
+      desc: isBn ? 'আপনার হিসাব সুপাবেস ক্লাউডে আপনার অ্যাকাউন্টের সাইন-ইনের পেছনে সংরক্ষিত।' : 'Your accounts are stored in Supabase cloud storage behind your account sign-in.',
     },
     {
       icon: Headphones,
@@ -55,8 +55,8 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
   ];
 
   const mobileChecks = isBn
-    ? ['যেকোনো ফোনের ব্রাউজারে চলে — অ্যাপ নামাতে হয় না', 'এক হাতে POS বিলিং ও স্টক চেক', 'মোবাইল ও পিসিতে অটো ক্লাউড সিঙ্ক', 'ফোন থেকে থার্মাল প্রিন্টারে রসিদ প্রিন্ট']
-    : ['Runs in any phone browser — no app download needed', 'One-handed POS billing and stock checks', 'Automatic cloud sync between phone and PC', 'Print thermal receipts from your phone'];
+    ? ['যেকোনো ফোনের ব্রাউজারে চলে — অ্যাপ নামাতে হয় না', 'এক হাতে POS বিলিং ও স্টক চেক', 'মোবাইল ও পিসিতে ক্লাউড সিঙ্ক', 'ফোন থেকে থার্মাল প্রিন্টারে রসিদ প্রিন্ট']
+    : ['Runs in any phone browser — no app download needed', 'One-handed POS billing and stock checks', 'Cloud sync between phone and PC', 'Print thermal receipts from your phone'];
 
   const startSteps = [
     {

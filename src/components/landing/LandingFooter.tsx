@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
+import { usePlatformBranding } from './usePlatformBranding';
 import {
   ShieldCheck,
   Lock,
@@ -22,7 +23,8 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
   onOpenLogin,
   onOpenSignup,
 }) => {
-  const { settings, language } = useApp();
+  const { language } = useApp();
+  const { siteBrandName, siteSubBrandName, siteLogoUrl } = usePlatformBranding();
   const isBn = language === 'bn';
 
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
@@ -39,12 +41,12 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             <div className="flex items-center gap-2.5">
               <MainWebsiteLogo
                 size={32}
-                customUrl={settings.siteLogoUrl}
-                siteName={settings.siteBrandName || 'YearInvo'}
-                subName={settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+                customUrl={siteLogoUrl}
+                siteName={siteBrandName}
+                subName={siteSubBrandName}
               />
               <span className="font-black text-lg text-slate-900 dark:text-white tracking-tight">
-                {settings.siteBrandName || 'YearInvo'}
+                {siteBrandName}
               </span>
             </div>
 
@@ -173,7 +175,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         {/* Bottom Copyright Notice */}
         <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400">
           <p>
-            © {new Date().getFullYear()} {settings.siteBrandName || 'YearInvo'} {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}. All rights reserved.
+            © {new Date().getFullYear()} {siteBrandName} {siteSubBrandName}. All rights reserved.
           </p>
 
           <p className="flex items-center gap-1">

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { getPlanLimits, PlanLimits } from '../../config/pricing';
+import { getPlanLimits, normalizePlanName } from '../../config/pricing';
 import { isTeamStockAdmin } from '../../utils/brand';
 import {
   Crown,
@@ -103,10 +103,10 @@ export const ALL_PREMIUM_FEATURES = [
   },
   {
     key: 'isMultiBranchAllowed',
-    nameEn: 'Multi-Branch Stores',
-    nameBn: 'মাল্টি-ব্রাঞ্চ স্টোর',
-    descEn: 'Run unlimited store branches from one account, each with its own stock, staff, and reports.',
-    descBn: 'একটি অ্যাকাউন্ট থেকে আনলিমিটেড শাখা পরিচালনা করুন — প্রতিটি শাখার আলাদা স্টক, স্টাফ ও রিপোর্ট।',
+    nameEn: 'Whole-Store Dashboard',
+    nameBn: 'পুরো দোকানের ড্যাশবোর্ড',
+    descEn: 'See stock, staff activity and reports for your whole store from one dashboard.',
+    descBn: 'এক ড্যাশবোর্ড থেকে পুরো দোকানের স্টক, স্টাফের কাজ ও রিপোর্ট দেখুন।',
   },
 ];
 
@@ -125,41 +125,65 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
   const email = (user?.email || '').toLowerCase();
   const isSuperAdmin = isTeamStockAdmin(email) || user?.role === 'PlatformOwner';
 
-  // Compute plan limits
-  const planLimits = getPlanLimits(user?.subscriptionPlan, user?.subscriptionStatus === 'expired');
+  // Expiry is decided by status AND the expiry date (an expired Premium
+  // plan must not keep unlocking features just because its name is still
+  // 'Premium'). Lifetime never expires. Suspended/blocked/deleted
+  // accounts get no premium access either.
+  const canonicalPlan = normalizePlanName(user?.subscriptionPlan);
+  const expiryRaw = user?.planExpiresAt || user?.expiryDate || user?.subscriptionExpiresAt;
+  const expiryTime = expiryRaw ? new Date(expiryRaw).getTime() : NaN;
+  const isExpired =
+    canonicalPlan !== 'Lifetime' &&
+    canonicalPlan !== 'Free' &&
+    (user?.subscriptionStatus === 'expired' ||
+      (!Number.isNaN(expiryTime) && expiryTime < Date.now()));
+  const isAccountDisabled =
+    user?.subscriptionStatus === 'suspended' ||
+    user?.subscriptionStatus === 'blocked' ||
+    user?.subscriptionStatus === 'deleted';
 
-  // Check access: Super admin, Lifetime, or if the specific limit is true
+  // Compute plan limits for the EFFECTIVE (possibly expired) plan.
+  const planLimits = getPlanLimits(user?.subscriptionPlan, isExpired);
+
   const hasAccess =
-    isSuperAdmin ||
-    user?.subscriptionPlan === 'Lifetime' ||
-    user?.subscriptionPlan === 'Premium' ||
-    user?.subscriptionPlan === 'Business' ||
-    Boolean(planLimits[featureKey]);
+    isSuperAdmin || (!isAccountDisabled && !isExpired && Boolean(planLimits[featureKey]));
 
   if (hasAccess) {
     return <>{children}</>;
   }
 
   const isPending = user?.subscriptionStatus === 'pending';
-  const pendingPlanName = user?.pendingPlan || 'Pro';
-  const isProUser = user?.subscriptionPlan === 'Pro';
-  const isFreeUser = !user?.subscriptionPlan || user?.subscriptionPlan === 'Free';
+  const pendingPlanName = user?.pendingPlan || 'Premium';
+  const pendingUnlocksFeature = pendingPlanName === 'Premium' || pendingPlanName === 'Lifetime';
 
-  const upgradeTargetPlan = isProUser ? 'Premium' : 'Pro';
-  const upgradeBtnText = isProUser
-    ? (isBn ? 'প্রিমিয়ামে আপগ্রেড করুন' : 'Upgrade to Premium')
-    : (isBn ? 'প্রো প্ল্যানে আপগ্রেড করুন' : 'Upgrade to Pro');
+  // Every feature behind this guard is Premium-only (Pro does not include
+  // any of them), so the CTA always targets Premium — never Pro.
+  const upgradeTargetPlan = 'Premium';
+  const upgradeBtnText = isExpired
+    ? isBn
+      ? 'প্রিমিয়াম রিনিউ করুন'
+      : 'Renew Premium'
+    : isBn
+      ? 'প্রিমিয়ামে আপগ্রেড করুন'
+      : 'Upgrade to Premium';
 
-  const currentPlanName =
-    user?.subscriptionPlan === 'Pro'
+  const basePlanName =
+    canonicalPlan === 'Pro'
       ? isBn
         ? 'প্রো প্ল্যান'
         : 'Pro Plan'
-      : user?.subscriptionPlan === 'Free'
-      ? isBn
-        ? 'ফ্রি ট্রায়াল'
-        : 'Free Trial'
-      : user?.subscriptionPlan || (isBn ? 'ফ্রি ট্রায়াল' : 'Free Trial');
+      : canonicalPlan === 'Premium'
+        ? isBn
+          ? 'প্রিমিয়াম প্ল্যান'
+          : 'Premium Plan'
+        : canonicalPlan === 'Lifetime'
+          ? 'Lifetime'
+          : isBn
+            ? 'ফ্রি ট্রায়াল'
+            : 'Free Trial';
+  const currentPlanName = isExpired
+    ? `${basePlanName} (${isBn ? 'মেয়াদ শেষ' : 'Expired'})`
+    : basePlanName;
 
   return (
     <div className="w-full max-w-5xl mx-auto py-6 px-4 sm:px-6">
@@ -185,8 +209,12 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
 
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
                 {isBn
-                  ? `আপনার ${pendingPlanName} প্ল্যানে আপগ্রেড করার আবেদনটি জমা দেওয়া হয়েছে এবং বর্তমানে পেন্ডিং রয়েছে। প্ল্যাটফর্ম ওনার (Owner Panel) থেকে এটি অ্যাক্টিভ/অনুমোদন করার সাথে সাথে এই প্যানেলটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।`
-                  : `Your request to upgrade to the ${pendingPlanName} Plan has been submitted and is pending review. As soon as the platform owner approves it from the Owner Panel, this feature and panel will be activated automatically.`}
+                  ? pendingUnlocksFeature
+                    ? `আপনার ${pendingPlanName} প্ল্যানে আপগ্রেড করার আবেদনটি জমা দেওয়া হয়েছে এবং বর্তমানে পেন্ডিং রয়েছে। প্ল্যাটফর্ম ওনার (Owner Panel) থেকে এটি অ্যাক্টিভ/অনুমোদন করার সাথে সাথে এই প্যানেলটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।`
+                    : `আপনার ${pendingPlanName} প্ল্যানের আবেদনটি পেন্ডিং রয়েছে, কিন্তু এই ফিচারটি শুধুমাত্র প্রিমিয়াম প্ল্যানে আছে — ${pendingPlanName} অনুমোদিত হলেও এটি আনলক হবে না। প্রিমিয়ামে আপগ্রেড করতে হবে।`
+                  : pendingUnlocksFeature
+                    ? `Your request to upgrade to the ${pendingPlanName} Plan has been submitted and is pending review. As soon as the platform owner approves it from the Owner Panel, this feature and panel will be activated automatically.`
+                    : `Your ${pendingPlanName} Plan request is pending review, but this feature is Premium-only — approving ${pendingPlanName} will not unlock it. You need the Premium Plan for this feature.`}
               </p>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -232,7 +260,13 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
             <div className="space-y-3 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold tracking-wider uppercase">
                 <Crown className="w-3.5 h-3.5" />
-                {isBn ? 'লক করা ফিচার' : 'Locked Feature'}
+                {isExpired
+                  ? isBn
+                    ? 'প্ল্যানের মেয়াদ শেষ'
+                    : 'Plan Expired'
+                  : isBn
+                    ? 'লক করা ফিচার'
+                    : 'Locked Feature'}
               </div>
 
               <div className="flex items-center gap-3">
@@ -246,14 +280,14 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
 
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
                 {isBn
-                  ? descriptionBn ||
-                    (isProUser
-                      ? `এই ফিচারটি শুধুমাত্র প্রিমিয়াম (Premium) সাবস্ক্রিপশন প্ল্যানের অন্তর্ভুক্ত। আপনার বর্তমান প্ল্যান (${currentPlanName})-এ এটি উপলব্ধ নয়।`
-                      : `এই ফিচারটি ব্যবহার করতে প্রো বা প্রিমিয়াম সাবস্ক্রিপশনে আপগ্রেড করুন। আপনার বর্তমান প্ল্যান (${currentPlanName})-এ এটি লক করা আছে।`)
-                  : descriptionEn ||
-                    (isProUser
-                      ? `This feature is exclusively included in the Premium Plan. It is not available on your current ${currentPlanName}.`
-                      : `This feature is locked on the ${currentPlanName}. Upgrade your subscription to access this and other advanced features.`)}
+                  ? isExpired
+                    ? `আপনার ${basePlanName}-এর মেয়াদ শেষ হয়ে গেছে, তাই এই ফিচারটি বন্ধ আছে। প্রিমিয়াম রিনিউ করলেই এটি আবার চালু হবে।`
+                    : descriptionBn ||
+                      `এই ফিচারটি শুধুমাত্র প্রিমিয়াম (Premium) সাবস্ক্রিপশন প্ল্যানের অন্তর্ভুক্ত। আপনার বর্তমান প্ল্যান (${currentPlanName})-এ এটি উপলব্ধ নয়।`
+                  : isExpired
+                    ? `Your ${basePlanName} has expired, so this feature is switched off. Renew Premium to turn it back on.`
+                    : descriptionEn ||
+                      `This feature is exclusively included in the Premium Plan. It is not available on your current ${currentPlanName}.`}
               </p>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -291,7 +325,7 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
         </div>
       )}
 
-      {/* 10 Premium Features Overview Box (AI Insights removed — it is a "Coming soon" page, not a Premium feature; Multi-Branch added) */}
+      {/* 10 Premium Features Overview Box (AI Insights removed — it is a "Coming soon" page, not a Premium feature; whole-store dashboard) */}
       <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-6 sm:p-8 shadow-xl">
         <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
           <div>

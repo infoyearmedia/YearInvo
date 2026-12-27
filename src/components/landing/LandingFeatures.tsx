@@ -56,8 +56,8 @@ export const LandingFeatures: React.FC = () => {
       id: 'stock',
       title: isBn ? 'স্মার্ট স্টক ও লো-স্টক অ্যালার্ট' : 'Smart Stock & Reorder Alerts',
       desc: isBn
-        ? 'স্টক কমে গেলে বা শূন্য হলে সিস্টেম আপনাকে সতর্ক করবে। কোনো প্রোডাক্ট যেন হঠাৎ শেষ না হয়ে যায়।'
-        : 'Automatic alerts when inventory reaches minimum threshold. Never run out of top sellers.',
+        ? 'স্টক কমে গেলে বা শূন্য হলে অ্যাপের ভিতরে সতর্কবার্তা দেখাবে। কোনো প্রোডাক্ট যেন হঠাৎ শেষ না হয়ে যায়।'
+        : 'In-app alerts when inventory reaches its minimum threshold, so top sellers do not run out unnoticed.',
       icon: Boxes,
       tile: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
       wide: false,
@@ -77,8 +77,8 @@ export const LandingFeatures: React.FC = () => {
       id: 'reports',
       title: isBn ? 'সেলস ও খরচের রিপোর্ট' : 'Sales & Expense Reports',
       desc: isBn
-        ? 'দৈনিক, সাপ্তাহিক ও মাসিক বিক্রয়, লাভ এবং খরচের নিখুঁত রিপোর্ট PDF বা Excel ফাইল হিসেবে ডাউনলোড করুন।'
-        : 'Detailed daily, weekly, and monthly sales summaries with expense categorization and Excel export.',
+        ? 'দৈনিক, সাপ্তাহিক ও মাসিক বিক্রয়, লাভ এবং খরচের রিপোর্ট CSV ফাইল হিসেবে ডাউনলোড করুন।'
+        : 'Detailed daily, weekly, and monthly sales summaries with expense categorization and CSV export.',
       icon: FileSpreadsheet,
       tile: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-400',
       wide: false,
@@ -118,7 +118,7 @@ export const LandingFeatures: React.FC = () => {
           <p className="text-base text-slate-500 dark:text-slate-400 font-normal">
             {isBn
               ? 'খাতাপত্রের ঝামেলা বাদ দিয়ে কম্পিউটার বা মোবাইলেই দোকান পরিচালনা করুন।'
-              : 'Replace outdated paper notebooks with smart automated inventory, POS billing, and real-time cloud reporting.'}
+              : 'Replace outdated paper notebooks with smart inventory, POS billing, and cloud reporting.'}
           </p>
         </motion.div>
 

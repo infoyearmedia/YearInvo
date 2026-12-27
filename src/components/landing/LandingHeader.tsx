@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
+import { usePlatformBranding } from './usePlatformBranding';
 import { LanguageSelector } from '../common/LanguageSelector';
 import {
   Moon,
@@ -31,6 +32,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   onOpenSignup,
 }) => {
   const { settings, updateSettings, language, theme, toggleTheme, t } = useApp();
+  const { siteBrandName, siteSubBrandName, siteLogoUrl } = usePlatformBranding();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
@@ -58,17 +60,17 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
         >
           <MainWebsiteLogo
             size={34}
-            customUrl={settings.siteLogoUrl}
-            siteName={settings.siteBrandName || 'YearInvo'}
-            subName={settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+            customUrl={siteLogoUrl}
+            siteName={siteBrandName}
+            subName={siteSubBrandName}
           />
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
               <span className="font-black text-base sm:text-lg text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-indigo-600 transition-colors">
-                {settings.siteBrandName || 'YearInvo'}
+                {siteBrandName}
               </span>
               <span className="text-[11px] sm:text-[11px] bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-extrabold uppercase px-1.5 py-0.5 rounded-md">
-                {settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'}
+                {siteSubBrandName}
               </span>
             </div>
           </div>
