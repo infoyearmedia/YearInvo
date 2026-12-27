@@ -9,7 +9,7 @@ import { jsPDF } from 'jspdf';
 import {
   QrCode,
   Printer,
-  Sparkles,
+  ChevronDown,
   Tag,
   Sliders,
   Barcode,
@@ -48,6 +48,137 @@ const safeImageSrc = (value: string): string =>
   /^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-z0-9+/=]+$/i.test(value || '')
     ? value
     : '';
+
+/** Product thumbnail with a soft brand-tinted initial placeholder. */
+const ProductThumb: React.FC<{
+  name?: string;
+  imageUrl?: string;
+  className?: string;
+  textClassName?: string;
+}> = ({ name, imageUrl, className = 'w-10 h-10', textClassName = 'text-xs' }) => {
+  const [imgError, setImgError] = useState(false);
+  useEffect(() => {
+    setImgError(false);
+  }, [imageUrl]);
+  const initial = name?.trim().slice(0, 2).toUpperCase() || 'PR';
+  return (
+    <span
+      className={`${className} shrink-0 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-[#ff5c01]/10 flex items-center justify-center`}
+      aria-hidden="true"
+    >
+      {imageUrl && !imgError ? (
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          className="w-full h-full object-cover"
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        <span className={`${textClassName} font-black uppercase tracking-wide text-[#ff5c01]`}>
+          {initial}
+        </span>
+      )}
+    </span>
+  );
+};
+
+/**
+ * Print-size segmented selector (A4 sheet / thermal rolls) with one
+ * neutral Print button. Selecting a segment only sets the layout;
+ * printing happens from the Print button, which carries the copy count.
+ */
+const PrintSizeSegmented: React.FC<{
+  value: PrintLayoutType;
+  onSelect: (layout: PrintLayoutType) => void;
+  onPrint: (layout: PrintLayoutType) => void;
+  copies: number;
+  language: string;
+  large?: boolean;
+}> = ({ value, onSelect, onPrint, copies, language, large = false }) => {
+  const options: {
+    layout: PrintLayoutType;
+    icon: React.FC<{ className?: string }>;
+    label: string;
+    title: string;
+  }[] = [
+    {
+      layout: 'a4',
+      icon: Printer,
+      label: language === 'bn' ? 'A4 শিট' : 'A4 Sheet',
+      title: 'Print ready A4 sticker sheet (3 columns x 8 rows)',
+    },
+    {
+      layout: 'thermal-50x30',
+      icon: Tag,
+      label: language === 'bn' ? 'থার্মাল 50×30mm' : 'Thermal 50×30mm',
+      title: 'Print standard 50x30mm thermal roll sticker labels',
+    },
+    {
+      layout: 'thermal-30x20',
+      icon: Tag,
+      label: language === 'bn' ? 'থার্মাল 15–30mm' : 'Thermal 15–30mm',
+      title: 'Print mini thermal label 15 to 30 mm',
+    },
+  ];
+  return (
+    <div className="flex items-center gap-2 flex-wrap min-w-0">
+      <div
+        role="group"
+        aria-label={language === 'bn' ? 'প্রিন্ট সাইজ' : 'Print size'}
+        className="flex items-center gap-1 p-1 max-w-full overflow-x-auto rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70"
+      >
+        {options.map(({ layout, icon: Icon, label, title }) => {
+          const selected = value === layout;
+          return (
+            <button
+              key={layout}
+              type="button"
+              aria-pressed={selected}
+              title={title}
+              onClick={() => onSelect(layout)}
+              className={`flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border text-[11px] transition-all cursor-pointer ${
+                large ? 'px-3.5 py-2.5' : 'px-3 py-2'
+              } ${
+                selected
+                  ? 'bg-[#ff5c01]/10 dark:bg-[#ff5c01]/15 border-[#ff5c01]/40 text-[#ff5c01] dark:text-orange-300 font-black shadow-xs'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 font-bold hover:bg-white/70 dark:hover:bg-slate-700/60 hover:text-slate-800 dark:hover:text-slate-100'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{label}</span>
+              {layout === 'a4' && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none ${
+                    selected
+                      ? 'bg-[#ff5c01]/15 text-[#ff5c01] dark:text-orange-300'
+                      : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                  }`}
+                >
+                  {copies}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={() => onPrint(value)}
+        title={language === 'bn' ? 'নির্বাচিত সাইজে প্রিন্ট করুন' : 'Print in the selected size'}
+        className={`flex shrink-0 items-center justify-center gap-2 font-black text-xs cursor-pointer transition-all bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 shadow-sm ${
+          large ? 'px-5 py-3.5 rounded-2xl' : 'px-4 py-2.5 rounded-xl'
+        }`}
+      >
+        <Printer className="w-4 h-4" />
+        <span>{language === 'bn' ? 'প্রিন্ট করুন' : 'Print'}</span>
+        <span className="px-1.5 py-0.5 rounded-md bg-[#ff5c01]/15 text-[#ff5c01] dark:text-[#e05100] text-[10px] font-black leading-none">
+          {copies}
+        </span>
+      </button>
+    </div>
+  );
+};
 
 interface GeneratedLabelConfig {
   productId: string;
@@ -92,6 +223,8 @@ export const BarcodeGeneratorView: React.FC = () => {
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [activePrintLayout, setActivePrintLayout] = useState<PrintLayoutType>('a4');
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
+  const [isProductDropdownOpen, setIsProductDropdownOpen] = useState<boolean>(false);
+  const productDropdownRef = useRef<HTMLDivElement>(null);
   const [copiedNotification, setCopiedNotification] = useState<string | null>(null);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
 
@@ -116,6 +249,25 @@ export const BarcodeGeneratorView: React.FC = () => {
       ),
     [products, searchFilter]
   );
+
+  // Close the product dropdown on outside click / Escape.
+  useEffect(() => {
+    if (!isProductDropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (productDropdownRef.current && !productDropdownRef.current.contains(e.target as Node)) {
+        setIsProductDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsProductDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isProductDropdownOpen]);
 
   // Auto-select first product if empty
   useEffect(() => {
@@ -1013,45 +1165,19 @@ export const BarcodeGeneratorView: React.FC = () => {
           </div>
         </div>
 
-        {/* Top Print Actions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => triggerPrintJob('a4')}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-md shadow-emerald-600/20 transition-all cursor-pointer hover:scale-[1.02]"
-            title="Print ready A4 sticker sheet (3 columns x 8 rows)" aria-label="Print ready A4 sticker sheet (3 columns x 8 rows)"
-          >
-            <Printer className="w-4 h-4" />
-            <span>{language === 'bn' ? 'A4 শিট প্রিন্ট' : 'Print A4 Sheet'}</span>
-            <span className="bg-emerald-700 px-1.5 py-0.5 rounded text-[11px]">
-              {copiesInput}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => triggerPrintJob('thermal-50x30')}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-slate-900 bg-amber-400 hover:bg-amber-500 rounded-xl shadow-md shadow-amber-400/20 transition-all cursor-pointer hover:scale-[1.02]"
-            title="Print standard 50x30mm thermal roll sticker labels" aria-label="Print standard 50x30mm thermal roll sticker labels"
-          >
-            <Tag className="w-4 h-4" />
-            <span>{language === 'bn' ? 'থার্মাল রোল (50×30)' : 'Thermal (50×30mm)'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => triggerPrintJob('thermal-30x20')}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition-all cursor-pointer hover:scale-[1.02]"
-            title="Print mini thermal label 15 to 30 mm" aria-label="Print mini thermal label 15 to 30 mm"
-          >
-            <Tag className="w-4 h-4" />
-            <span>{language === 'bn' ? 'থার্মাল রোল (15-30mm)' : 'Thermal (15–30mm)'}</span>
-          </button>
-
+        {/* Top Print Actions: size selector + print */}
+        <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+          <PrintSizeSegmented
+            value={activePrintLayout}
+            onSelect={setActivePrintLayout}
+            onPrint={triggerPrintJob}
+            copies={copiesInput}
+            language={language}
+          />
           <button
             type="button"
             onClick={() => setShowPrintModal(true)}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/70 rounded-xl transition-all cursor-pointer"
           >
             <Settings2 className="w-4 h-4 text-slate-500" />
             <span>{language === 'bn' ? 'প্রিভিউ ও পিডিএফ' : 'Preview & PDF'}</span>
@@ -1077,54 +1203,143 @@ export const BarcodeGeneratorView: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* 1. Product Selector */}
-          <div className="lg:col-span-4 space-y-3">
+          <div className="lg:col-span-4 space-y-3 min-w-0">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
               1. {language === 'bn' ? 'পণ্য নির্বাচন করুন' : 'Select Product'}
             </label>
 
+            <div ref={productDropdownRef} className="relative space-y-3">
             <div className="relative">
               <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-slate-400" />
               <input
                 type="text"
                 placeholder={language === 'bn' ? 'পণ্য খুঁজুন...' : 'Search product or SKU...'}
                 value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
+                onChange={(e) => {
+                  setSearchFilter(e.target.value);
+                  setIsProductDropdownOpen(true);
+                }}
+                onFocus={() => setIsProductDropdownOpen(true)}
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:border-[#ff5c01]"
               />
             </div>
 
-            <select
-              value={selectedProductId}
-              onChange={(e) => {
-                setSelectedProductId(e.target.value);
-                // Reset generated state so user clicks generate explicitly
-                setGeneratedConfig(null);
-              }}
-              className="w-full px-3 py-2.5 text-xs font-bold bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
-            >
-              {filteredProducts.map((p) => {
-                const hasCode = isCodeGenerated(p.id);
-                return (
-                  <option key={p.id} value={p.id}>
-                    {p.name} — SKU: {p.sku || p.id.slice(0, 6)} ({formatCurrency(p.sellingPrice)}) {hasCode ? '✓ [Generated]' : ''}
-                  </option>
-                );
-              })}
-            </select>
+            <div className="relative">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={isProductDropdownOpen}
+                disabled={products.length === 0}
+                onClick={() => setIsProductDropdownOpen((open) => !open)}
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-[#ff5c01] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {selectedProduct ? (
+                  <>
+                    <ProductThumb
+                      key={selectedProduct.id}
+                      name={selectedProduct.name}
+                      imageUrl={selectedProduct.imageUrl}
+                      className="w-9 h-9"
+                      textClassName="text-[11px]"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+                        {selectedProduct.name}
+                      </span>
+                      <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        SKU: {selectedProduct.sku || selectedProduct.id.slice(0, 6)} · {formatCurrency(selectedProduct.sellingPrice)}
+                        {isCodeGenerated(selectedProduct.id) ? ' · ✓ [Generated]' : ''}
+                      </span>
+                    </span>
+                  </>
+                ) : (
+                  <span className="flex-1 text-xs font-bold text-slate-500">
+                    {language === 'bn' ? 'কোনো পণ্য নেই' : 'No products'}
+                  </span>
+                )}
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${isProductDropdownOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {isProductDropdownOpen && (
+                <div
+                  role="listbox"
+                  aria-label={language === 'bn' ? 'পণ্য নির্বাচন করুন' : 'Select Product'}
+                  className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-1.5 space-y-0.5"
+                >
+                  {filteredProducts.length === 0 ? (
+                    <p className="px-3 py-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+                      {language === 'bn' ? 'কোনো পণ্য পাওয়া যায়নি' : 'No products found'}
+                    </p>
+                  ) : (
+                    filteredProducts.map((prod) => {
+                      const isSelected = prod.id === selectedProductId;
+                      const hasCode = isCodeGenerated(prod.id);
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setSelectedProductId(prod.id);
+                            // Reset generated state so user clicks generate explicitly
+                            setGeneratedConfig(null);
+                            setIsProductDropdownOpen(false);
+                          }}
+                          className={`w-full flex items-center gap-2.5 px-2 py-1.5 rounded-xl text-left cursor-pointer transition-colors ${
+                            isSelected
+                              ? 'bg-[#ff5c01]/10 dark:bg-[#ff5c01]/15'
+                              : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <ProductThumb
+                            name={prod.name}
+                            imageUrl={prod.imageUrl}
+                            className="w-9 h-9"
+                            textClassName="text-[11px]"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className={`block truncate text-xs ${isSelected ? 'font-black text-[#ff5c01] dark:text-orange-300' : 'font-bold text-slate-800 dark:text-slate-100'}`}>
+                              {prod.name}
+                            </span>
+                            <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              SKU: {prod.sku || prod.id.slice(0, 6)} · {formatCurrency(prod.sellingPrice)}
+                              {hasCode ? ' · ✓ [Generated]' : ''}
+                            </span>
+                          </span>
+                          {isSelected && <Check className="w-4 h-4 shrink-0 text-[#ff5c01]" />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+            </div>
 
             {selectedProduct && (
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 text-xs space-y-1.5">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500">{language === 'bn' ? 'পণ্য:' : 'Product:'}</span>
-                  <strong className="text-slate-800 dark:text-slate-200 font-bold truncate max-w-[180px]">
-                    {selectedProduct.name}
-                  </strong>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500">{language === 'bn' ? 'এসকেইউ:' : 'SKU / Barcode:'}</span>
-                  <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
-                    {selectedProduct.sku || selectedProduct.barcode || selectedProduct.id.slice(0, 8)}
-                  </span>
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 text-xs space-y-2">
+                <div className="flex items-center gap-3">
+                  <ProductThumb
+                    key={selectedProduct.id}
+                    name={selectedProduct.name}
+                    imageUrl={selectedProduct.imageUrl}
+                    className="w-14 h-14 rounded-2xl"
+                    textClassName="text-base"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <strong className="block truncate text-sm text-slate-800 dark:text-slate-100 font-black">
+                      {selectedProduct.name}
+                    </strong>
+                    <span className="block truncate text-[11px] text-slate-500 dark:text-slate-400">
+                      {language === 'bn' ? 'এসকেইউ:' : 'SKU / Barcode:'}{' '}
+                      <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                        {selectedProduct.sku || selectedProduct.barcode || selectedProduct.id.slice(0, 8)}
+                      </span>
+                    </span>
+                  </div>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500">{language === 'bn' ? 'মূল্য:' : 'Price:'}</span>
@@ -1140,7 +1355,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 </div>
                 <div className="flex justify-between items-center pt-1 border-t border-slate-200/50 dark:border-slate-700/50 text-[11px]">
                   <span className="text-slate-500">{language === 'bn' ? 'দোকানের নাম (লেবেলে ছাপা হবে):' : 'Brand Name (printed on label):'}</span>
-                  <span className="font-bold text-indigo-600 dark:text-indigo-400 truncate max-w-[160px]">
+                  <span className="font-bold text-[#ff5c01] truncate max-w-[160px]">
                     {brandName}
                   </span>
                 </div>
@@ -1149,7 +1364,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           </div>
 
           {/* 2. Choose What Code To Generate */}
-          <div className="lg:col-span-4 space-y-3">
+          <div className="lg:col-span-4 space-y-3 min-w-0">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
               2. {language === 'bn' ? 'কোডের ধরন নির্বাচন করুন' : 'Select Code to Generate'}
             </label>
@@ -1256,7 +1471,7 @@ export const BarcodeGeneratorView: React.FC = () => {
           </div>
 
           {/* 3. Number of Copies */}
-          <div className="lg:col-span-4 space-y-3">
+          <div className="lg:col-span-4 space-y-3 min-w-0">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
               3. {language === 'bn' ? 'স্টিকার সংখ্যা (কপি)' : 'Number of Label Copies'}
             </label>
@@ -1264,6 +1479,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             <div className="relative">
               <input
                 type="number"
+                inputMode="numeric"
                 min={selectedStock > 0 ? '1' : '0'}
                 max={maxCopies}
                 disabled={selectedStock <= 0}
@@ -1272,14 +1488,14 @@ export const BarcodeGeneratorView: React.FC = () => {
                   setCopiesInput(clampCopies(e.target.value, selectedStock));
                   setGeneratedConfig(null);
                 }}
-                className="w-full px-4 py-2.5 text-sm font-black bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
+                className="w-full pl-4 pr-20 py-2.5 text-sm font-black bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01] disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span className="absolute right-3 top-2.5 text-xs text-slate-400 font-bold">
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/60 text-[11px] font-bold text-slate-500 dark:text-slate-300">
                 {language === 'bn' ? 'কপি' : 'Labels'}
               </span>
             </div>
 
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 gap-1.5 w-full min-w-0">
               {[6, 12, 24, 48].map((num) => (
                 <button
                   key={num}
@@ -1289,7 +1505,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                     setCopiesInput(clampCopies(num, selectedStock));
                     setGeneratedConfig(null);
                   }}
-                  className={`py-1.5 text-xs font-black rounded-xl border transition-all cursor-pointer ${
+                  className={`min-w-0 px-1 py-1.5 text-[11px] sm:text-xs whitespace-nowrap font-black rounded-xl border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     copiesInput === num
                       ? 'bg-[#ff5c01] text-white border-[#ff5c01] shadow-xs'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -1329,7 +1545,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             {isGenerating ? (
               <RefreshCw className="w-5 h-5 animate-spin text-white" />
             ) : (
-              <Sparkles className="w-5 h-5 text-amber-200" />
+              <Barcode className="w-5 h-5" />
             )}
             <span>
               {isGenerating
@@ -1346,46 +1562,15 @@ export const BarcodeGeneratorView: React.FC = () => {
             </span>
           </button>
 
-          {/* Quick Direct Print Buttons */}
-          <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => triggerPrintJob('a4')}
-              className="flex-1 sm:flex-none px-5 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-2xl shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
-              title="Print ready A4 sticker sheet (3 columns x 8 rows)" aria-label="Print ready A4 sticker sheet (3 columns x 8 rows)"
-            >
-              <Printer className="w-4 h-4" />
-              <span>
-                {language === 'bn'
-                  ? `A4 শিট প্রিন্ট (${copiesInput}টি)`
-                  : `Print A4 Sheet (${copiesInput})`}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => triggerPrintJob('thermal-50x30')}
-              className="flex-1 sm:flex-none px-5 py-3.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-xs rounded-2xl shadow-lg shadow-amber-400/20 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
-              title="Print standard 50x30mm thermal roll sticker labels" aria-label="Print standard 50x30mm thermal roll sticker labels"
-            >
-              <Tag className="w-4 h-4" />
-              <span>
-                {language === 'bn' ? 'থার্মাল রোল (50×30)' : 'Thermal (50×30mm)'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => triggerPrintJob('thermal-30x20')}
-              className="flex-1 sm:flex-none px-4 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs rounded-2xl shadow-lg shadow-indigo-600/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.02]"
-              title="Print mini thermal label 15 to 30 mm" aria-label="Print mini thermal label 15 to 30 mm"
-            >
-              <Tag className="w-4 h-4" />
-              <span>
-                {language === 'bn' ? 'থার্মাল রোল (15-30mm)' : 'Thermal (15–30mm)'}
-              </span>
-            </button>
-          </div>
+          {/* Print size selector + print */}
+          <PrintSizeSegmented
+            value={activePrintLayout}
+            onSelect={setActivePrintLayout}
+            onPrint={triggerPrintJob}
+            copies={copiesInput}
+            language={language}
+            large
+          />
         </div>
       </div>
 
@@ -1550,30 +1735,13 @@ export const BarcodeGeneratorView: React.FC = () => {
               <span className="text-[11px] font-bold text-slate-400">
                 {language === 'bn' ? 'প্রিন্ট ফরম্যাট:' : 'Print Layout:'}
               </span>
-              <button
-                type="button"
-                onClick={() => triggerPrintJob('a4')}
-                className="px-3.5 py-2 text-xs font-black rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-200 transition-colors cursor-pointer flex items-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>A4 Sheet (3×8)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => triggerPrintJob('thermal-50x30')}
-                className="px-3.5 py-2 text-xs font-black rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 hover:bg-amber-200 transition-colors cursor-pointer flex items-center gap-1.5"
-              >
-                <Tag className="w-3.5 h-3.5" />
-                <span>Thermal 50×30</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => triggerPrintJob('thermal-30x20')}
-                className="px-3.5 py-2 text-xs font-black rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800 hover:bg-indigo-200 transition-colors cursor-pointer flex items-center gap-1.5"
-              >
-                <Tag className="w-3.5 h-3.5" />
-                <span>Thermal 15–30mm</span>
-              </button>
+              <PrintSizeSegmented
+                value={activePrintLayout}
+                onSelect={setActivePrintLayout}
+                onPrint={triggerPrintJob}
+                copies={copiesInput}
+                language={language}
+              />
               <button
                 type="button"
                 onClick={() => setShowPrintModal(true)}
@@ -1676,7 +1844,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             onClick={handleExplicitGenerate}
             className="px-6 py-2.5 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-black shadow-md shadow-[#ff5c01]/20 cursor-pointer inline-flex items-center gap-2"
           >
-            <Sparkles className="w-4 h-4" />
+            <Barcode className="w-4 h-4" />
             <span>
               {language === 'bn'
                 ? 'এখনই কোড তৈরি করুন'
@@ -1722,100 +1890,40 @@ export const BarcodeGeneratorView: React.FC = () => {
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
                   {language === 'bn' ? 'প্রিন্টার ও পেপার সাইজ নির্বাচন করুন:' : 'Select Printer Paper Size:'}
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setActivePrintLayout('a4')}
-                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                      activePrintLayout === 'a4'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200 shadow-sm'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <FileText className="w-4 h-4 text-emerald-600" />
-                      {activePrintLayout === 'a4' && <Check className="w-4 h-4 text-emerald-600" />}
-                    </div>
-                    <strong className="text-xs font-black block">A4 Sticker Sheet</strong>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                      3×8 Grid (24 per sheet)
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActivePrintLayout('thermal-50x30')}
-                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                      activePrintLayout === 'thermal-50x30'
-                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-900 dark:text-amber-200 shadow-sm'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Tag className="w-4 h-4 text-amber-600" />
-                      {activePrintLayout === 'thermal-50x30' && <Check className="w-4 h-4 text-amber-600" />}
-                    </div>
-                    <strong className="text-xs font-black block">Thermal (50×30 mm)</strong>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                      Standard Retail Roll
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActivePrintLayout('thermal-40x30')}
-                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                      activePrintLayout === 'thermal-40x30'
-                        ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 text-purple-900 dark:text-purple-200 shadow-sm'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Tag className="w-4 h-4 text-purple-600" />
-                      {activePrintLayout === 'thermal-40x30' && <Check className="w-4 h-4 text-purple-600" />}
-                    </div>
-                    <strong className="text-xs font-black block">Thermal (40×30 mm)</strong>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                      Compact Retail Roll
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActivePrintLayout('thermal-30x20')}
-                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                      activePrintLayout === 'thermal-30x20'
-                        ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 text-indigo-900 dark:text-indigo-200 shadow-sm'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Tag className="w-4 h-4 text-indigo-600" />
-                      {activePrintLayout === 'thermal-30x20' && <Check className="w-4 h-4 text-indigo-600" />}
-                    </div>
-                    <strong className="text-xs font-black block">Mini (15–30 mm)</strong>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                      Jewelry / Mini Roll
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActivePrintLayout('thermal-15x30')}
-                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                      activePrintLayout === 'thermal-15x30'
-                        ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-500 text-teal-900 dark:text-teal-200 shadow-sm'
-                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Tag className="w-4 h-4 text-teal-600" />
-                      {activePrintLayout === 'thermal-15x30' && <Check className="w-4 h-4 text-teal-600" />}
-                    </div>
-                    <strong className="text-xs font-black block">Thermal (15×30 mm)</strong>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                      Narrow Roll / Small Labels
-                    </span>
-                  </button>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" role="group" aria-label={language === 'bn' ? 'প্রিন্টার ও পেপার সাইজ' : 'Printer paper size'}>
+                  {(
+                    [
+                      { layout: 'a4', icon: FileText, title: 'A4 Sticker Sheet', sub: '3×8 Grid (24 per sheet)' },
+                      { layout: 'thermal-50x30', icon: Tag, title: 'Thermal (50×30 mm)', sub: 'Standard Retail Roll' },
+                      { layout: 'thermal-40x30', icon: Tag, title: 'Thermal (40×30 mm)', sub: 'Compact Retail Roll' },
+                      { layout: 'thermal-30x20', icon: Tag, title: 'Mini (15–30 mm)', sub: 'Jewelry / Mini Roll' },
+                      { layout: 'thermal-15x30', icon: Tag, title: 'Thermal (15×30 mm)', sub: 'Narrow Roll / Small Labels' },
+                    ] as { layout: PrintLayoutType; icon: React.FC<{ className?: string }>; title: string; sub: string }[]
+                  ).map(({ layout, icon: Icon, title, sub }) => {
+                    const selected = activePrintLayout === layout;
+                    return (
+                      <button
+                        key={layout}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setActivePrintLayout(layout)}
+                        className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-[#ff5c01]/10 dark:bg-[#ff5c01]/15 border-[#ff5c01]/50 text-slate-900 dark:text-slate-100 shadow-xs'
+                            : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <Icon className={`w-4 h-4 ${selected ? 'text-[#ff5c01]' : 'text-slate-400'}`} />
+                          {selected && <Check className="w-4 h-4 text-[#ff5c01]" />}
+                        </div>
+                        <strong className="text-xs font-black block">{title}</strong>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                          {sub}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1948,7 +2056,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   disabled={isDownloadingPdf}
                   className="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-black transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
-                  <Download className="w-4 h-4 text-indigo-500" />
+                  <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                   <span>
                     {isDownloadingPdf
                       ? language === 'bn'

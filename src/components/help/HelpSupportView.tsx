@@ -7,7 +7,7 @@ import {
   BookOpen,
   FileText,
   Bug,
-  Sparkles,
+  Lightbulb,
   Search,
   ChevronDown,
   ChevronUp,
@@ -423,7 +423,7 @@ export const HelpSupportView: React.FC = () => {
                     feedbackType === 'feature' ? 'bg-[#ff5c01] text-white shadow-xs' : 'text-slate-600 dark:text-slate-400'
                   }`}
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Lightbulb className="w-4 h-4" />
                   <span>Feature Request</span>
                 </button>
               </div>

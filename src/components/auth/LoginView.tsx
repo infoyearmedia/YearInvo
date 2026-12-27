@@ -1,35 +1,18 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { LandingPage } from '../landing/LandingPage';
-import { LanguageSelector } from '../common/LanguageSelector';
-import { SUPPORTED_LANGUAGES, getDefaultLanguageForCountry } from '../../i18n/languages';
-import { calculatePlanPricing } from '../../config/pricing';
-import { normalizeCurrencyCode } from '../../services/currencyService';
 import { Language } from '../../types';
+import {
+  detectCountryDefaults,
+  getDefaultsForCountry,
+  getStoreTypesForCountry,
+} from '../../config/languageCurrency';
 import {
   Lock,
   Mail,
-  User,
-  ShieldCheck,
   ArrowRight,
   CheckCircle2,
-  Building2,
-  MapPin,
-  Phone,
-  Tag,
   X,
-  ShoppingCart,
-  Package,
-  CreditCard,
-  QrCode,
-  TrendingUp,
-  BarChart3,
-  Sparkles,
-  Zap,
-  Store,
-  Layers,
-  Check,
-  Crown,
   Eye,
   EyeOff,
 } from 'lucide-react';
@@ -44,14 +27,11 @@ const GoogleIcon: React.FC = () => (
 );
 
 export const LoginView: React.FC = () => {
-  const { login, signup, loginWithGoogle, sendLoginCode, verifyLoginCode, sendSupabasePasswordReset, settings, language, setLanguage, t, enterDemoMode, exchangeRates } = useApp();
+  const { login, signup, loginWithGoogle, sendLoginCode, verifyLoginCode, sendSupabasePasswordReset, language, enterDemoMode } = useApp();
 
   const [mode, setMode] = useState<'landing' | 'login' | 'signup' | 'forgot'>('landing');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  // Plan picked on the pricing page, pre-selected in the sign-up form.
-  const [signupPlan, setSignupPlan] = useState<'free' | 'pro' | 'premium'>('free');
 
   // Password visibility states
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -73,11 +53,31 @@ export const LoginView: React.FC = () => {
   const [storeAddress, setStoreAddress] = useState('');
   const [storePhone, setStorePhone] = useState('');
   const [affiliateCode, setAffiliateCode] = useState('');
-  const [signupCountry, setSignupCountry] = useState('Bangladesh');
-  const [signupLanguage, setSignupLanguage] = useState<Language>(language || 'en');
+  // Country defaults come from the device (Intl locale/time zone):
+  // Bangladesh -> Bangla + BDT, United States -> English + USD,
+  // fallback English. No language selector on login/signup (item 4);
+  // language follows the selected country and can be changed later
+  // in the app settings.
+  const detected = detectCountryDefaults();
+  const SIGNUP_COUNTRIES = [
+    'Bangladesh', 'India', 'Saudi Arabia', 'United Arab Emirates',
+    'United Kingdom', 'United States', 'France', 'Spain', 'Canada',
+    'Australia', 'Other International',
+  ];
+  const [signupCountry, setSignupCountry] = useState(
+    SIGNUP_COUNTRIES.includes(detected.countryName)
+      ? detected.countryName
+      : 'Other International'
+  );
+  const [signupLanguage, setSignupLanguage] = useState<Language>(detected.language);
 
   const handleCountryChange = (cName: string) => {
     setSignupCountry(cName);
+    // Language + store types follow the selected country.
+    setSignupLanguage(getDefaultsForCountry(cName).language);
+    setStoreType((prev) =>
+      getStoreTypesForCountry(cName).some((o) => o.value === prev) ? prev : ''
+    );
   };
 
   const [error, setError] = useState('');
@@ -138,15 +138,6 @@ export const LoginView: React.FC = () => {
     }
   };
 
-  // Signup plan prices follow the selected currency — same pricing engine
-  // as the landing pricing section (never a hardcoded ৳ amount).
-  const displayCurrency = settings.currency || '৳';
-  const isBDT = normalizeCurrencyCode(displayCurrency) === 'BDT';
-  const monthlyPlanSub = (plan: 'Pro' | 'Premium') => {
-    const c = calculatePlanPricing(plan, 'monthly', isBDT, displayCurrency, exchangeRates, language);
-    return `${c.currencySymbol}${c.total.toLocaleString(undefined, { maximumFractionDigits: 2 })}/mo`;
-  };
-
   const [authLoading, setAuthLoading] = useState(false);
 
   const handleForgotSubmit = async (e: React.FormEvent) => {
@@ -204,11 +195,14 @@ export const LoginView: React.FC = () => {
       businessType: storeType,
       storeAddress: storeAddress,
       country: signupCountry,
+      currency: getDefaultsForCountry(signupCountry).currency,
+      timeZone: getDefaultsForCountry(signupCountry).timeZone,
       preferredLanguage: signupLanguage,
       affiliateCode: affiliateCode.trim() || undefined,
       affiliateProgram: affiliateCode.trim() ? 'Mazbi Affiliate Program' : undefined,
-      // Remember the plan picked on the pricing page (Free by default).
-      pendingPlan: signupPlan === 'pro' ? 'Pro' : signupPlan === 'premium' ? 'Premium' : 'Free',
+      // No Choose Your Plan at signup start (item 6): everyone starts
+      // on the Free trial; plan selection happens later in the app.
+      pendingPlan: 'Free',
     });
     setAuthLoading(false);
 
@@ -225,9 +219,8 @@ export const LoginView: React.FC = () => {
           setError('');
           setMode('login');
         }}
-        onOpenSignup={(plan) => {
+        onOpenSignup={() => {
           setError('');
-          setSignupPlan(plan || 'free');
           setMode('signup');
         }}
         onOpenDemo={() => {
@@ -242,9 +235,8 @@ export const LoginView: React.FC = () => {
           <div className="w-full max-w-xl relative my-auto">
             {mode === 'login' ? (
               /* LOGIN MODE FORM */
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
+              <div className="bg-[#f7f5ef] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
                 <div className="absolute top-6 right-6 flex items-center gap-2">
-                  <LanguageSelector variant="dropdown" />
                   <button
                     type="button"
                     onClick={() => setMode('landing')}
@@ -255,7 +247,7 @@ export const LoginView: React.FC = () => {
                   </button>
                 </div>
 
-                <div className="text-center mb-6 pr-16 pt-2">
+                <div className="text-center mb-6 pr-8 pt-2">
                   <img src="/logo.svg" alt="YearInvo" className="mx-auto mb-3 h-14 w-14 rounded-2xl object-cover shadow-md" />
                   <h2 className="text-2xl font-black text-slate-900 dark:text-white">{isBn ? 'আবার স্বাগতম' : 'Welcome Back'}</h2>
                   <p className="text-xs text-slate-400 mt-1">
@@ -284,7 +276,7 @@ export const LoginView: React.FC = () => {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="store@example.com"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
                         required
                       />
                     </div>
@@ -315,7 +307,7 @@ export const LoginView: React.FC = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all"
                         required
                       />
                       <button
@@ -356,7 +348,7 @@ export const LoginView: React.FC = () => {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="store@example.com"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
                         required
                       />
                     </div>
@@ -380,7 +372,7 @@ export const LoginView: React.FC = () => {
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, ''))}
                         placeholder="12345678"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm text-center tracking-[0.5em] text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-4 py-2.5 text-sm text-center tracking-[0.5em] text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
                         required
                       />
                     </div>
@@ -426,7 +418,7 @@ export const LoginView: React.FC = () => {
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={googleLoading}
-                  className="w-full py-3 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
+                  className="w-full py-3 bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-700 hover:bg-[#efece4] dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
                 >
                   <GoogleIcon />
                   <span>{googleLoading ? (isBn ? 'Google খুলছে...' : 'Opening Google...') : (isBn ? 'Google দিয়ে চালিয়ে যান' : 'Continue with Google')}</span>
@@ -465,7 +457,7 @@ export const LoginView: React.FC = () => {
               </div>
             ) : mode === 'forgot' ? (
               /* FORGOT PASSWORD MODE FORM */
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
+              <div className="bg-[#f7f5ef] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
                 <button
                   type="button"
                   onClick={() => setMode('landing')}
@@ -512,7 +504,7 @@ export const LoginView: React.FC = () => {
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600"
                         required
                       />
                     </div>
@@ -543,10 +535,9 @@ export const LoginView: React.FC = () => {
               </div>
             ) : (
               /* SIGNUP MODE FORM - DIRECT ENTRY TO MAIN INTERFACE UPON SIGNUP */
-              <div className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto custom-scrollbar">
-                {/* Language Selector & Close Button */}
+              <div className="relative bg-[#f7f5ef] dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto custom-scrollbar">
+                {/* Close Button (no language selector on signup — item 4) */}
                 <div className="absolute top-6 right-6 flex items-center gap-2 z-10">
-                  <LanguageSelector variant="dropdown" />
                   <button
                     type="button"
                     onClick={() => setMode('landing')}
@@ -555,47 +546,6 @@ export const LoginView: React.FC = () => {
                   >
                     <X className="w-5 h-5" />
                   </button>
-                </div>
-
-                {/* Top Pill Badge — shows the plan picked on the pricing page */}
-                <div>
-                  <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800/80 text-indigo-600 dark:text-indigo-600 text-[11px] font-extrabold uppercase tracking-wider inline-block">
-                    {signupPlan === 'pro'
-                      ? 'PRO PLAN'
-                      : signupPlan === 'premium'
-                      ? 'PREMIUM PLAN'
-                      : 'FREE STARTER PLAN'}
-                  </span>
-                </div>
-
-                {/* Plan Selector — pre-selected from the pricing page */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {isBn ? 'আপনার প্ল্যান বেছে নিন' : 'Choose Your Plan'}
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        { id: 'free', label: isBn ? 'ফ্রি' : 'Free', sub: isBn ? '১ মাস' : '1 Month' },
-                        { id: 'pro', label: 'Pro', sub: monthlyPlanSub('Pro') },
-                        { id: 'premium', label: 'Premium', sub: monthlyPlanSub('Premium') },
-                      ] as const
-                    ).map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => setSignupPlan(p.id)}
-                        className={`py-2.5 px-2 rounded-xl border text-center transition-all cursor-pointer ${
-                          signupPlan === p.id
-                            ? 'bg-indigo-600/10 border-indigo-600 text-slate-900 dark:text-white shadow-xs'
-                            : 'bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600'
-                        }`}
-                      >
-                        <span className="block text-xs font-black">{p.label}</span>
-                        <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">{p.sub}</span>
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 {/* Header Title & Subtitle */}
@@ -632,7 +582,7 @@ export const LoginView: React.FC = () => {
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={googleLoading}
-                  className="w-full py-3 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
+                  className="w-full py-3 bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-700 hover:bg-[#efece4] dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50"
                 >
                   <GoogleIcon />
                   <span>{googleLoading ? (isBn ? 'Google খুলছে...' : 'Opening Google...') : (isBn ? 'Google দিয়ে অ্যাকাউন্ট তৈরি করুন' : 'Sign up with Google')}</span>
@@ -655,7 +605,7 @@ export const LoginView: React.FC = () => {
                       value={yourName}
                       onChange={(e) => setYourName(e.target.value)}
                       placeholder="e.g. John Doe"
-                      className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
+                      className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                       required
                     />
                   </div>
@@ -671,7 +621,7 @@ export const LoginView: React.FC = () => {
                         value={storeName}
                         onChange={(e) => setStoreName(e.target.value)}
                         placeholder="e.g. Downtown Mart"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                         required
                       />
                     </div>
@@ -683,19 +633,15 @@ export const LoginView: React.FC = () => {
                       <select
                         value={storeType}
                         onChange={(e) => setStoreType(e.target.value)}
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
                         required
                       >
                         <option value="" disabled>Select store type</option>
-                        <option value="General Retail & Grocery">Retail Store & POS Counter</option>
-                        <option value="Supermarket & Departmental">Supermarket & Grocery</option>
-                        <option value="Pharmacy & Healthcare">Pharmacy & Healthcare Store</option>
-                        <option value="Electronics & Mobile">Electronics & Mobile Shop</option>
-                        <option value="Clothing & Fashion Boutique">Fashion & Clothing Boutique</option>
-                        <option value="Restaurant & Cafe">Restaurant, Cafe & Food Court</option>
-                        <option value="Hardware & Sanitary">Hardware & Construction Supplies</option>
-                        <option value="Wholesale & Distribution">Wholesale & Distribution</option>
-                        <option value="General Service Store">General Service & Other Business</option>
+                        {getStoreTypesForCountry(signupCountry).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {isBn ? opt.labelBn : opt.label}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -711,7 +657,7 @@ export const LoginView: React.FC = () => {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="you@example.com"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                         required
                       />
                     </div>
@@ -726,7 +672,7 @@ export const LoginView: React.FC = () => {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Min. 6 characters"
-                          className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
+                          className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                           required
                         />
                         <button
@@ -756,8 +702,8 @@ export const LoginView: React.FC = () => {
                         type="text"
                         value={storePhone}
                         onChange={(e) => setStorePhone(e.target.value)}
-                        placeholder="+880 1XXX-XXXXXX"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
+                        placeholder={signupCountry === 'Bangladesh' ? '+880 1XXX-XXXXXX' : signupCountry === 'United States' ? '+1 (555) 000-0000' : '+00 0000-000000'}
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                         required
                       />
                     </div>
@@ -771,59 +717,37 @@ export const LoginView: React.FC = () => {
                         value={storeAddress}
                         onChange={(e) => setStoreAddress(e.target.value)}
                         placeholder="123 Commercial Ave, City"
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
+                        className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                         required
                       />
                     </div>
                   </div>
 
-                  {/* Country & Language Selection */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Country *
-                      </label>
-                      <select
-                        value={signupCountry}
-                        onChange={(e) => handleCountryChange(e.target.value)}
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
-                        required
-                      >
-                        <option value="Bangladesh">🇧🇩 Bangladesh</option>
-                        <option value="India">🇮🇳 India</option>
-                        <option value="Saudi Arabia">🇸🇦 Saudi Arabia</option>
-                        <option value="United Arab Emirates">🇦🇪 United Arab Emirates</option>
-                        <option value="United Kingdom">🇬🇧 United Kingdom</option>
-                        <option value="United States">🇺🇸 United States</option>
-                        <option value="France">🇫🇷 France</option>
-                        <option value="Spain">🇪🇸 Spain</option>
-                        <option value="Canada">🇨🇦 Canada</option>
-                        <option value="Australia">🇦🇺 Australia</option>
-                        <option value="Other International">🌍 Other International</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Preferred Language *
-                      </label>
-                      <select
-                        value={signupLanguage}
-                        onChange={(e) => {
-                          const l = e.target.value as Language;
-                          setSignupLanguage(l);
-                          setLanguage(l);
-                        }}
-                        className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
-                        required
-                      >
-                        {SUPPORTED_LANGUAGES.map((lang) => (
-                          <option key={lang.code} value={lang.code}>
-                            {lang.flag} {lang.nativeName} ({lang.name})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  {/* Country — language, currency & store types follow it.
+                      No language selector here (item 4); change language
+                      later in the app settings. */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Country *
+                    </label>
+                    <select
+                      value={signupCountry}
+                      onChange={(e) => handleCountryChange(e.target.value)}
+                      className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
+                      required
+                    >
+                      <option value="Bangladesh">🇧🇩 Bangladesh</option>
+                      <option value="India">🇮🇳 India</option>
+                      <option value="Saudi Arabia">🇸🇦 Saudi Arabia</option>
+                      <option value="United Arab Emirates">🇦🇪 United Arab Emirates</option>
+                      <option value="United Kingdom">🇬🇧 United Kingdom</option>
+                      <option value="United States">🇺🇸 United States</option>
+                      <option value="France">🇫🇷 France</option>
+                      <option value="Spain">🇪🇸 Spain</option>
+                      <option value="Canada">🇨🇦 Canada</option>
+                      <option value="Australia">🇦🇺 Australia</option>
+                      <option value="Other International">🌍 Other International</option>
+                    </select>
                   </div>
 
                   {/* 8. Affiliate Code (Optional) */}
@@ -836,7 +760,7 @@ export const LoginView: React.FC = () => {
                       value={affiliateCode}
                       onChange={(e) => setAffiliateCode(e.target.value)}
                       placeholder="e.g. MAZBI123"
-                      className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
+                      className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                     />
                     {affiliateCode.trim().length > 0 && (
                       <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">

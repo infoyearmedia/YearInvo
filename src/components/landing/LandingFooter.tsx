@@ -138,7 +138,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={onOpenLogin}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'দোকানে লগইন করুন' : 'Sign In to Store'}
+                  Login
                 </button>
               </li>
               <li>
@@ -146,7 +146,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={onOpenSignup}
                   className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold transition-colors cursor-pointer"
                 >
-                  {isBn ? 'ফ্রি অ্যাকাউন্ট তৈরি করুন' : 'Create Free Store'}
+                  Start Free
                 </button>
               </li>
             </ul>

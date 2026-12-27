@@ -12,7 +12,7 @@ import {
   FileSpreadsheet,
   Tags,
   QrCode,
-  Sparkles,
+  RefreshCw,
   Settings,
   AlertTriangle,
   Wallet,
@@ -265,7 +265,7 @@ export const DashboardView: React.FC = () => {
           id: 'smart-reorder',
           title: language === 'bn' ? 'স্মার্ট রি-অর্ডার' : 'Smart Reorder',
           desc: language === 'bn' ? 'সেলস ভেলোসিটি ও অটো পারচেজ' : 'Sales velocity & stock replenishment',
-          icon: Sparkles,
+          icon: RefreshCw,
           color: 'from-amber-500 to-emerald-600',
         }] : []),
         ...(dashboardPreferences?.customerLoyalty !== false ? [{

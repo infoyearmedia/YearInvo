@@ -13,7 +13,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Layers,
-  Sparkles,
+  Lightbulb,
   Zap,
   Lock,
   ChevronRight,
@@ -51,7 +51,7 @@ export const AboutView: React.FC = () => {
     {
       title: 'AI Business Advisor (Coming Soon)',
       desc: 'Planned: sales trend insights and restock guidance. This feature is not available yet.',
-      icon: Sparkles,
+      icon: Lightbulb,
       color: 'text-purple-500 bg-purple-500/10',
     },
   ];
@@ -96,7 +96,7 @@ export const AboutView: React.FC = () => {
       {/* Grid: App Features & Overview */}
       <div className="space-y-4">
         <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-[#ff5c01]" />
+          <Layers className="w-5 h-5 text-[#ff5c01]" />
           <span>Core Capabilities &amp; Features Overview</span>
         </h2>
 

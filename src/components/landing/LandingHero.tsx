@@ -3,9 +3,7 @@ import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { RetailInventoryAnimation } from './RetailInventoryAnimation';
 import {
-  ArrowRight,
   ShieldCheck,
-  Sparkles,
   Printer,
   ScanBarcode,
   FileText,
@@ -106,9 +104,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                   onClick={onOpenSignup}
                   className="px-6 py-3.5 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-500/30 flex items-center gap-2 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>{isBn ? 'ফ্রি শুরু করুন' : 'Get Started Free'}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <span>Start Free</span>
                 </motion.button>
 
                 <motion.button
@@ -149,7 +145,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
       </section>
 
       {/* WORKS WITH YOUR HARDWARE strip */}
-      <div className="bg-white dark:bg-[#09090b] border-b border-slate-200 dark:border-slate-800">
+      <div className="bg-[#f7f5ef] dark:bg-[#09090b] border-b border-[#d9d4c7] dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-center">
           <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
             {isBn ? 'আপনার হার্ডওয়্যারের সাথে চলে' : 'Works with your hardware'}

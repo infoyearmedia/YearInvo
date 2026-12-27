@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
-  Sparkles,
+  Lightbulb,
   Clock,
   TrendingUp,
   Boxes,
@@ -10,7 +10,7 @@ import {
   Bell,
   CheckCircle2,
   Zap,
-  Bot,
+  Hammer,
   ShieldAlert,
 } from 'lucide-react';
 
@@ -66,7 +66,7 @@ export const AiInsightsView: React.FC = () => {
 
           <div className="space-y-3 max-w-2xl">
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white flex items-center gap-3">
-              <Sparkles className="w-8 h-8 text-amber-300 shrink-0 animate-pulse" />
+              <Lightbulb className="w-8 h-8 text-amber-300 shrink-0 animate-pulse" />
               AI Business Advisor
             </h1>
             <p className="text-sm text-indigo-100/90 leading-relaxed font-medium">
@@ -98,7 +98,7 @@ export const AiInsightsView: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-xs font-semibold text-indigo-100">
-              <Bot className="w-4 h-4 text-amber-300" />
+              <Hammer className="w-4 h-4 text-amber-300" />
               <span>Under Active Development</span>
             </div>
           </div>

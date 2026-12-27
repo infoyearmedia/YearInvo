@@ -10,7 +10,6 @@ import {
   Headphones,
   Check,
   Smartphone,
-  ArrowRight,
 } from 'lucide-react';
 
 interface LandingAboutProps {
@@ -111,8 +110,7 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
                 onClick={() => onOpenSignup('free')}
                 className="px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-900 font-bold rounded-xl text-sm transition-all shadow-lg flex items-center gap-2 cursor-pointer"
               >
-                <span>{isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Start Free</span>
               </motion.button>
             </motion.div>
 
@@ -219,8 +217,7 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
                 onClick={() => onOpenSignup('free')}
                 className="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>{isBn ? 'ফ্রি স্টোর তৈরি করুন' : 'Create Your Free Store'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Start Free</span>
               </motion.button>
             </motion.div>
           </div>

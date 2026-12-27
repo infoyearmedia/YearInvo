@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   Receipt,
   Crown,
-  Sparkles,
   ArrowRight,
   Clock,
   Calendar,
