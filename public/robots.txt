@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /assets/
+Disallow: /*?invoice=
+Disallow: /*?due=
 
 Sitemap: https://yearinvo.vercel.app/sitemap.xml

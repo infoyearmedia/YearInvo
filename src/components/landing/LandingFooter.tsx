@@ -69,44 +69,49 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </h4>
             <ul className="space-y-2">
               <li>
-                <button
-                  onClick={() => onNavigateSection('home')}
+                <a
+                  href="#home"
+                  onClick={(e) => { e.preventDefault(); onNavigateSection('home'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   {isBn ? 'হোম পেজ' : 'Home'}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigateSection('features')}
+                <a
+                  href="#features"
+                  onClick={(e) => { e.preventDefault(); onNavigateSection('features'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   {isBn ? 'ফিচার সমূহ' : 'Features'}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigateSection('pricing')}
+                <a
+                  href="#pricing"
+                  onClick={(e) => { e.preventDefault(); onNavigateSection('pricing'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   {isBn ? 'প্রাইসিং ও প্ল্যান' : 'Pricing Plans'}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigateSection('about')}
+                <a
+                  href="#about"
+                  onClick={(e) => { e.preventDefault(); onNavigateSection('about'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   {isBn ? 'আমাদের কথা' : 'About Us'}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigateSection('support')}
+                <a
+                  href="#support"
+                  onClick={(e) => { e.preventDefault(); onNavigateSection('support'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   {isBn ? 'হেল্প সেন্টারে যোগাযোগ' : 'Support & Help Center'}
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -165,7 +170,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 </a>
               </p>
               <p className="text-slate-500 pt-1">
-                Dhaka, Bangladesh • Global Cloud Service
+                Dhaka, Bangladesh • <a href="https://yearmedia.xyz" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Year Media</a>
               </p>
             </div>
           </div>

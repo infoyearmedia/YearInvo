@@ -743,6 +743,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [language, setLanguageState] = useState<Language>(() => {
     // Saved choice wins; a brand-new visitor gets the device-country
     // default (Bangladesh -> Bangla, US/unknown -> English).
+    const urlLang = new URLSearchParams(window.location.search).get('lang');
+    if (urlLang && SUPPORTED_LANGUAGES.some((l) => l.code === urlLang)) return urlLang as Language;
     const saved = localStorage.getItem('biz_language');
     return SUPPORTED_LANGUAGES.some((l) => l.code === saved)
       ? (saved as Language)
