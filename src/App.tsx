@@ -9,6 +9,7 @@ import { PremiumFeatureGuard } from './components/common/PremiumFeatureGuard';
 import { ShoppingCart, BookOpen, QrCode, ShieldCheck, ShieldAlert, Banknote, Sparkles, Award, Activity } from 'lucide-react';
 
 import { getDisplayBrandName } from './utils/brand';
+import { importWithChunkRecovery } from './utils/chunkRecovery';
 import { canAccessTab } from './components/common/permissions';
 
 // Code-split every major view (audit 24): each becomes its own chunk,
@@ -16,7 +17,10 @@ import { canAccessTab } from './components/common/permissions';
 const lazyNamed = <T extends Record<string, React.ComponentType<any>>>(
   load: () => Promise<T>,
   name: keyof T,
-) => React.lazy(async () => ({ default: (await load())[name] }));
+) =>
+  React.lazy(async () => ({
+    default: (await importWithChunkRecovery(load))[name],
+  }));
 
 const ViewFallback: React.FC = () => (
   <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-busy="true" aria-label="Loading">

@@ -5,7 +5,7 @@
  * Navigations are network-first so users can never get trapped on a
  * stale version; the cached shell is only an offline fallback.
  */
-const CACHE_VERSION = 'yearinvo-v1';
+const CACHE_VERSION = 'yearinvo-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
   '/',
@@ -91,4 +91,9 @@ self.addEventListener('fetch', (event) => {
     );
   }
   // Everything else: default network handling, no caching.
+});
+
+// Allow the page to activate a waiting worker immediately on update.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

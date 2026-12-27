@@ -15,7 +15,6 @@ import { PaymentMethodIcon } from '../common/PaymentLogos';
 import {
   ShoppingCart,
   Search,
-  QrCode,
   Plus,
   Minus,
   Trash2,
@@ -36,7 +35,6 @@ import {
   FileSpreadsheet,
   Scan,
   Volume2,
-  Store,
 } from 'lucide-react';
 
 export const PosSystem: React.FC = () => {
@@ -146,7 +144,6 @@ export const PosSystem: React.FC = () => {
   addScannedRef.current = addScannedProduct;
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
-  const [isQrPaymentModalOpen, setIsQrPaymentModalOpen] = useState(false);
 
   // Multi-Select Products State
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
@@ -946,7 +943,7 @@ export const PosSystem: React.FC = () => {
             <div className="grid grid-cols-5 gap-1.5">
               {[
                 { id: 'Cash', label: 'Cash', icon: Banknote },
-                { id: 'bKash/Mobile', label: 'bKash / MFS', icon: Smartphone },
+                { id: 'bKash/Mobile', label: 'bKash/Nagad/Rocket', icon: Smartphone },
                 { id: 'Card', label: 'Card', icon: CreditCard },
                 { id: 'Due/Credit', label: 'Due / Credit', icon: Tag },
                 { id: 'Split', label: 'Split', icon: Tag },
@@ -958,9 +955,6 @@ export const PosSystem: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setPaymentMethod(pm.id as any);
-                      if (pm.id === 'bKash/Mobile') {
-                        setIsQrPaymentModalOpen(true);
-                      }
                     }}
                     className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 border transition-all cursor-pointer relative ${
                       isSelected
@@ -1062,85 +1056,6 @@ export const PosSystem: React.FC = () => {
         }}
       />
 
-      {/* QR Code Payment Modal */}
-      {isQrPaymentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 animate-in fade-in">
-          <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-4 shadow-2xl relative">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                <PaymentMethodIcon method={settings.paymentSettings?.qrProvider || 'bKash'} className="w-5 h-5" />
-                <span>{settings.paymentSettings?.qrProvider || 'QR'} Payment</span>
-              </h3>
-              <button aria-label="Close"
-                type="button"
-                onClick={() => setIsQrPaymentModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {settings.paymentSettings?.qrEnabled && settings.paymentSettings?.qrImageUrl ? (
-              <>
-                <div className="bg-white p-4 rounded-2xl inline-block shadow-inner mx-auto">
-                  <img
-                    src={settings.paymentSettings.qrImageUrl}
-                    alt="Store QR Payment"
-                    className="w-48 h-48 object-contain mx-auto"
-                  />
-                </div>
-
-                <div className="space-y-1 text-xs">
-                  <p className="font-bold text-white">
-                    Scan to pay: <span className="text-[#ff5c01] text-base font-black">{formatCurrency((grandTotal || 0))}</span>
-                  </p>
-                  <p className="text-xs text-slate-300 font-semibold">
-                    Provider: <span className="text-[#ff5c01]">{settings.paymentSettings?.qrProvider || 'bKash'}</span>
-                  </p>
-                  {settings.paymentSettings?.accountName && (
-                    <p className="text-[11px] text-slate-300">Account: <strong>{settings.paymentSettings.accountName}</strong></p>
-                  )}
-                  {settings.paymentSettings?.accountNumber && (
-                    <p className="text-[11px] font-mono text-slate-400">A/C No: {settings.paymentSettings.accountNumber}</p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsQrPaymentModalOpen(false)}
-                  className="w-full py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white font-bold text-xs rounded-xl shadow-lg shadow-[#ff5c01]/20 transition-all cursor-pointer"
-                >
-                  Confirm QR Payment Received
-                </button>
-              </>
-            ) : (
-              <div className="py-6 space-y-4 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
-                  <QrCode className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-sm text-white">QR payment is not configured yet.</h4>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Upload your store's QR code in Store Branding to accept QR payments.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsQrPaymentModalOpen(false);
-                    setActiveTab('branding');
-                  }}
-                  className="w-full py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white font-bold text-xs rounded-xl shadow-lg shadow-[#ff5c01]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Store className="w-4 h-4" />
-                  <span>Configure QR Payment</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Quick Add Customer Modal */}
       {isAddCustModalOpen && (
