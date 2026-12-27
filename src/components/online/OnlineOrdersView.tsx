@@ -32,7 +32,6 @@ import {
   MapPin,
   Calendar,
   AlertCircle,
-  Sparkles,
   ArrowRight,
   Send,
   Download,

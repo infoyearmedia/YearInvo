@@ -8,7 +8,8 @@ import {
   Search,
   Check,
   RotateCcw,
-  Sparkles,
+  RefreshCw,
+  Lightbulb,
   LayoutDashboard,
   Zap,
   ShoppingCart,
@@ -107,7 +108,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     nameBn: 'স্মার্ট রিঅর্ডার',
     description: 'Intelligent inventory depletion forecasting & reorder recommendations',
     category: 'inventory',
-    icon: Sparkles,
+    icon: RefreshCw,
   },
   {
     key: 'salesManagement',
@@ -235,7 +236,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     nameBn: 'এআই সহকারী',
     description: 'Smart automated business recommendations, restocking insights & tips',
     category: 'core',
-    icon: Sparkles,
+    icon: Lightbulb,
   },
   {
     key: 'auditLog',

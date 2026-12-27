@@ -16,7 +16,8 @@ import {
   Users,
   Truck,
   QrCode,
-  Sparkles,
+  RefreshCw,
+  Lightbulb,
   Settings,
   AlertTriangle,
   Tags,
@@ -276,7 +277,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               {
                 id: 'smart-reorder',
                 name: t('modSmartReorder') || 'Smart Reorder',
-                icon: Sparkles,
+                icon: RefreshCw,
                 color: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
               },
             ]
@@ -397,7 +398,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               {
                 id: 'ai',
                 name: t('navAiInsights') || 'AI Business Assistant',
-                icon: Sparkles,
+                icon: Lightbulb,
                 color: 'bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400',
               },
             ]

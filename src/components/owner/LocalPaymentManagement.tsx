@@ -15,7 +15,6 @@ import {
   CreditCard,
   Info,
   HelpCircle,
-  Sparkles,
   Eye,
   Sliders,
   Check,

@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
-import { Language } from '../../types';
+import { Language, AppNotification } from '../../types';
 import { SUPPORTED_LANGUAGE_CURRENCY_PAIRS } from '../../config/languageCurrency';
 import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
 import { LanguageSelector } from '../common/LanguageSelector';
@@ -16,8 +16,16 @@ import {
   User,
   LogOut,
   CheckCircle2,
-  ShieldAlert,
-  Sparkles,
+  Crown,
+  Palette,
+  Megaphone,
+  ShoppingBag,
+  Wallet,
+  Users,
+  BarChart3,
+  Banknote,
+  CalendarX,
+  Truck,
   Store,
   Settings,
   SlidersHorizontal,
@@ -27,14 +35,122 @@ import {
   X,
   ChevronRight,
   AlertTriangle,
-  AlertOctagon,
-  AlertCircle,
   Clock,
   CreditCard,
   Package,
   PackageX,
 } from 'lucide-react';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
+
+/**
+ * Notification icon by source (Boss, 2026-12-27): a subscription notice
+ * gets the subscription/premium icon, low stock the stock icon, a sale
+ * the sale icon, and so on — never a generic AI icon. The known
+ * `type` values win; manual/cloud notices with an unknown type are
+ * inferred from entityType/linkTab/title/message (English + Bangla).
+ */
+function getNotificationVisual(
+  n: AppNotification,
+  title: string,
+  message: string,
+  language: string
+): { iconElement: React.ReactNode; iconBg: string; priorityBadge: React.ReactNode } {
+  const isBn = language === 'bn';
+  const badge = (en: string, bn: string, cls: string) => (
+    <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shrink-0 ${cls}`}>
+      {isBn ? bn : en}
+    </span>
+  );
+  const critical = badge('Critical', 'জরুরি', 'bg-rose-500 text-white');
+  const warning = badge('Warning', 'সতর্কতা', 'bg-amber-500 text-white');
+  const dueBadge = badge('Due', 'বকেয়া', 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300');
+
+  const rose = 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/60';
+  const amber = 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/60';
+  const orange = 'bg-orange-50 dark:bg-orange-950/60 border-orange-200 dark:border-orange-800/60';
+  const emerald = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/60';
+  const indigo = 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800/60';
+  const violet = 'bg-violet-50 dark:bg-violet-950/60 border-violet-200 dark:border-violet-800/60';
+  const slate = 'bg-slate-100 dark:bg-white/5 border-slate-200 dark:border-white/10';
+  const cls = 'w-4 h-4';
+
+  switch (n.type) {
+    case 'out_of_stock':
+      return { iconElement: <PackageX className={`${cls} text-rose-600 dark:text-rose-400`} />, iconBg: rose, priorityBadge: critical };
+    case 'low_stock':
+      return { iconElement: <Package className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: warning };
+    case 'expired':
+      return { iconElement: <CalendarX className={`${cls} text-rose-600 dark:text-rose-400`} />, iconBg: rose, priorityBadge: badge('Expired', 'মেয়াদ শেষ', 'bg-rose-500 text-white') };
+    case 'expiring_soon':
+      return { iconElement: <Clock className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: warning };
+    case 'overdue_due':
+      return { iconElement: <Wallet className={`${cls} text-rose-600 dark:text-rose-400`} />, iconBg: rose, priorityBadge: badge('Overdue', 'জরুরি', 'bg-rose-500 text-white') };
+    case 'pending_due':
+    case 'due':
+      return { iconElement: <Wallet className={`${cls} text-[#ff5c01]`} />, iconBg: orange, priorityBadge: dueBadge };
+    case 'subscription':
+      return { iconElement: <Crown className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
+    case 'important_sale':
+      return { iconElement: <ShoppingBag className={`${cls} text-emerald-600 dark:text-emerald-400`} />, iconBg: emerald, priorityBadge: null };
+    case 'salary_paid':
+      return { iconElement: <Banknote className={`${cls} text-emerald-600 dark:text-emerald-400`} />, iconBg: emerald, priorityBadge: null };
+    case 'salary_due':
+    case 'salary_pending':
+      return { iconElement: <Banknote className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: badge('Salary', 'বেতন', 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300') };
+    case 'report':
+      return { iconElement: <BarChart3 className={`${cls} text-indigo-600 dark:text-indigo-400`} />, iconBg: indigo, priorityBadge: null };
+    case 'system':
+      // Owner broadcasts are stored as type 'system' with a broadcast_ id.
+      if (String(n.id || '').startsWith('broadcast_')) {
+        return { iconElement: <Megaphone className={`${cls} text-violet-600 dark:text-violet-400`} />, iconBg: violet, priorityBadge: null };
+      }
+      break;
+    default:
+      break;
+  }
+
+  // Unknown/manual type: infer the source from its fields and text.
+  const hay = `${n.id || ''} ${n.entityType || ''} ${n.linkTab || ''} ${title} ${message} ${n.title || ''} ${n.titleBn || ''} ${n.messageBn || ''}`.toLowerCase();
+  const has = (...words: string[]) => words.some((w) => hay.includes(w));
+
+  if (has('broadcast', 'announcement', 'ঘোষণা')) {
+    return { iconElement: <Megaphone className={`${cls} text-violet-600 dark:text-violet-400`} />, iconBg: violet, priorityBadge: null };
+  }
+  if (has('subscription', 'premium', 'সাবস্ক্রিপশন', 'প্রিমিয়াম')) {
+    return { iconElement: <Crown className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
+  }
+  if (has('salary', 'payroll', 'বেতন')) {
+    return { iconElement: <Banknote className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
+  }
+  if (has('team', 'invitation', 'staff', 'employee', 'টিম', 'কর্মচারী')) {
+    return { iconElement: <Users className={`${cls} text-indigo-600 dark:text-indigo-400`} />, iconBg: indigo, priorityBadge: null };
+  }
+  if (has('deliver', 'shipped', 'courier', 'ডেলিভারি')) {
+    return { iconElement: <Truck className={`${cls} text-indigo-600 dark:text-indigo-400`} />, iconBg: indigo, priorityBadge: null };
+  }
+  if (has('order', 'sale', 'sold', 'অর্ডার', 'বিক্রয়')) {
+    return { iconElement: <ShoppingBag className={`${cls} text-emerald-600 dark:text-emerald-400`} />, iconBg: emerald, priorityBadge: null };
+  }
+  if (has('due', 'বকেয়া', 'বাকি')) {
+    return { iconElement: <Wallet className={`${cls} text-[#ff5c01]`} />, iconBg: orange, priorityBadge: dueBadge };
+  }
+  if (has('payment', 'paid', 'transaction', 'পেমেন্ট')) {
+    return { iconElement: <CreditCard className={`${cls} text-[#ff5c01]`} />, iconBg: orange, priorityBadge: null };
+  }
+  if (has('stock', 'inventory', 'product', 'স্টক', 'পণ্য')) {
+    return { iconElement: <Package className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
+  }
+  if (has('report', 'analytics', 'রিপোর্ট')) {
+    return { iconElement: <BarChart3 className={`${cls} text-indigo-600 dark:text-indigo-400`} />, iconBg: indigo, priorityBadge: null };
+  }
+  if (has('approved', 'success', 'completed', 'সফল', 'অনুমোদিত')) {
+    return { iconElement: <CheckCircle2 className={`${cls} text-emerald-600 dark:text-emerald-400`} />, iconBg: emerald, priorityBadge: null };
+  }
+  if (has('warning', 'alert', 'সতর্ক')) {
+    return { iconElement: <AlertTriangle className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: warning };
+  }
+  return { iconElement: <Bell className={`${cls} text-slate-500 dark:text-slate-400`} />, iconBg: slate, priorityBadge: null };
+}
 
 export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSidebar }) => {
   const {
@@ -270,62 +386,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 ) : (
                   notifications.map((n) => {
                     const content = getNotificationContent(n, language, (amt) => formatCurrency(amt));
-                    let iconElement = <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
-                    let iconBg = 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/60';
-                    let priorityBadge = null;
-
-                    if (n.type === 'out_of_stock') {
-                      iconElement = <PackageX className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
-                      iconBg = 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/60';
-                      priorityBadge = (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white shrink-0">
-                          {language === 'bn' ? 'জরুরি' : 'Critical'}
-                        </span>
-                      );
-                    } else if (n.type === 'low_stock') {
-                      iconElement = <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
-                      iconBg = 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/60';
-                      priorityBadge = (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500 text-white shrink-0">
-                          {language === 'bn' ? 'সতর্কতা' : 'Warning'}
-                        </span>
-                      );
-                    } else if (n.type === 'expired') {
-                      iconElement = <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
-                      iconBg = 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/60';
-                      priorityBadge = (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white shrink-0">
-                          {language === 'bn' ? 'মেয়াদ শেষ' : 'Expired'}
-                        </span>
-                      );
-                    } else if (n.type === 'expiring_soon') {
-                      iconElement = <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
-                      iconBg = 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/60';
-                      priorityBadge = (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500 text-white shrink-0">
-                          {language === 'bn' ? 'সতর্কতা' : 'Warning'}
-                        </span>
-                      );
-                    } else if (n.type === 'overdue_due') {
-                      iconElement = <AlertOctagon className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
-                      iconBg = 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/60';
-                      priorityBadge = (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white shrink-0">
-                          {language === 'bn' ? 'জরুরি' : 'Overdue'}
-                        </span>
-                      );
-                    } else if (n.type === 'pending_due' || n.type === 'due') {
-                      iconElement = <CreditCard className="w-4 h-4 text-[#ff5c01]" />;
-                      iconBg = 'bg-orange-50 dark:bg-orange-950/60 border-orange-200 dark:border-orange-800/60';
-                      priorityBadge = (
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0">
-                          {language === 'bn' ? 'বকেয়া' : 'Due'}
-                        </span>
-                      );
-                    } else if (n.type === 'subscription') {
-                      iconElement = <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />;
-                      iconBg = 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200 dark:border-indigo-800/60';
-                    }
+                    const { iconElement, iconBg, priorityBadge } = getNotificationVisual(n, content.title, content.message, language);
 
                     return (
                       <div
@@ -619,62 +680,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               ) : (
                 notifications.map((n) => {
                   const content = getNotificationContent(n, language, (amt) => formatCurrency(amt));
-                  let iconElement = <CheckCircle2 className="w-4 h-4 text-emerald-500" />;
-                  let iconBg = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-900/50';
-                  let priorityBadge = null;
-
-                  if (n.type === 'out_of_stock') {
-                    iconElement = <PackageX className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
-                    iconBg = 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-900/50';
-                    priorityBadge = (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white shrink-0">
-                        {language === 'bn' ? 'জরুরি' : 'Critical'}
-                      </span>
-                    );
-                  } else if (n.type === 'low_stock') {
-                    iconElement = <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
-                    iconBg = 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-900/50';
-                    priorityBadge = (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500 text-white shrink-0">
-                        {language === 'bn' ? 'সতর্কতা' : 'Warning'}
-                      </span>
-                    );
-                  } else if (n.type === 'expired') {
-                    iconElement = <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
-                    iconBg = 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-900/50';
-                    priorityBadge = (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white shrink-0">
-                        {language === 'bn' ? 'মেয়াদ শেষ' : 'Expired'}
-                      </span>
-                    );
-                  } else if (n.type === 'expiring_soon') {
-                    iconElement = <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />;
-                    iconBg = 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-900/50';
-                    priorityBadge = (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500 text-white shrink-0">
-                        {language === 'bn' ? 'সতর্কতা' : 'Warning'}
-                      </span>
-                    );
-                  } else if (n.type === 'overdue_due') {
-                    iconElement = <AlertOctagon className="w-4 h-4 text-rose-600 dark:text-rose-400" />;
-                    iconBg = 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-900/50';
-                    priorityBadge = (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-rose-500 text-white shrink-0">
-                        {language === 'bn' ? 'জরুরি' : 'Overdue'}
-                      </span>
-                    );
-                  } else if (n.type === 'pending_due' || n.type === 'due') {
-                    iconElement = <CreditCard className="w-4 h-4 text-[#ff5c01]" />;
-                    iconBg = 'bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-900/50';
-                    priorityBadge = (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                        {language === 'bn' ? 'বকেয়া' : 'Due'}
-                      </span>
-                    );
-                  } else if (n.type === 'subscription') {
-                    iconElement = <Sparkles className="w-4 h-4 text-indigo-500" />;
-                    iconBg = 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-900/50';
-                  }
+                  const { iconElement, iconBg, priorityBadge } = getNotificationVisual(n, content.title, content.message, language);
 
                   return (
                     <div
@@ -988,7 +994,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             {/* 3. Appearance Selection */}
             <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-[#ff5c01]" />
+                <Palette className="w-3.5 h-3.5 text-[#ff5c01]" />
                 <span>Appearance</span>
               </label>
               <div className="grid grid-cols-3 gap-1.5">

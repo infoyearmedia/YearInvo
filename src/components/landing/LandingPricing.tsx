@@ -11,7 +11,6 @@ import {
 } from '../../services/currencyService';
 import {
   Check,
-  Sparkles,
   Zap,
   Crown,
   ArrowRight,
@@ -114,7 +113,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'মাল্টি-স্টাফ রুলস ও পারমিশন' : 'Multi-Staff Role Management',
         isBn ? 'কাস্টম লোগো ও ব্র্যান্ডিং' : 'Custom Store Logo Printing',
       ],
-      buttonText: isBn ? '৩০ দিনের ফ্রি অ্যাকাউন্ট খুলুন' : 'Start 30-Day Free Trial',
+      buttonText: 'Start Free',
       buttonVariant: 'secondary',
     },
     {
@@ -277,7 +276,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
                 whileHover={{ y: -8, transition: { duration: 0.2 } }}
-                className={`relative bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-all ${
+                className={`relative bg-[#fbf9f4] dark:bg-slate-900 rounded-3xl p-6 sm:p-8 flex flex-col justify-between transition-all ${
                   plan.popular
                     ? 'border-2 border-indigo-600 shadow-2xl shadow-indigo-600/20 transform lg:-translate-y-2'
                     : 'border border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700'
@@ -286,7 +285,6 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
                 {/* Popular Badge */}
                 {plan.popular && (
                   <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 bg-indigo-600 text-white text-[11px] font-bold uppercase tracking-wider rounded-full shadow-md flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-amber-300 fill-amber-300" />
                     <span>{plan.badge}</span>
                   </div>
                 )}
@@ -411,7 +409,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
             onClick={() => onOpenSignup('free')}
             className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black shrink-0 hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            {isBn ? 'ফ্রি ট্রায়াল শুরু করুন' : 'Start Free Trial'}
+            Start Free
           </button>
         </div>
 

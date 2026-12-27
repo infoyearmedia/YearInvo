@@ -18,7 +18,8 @@ import {
   TrendingUp,
   AlertTriangle,
   QrCode,
-  Sparkles,
+  RefreshCw,
+  Lightbulb,
   Lock,
   Crown,
   Settings,
@@ -185,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     ...(dashboardPreferences?.smartReorder !== false && perm.inventory ? [{ 
       id: 'smart-reorder', 
       label: t('modSmartReorder') || 'Smart Reorder', 
-      icon: Sparkles,
+      icon: RefreshCw,
       locked: isSmartReorderLocked,
       badge: isSmartReorderLocked ? 'PREMIUM' : undefined
     }] : []),
@@ -227,7 +228,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     ...(dashboardPreferences?.aiAssistant !== false ? [{ 
       id: 'ai', 
       label: t('navAiInsights') || 'AI Business Assistant', 
-      icon: Sparkles,
+      icon: Lightbulb,
       locked: isAiLocked,
       badge: isAiLocked ? 'PREMIUM' : undefined,
     }] : []),

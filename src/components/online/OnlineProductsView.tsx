@@ -14,7 +14,6 @@ import {
   Tag,
   DollarSign,
   Layers,
-  Sparkles,
   ArrowUpDown,
   Upload,
   X,

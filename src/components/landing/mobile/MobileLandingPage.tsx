@@ -13,7 +13,7 @@ import {
   Menu,
   X,
   Zap,
-  Sparkles,
+  Home,
   ArrowRight,
   ShieldCheck,
   TrendingUp,
@@ -27,7 +27,6 @@ import {
   DollarSign,
   Moon,
   Sun,
-  LogIn,
   Check,
   HelpCircle,
   ChevronDown,
@@ -251,7 +250,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
         isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
       ],
-      buttonText: isBn ? '৩০ দিনের ফ্রি অ্যাকাউন্ট খুলুন' : 'Start 30-Day Free Trial',
+      buttonText: 'Start Free',
       popular: false,
     },
     {
@@ -337,12 +336,12 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
   ];
 
   return (
-    <div className="w-full min-h-screen bg-slate-50 dark:bg-[#09090b] text-slate-900 dark:text-slate-100 font-sans relative overflow-x-clip pb-12 selection:bg-indigo-500 selection:text-white">
+    <div className="w-full min-h-screen bg-[#e9e7e0] dark:bg-[#09090b] text-slate-900 dark:text-slate-100 font-sans relative overflow-x-clip pb-12 selection:bg-indigo-500 selection:text-white">
       
       {/* ========================================================= */}
       {/* 1. NEW CLEAN MOBILE HEADER                                 */}
       {/* ========================================================= */}
-      <header className="sticky top-0 z-40 w-full bg-white/90 dark:bg-[#09090b]/90 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 px-4 h-14 flex items-center justify-between shadow-2xs">
+      <header className="sticky top-0 z-40 w-full bg-[#101c36]/95 dark:bg-[#09090b]/90 backdrop-blur-md border-b border-white/10 dark:border-slate-800/90 px-4 h-14 flex items-center justify-between shadow-2xs">
         
         {/* Left Side: Brand Logo & Name */}
         <div
@@ -357,14 +356,14 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           />
           <div className="flex flex-col">
             <div className="flex items-center gap-1">
-              <span className="font-black text-sm text-slate-900 dark:text-white tracking-tight leading-none">
+              <span className="font-black text-sm text-white tracking-tight leading-none">
                 {siteBrandName}
               </span>
-              <span className="text-[8px] font-extrabold px-1 py-0.2 rounded bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20">
+              <span className="text-[8px] font-extrabold px-1 py-0.2 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/40">
                 POS
               </span>
             </div>
-            <span className="text-[11px] font-bold text-slate-400 leading-tight">
+            <span className="text-[11px] font-bold text-slate-300 leading-tight">
               {siteSubBrandName}
             </span>
           </div>
@@ -376,7 +375,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           {/* Notification Icon */}
           <button
             onClick={() => setShowNotificationToast(!showNotificationToast)}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300 relative active:scale-90 transition-transform cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 relative active:scale-90 transition-transform cursor-pointer"
             title="Notifications" aria-label="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -385,7 +384,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           {/* Profile / Login Quick Icon */}
           <button
             onClick={onOpenLogin}
-            className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center font-bold active:scale-90 transition-transform cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 flex items-center justify-center font-bold active:scale-90 transition-transform cursor-pointer"
             title="Login to Store" aria-label="Login to Store"
           >
             <User className="w-4 h-4" />
@@ -492,7 +491,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   </p>
 
                   {[
-                    { id: 'home', label: isBn ? 'হোম' : 'Home', icon: Sparkles },
+                    { id: 'home', label: isBn ? 'হোম' : 'Home', icon: Home },
                     { id: 'features', label: isBn ? 'ফিচার সমূহ' : 'Features', icon: Zap },
                     { id: 'pricing', label: isBn ? 'সাবস্ক্রিপশন প্ল্যান' : 'Subscription', icon: DollarSign },
                     { id: 'about', label: isBn ? 'আমাদের কথা' : 'About', icon: Building2 },
@@ -600,8 +599,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   }}
                   className="w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-slate-800 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <LogIn className="w-4 h-4 text-emerald-500" />
-                  <span>{isBn ? 'দোকানে লগইন করুন' : 'Log In to Store'}</span>
+                  <span>Login</span>
                 </button>
 
                 <button
@@ -611,8 +609,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   }}
                   className="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-black text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 text-amber-300 fill-amber-300" />
-                  <span>{isBn ? 'ফ্রি স্টোর তৈরি করুন' : 'Create Free Account'}</span>
+                  <span>Start Free</span>
                 </button>
               </div>
 
@@ -692,9 +689,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
             onClick={onOpenSignup}
             className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-amber-300 fill-amber-300" />
-            <span>{isBn ? 'ফ্রি স্টোর তৈরি করুন' : 'Create Free Account'}</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Start Free</span>
           </motion.button>
 
           <motion.button
@@ -1069,7 +1064,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold text-slate-700 dark:text-slate-300">
           <button onClick={onOpenLogin} className="hover:underline cursor-pointer">Login</button>
           <span>•</span>
-          <button onClick={onOpenSignup} className="hover:underline cursor-pointer">Sign Up</button>
+          <button onClick={onOpenSignup} className="hover:underline cursor-pointer">Start Free</button>
           <span>•</span>
           <button onClick={() => setLegalModal('privacy')} className="hover:underline cursor-pointer">
             {isBn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'}

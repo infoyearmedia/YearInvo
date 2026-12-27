@@ -53,7 +53,7 @@ import {
   Zap,
   Ban,
   X,
-  Sparkles,
+  Megaphone,
   Check,
   UserPlus,
   RotateCcw,
@@ -1840,7 +1840,7 @@ export const OwnerDashboard: React.FC = () => {
                 disabled={isBroadcasting || !announcementTitle.trim() || !announcementMsg.trim()}
                 className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-2"
               >
-                <Sparkles className="w-4 h-4" />
+                <Megaphone className="w-4 h-4" />
                 <span>{isBroadcasting ? 'Sending…' : `Broadcast to ${totalUsers} Users`}</span>
               </button>
             </form>

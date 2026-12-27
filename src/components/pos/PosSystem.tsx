@@ -11,7 +11,6 @@ import { isDuplicateScan, LastScan } from '../../utils/barcodeProtections';
 import { roundMoney } from '../../utils/format';
 import { playSuccessSound, playBeepSound } from '../../utils/audio';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
-import { PaymentMethodIcon } from '../common/PaymentLogos';
 import {
   ShoppingCart,
   Search,
@@ -35,6 +34,8 @@ import {
   FileSpreadsheet,
   Scan,
   Volume2,
+  Split,
+  Package,
 } from 'lucide-react';
 
 export const PosSystem: React.FC = () => {
@@ -745,6 +746,17 @@ export const PosSystem: React.FC = () => {
                       : 'bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800'
                   }`}
                 >
+                  <div className="relative w-10 h-10 shrink-0 aspect-square rounded-xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 font-black text-xs uppercase">
+                    {item.product.name ? item.product.name.trim().slice(0, 2).toUpperCase() : <Package className="w-4 h-4 text-slate-400" />}
+                    {item.product.imageUrl && (
+                      <img
+                        src={item.product.imageUrl}
+                        alt={item.product.name}
+                        className="absolute inset-0 w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                      />
+                    )}
+                  </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200 truncate">
@@ -822,7 +834,7 @@ export const PosSystem: React.FC = () => {
                       setPaymentMethod('Cash');
                       setPaidAmountInput(tender.amount.toString());
                     }}
-                    className="py-1 px-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#ff5c01] hover:text-white text-slate-700 dark:text-slate-300 text-[11px] font-extrabold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                    className="py-1 px-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-[#ff5c01]/10 dark:hover:bg-[#ff5c01]/15 hover:text-[#a83a00] dark:hover:text-[#ffb38a] hover:border-[#ff5c01]/50 text-slate-700 dark:text-slate-300 text-[11px] font-extrabold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
                   >
                     {tender.label}
                   </button>
@@ -843,7 +855,7 @@ export const PosSystem: React.FC = () => {
                       onClick={() => setDiscountType('fixed')}
                       className={`px-1.5 py-0.2 rounded text-[11px] font-extrabold cursor-pointer transition-colors ${
                         discountType === 'fixed'
-                          ? 'bg-[#ff5c01] text-white shadow-2xs'
+                          ? 'bg-[#ff5c01]/15 dark:bg-[#ff5c01]/20 text-[#a83a00] dark:text-[#ffb38a] shadow-2xs'
                           : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
@@ -854,7 +866,7 @@ export const PosSystem: React.FC = () => {
                       onClick={() => setDiscountType('percent')}
                       className={`px-1.5 py-0.2 rounded text-[11px] font-extrabold cursor-pointer transition-colors ${
                         discountType === 'percent'
-                          ? 'bg-[#ff5c01] text-white shadow-2xs'
+                          ? 'bg-[#ff5c01]/15 dark:bg-[#ff5c01]/20 text-[#a83a00] dark:text-[#ffb38a] shadow-2xs'
                           : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
@@ -862,21 +874,19 @@ export const PosSystem: React.FC = () => {
                     </button>
                   </div>
                 </div>
-                <div className="relative">
-                  <input
-                    type="number"
-                    min="0"
-                    value={discountValue || ''}
-                    onChange={(e) => setDiscountValue(Number(e.target.value))}
-                    placeholder="0"
-                    className="w-full px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 font-bold focus:outline-hidden focus:border-[#ff5c01]"
-                  />
-                  {discountType === 'percent' && discountValue > 0 && (
-                    <span className="absolute right-2 top-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                      (-{formatCurrency(calculatedDiscount)})
-                    </span>
-                  )}
-                </div>
+                <input
+                  type="number"
+                  min="0"
+                  value={discountValue || ''}
+                  onChange={(e) => setDiscountValue(Number(e.target.value))}
+                  placeholder="0"
+                  className="w-full px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 font-bold focus:outline-hidden focus:border-[#ff5c01]"
+                />
+                {discountType === 'percent' && discountValue > 0 && (
+                  <p className="mt-1 text-right text-[11px] font-bold whitespace-nowrap text-emerald-600 dark:text-emerald-400">
+                    (-{formatCurrency(calculatedDiscount)})
+                  </p>
+                )}
               </div>
 
               <div>
@@ -942,28 +952,34 @@ export const PosSystem: React.FC = () => {
             <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('paymentMethod')}</span>
             <div className="grid grid-cols-5 gap-1.5">
               {[
-                { id: 'Cash', label: 'Cash', icon: Banknote },
-                { id: 'bKash/Mobile', label: 'Mobile Banking', icon: Smartphone },
-                { id: 'Card', label: 'Card', icon: CreditCard },
-                { id: 'Due/Credit', label: 'Due / Credit', icon: Tag },
-                { id: 'Split', label: 'Split', icon: Tag },
+                { id: 'Cash', labelLines: ['Cash'], icon: Banknote },
+                { id: 'bKash/Mobile', labelLines: ['Mobile', 'Banking'], icon: Smartphone },
+                { id: 'Card', labelLines: ['Card'], icon: CreditCard },
+                { id: 'Due/Credit', labelLines: ['Due /', 'Credit'], icon: Tag },
+                { id: 'Split', labelLines: ['Split'], icon: Split },
               ].map((pm) => {
                 const isSelected = paymentMethod === pm.id;
+                const PmIcon = pm.icon;
                 return (
                   <button
                     key={pm.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => {
                       setPaymentMethod(pm.id as any);
                     }}
-                    className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 border transition-all cursor-pointer relative ${
+                    className={`min-h-[3.5rem] py-2 px-0.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 border transition-all cursor-pointer relative ${
                       isSelected
-                        ? 'bg-[#ff5c01] text-white border-[#ff5c01] shadow-xs'
-                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                        ? 'bg-[#ff5c01]/10 dark:bg-[#ff5c01]/15 text-[#a83a00] dark:text-[#ffb38a] border-[#ff5c01]/60 ring-1 ring-[#ff5c01]/25'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-[#ff5c01]/40'
                     }`}
                   >
-                    <PaymentMethodIcon method={pm.id} className="w-4 h-4 shrink-0" />
-                    <span>{pm.label}</span>
+                    <PmIcon className="w-4 h-4 shrink-0" />
+                    <span className="leading-tight text-center">
+                      {pm.labelLines.map((line) => (
+                        <span key={line} className="block whitespace-nowrap">{line}</span>
+                      ))}
+                    </span>
                   </button>
                 );
               })}
@@ -1037,7 +1053,7 @@ export const PosSystem: React.FC = () => {
             type="button"
             onClick={handleCheckout}
             disabled={cart.length === 0 || isProcessing}
-            className="w-full py-3 bg-[#ff5c01] hover:bg-[#e05100] disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white font-black text-xs rounded-xl shadow-lg shadow-[#ff5c01]/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 bg-gradient-to-r from-[#b03a08] via-[#93300a] to-[#7a2808] hover:from-[#93300a] hover:via-[#7f2b09] hover:to-[#662206] disabled:bg-none disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white font-black text-xs rounded-xl shadow-md shadow-[#7a2808]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <CheckCircle className="w-4 h-4" />
             <span>{isProcessing ? 'Processing Transaction...' : (t('checkout') || 'Complete POS Sale')}</span>

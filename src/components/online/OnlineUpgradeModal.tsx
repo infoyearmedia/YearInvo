@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Crown, Sparkles, X, CheckCircle2, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
+import { Crown, ClipboardList, X, CheckCircle2, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 
 interface OnlineUpgradeModalProps {
   isOpen: boolean;
@@ -68,7 +68,7 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
           <div className="grid grid-cols-1 gap-3">
             <div className="flex items-start space-x-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
               <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
-                <Sparkles className="w-4 h-4" />
+                <ClipboardList className="w-4 h-4" />
               </div>
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">

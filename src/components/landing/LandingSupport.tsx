@@ -345,7 +345,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
               onClick={() => onOpenSignup('free')}
               className="px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-900 font-bold rounded-xl text-sm transition-all shadow-lg cursor-pointer"
             >
-              {isBn ? 'ফ্রি শুরু করুন' : 'Get Started Free'}
+              Start Free
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.03 }}
