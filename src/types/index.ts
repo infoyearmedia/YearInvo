@@ -469,6 +469,7 @@ export interface TeamMember {
   lastActive?: string;
   invitedBy?: string;
   invitationId?: string;
+  photoUrl?: string;
   customPermissions?: Partial<TeamPermissions>;
 }
 

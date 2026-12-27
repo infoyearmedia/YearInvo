@@ -17,6 +17,7 @@ import {
   type InvitationListItem,
 } from '../../services/teamInvitations';
 import * as teamApi from '../../services/teamInvitations';
+import { compressImage } from '../../utils/imageCompressor';
 import {
   Users,
   UserPlus,
@@ -43,6 +44,8 @@ import {
   Loader2,
   Inbox,
   Check,
+  Camera,
+  Smartphone,
 } from 'lucide-react';
 
 const PERMISSION_GROUPS: {
@@ -198,6 +201,11 @@ export const TeamManagementView: React.FC = () => {
     storeOwnerId,
     teamMembers: contextTeamMembers,
     saveTeamMembers: contextSaveTeamMembers,
+    devices,
+    approveDevice,
+    revokeDevice,
+    deleteDevice,
+    refreshDevices,
   } = useApp();
   // The store this team belongs to: for a team member with
   // teamManagement permission that is the inviting owner's store,
@@ -218,7 +226,7 @@ export const TeamManagementView: React.FC = () => {
     } catch (e) {}
   };
 
-  const [activeTab, setActiveTab] = useState<'members' | 'invitations'>('members');
+  const [activeTab, setActiveTab] = useState<'members' | 'invitations' | 'devices'>('members');
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -243,6 +251,28 @@ export const TeamManagementView: React.FC = () => {
   const [formRole, setFormRole] = useState<TeamRole>('Cashier');
   const [formStatus, setFormStatus] = useState<'Active' | 'Invited' | 'Disabled'>('Active');
   const [formPermissions, setFormPermissions] = useState<TeamPermissions>(roleDefaultPermissions.Cashier);
+  const [formPhotoUrl, setFormPhotoUrl] = useState('');
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  const handlePhotoPick = async (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setFormError('Staff photo must be an image file.'); return; }
+    if (file.size > 8 * 1024 * 1024) { setFormError('Staff photo is too large (max 8 MB).'); return; }
+    setPhotoBusy(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ''));
+        r.onerror = () => reject(new Error('read failed'));
+        r.readAsDataURL(file);
+      });
+      const compressed = await compressImage(dataUrl, { maxWidth: 256, maxHeight: 256, quality: 0.8 });
+      if (compressed.length > 120000) { setFormError('Staff photo is still too large after compression. Try a smaller image.'); return; }
+      setFormPhotoUrl(compressed);
+    } catch {
+      setFormError('Could not read that photo. Try another image.');
+    } finally { setPhotoBusy(false); }
+  };
 
   // Invitation Submission status
   const [isSending, setIsSending] = useState(false);
@@ -346,6 +376,7 @@ export const TeamManagementView: React.FC = () => {
     setFormRole('Cashier');
     setFormStatus('Active');
     setFormPermissions(roleDefaultPermissions.Cashier);
+    setFormPhotoUrl('');
     setFormError(null);
     setFormSuccess(null);
     setIsModalOpen(true);
@@ -360,6 +391,7 @@ export const TeamManagementView: React.FC = () => {
     // record is edited as Custom Role keeping its exact permissions.
     setFormRole(member.role === 'Owner' ? 'Custom Role' : member.role);
     setFormStatus(member.status);
+    setFormPhotoUrl(member.photoUrl || '');
     setFormError(null);
     setFormSuccess(null);
     const effectivePermissions = {
@@ -503,6 +535,7 @@ export const TeamManagementView: React.FC = () => {
               phone: formPhone.trim(),
               role: formRole,
               status: effectiveStatus,
+              photoUrl: formPhotoUrl || undefined,
               customPermissions: formPermissions,
             }
           : m
@@ -575,6 +608,7 @@ export const TeamManagementView: React.FC = () => {
         lastActive: 'Invited',
         invitedBy: ownerName,
         invitationId: invitation.id,
+        photoUrl: formPhotoUrl || undefined,
         customPermissions: formPermissions,
       };
 
@@ -867,6 +901,21 @@ export const TeamManagementView: React.FC = () => {
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
           )}
         </button>
+
+        <button
+          onClick={() => { setActiveTab('devices'); void refreshDevices?.(); }}
+          className={`px-4 py-2 text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2 ${
+            activeTab === 'devices'
+              ? 'bg-[#ff5c01] text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <Smartphone className="w-4 h-4" />
+          <span>Device Authorization ({devices?.length || 0})</span>
+          {(devices || []).some((d: any) => String(d.status).toLowerCase() === 'pending') && (
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+          )}
+        </button>
       </div>
 
       {/* Filter & Search Bar */}
@@ -940,8 +989,12 @@ export const TeamManagementView: React.FC = () => {
                     {/* Card Top Row */}
                     <div className="flex items-start justify-between gap-2 mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#ff5c01] to-amber-500 flex items-center justify-center font-bold text-white text-base shadow-sm">
-                          {member.name.charAt(0).toUpperCase()}
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#ff5c01] to-amber-500 flex items-center justify-center font-bold text-white text-base shadow-sm overflow-hidden shrink-0">
+                          {member.photoUrl ? (
+                            <img src={member.photoUrl} alt={member.name} className="w-full h-full object-cover" />
+                          ) : (
+                            member.name.charAt(0).toUpperCase()
+                          )}
                         </div>
                         <div>
                           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -1086,6 +1139,47 @@ export const TeamManagementView: React.FC = () => {
             </div>
           )}
         </>
+      )}
+
+      {/* TAB 3: Device Authorization — owner approves staff POS devices */}
+      {activeTab === 'devices' && (
+        <div className="space-y-3">
+          <div className="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Cashier/staff POS ও Quick Sale ব্যবহার করতে হলে তাদের device এখানে Approve করতে হবে। Staff request পাঠালে এখানে Pending দেখাবে।
+            </p>
+            <button onClick={() => void refreshDevices?.()} className="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer flex items-center gap-1.5">
+              <RotateCw className="w-3.5 h-3.5" /> Refresh
+            </button>
+          </div>
+          {(!devices || devices.length === 0) ? (
+            <div className="glass-card rounded-2xl p-8 text-center text-xs text-slate-400">
+              এখনো কোনো device request আসেনি। Cashier POS/Quick Sale খুলে “Request Device Authorization” চাপলে এখানে আসবে।
+            </div>
+          ) : devices.map((d: any) => {
+            const st = String(d.status || 'Pending');
+            const isPending = st.toLowerCase() === 'pending';
+            const isApproved = st.toLowerCase() === 'approved';
+            return (
+              <div key={d.id || d.deviceId} className="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{d.deviceName || 'Device'} <span className={`ml-1 text-[10px] font-black px-2 py-0.5 rounded-full ${isApproved ? 'bg-emerald-500/10 text-emerald-500' : isPending ? 'bg-amber-500/10 text-amber-500' : 'bg-rose-500/10 text-rose-500'}`}>{st}</span></p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{d.employeeName || d.userName || ''} ({d.employeeRole || d.userRole || 'Staff'}) • {d.employeeEmail || d.userEmail || ''}</p>
+                  <p className="text-[11px] text-slate-400 truncate">{d.deviceType || ''} {d.browser || ''} {d.os || ''}{d.notes ? ` • ${d.notes}` : ''}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {!isApproved && (
+                    <button onClick={() => void approveDevice(d.deviceId || d.id)} className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">Approve</button>
+                  )}
+                  {isApproved && (
+                    <button onClick={() => void revokeDevice(d.deviceId || d.id)} className="px-3.5 py-2 rounded-xl bg-rose-600/10 border border-rose-500/30 text-rose-500 text-xs font-black cursor-pointer">Revoke</button>
+                  )}
+                  <button onClick={() => void deleteDevice(d.deviceId || d.id)} className="p-2 rounded-xl text-slate-400 hover:text-rose-500 cursor-pointer" title="Delete device record"><Trash2 className="w-4 h-4" /></button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {/* TAB 2: Invitations List */}
@@ -1341,6 +1435,25 @@ export const TeamManagementView: React.FC = () => {
                       placeholder="staff@store.com"
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Staff Photo (Optional / স্টাফের ছবি)
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center text-slate-400 shrink-0">
+                        {formPhotoUrl ? <img src={formPhotoUrl} alt="Staff" className="w-full h-full object-cover" /> : <Camera className="w-5 h-5" />}
+                      </div>
+                      <label className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-white cursor-pointer hover:border-[#ff5c01]">
+                        {photoBusy ? 'Processing...' : formPhotoUrl ? 'Change Photo' : 'Upload Photo'}
+                        <input type="file" accept="image/*" className="hidden" disabled={photoBusy}
+                          onChange={(e) => { void handlePhotoPick(e.target.files?.[0]); e.target.value = ''; }} />
+                      </label>
+                      {formPhotoUrl && (
+                        <button type="button" onClick={() => setFormPhotoUrl('')} className="text-xs font-bold text-rose-400 cursor-pointer">Remove</button>
+                      )}
+                    </div>
                   </div>
 
                   <div>

@@ -68,7 +68,9 @@ export const PosSystem: React.FC = () => {
   } = appContext;
 
   const plan = user?.subscriptionPlan || 'Free';
-  const isPremiumPlan = plan === 'Premium' || plan === 'Business' || plan === 'Lifetime';
+  const planExpiryRaw = (user as any)?.planExpiresAt || (user as any)?.expiryDate || (user as any)?.subscriptionExpiresAt;
+  const planNotExpired = plan === 'Lifetime' || !planExpiryRaw || new Date(planExpiryRaw).getTime() > Date.now();
+  const isPremiumPlan = (plan === 'Premium' || plan === 'Business' || plan === 'Lifetime') && planNotExpired && user?.subscriptionStatus !== 'expired' && user?.subscriptionStatus !== 'cancelled';
 
   const symbol = displayCurrencySymbol;
 

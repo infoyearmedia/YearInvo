@@ -81,14 +81,38 @@ test('error boundary, code splitting, public RPC', () => {
   assert.doesNotMatch(pub, /\.from\(/);
 });
 
-test('QR payload round-trip logic (replicated contract)', () => {
-  // Product QR labels must encode a payload the scanner can resolve back
-  // to a product id/barcode, not just a brand name (audit 25).
-  const encode = (p) => `YEARINVO:PRODUCT:${p.id}:${p.barcode || ''}`;
+test('QR payload round-trip logic (actual scanner contract)', () => {
+  // src/utils/scanner.ts buildProductQrPayload / parseProductQrPayload
+  const encode = (p) => JSON.stringify({ type: 'yearinvo-product', id: p.id.trim(), sku: (p.sku||'').trim(), barcode: (p.barcode||'').trim() });
   const decode = (s) => {
-    const m = /^YEARINVO:PRODUCT:([^:]+):(.*)$/.exec(s || '');
-    return m ? { id: m[1], barcode: m[2] } : null;
+    try { const j = JSON.parse(s); return j && j.type === 'yearinvo-product' ? j : null; } catch { return null; }
   };
-  assert.deepEqual(decode(encode({ id: 'p1', barcode: '880123' })), { id: 'p1', barcode: '880123' });
+  assert.deepEqual(decode(encode({ id: 'p1', sku: 'SKU-1', barcode: '880123' })),
+    { type: 'yearinvo-product', id: 'p1', sku: 'SKU-1', barcode: '880123' });
   assert.equal(decode('Some Brand Name'), null);
+  const scanner = read('src/utils/scanner.ts');
+  assert.match(scanner, /type: 'yearinvo-product'/);
+  assert.match(scanner, /findProductWithStoreCheck/);
+  // Camera scanner unlocks after an error so manual code entry works
+  const modal = read('src/components/pos/QrScannerModal.tsx');
+  assert.ok((modal.match(/isProcessingRef\.current = false/g) || []).length >= 5);
+  assert.match(modal, /Html5QrcodeSupportedFormats\.EAN_13/);
+  assert.match(modal, /Html5QrcodeSupportedFormats\.QR_CODE/);
+});
+
+test('device authorization + subscription shift rules (2026-12-27)', () => {
+  const ctx = read('src/context/AppContext.tsx');
+  assert.match(ctx, /saveSingleStoreRecord\(uid, 'devices', newDevice\)/);
+  assert.match(ctx, /downgradeBlockMessage/);
+  assert.match(ctx, /cannot be shifted down/);
+  const team = read('src/components/team/TeamManagementView.tsx');
+  assert.match(team, /Device Authorization/);
+  assert.match(team, /approveDevice/);
+  assert.match(team, /formPhotoUrl/);
+  const mig = read('supabase/migration-2026-12-27c-devices.sql');
+  assert.match(mig, /employeeId/);
+  assert.match(mig, /'pending'/);
+  const sub = read('src/components/subscription/SubscriptionView.tsx');
+  assert.match(sub, /Included in Premium|Premium-এ Included/);
+  assert.match(sub, /paidPlanActive/);
 });

@@ -529,6 +529,20 @@ export const SubscriptionView: React.FC = () => {
   const isProActive = currentPlan === 'Pro' || currentPlan === 'Tier2';
   const isPremiumActive = currentPlan === 'Premium' || currentPlan === 'Business' || currentPlan === 'Lifetime';
 
+  // Boss rule 2026-12-27: active paid plan cannot shift down
+  // before expiry; Premium includes all Pro.
+  const planExpiryRaw = (user as any)?.planExpiresAt || (user as any)?.expiryDate || (user as any)?.subscriptionExpiresAt;
+  const planExpiryDate = planExpiryRaw ? new Date(planExpiryRaw) : null;
+  const paidPlanActive = (isProActive || isPremiumActive) && currentPlan !== 'Lifetime'
+    && user?.subscriptionStatus !== 'cancelled' && user?.subscriptionStatus !== 'expired'
+    && (!planExpiryDate || planExpiryDate.getTime() > Date.now());
+  const expiryText = planExpiryDate && !isNaN(planExpiryDate.getTime()) ? planExpiryDate.toLocaleDateString() : '';
+  const downgradeNote = paidPlanActive
+    ? (isBn
+        ? `আপনার ${isPremiumActive ? 'Premium' : 'Pro'} প্ল্যান${expiryText ? ` ${expiryText} পর্যন্ত` : ''} active আছে। মেয়াদ শেষ হওয়ার আগে নিচের প্ল্যানে shift করা যাবে না। Premium-এ Pro-এর সব feature included।`
+        : `Your ${isPremiumActive ? 'Premium' : 'Pro'} plan is active${expiryText ? ` until ${expiryText}` : ''}. You cannot shift down before it expires. Premium includes all Pro features.`)
+    : '';
+
   const isProPending = isPendingStatus && pendingPlan === 'Pro';
   const isPremiumPending = isPendingStatus && (pendingPlan === 'Business' || pendingPlan === 'Premium');
 
@@ -945,7 +959,8 @@ export const SubscriptionView: React.FC = () => {
           <div className="pt-4">
             <button
               type="button"
-              disabled={currentPlan === 'Free'}
+              disabled={currentPlan === 'Free' || paidPlanActive}
+              title={paidPlanActive ? downgradeNote : undefined}
               onClick={() => handleSelectPlan('Free')}
               className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer ${
                 currentPlan === 'Free'
@@ -953,8 +968,9 @@ export const SubscriptionView: React.FC = () => {
                   : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800'
               }`}
             >
-              {currentPlan === 'Free' ? langDict.activePlanBtn : langDict.switchToFreeBtn}
+              {currentPlan === 'Free' ? langDict.activePlanBtn : paidPlanActive ? (isBn ? `মেয়াদ শেষ হলে (${expiryText})` : `Available after expiry (${expiryText})`) : langDict.switchToFreeBtn}
             </button>
+            {paidPlanActive && <p className="mt-2 text-[11px] text-amber-500 font-semibold">{downgradeNote}</p>}
           </div>
         </div>
 
@@ -1090,7 +1106,8 @@ export const SubscriptionView: React.FC = () => {
           <div className="pt-4">
             <button
               type="button"
-              disabled={isProActive || isProPending}
+              disabled={isProPending || (isPremiumActive && paidPlanActive)}
+              title={isPremiumActive && paidPlanActive ? downgradeNote : undefined}
               onClick={() => handleSelectPlan('Pro')}
               className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 isProActive
@@ -1100,8 +1117,10 @@ export const SubscriptionView: React.FC = () => {
                   : 'bg-[#ff5c01] hover:bg-[#e05100] text-white shadow-md shadow-[#ff5c01]/25'
               }`}
             >
-              {isProActive ? (
-                <span>{isBn ? 'কারেক্ট অ্যাক্টিভ প্যানেল' : langDict.activePlanBtn}</span>
+              {isPremiumActive && paidPlanActive ? (
+                <span>{isBn ? 'Premium-এ Included ✓' : 'Included in Premium ✓'}</span>
+              ) : isProActive ? (
+                <span>{isBn ? 'Pro Renew / Extend করুন' : 'Renew / Extend Pro'}</span>
               ) : isProPending ? (
                 <>
                   <Clock className="w-3.5 h-3.5 animate-spin text-amber-500" />
@@ -1294,7 +1313,7 @@ export const SubscriptionView: React.FC = () => {
           <div className="pt-4">
             <button
               type="button"
-              disabled={isPremiumActive || isPremiumPending}
+              disabled={isPremiumPending || currentPlan === 'Lifetime'}
               onClick={() => handleSelectPlan('Premium')}
               className={`w-full py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 isPremiumActive
@@ -1304,8 +1323,10 @@ export const SubscriptionView: React.FC = () => {
                   : 'bg-[#ff5c01] hover:bg-[#e05100] text-white shadow-md shadow-[#ff5c01]/20'
               }`}
             >
-              {isPremiumActive ? (
-                <span>{isBn ? 'কারেক্ট অ্যাক্টিভ প্যানেল' : langDict.activePlanBtn}</span>
+              {currentPlan === 'Lifetime' ? (
+                <span>{langDict.activePlanBtn}</span>
+              ) : isPremiumActive ? (
+                <span>{isBn ? 'Premium Renew / Extend করুন' : 'Renew / Extend Premium'}</span>
               ) : isPremiumPending ? (
                 <>
                   <Clock className="w-3.5 h-3.5 animate-spin text-amber-500" />

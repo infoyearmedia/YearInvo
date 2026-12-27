@@ -1166,6 +1166,31 @@ export async function saveStoreCollection(
   return true;
 }
 
+/** Upsert ONE store_records row without delete-diff or __meta.
+ * Device-authorization requests use this: a cashier may write only
+ * their own Pending device row (RLS), never the whole array. */
+export async function saveSingleStoreRecord(
+  ownerId: string,
+  collection: string,
+  record: any
+): Promise<boolean> {
+  if (!record || record.id === undefined || record.id === null) return false;
+  const { error } = await supabase.from('store_records').upsert({
+    owner_id: ownerId,
+    collection,
+    record_id: String(record.id),
+    data: record,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) {
+    if (isMissingTableError(error)) throw error;
+    throwIfPermissionDenied(error);
+    console.warn(`[Supabase DB] Error saving single store_records/${collection}:`, error.message);
+    return false;
+  }
+  return true;
+}
+
 export async function saveStoreSingleton(
   ownerId: string,
   collection: string,

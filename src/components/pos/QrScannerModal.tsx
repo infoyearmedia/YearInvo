@@ -198,6 +198,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         );
         setDetectedProduct(null);
         setScanSuccess(false);
+        isProcessingRef.current = false;
         return;
       }
 
@@ -210,6 +211,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         );
         setDetectedProduct(null);
         setScanSuccess(false);
+        isProcessingRef.current = false;
         return;
       }
 
@@ -225,6 +227,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         );
         setDetectedProduct(null);
         setScanSuccess(false);
+        isProcessingRef.current = false;
         return;
       }
 
@@ -237,6 +240,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         );
         setDetectedProduct(null);
         setScanSuccess(false);
+        isProcessingRef.current = false;
         return;
       }
 

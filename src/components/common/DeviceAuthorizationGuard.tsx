@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   ShieldAlert,
@@ -31,6 +31,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
     currentDevice,
     isCurrentDeviceAuthorized,
     requestDeviceAuthorization,
+    refreshDevices,
     t,
   } = useApp();
 
@@ -41,6 +42,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [requestSentMessage, setRequestSentMessage] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   // Store owners and primary account holders always have full bypass access
   // A store owner logged into their store account never needs or sees device authorization
@@ -52,11 +54,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
     user?.role === 'manager' ||
     user?.role === 'Admin' ||
     user?.role === 'admin' ||
-    user?.subscriptionPlan === 'Lifetime' ||
-    (user &&
-      !user.role?.toLowerCase().includes('staff') &&
-      !user.role?.toLowerCase().includes('cashier') &&
-      !user.role?.toLowerCase().includes('accountant'));
+    user?.subscriptionPlan === 'Lifetime';
 
   if (isOwner) {
     return <>{children}</>;
@@ -66,6 +64,15 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
   if (isCurrentDeviceAuthorized || currentDevice?.status === 'Approved') {
     return <>{children}</>;
   }
+
+  const blocked = !isOwner && !isCurrentDeviceAuthorized && currentDevice?.status !== 'Approved';
+  useEffect(() => {
+    if (!blocked) return;
+    void refreshDevices?.();
+    const iv = setInterval(() => { void refreshDevices?.(); }, 15000);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocked]);
 
   const handleCopyId = () => {
     navigator.clipboard.writeText(currentDeviceId);
@@ -82,7 +89,10 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
         notes: requestNotes.trim() || undefined,
       });
       setRequestSentMessage(true);
-    } catch (err) {
+      setSendError(null);
+    } catch (err: any) {
+      setRequestSentMessage(false);
+      setSendError(err?.message || 'Request could not be sent. Please try again.');
       console.error('Error submitting device authorization request:', err);
     } finally {
       setIsSubmitting(false);
@@ -142,6 +152,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           ) : (
             <>
               To protect store operations and ensure financial security, team members can only access {moduleName} from authorized devices registered by the store owner.
+              <span className="block mt-2">বাংলা: Permission থাকলেও POS/Quick Sale-এর জন্য এই device-টা Owner-কে Approve করতে হবে। নিচে Request পাঠান, Owner Team Management → Device Authorization থেকে Approve করলেই এই screen নিজে খুলে যাবে (প্রতি ১৫ সেকেন্ডে check হয়)।</span>
             </>
           )}
         </p>
@@ -242,6 +253,11 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           </form>
         )}
 
+        {sendError && (
+          <div className="mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs">
+            {sendError}
+          </div>
+        )}
         {requestSentMessage && (
           <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center justify-center space-x-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />

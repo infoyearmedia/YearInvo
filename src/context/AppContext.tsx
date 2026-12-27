@@ -16,6 +16,8 @@ import {
   upsertSupabaseUser,
   updateSupabaseStoreSettings,
   isPlatformOwnerEmail,
+  saveSingleStoreRecord,
+  fetchStoreCollection,
 } from '../services/supabaseDbService';
 import { findMyTeamMembership, upsertTeamMemberByEmail, removeTeamMember } from '../services/teamInvitations';
 import {
@@ -437,6 +439,7 @@ interface AppContextType {
   revokeDevice: (deviceId: string, reason?: string) => Promise<void>;
   deleteDevice: (deviceId: string) => Promise<void>;
   renameDevice: (deviceId: string, newName: string) => Promise<void>;
+  refreshDevices: () => Promise<void>;
   currentDeviceId: string;
   currentDevice: EmployeeDevice | null;
   isCurrentDeviceAuthorized: boolean;
@@ -2305,6 +2308,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const expiry = planExpiryTime();
     return expiry !== null && expiry < Date.now();
   };
+  /** Boss rule 2026-12-27: while a paid plan is active (not
+   * expired/cancelled), it cannot be shifted DOWN (Premium->Pro,
+   * Premium/Pro->Free) until its expiry date. Upgrading
+   * (Pro->Premium) and same-plan renewal stay allowed; Premium
+   * includes everything in Pro. After expiry any plan may be
+   * chosen. Platform owner exempt. */
+  const planRank = (plan: any): number => {
+    const p = normalizePlan(plan);
+    return p === 'Lifetime' ? 3 : p === 'Premium' ? 2 : p === 'Pro' ? 1 : 0;
+  };
+  const hasActivePaidPlan = (): boolean => {
+    if (!user || isPlatformOwner || isDemoMode) return false;
+    if (planRank(user.subscriptionPlan) < 1) return false;
+    if (user.subscriptionStatus === 'cancelled' || user.subscriptionStatus === 'expired' || user.subscriptionStatus === 'suspended' || user.subscriptionStatus === 'blocked') return false;
+    return !isPaidPlanExpired();
+  };
+  const downgradeBlockMessage = (targetPlan: string): string | null => {
+    if (!hasActivePaidPlan()) return null;
+    if (planRank(targetPlan) >= planRank(user?.subscriptionPlan)) return null;
+    const expiry = user?.planExpiresAt || user?.expiryDate || user?.subscriptionExpiresAt;
+    const expiryText = expiry ? new Date(expiry).toLocaleDateString() : '';
+    return `Your ${normalizePlan(user?.subscriptionPlan)} plan is active${expiryText ? ` until ${expiryText}` : ''}. It cannot be shifted down to ${normalizePlan(targetPlan)} before it expires. Premium already includes all Pro features. / আপনার প্ল্যান মেয়াদ শেষ হওয়ার আগে নিচের প্ল্যানে shift করা যাবে না।`;
+  };
   const isTrialExpired = (): boolean => {
     if (!user || isPlatformOwner || isDemoMode) return false;
     if (normalizePlan(user.subscriptionPlan) !== 'Free') return false;
@@ -3330,6 +3356,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       requirePermission('subscription', 'requesting a subscription');
     }
     const requestedPlan = normalizePlan(data.requestedPlan || 'Pro');
+    const downgradeBlock = downgradeBlockMessage(requestedPlan);
+    if (downgradeBlock) {
+      throw new Error(downgradeBlock);
+    }
     if (requestedPlan === 'Free') {
       throw new Error('Free plan does not need a payment request. Use plan switch instead.');
     }
@@ -3770,6 +3800,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       requirePermission('subscription', 'switching the store plan');
     }
     const targetPlan = normalizePlan(rawTargetPlan);
+    const downgradeBlock = downgradeBlockMessage(targetPlan);
+    if (downgradeBlock) {
+      reportCloudError('Switching plan', downgradeBlock);
+      return false;
+    }
     const owned = ownedPlansWith(user, normalizePlan(user.subscriptionPlan));
     if (!isPlatformOwner && targetPlan !== 'Free' && !owned.includes(targetPlan)) {
       reportCloudError('Switching plan', `The ${targetPlan} plan is not owned by this store.`);
@@ -5752,9 +5787,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = isDemoMode ? undefined : getStoreId();
     if (uid) {
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
-      await persistCollection(uid, 'devices', { items: nextDevices });
+      // Single-row upsert: staff RLS allows only their own Pending
+      // device row; a whole-array save would be denied / could
+      // clobber other devices. Owner keeps the array path.
+      const ok = isOwner
+        ? await persistCollection(uid, 'devices', { items: nextDevices }, 'Saving device authorization')
+        : await saveSingleStoreRecord(uid, 'devices', newDevice).catch(() => false);
+      if (!ok) {
+        reportCloudError('Sending device authorization request', 'Request could not reach the store owner. Check your connection and try again.');
+        throw new Error('Device authorization request could not be sent. Please try again.');
+      }
     }
     return newDevice;
+  };
+
+  const refreshDevices = async (): Promise<void> => {
+    const uid = isDemoMode ? undefined : getStoreId();
+    if (!uid) return;
+    try {
+      const result = await fetchStoreCollection(uid, 'devices');
+      if (result.authoritative || result.items.length) {
+        const list = result.items as EmployeeDevice[];
+        setDevices(list);
+        try { localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(list)); } catch (e) {}
+      }
+    } catch (e) {
+      console.warn('[Devices] refresh failed', e);
+    }
   };
 
   const approveDevice = async (deviceIdToApprove: string): Promise<void> => {
@@ -7052,6 +7111,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveDevices,
         requestDeviceAuthorization,
         approveDevice,
+        refreshDevices,
         revokeDevice,
         deleteDevice,
         renameDevice,
