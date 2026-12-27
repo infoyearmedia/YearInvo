@@ -162,7 +162,7 @@ const subTranslations: Record<string, SubDict> = {
     freeLifetime: '30-Day Free Trial',
     proPlanTitle: 'Pro Plan',
     proPlanSub: 'Unlimited Inventory',
-    proPlanDesc: 'Unlimited products, inventory, sales, and employee payouts.',
+    proPlanDesc: 'Unlimited products, inventory, and sales.',
     proSpecialOffer: 'Special offer, standard rate applies',
     proFirstMonth: 'Special Rate',
     proSecondMonth: 'Regular',
@@ -201,14 +201,14 @@ const subTranslations: Record<string, SubDict> = {
     orderHistory: 'Order & Transaction History',
     basicReportAnalysis: 'Basic Sales Performance Summary',
     mobileAppAccess: 'Mobile Web App Access',
-    basicNotifications: 'System Email Notifications',
+    basicNotifications: 'In-App Stock & Due Notifications',
     standardSupport: 'Standard Customer Support',
 
     advancedStockMgmt: 'Advanced Stock & Batch Tracking',
-    pdfInvoices: 'PDF Invoice Generation & Printing',
+    pdfInvoices: 'Printable Invoices & Receipts',
     detailedSalesReports: 'Detailed Sales & Profit Reports',
     advancedAnalytics: 'Advanced Sales Analytics Dashboard',
-    mobileAppSync: 'Real-time Mobile App Synchronization',
+    mobileAppSync: 'Cloud Sync Across Devices',
     onlineOrderTracking: 'Online Order Status Tracking',
     payrollIncluded: 'Employee Payroll & Salary Tracking',
     aiInsightsIncluded: 'AI Business Advisor (coming soon)',
@@ -225,13 +225,13 @@ const subTranslations: Record<string, SubDict> = {
     barcodePrinting: 'Barcode Generator & Label Printing',
     purchaseSupplierMgmt: 'Purchase Orders & Supplier Management',
     multiStoreMultiUser: 'Staff Permissions & Roles',
-    cloudBackupExport: 'Cloud Backup & Excel/PDF Data Export',
+    cloudBackupExport: 'Cloud Backup & CSV Data Export',
     profitLossReporting: 'Profit & Loss Financial Reporting',
     apiPrioritySupport: 'Email Support',
 
     personalLedgerIncluded: 'Personal Ledger (ব্যক্তিগত খাতা)',
     smartReorderIncluded: 'Smart Reorder System & Stock Alerts',
-    customerLoyaltyIncluded: 'Customer Loyalty & Rewards Program',
+    customerLoyaltyIncluded: 'Customer Loyalty Points (manual adjustment)',
     auditLogIncluded: 'Audit Log & Security Activity Trail',
 
     matrixTitle: 'Feature Matrix Comparison',
@@ -254,7 +254,7 @@ const subTranslations: Record<string, SubDict> = {
     freeLifetime: '৩০ দিনের ফ্রি ট্রায়াল',
     proPlanTitle: 'প্রো প্ল্যান',
     proPlanSub: 'আনলিমিটেড স্টক ও সেলস',
-    proPlanDesc: 'আনলিমিটেড প্রডাক্ট, আনলিমিটেড বিক্রি, কর্মচারী বেতন।',
+    proPlanDesc: 'আনলিমিটেড প্রডাক্ট, ইনভেন্টরি ও আনলিমিটেড বিক্রি।',
     proSpecialOffer: 'বিশেষ সাশ্রয়ী অফার',
     proFirstMonth: 'স্পেশাল রেট',
     proSecondMonth: 'নিয়মিত',
@@ -293,14 +293,14 @@ const subTranslations: Record<string, SubDict> = {
     orderHistory: 'অর্ডার ও লেনদেনের ইতিহাস',
     basicReportAnalysis: 'প্রাথমিক সেলস রিপোর্ট সামারি',
     mobileAppAccess: 'মোবাইল ওয়েব অ্যাপ এক্সেস',
-    basicNotifications: 'সিস্টেম ইমেইল নোটিফিকেশন',
+    basicNotifications: 'অ্যাপের ভিতরে স্টক ও বকেয়া নোটিফিকেশন',
     standardSupport: 'স্ট্যান্ডার্ড কাস্টমার সাপোর্ট',
 
     advancedStockMgmt: 'উন্নত স্টক ও ব্যাচ ট্র্যাকিং',
-    pdfInvoices: 'প্রফেশনাল PDF ইনভয়েস প্রিন্ট',
+    pdfInvoices: 'ইনভয়েস ও রসিদ প্রিন্ট',
     detailedSalesReports: 'বিস্তারিত বিক্রয় ও মুনাফা রিপোর্ট',
     advancedAnalytics: 'উন্নত সেলস অ্যানালিটিক্স ড্যাশবোর্ড',
-    mobileAppSync: 'রিয়েল-টাইম মোবাইল অ্যাপ সিঙ্ক',
+    mobileAppSync: 'ডিভাইসজুড়ে ক্লাউড সিঙ্ক',
     onlineOrderTracking: 'অনলাইন অর্ডার ট্র্যাকিং',
     payrollIncluded: 'কর্মচারী বেতন ও পে-রোল ট্র্যাকিং',
     aiInsightsIncluded: 'এআই বিজনেস অ্যাডভাইজর (শীঘ্রই আসছে)',
@@ -317,13 +317,13 @@ const subTranslations: Record<string, SubDict> = {
     barcodePrinting: 'বারকোড জেনারেটর ও লেবেল প্রিন্ট',
     purchaseSupplierMgmt: 'পারচেজ অর্ডার ও সরবরাহকারী ব্যবস্থাপনা',
     multiStoreMultiUser: 'স্টাফ পারমিশন ও রোল',
-    cloudBackupExport: 'ক্লাউড ব্যাকআপ ও ডাটা এক্সপোর্ট',
+    cloudBackupExport: 'ক্লাউড ব্যাকআপ ও CSV ডাটা এক্সপোর্ট',
     profitLossReporting: 'সম্পূর্ণ লাভ-ক্ষতি আর্থিক রিপোর্ট',
     apiPrioritySupport: 'ইমেইল সাপোর্ট',
 
     personalLedgerIncluded: 'ব্যক্তিগত খাতা (Personal Ledger)',
     smartReorderIncluded: 'স্মার্ট রিঅর্ডার সিস্টেম ও স্টক অ্যালার্ট',
-    customerLoyaltyIncluded: 'কাস্টমার লয়্যালটি ও রিওয়ার্ড প্রোগ্রাম',
+    customerLoyaltyIncluded: 'কাস্টমার লয়্যালটি পয়েন্ট (ম্যানুয়াল অ্যাডজাস্টমেন্ট)',
     auditLogIncluded: 'অডিট লগ ও সিকিউরিটি অ্যাক্টিভিটি ট্রেইল',
 
     matrixTitle: 'প্ল্যান তুলনামূলক তালিকা',
@@ -346,7 +346,7 @@ const subTranslations: Record<string, SubDict> = {
     freeLifetime: 'تجربة مجانية لمدة 30 يوماً',
     proPlanTitle: 'الخطة الاحترافية Pro',
     proPlanSub: 'مخزون ومبيعات غير محدودة',
-    proPlanDesc: 'منتجات غير محدودة، فواتير PDF، ورواتب الموظفين.',
+    proPlanDesc: 'منتجات ومخزون ومبيعات غير محدودة.',
     proSpecialOffer: 'عرض التوفير',
     proFirstMonth: 'السعر المخفض',
     proSecondMonth: 'عادي',
@@ -385,11 +385,11 @@ const subTranslations: Record<string, SubDict> = {
     orderHistory: 'سجل الطلبات',
     basicReportAnalysis: 'ملخص التقارير',
     mobileAppAccess: 'وصول عبر تطبيق الجوال',
-    basicNotifications: 'إشعارات البريد',
+    basicNotifications: 'إشعارات المخزون والمستحقات داخل التطبيق',
     standardSupport: 'دعم العملاء',
 
     advancedStockMgmt: 'تتبع المخزون المتقدم',
-    pdfInvoices: 'طباعة فواتير PDF',
+    pdfInvoices: 'طباعة الفواتير والإيصالات',
     detailedSalesReports: 'تقارير المبيعات والأرباح',
     advancedAnalytics: 'لوحة التحليلات المتقدمة',
     mobileAppSync: 'مزامنة التطبيق',
@@ -409,13 +409,13 @@ const subTranslations: Record<string, SubDict> = {
     barcodePrinting: 'طباعة الباركود والملصقات',
     purchaseSupplierMgmt: 'إدارة المشتريات والموردين',
     multiStoreMultiUser: 'صلاحيات وأدوار الموظفين',
-    cloudBackupExport: 'نسخ احتياطي وتصدير البيانات',
+    cloudBackupExport: 'نسخ احتياطي وتصدير البيانات CSV',
     profitLossReporting: 'تقارير الأرباح والخسائر',
     apiPrioritySupport: 'دعم عبر البريد الإلكتروني',
 
     personalLedgerIncluded: 'دفتر الحسابات الشخصي (Personal Ledger)',
     smartReorderIncluded: 'نظام إعادة الطلب الذكي وتنبيهات المخزون',
-    customerLoyaltyIncluded: 'برنامج ولاء ومكافآت العملاء',
+    customerLoyaltyIncluded: 'نقاط ولاء العملاء (تعديل يدوي)',
     auditLogIncluded: 'سجل تدقيق الأنشطة والأمان',
 
     matrixTitle: 'مقارنة خطط الاشتراك',
@@ -438,7 +438,7 @@ const subTranslations: Record<string, SubDict> = {
     freeLifetime: '30-दिन का फ्री ट्रायल',
     proPlanTitle: 'प्रो प्लान',
     proPlanSub: 'असीमित स्टॉक और बिक्री',
-    proPlanDesc: 'असीमित उत्पाद, असीमित बिक्री और वेतन ट्रैकिंग।',
+    proPlanDesc: 'असीमित उत्पाद, इन्वेंट्री और असीमित बिक्री।',
     proSpecialOffer: 'विशेष ऑफर',
     proFirstMonth: 'विशेष दर',
     proSecondMonth: 'नियमित',
@@ -477,11 +477,11 @@ const subTranslations: Record<string, SubDict> = {
     orderHistory: 'ऑर्डर इतिहास',
     basicReportAnalysis: 'बिक्री रिपोर्ट सारांश',
     mobileAppAccess: 'मोबाइल ऐप एक्सेस',
-    basicNotifications: 'सिस्टम ईमेल सूचनाएं',
+    basicNotifications: 'ऐप में स्टॉक व बकाया सूचनाएं',
     standardSupport: 'मानक सहायता',
 
     advancedStockMgmt: 'उन्नत स्टॉक ट्रैकिंग',
-    pdfInvoices: 'PDF इनवॉइस प्रिंटिंग',
+    pdfInvoices: 'इनवॉइस व रसीद प्रिंटिंग',
     detailedSalesReports: 'विस्तृत लाभ रिपोर्ट',
     advancedAnalytics: 'उन्नत विश्लेषिकी डैशबोर्ड',
     mobileAppSync: 'मोबाइल ऐप सिंक',
@@ -501,13 +501,13 @@ const subTranslations: Record<string, SubDict> = {
     barcodePrinting: 'बारकोड जनरेटर',
     purchaseSupplierMgmt: 'आपूर्तिकर्ता प्रबंधन',
     multiStoreMultiUser: 'स्टाफ अनुमतियां और भूमिकाएं',
-    cloudBackupExport: 'डेटा बैकअप व निर्यात',
+    cloudBackupExport: 'डेटा बैकअप व CSV निर्यात',
     profitLossReporting: 'लाभ-हानि वित्तीय रिपोर्ट',
     apiPrioritySupport: 'ईमेल सहायता',
 
     personalLedgerIncluded: 'व्यक्तिगत खाता (Personal Ledger)',
     smartReorderIncluded: 'स्मार्ट री-ऑर्डर सिस्टम व स्टॉक अलर्ट',
-    customerLoyaltyIncluded: 'ग्राहक लॉयल्टी व रिवॉर्ड प्रोग्राम',
+    customerLoyaltyIncluded: 'ग्राहक लॉयल्टी पॉइंट (मैनुअल समायोजन)',
     auditLogIncluded: 'ऑडिट लॉग और सुरक्षा गतिविधि रिकॉर्ड',
 
     matrixTitle: 'फीचर तुलना तालिका',
@@ -593,11 +593,12 @@ export const SubscriptionView: React.FC = () => {
     }
     return out;
   };
-  // Fallback when global settings cannot be loaded: bKash only.
+  // Fallback when global settings cannot be loaded: bKash,
+  // Nagad and Rocket, all enabled on 01915181309 (confirmed).
   const fallbackMethods = (): Record<string, PlatformMethod | null> => ({
     bkash: normalizeMethod((PLATFORM_BANGLADESH_PAYMENT as any)?.bkash),
-    nagad: null,
-    rocket: null,
+    nagad: normalizeMethod((PLATFORM_BANGLADESH_PAYMENT as any)?.nagad),
+    rocket: normalizeMethod((PLATFORM_BANGLADESH_PAYMENT as any)?.rocket),
     bank: null,
   });
   const [platformMethods, setPlatformMethods] = useState<Record<string, PlatformMethod | null>>(fallbackMethods);
@@ -612,8 +613,9 @@ export const SubscriptionView: React.FC = () => {
         root?.bangladesh || root?.methods || root?.paymentSettings?.bangladesh ||
         root?.bkash || root?.nagad || root?.rocket || root?.bank
       );
-      // A saved global record is authoritative, even if every method is
-      // disabled. Only fall back to bKash when nothing is saved yet.
+      // A saved global record is authoritative (sanitize already
+      // restores the enabled bKash/Nagad/Rocket defaults over an
+      // old disabled/empty seed). Fall back only if nothing saved.
       setPlatformMethods(hasGlobalRecord ? normalizePlatformSettings(data) : fallbackMethods());
     } catch {
       setPlatformMethods(fallbackMethods());
@@ -637,8 +639,9 @@ export const SubscriptionView: React.FC = () => {
   const displayPlanName = (plan?: string | null) =>
     plan === 'Business' || plan === 'Lifetime' ? 'Premium' : plan === 'Tier2' ? 'Pro' : plan || '';
 
-  // Provider cards: Bangladesh methods come from global platform settings;
-  // anything not configured there is shown disabled as coming soon.
+  // Provider cards: Bangladesh methods come from global platform
+  // settings (bKash/Nagad/Rocket enabled on 01915181309 by
+  // default); a method the owner disabled shows as coming soon.
   // International card/PayPal checkout is not live yet: always coming soon.
   const providerCard = (id: string, name: string, region: PaymentRegionId, logoType: PaymentProviderConfig['logoType']): PaymentProviderConfig => {
     const found = PAYMENT_PROVIDERS.find((p) => p.id === id || (id === 'bank' && p.id === 'bank_transfer'));
@@ -1410,7 +1413,7 @@ export const SubscriptionView: React.FC = () => {
                   <td className="p-3.5 text-center text-slate-400">Coming soon</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">Customer Loyalty & Rewards Program</td>
+                  <td className="p-3.5 font-bold">Customer Loyalty Points (manual adjustment)</td>
                   <td className="p-3.5 text-center text-slate-400">Locked</td>
                   <td className="p-3.5 text-center text-slate-400">Locked (Premium Only)</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">Included</td>
@@ -1581,7 +1584,7 @@ export const SubscriptionView: React.FC = () => {
                       required
                       value={transactionId}
                       onChange={(e) => setTransactionId(e.target.value)}
-                      placeholder="e.g. TrxID from your bKash payment"
+                      placeholder="e.g. TrxID from your bKash / Nagad / Rocket payment"
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-[#ff5c01] focus:ring-1 focus:ring-[#ff5c01]"
                     />
                   </div>

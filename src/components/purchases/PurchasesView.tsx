@@ -37,7 +37,7 @@ export const PurchasesView: React.FC = () => {
     collectDue,
     dueCollections,
     settings,
-    user,
+    storeOwnerId,
     importDataJSON,
     isDemoMode,
     language,
@@ -114,18 +114,16 @@ export const PurchasesView: React.FC = () => {
       importDataJSON(
         JSON.stringify({ purchases: nextPurchases, products: nextProducts, suppliers: nextSuppliers })
       );
+      // Store-scoped cache + cloud writes only (see SalesHistoryView).
       try {
-        localStorage.setItem('biz_purchases', JSON.stringify(nextPurchases));
-        localStorage.setItem('biz_products', JSON.stringify(nextProducts));
-        localStorage.setItem('biz_suppliers', JSON.stringify(nextSuppliers));
-        if (user?.id) {
-          localStorage.setItem(`biz_purchases_${user.id}`, JSON.stringify(nextPurchases));
-          localStorage.setItem(`biz_products_${user.id}`, JSON.stringify(nextProducts));
-          localStorage.setItem(`biz_suppliers_${user.id}`, JSON.stringify(nextSuppliers));
+        if (storeOwnerId && !isDemoMode) {
+          localStorage.setItem(`biz_purchases_${storeOwnerId}`, JSON.stringify(nextPurchases));
+          localStorage.setItem(`biz_products_${storeOwnerId}`, JSON.stringify(nextProducts));
+          localStorage.setItem(`biz_suppliers_${storeOwnerId}`, JSON.stringify(nextSuppliers));
         }
       } catch (e) {}
-      if (user?.id && !isDemoMode) {
-        await saveUserCloudCollectionsBatch(user.id, {
+      if (storeOwnerId && !isDemoMode) {
+        await saveUserCloudCollectionsBatch(storeOwnerId, {
           purchases: { items: nextPurchases },
           products: { items: nextProducts },
           suppliers: { items: nextSuppliers },
@@ -376,23 +374,31 @@ export const PurchasesView: React.FC = () => {
 
   // CSV Export
   const handleExportCSV = () => {
+    // Quote every cell, double embedded quotes, and neutralise
+    // spreadsheet formula injection (=, +, -, @ at cell start).
+    const csvCell = (v: unknown): string => {
+      if (typeof v === 'number') return String(v);
+      const text = String(v ?? '');
+      const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = [
       ['Purchase No', 'Date', 'Supplier', 'Items Count', 'Total Amount', 'Paid Amount', 'Due Amount', 'Payment Method', 'Notes'],
       ...filteredPurchases.map((p) => [
         p.purchaseNo,
         new Date(p.date).toLocaleDateString(),
-        `"${p.supplierName}"`,
+        p.supplierName,
         p.items.length,
         p.totalAmount,
         p.paidAmount,
         p.dueAmount,
         p.paymentMethod,
-        `"${p.note || ''}"`,
+        p.note || '',
       ]),
     ];
 
-    const csvContent = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const csvContent = rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);

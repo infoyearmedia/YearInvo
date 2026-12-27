@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export const SmartReorderView: React.FC = () => {
-  const { products, sales, suppliers, addPurchase, setActiveTab, formatMoney, formatCurrency, displayCurrency, language } = useApp();
+  const { products, sales, addPurchase, setActiveTab, formatMoney, formatCurrency, displayCurrency, language } = useApp();
 
   const [urgencyFilter, setUrgencyFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,58 +101,82 @@ export const SmartReorderView: React.FC = () => {
   const highItemsCount = reorderItems.filter((i) => i.urgency === 'high').length;
   const totalEstimatedCost = reorderItems.reduce((sum, i) => sum + i.estimatedCost, 0);
 
-  // Quick Purchase generation
-  const handleQuickReorder = (item: SmartReorderItem) => {
-    // Products carry no supplier link, so no supplier can be resolved here.
-    // Never silently fall back to suppliers[0]; record the order as unpaid
-    // (no payment has been made) with the full amount outstanding.
-    const matchingSupplier = item.supplierId
-      ? suppliers.find((s) => s.id === item.supplierId)
-      : undefined;
+  const [isOrdering, setIsOrdering] = useState(false);
 
-    addPurchase({
-      supplierId: matchingSupplier?.id || '',
-      supplierName: matchingSupplier?.name || item.supplierName || 'No supplier linked',
-      invoiceNo: `PO-${Date.now().toString().slice(-6)}`,
+  const uniquePoNo = () =>
+    `PO-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+  // Quick Purchase generation. Products carry no supplier link, so no
+  // supplier can be resolved here. Never silently fall back to
+  // suppliers[0]; record the order as unpaid (no payment has been made)
+  // with the full amount outstanding.
+  const createReorderPurchase = async (items: SmartReorderItem[]) => {
+    const totalAmount = items.reduce((sum, i) => sum + i.estimatedCost, 0);
+    await addPurchase({
+      supplierId: '',
+      supplierName: 'No supplier linked',
+      invoiceNo: uniquePoNo(),
       date: new Date().toISOString(),
-      items: [
-        {
-          productId: item.productId,
-          productName: item.productName,
-          quantity: item.recommendedReorderQty,
-          buyingPrice: item.buyingPrice,
-          total: item.estimatedCost,
-        },
-      ],
-      totalAmount: item.estimatedCost,
+      items: items.map((item) => ({
+        productId: item.productId,
+        productName: item.productName,
+        quantity: item.recommendedReorderQty,
+        buyingPrice: item.buyingPrice,
+        total: item.estimatedCost,
+      })),
+      totalAmount,
       paidAmount: 0,
-      dueAmount: item.estimatedCost,
+      dueAmount: totalAmount,
       paymentMethod: 'Cash',
-      notes: `Smart Reorder PO: Replenishment for ${item.productName}`,
+      notes:
+        items.length === 1
+          ? `Smart Reorder PO: Replenishment for ${items[0].productName}`
+          : `Smart Reorder bulk PO: ${items.map((i) => i.productName).join(', ')}`,
     });
-
-    alert(`Purchase order created successfully for ${item.recommendedReorderQty} units of "${item.productName}"! Stock will be updated.`);
   };
 
-  // Reorder All Critical Items in One Click
-  const handleReorderAllCritical = () => {
+  const handleQuickReorder = async (item: SmartReorderItem) => {
+    if (isOrdering) return;
+    setIsOrdering(true);
+    try {
+      await createReorderPurchase([item]);
+      alert(`Purchase order created successfully for ${item.recommendedReorderQty} units of "${item.productName}"! Stock will be updated.`);
+    } catch (err: any) {
+      alert(`Could not create the purchase order: ${err?.message || 'Please try again.'}`);
+    } finally {
+      setIsOrdering(false);
+    }
+  };
+
+  // Reorder All Critical Items in One Click.
+  // ONE purchase containing every critical item — looping addPurchase()
+  // per item loses all but the last order (each call closes over the
+  // same stale purchases/products lists) and fired one alert per item.
+  const handleReorderAllCritical = async () => {
+    if (isOrdering) return;
     const criticalList = reorderItems.filter((i) => i.urgency === 'critical');
     if (criticalList.length === 0) {
       alert('No critical out-of-stock items found.');
       return;
     }
-
     if (
-      confirm(
-        `Create bulk purchase orders for ${criticalList.length} critical items (Total: ${formatMoney(
+      !confirm(
+        `Create one bulk purchase order for ${criticalList.length} critical items (Total: ${formatMoney(
           criticalList.reduce((s, i) => s + i.estimatedCost, 0)
         )})?`
       )
     ) {
-      criticalList.forEach((item) => {
-        handleQuickReorder(item);
-      });
+      return;
+    }
+    setIsOrdering(true);
+    try {
+      await createReorderPurchase(criticalList);
+      alert(`Bulk purchase order created for ${criticalList.length} critical items. Stock will be updated.`);
       setActiveTab('purchases');
+    } catch (err: any) {
+      alert(`Could not create the bulk purchase order: ${err?.message || 'Please try again.'}`);
+    } finally {
+      setIsOrdering(false);
     }
   };
 
@@ -180,7 +204,7 @@ export const SmartReorderView: React.FC = () => {
           <div className="flex items-center gap-2.5 self-start sm:self-auto">
             <button
               onClick={handleReorderAllCritical}
-              disabled={criticalItemsCount === 0}
+              disabled={criticalItemsCount === 0 || isOrdering}
               className="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-xl shadow-md shadow-rose-600/20 transition-all flex items-center gap-2 cursor-pointer"
             >
               <ShoppingCart className="w-4 h-4" />
@@ -303,6 +327,7 @@ export const SmartReorderView: React.FC = () => {
                   <td className="py-3.5 px-4 text-right">
                     <button
                       onClick={() => handleQuickReorder(item)}
+                      disabled={isOrdering}
                       className="px-3 py-1.5 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 ml-auto cursor-pointer"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />

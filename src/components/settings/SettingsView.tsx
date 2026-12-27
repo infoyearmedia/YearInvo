@@ -9,9 +9,21 @@ import { isOnlineBusinessEligible, defaultOnlineBusinessSettings } from '../../t
 import { OnlineUpgradeModal } from '../online/OnlineUpgradeModal';
 
 export const SettingsView: React.FC = () => {
-  const { settings, updateSettings, resetAllDataToZero, t, setActiveTab, user, toggleOnlineBusinessMode, isOnlineBusinessActive } = useApp();
+  const { settings, updateSettings, resetAllDataToZero, t, setActiveTab, user, storeOwnerId, toggleOnlineBusinessMode, isOnlineBusinessActive } = useApp();
 
-  const [formData, setFormData] = useState(settings);
+  // The old default receipt footer carried a fake support number
+  // (+880 1700 000000). Strip it wherever it is still stored so it is
+  // never shown on a receipt or re-saved; a real number the owner
+  // typed themselves is untouched.
+  const stripFakeSupportNumber = (footer?: string): string =>
+    (footer || '')
+      .replace(/\s*For support:\s*\+?880[\s-]?1700[\s-]?000000\.?/i, '')
+      .replace(/\+?880[\s-]?1700[\s-]?000000/g, '')
+      .trim();
+  const [formData, setFormData] = useState(() => ({
+    ...settings,
+    receiptFooter: stripFakeSupportNumber(settings.receiptFooter),
+  }));
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -68,13 +80,18 @@ export const SettingsView: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // Merge, never overwrite payment settings from this (possibly stale) form.
-    updateSettings({ ...formData, paymentSettings: settings.paymentSettings });
+    updateSettings({
+      ...formData,
+      receiptFooter: stripFakeSupportNumber(formData.receiptFooter),
+      paymentSettings: settings.paymentSettings,
+    });
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
 
-  // Backup scope: ONLY the current account's scoped local data
-  // (keys saved as biz_<collection>_<accountId>). Never dump all of
+  // Backup scope: ONLY the current STORE's scoped local data
+  // (keys saved as biz_<collection>_<storeOwnerId> — for a team member
+  // that is the inviting owner's id, not their own). Never dump all of
   // localStorage, which can contain other accounts' data on this device.
   const BACKUP_COLLECTIONS = [
     'products', 'categories', 'brands', 'customers', 'suppliers', 'expenses',
@@ -92,14 +109,14 @@ export const SettingsView: React.FC = () => {
 
   const handleExportDatabase = () => {
     setBackupError(null);
-    if (!user?.id) {
-      setBackupError('You must be signed in to export a backup for your account.');
+    if (!storeOwnerId) {
+      setBackupError('You must be signed in to export a backup for your store.');
       return;
     }
     const data: Record<string, unknown> = {};
     const counts: Record<string, number> = {};
     for (const name of BACKUP_COLLECTIONS) {
-      const raw = localStorage.getItem(`biz_${name}_${user.id}`);
+      const raw = localStorage.getItem(`biz_${name}_${storeOwnerId}`);
       if (raw === null) continue;
       try {
         const parsed = JSON.parse(raw);
@@ -115,13 +132,18 @@ export const SettingsView: React.FC = () => {
         kind: BACKUP_KIND,
         version: BACKUP_VERSION,
         exportedAt: new Date().toISOString(),
-        accountId: user.id,
-        accountEmail: user.email || null,
+        accountId: storeOwnerId,
+        storeOwnerId,
+        accountEmail: user?.email || null,
         collections: Object.keys(data),
         counts,
         note: 'Current-account local data only. Not encrypted — keep this file private.',
       },
-      settings: { ...settings, paymentSettings: undefined },
+      settings: {
+        ...settings,
+        receiptFooter: stripFakeSupportNumber(settings.receiptFooter),
+        paymentSettings: undefined,
+      },
       data,
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -133,7 +155,7 @@ export const SettingsView: React.FC = () => {
     downloadAnchor.click();
     downloadAnchor.remove();
     URL.revokeObjectURL(url);
-    setBackupStatus(`Backup exported: ${Object.keys(data).length} collection(s) for your account only.`);
+    setBackupStatus(`Backup exported: ${Object.keys(data).length} collection(s) for your store only.`);
   };
 
   const handleImportDatabase = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -142,8 +164,8 @@ export const SettingsView: React.FC = () => {
     setBackupStatus(null);
     setBackupError(null);
     if (!file) return;
-    if (!user?.id) {
-      setBackupError('You must be signed in to restore a backup into your account.');
+    if (!storeOwnerId) {
+      setBackupError('You must be signed in to restore a backup into your store.');
       return;
     }
     let parsed: any;
@@ -183,27 +205,32 @@ export const SettingsView: React.FC = () => {
         return;
       }
     }
-    const otherAccount = manifest.accountId && manifest.accountId !== user.id;
+    const backupStoreId = manifest.storeOwnerId || manifest.accountId;
+    const otherAccount = backupStoreId && backupStoreId !== storeOwnerId;
     const summary = entries
       .map(([name, value]) => `${name}: ${Array.isArray(value) ? value.length : 1}`)
       .join(', ');
     const confirmed = confirm(
       `Restore this backup into your current account?\n\n` +
       `Exported: ${manifest.exportedAt || 'unknown date'}\n` +
-      (otherAccount ? `WARNING: this backup was exported from a different account (${manifest.accountEmail || manifest.accountId}).\n` : '') +
+      (otherAccount ? `WARNING: this backup was exported from a different store (${manifest.accountEmail || backupStoreId}).\n` : '') +
       `Collections: ${summary || 'settings only'}\n` +
       (rejected.length ? `Ignored (not restorable): ${rejected.join(', ')}\n` : '') +
-      `\nThis overwrites the matching local data for your account on this device. The app will reload after restoring.`
+      `\nThis overwrites the matching local data for your store on this device. The app will reload after restoring.`
     );
     if (!confirmed) return;
 
     for (const [name, value] of entries) {
-      localStorage.setItem(`biz_${name}_${user.id}`, JSON.stringify(value));
+      localStorage.setItem(`biz_${name}_${storeOwnerId}`, JSON.stringify(value));
     }
     if (parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)) {
       // Merge settings; never let a backup overwrite payment settings.
       const { paymentSettings: _ignored, ...restoredSettings } = parsed.settings;
-      updateSettings({ ...restoredSettings, paymentSettings: settings.paymentSettings });
+      updateSettings({
+        ...restoredSettings,
+        receiptFooter: stripFakeSupportNumber(restoredSettings.receiptFooter),
+        paymentSettings: settings.paymentSettings,
+      });
     }
     setBackupStatus('Backup restored. Reloading…');
     setTimeout(() => window.location.reload(), 600);

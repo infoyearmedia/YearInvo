@@ -28,6 +28,7 @@ export const ExpiredProductsView: React.FC = () => {
   const [newExpiryDate, setNewExpiryDate] = useState('');
   const [showWriteOffConfirm, setShowWriteOffConfirm] = useState<Product | null>(null);
   const [showWriteOffAllConfirm, setShowWriteOffAllConfirm] = useState(false);
+  const [isWritingOff, setIsWritingOff] = useState(false);
 
   // Determine current ISO date string (YYYY-MM-DD)
   const todayStr = new Date().toISOString().split('T')[0];
@@ -74,26 +75,49 @@ export const ExpiredProductsView: React.FC = () => {
 
   // Actions
   const handleSingleWriteOff = async (prod: Product) => {
+    if (isWritingOff) return;
+    // Re-resolve against the CURRENT product list: the confirm modal may
+    // hold a stale snapshot if stock changed while it was open.
+    const latest = products.find((p) => p.id === prod.id);
+    if (!latest || !isProductExpired(latest)) {
+      alert('This product is no longer in the expired list. Please refresh and try again.');
+      setShowWriteOffConfirm(null);
+      return;
+    }
+    setIsWritingOff(true);
     try {
-      if (prod.currentStock > 0) {
-        await adjustStock(prod.id, -prod.currentStock, 'Expired product write-off', 'damage_writeoff');
+      if (latest.currentStock > 0) {
+        await adjustStock(latest.id, -latest.currentStock, 'Expired product write-off', 'damage_writeoff');
       } else {
-        await updateProduct(prod.id, { status: 'out_of_stock' });
+        await updateProduct(latest.id, { status: 'out_of_stock' });
       }
     } catch (err: any) {
       console.error('Failed to write off expired product:', err);
       alert(`Write-off failed: ${err?.message || 'Database error occurred'}`);
     } finally {
+      setIsWritingOff(false);
       setShowWriteOffConfirm(null);
     }
   };
 
   const handleWriteOffAll = async () => {
+    if (isWritingOff) return;
     // Snapshot first: the list changes as each write-off lands, and looping
     // over live state can skip/repeat items. Prefer a bulk API if core
     // exposes one (single state update); otherwise go sequentially and
     // report exactly which items failed instead of claiming all succeeded.
-    const targets = allExpiredProducts.filter((prod) => prod.currentStock > 0);
+    // Dedupe by id and snapshot quantities at click time.
+    const seen = new Set<string>();
+    const targets = allExpiredProducts.filter((prod) => {
+      if (prod.currentStock <= 0 || seen.has(prod.id)) return false;
+      seen.add(prod.id);
+      return true;
+    });
+    if (targets.length === 0) {
+      setShowWriteOffAllConfirm(false);
+      return;
+    }
+    setIsWritingOff(true);
     const bulkAdjust = (appContext as any).adjustStockBatch || (appContext as any).bulkAdjustStock;
     try {
       if (typeof bulkAdjust === 'function') {
@@ -123,6 +147,7 @@ export const ExpiredProductsView: React.FC = () => {
       console.error('Failed to write off all expired products:', err);
       alert(`Bulk write-off failed: ${err?.message || 'Database error occurred'}`);
     } finally {
+      setIsWritingOff(false);
       setShowWriteOffAllConfirm(false);
     }
   };
@@ -518,7 +543,8 @@ export const ExpiredProductsView: React.FC = () => {
               </button>
               <button
                 onClick={() => handleSingleWriteOff(showWriteOffConfirm)}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl"
+                disabled={isWritingOff}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl"
               >
                 {isBn ? 'হ্যাঁ, রাইট-অফ করুন' : 'Confirm Write-Off'}
               </button>
@@ -540,8 +566,8 @@ export const ExpiredProductsView: React.FC = () => {
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {isBn
-                  ? `মোট ${totalExpiredItems}টি মেয়াদোত্তীর্ণ পণ্যের ${totalExpiredStockQty} ইউনিট স্টক একবারে রাইট-অফ করা হবে। (মোট ক্ষতি: ${formatCurrency(totalCostLoss)})`
-                  : `This will write off ${totalExpiredStockQty} stock units across ${totalExpiredItems} expired products (Total Cost Loss: ${formatCurrency(totalCostLoss)}).`}
+                  ? `মোট ${allExpiredProducts.filter((p) => p.currentStock > 0).length}টি মেয়াদোত্তীর্ণ পণ্যের ${totalExpiredStockQty} ইউনিট স্টক একবারে রাইট-অফ করা হবে। (মোট ক্ষতি: ${formatCurrency(totalCostLoss)})`
+                  : `This will write off ${totalExpiredStockQty} stock units across ${allExpiredProducts.filter((p) => p.currentStock > 0).length} expired products with stock (Total Cost Loss: ${formatCurrency(totalCostLoss)}).`}
               </p>
             </div>
             <div className="flex items-center justify-center gap-2 pt-2">
@@ -553,7 +579,8 @@ export const ExpiredProductsView: React.FC = () => {
               </button>
               <button
                 onClick={handleWriteOffAll}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl"
+                disabled={isWritingOff}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl"
               >
                 {isBn ? 'হ্যাঁ, সব রাইট-অফ করুন' : 'Yes, Write Off All'}
               </button>

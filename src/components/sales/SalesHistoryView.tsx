@@ -6,7 +6,7 @@ import { ShoppingBag, Search, Eye, Calendar, TrendingUp, TrendingDown, DollarSig
 import { saveUserCloudCollectionsBatch } from '../../services/cloudSyncService';
 
 export const SalesHistoryView: React.FC = () => {
-  const { sales, products, customers, user, importDataJSON, isDemoMode, t, language, formatCurrency } = useApp();
+  const { sales, products, customers, storeOwnerId, importDataJSON, isDemoMode, t, language, formatCurrency } = useApp();
   const isBn = language === 'bn';
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -64,18 +64,18 @@ export const SalesHistoryView: React.FC = () => {
       importDataJSON(
         JSON.stringify({ sales: nextSales, products: nextProducts, customers: nextCustomers })
       );
+      // Store-scoped cache + cloud writes only: a team member's data
+      // belongs to the store owner, never to their own user id, and
+      // unscoped biz_* keys would leak this store into other accounts.
       try {
-        localStorage.setItem('biz_sales', JSON.stringify(nextSales));
-        localStorage.setItem('biz_products', JSON.stringify(nextProducts));
-        localStorage.setItem('biz_customers', JSON.stringify(nextCustomers));
-        if (user?.id) {
-          localStorage.setItem(`biz_sales_${user.id}`, JSON.stringify(nextSales));
-          localStorage.setItem(`biz_products_${user.id}`, JSON.stringify(nextProducts));
-          localStorage.setItem(`biz_customers_${user.id}`, JSON.stringify(nextCustomers));
+        if (storeOwnerId && !isDemoMode) {
+          localStorage.setItem(`biz_sales_${storeOwnerId}`, JSON.stringify(nextSales));
+          localStorage.setItem(`biz_products_${storeOwnerId}`, JSON.stringify(nextProducts));
+          localStorage.setItem(`biz_customers_${storeOwnerId}`, JSON.stringify(nextCustomers));
         }
       } catch (e) {}
-      if (user?.id && !isDemoMode) {
-        await saveUserCloudCollectionsBatch(user.id, {
+      if (storeOwnerId && !isDemoMode) {
+        await saveUserCloudCollectionsBatch(storeOwnerId, {
           sales: { items: nextSales },
           products: { items: nextProducts },
           customers: { items: nextCustomers },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Product } from '../../types';
 import { isSkuUnique, findBarcodeConflict, generateUniqueSku, generateUniqueBarcode } from '../../utils/scanner';
@@ -42,7 +42,7 @@ const normalizeImageUrl = (url: string): string => {
 };
 
 export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, productToEdit }) => {
-  const { addProduct, updateProduct, addCategory, addBrand, categories, brands, settings, t, products, user } = useApp();
+  const { addProduct, updateProduct, addCategory, addBrand, categories, brands, settings, t, products, storeOwnerId, isDemoMode } = useApp();
   const symbol = settings.currency || '৳';
 
   // Controlled Form State with String Inputs for Numbers to avoid "0100" / "1000" typing bug
@@ -53,10 +53,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
   const [category, setCategory] = useState('');
   const [showBrand, setShowBrand] = useState(false);
   const [brand, setBrand] = useState('');
-  const [buyingPriceInput, setBuyingPriceInput] = useState('100');
-  const [sellingPriceInput, setSellingPriceInput] = useState('150');
-  const [currentStockInput, setCurrentStockInput] = useState('25');
-  const [minStockAlertInput, setMinStockAlertInput] = useState('5');
+  const [buyingPriceInput, setBuyingPriceInput] = useState('');
+  const [sellingPriceInput, setSellingPriceInput] = useState('');
+  const [currentStockInput, setCurrentStockInput] = useState('');
+  const [minStockAlertInput, setMinStockAlertInput] = useState('');
   const [unit, setUnit] = useState('Piece');
   const [expiryDate, setExpiryDate] = useState('');
   const [description, setDescription] = useState('');
@@ -77,8 +77,12 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
 
   // Load user's personal uploaded drive images
   const loadUserDriveImages = () => {
+    if (!storeOwnerId || isDemoMode) {
+      setUserDriveImages([]);
+      return;
+    }
     try {
-      const storageKey = user?.id ? `${USER_DRIVE_STORAGE_KEY}_${user.id}` : USER_DRIVE_STORAGE_KEY;
+      const storageKey = `${USER_DRIVE_STORAGE_KEY}_${storeOwnerId}`;
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -92,9 +96,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
   };
 
   const saveToUserDrive = (imgData: string) => {
-    if (!imgData) return;
+    if (!imgData || !storeOwnerId || isDemoMode) return;
     try {
-      const storageKey = user?.id ? `${USER_DRIVE_STORAGE_KEY}_${user.id}` : USER_DRIVE_STORAGE_KEY;
+      const storageKey = `${USER_DRIVE_STORAGE_KEY}_${storeOwnerId}`;
       const raw = localStorage.getItem(storageKey);
       const list: string[] = raw ? JSON.parse(raw) : [];
       if (!list.includes(imgData)) {
@@ -108,8 +112,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
   };
 
   const deleteFromUserDrive = (imgData: string) => {
+    if (!storeOwnerId || isDemoMode) return;
     try {
-      const storageKey = user?.id ? `${USER_DRIVE_STORAGE_KEY}_${user.id}` : USER_DRIVE_STORAGE_KEY;
+      const storageKey = `${USER_DRIVE_STORAGE_KEY}_${storeOwnerId}`;
       const updated = userDriveImages.filter((img) => img !== imgData);
       localStorage.setItem(storageKey, JSON.stringify(updated));
       setUserDriveImages(updated);
@@ -121,49 +126,70 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
 
   useEffect(() => {
     loadUserDriveImages();
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeOwnerId, isDemoMode]);
 
+  const lastResetKeyRef = useRef<string>('');
   useEffect(() => {
+    if (!isOpen) {
+      lastResetKeyRef.current = '';
+      return;
+    }
+    const resetKey = productToEdit ? `edit:${productToEdit.id}` : 'new';
+    if (lastResetKeyRef.current === resetKey) return;
+    lastResetKeyRef.current = resetKey;
+
+    // Reset every piece of form/sub-modal state for a clean open.
+    setIsDriveModalOpen(false);
+    setIsUrlInputOpen(false);
+    setCustomUrlInput('');
+    setIsCreateCategoryModalOpen(false);
+    setNewCategoryInput('');
+    setIsCreateBrandModalOpen(false);
+    setNewBrandInput('');
+    setFormError('');
+
     if (productToEdit) {
       setName(productToEdit.name || '');
       setSku(productToEdit.sku || '');
       setBarcode(productToEdit.barcode || productToEdit.sku || '');
       setShowSkuBarcode(Boolean(productToEdit.sku || productToEdit.barcode));
-      setCategory(productToEdit.category || (categories[0]?.name || 'General'));
+      setCategory(productToEdit.category || '');
       const hasBrand = Boolean(productToEdit.brand && productToEdit.brand !== 'Generic' && productToEdit.brand.trim() !== '');
       setShowBrand(hasBrand);
       setBrand(productToEdit.brand || '');
-      setBuyingPriceInput(productToEdit.buyingPrice !== undefined ? String(productToEdit.buyingPrice) : '0');
-      setSellingPriceInput(productToEdit.sellingPrice !== undefined ? String(productToEdit.sellingPrice) : '0');
-      setCurrentStockInput(productToEdit.currentStock !== undefined ? String(productToEdit.currentStock) : '0');
-      setMinStockAlertInput(productToEdit.minStockAlert !== undefined ? String(productToEdit.minStockAlert) : '5');
+      setBuyingPriceInput(productToEdit.buyingPrice !== undefined ? String(productToEdit.buyingPrice) : '');
+      setSellingPriceInput(productToEdit.sellingPrice !== undefined ? String(productToEdit.sellingPrice) : '');
+      setCurrentStockInput(productToEdit.currentStock !== undefined ? String(productToEdit.currentStock) : '');
+      setMinStockAlertInput(productToEdit.minStockAlert !== undefined ? String(productToEdit.minStockAlert) : '');
       setUnit(productToEdit.unit || 'Piece');
       setExpiryDate(productToEdit.expiryDate || '');
       setDescription(productToEdit.description || '');
       setImageUrl(productToEdit.imageUrl || '');
-      setFormError('');
-    } else if (isOpen) {
-      const stableSku = generateUniqueSku(products);
-      const stableBarcode = generateUniqueBarcode(products);
+    } else {
       setName('');
-      setSku(stableSku);
-      setBarcode(stableBarcode);
-      setCategory(categories[0]?.name || 'Grocery & Staples');
+      setSku(generateUniqueSku(products));
+      setBarcode(generateUniqueBarcode(products));
+      setShowSkuBarcode(false);
+      // Neutral defaults: nothing pre-filled that the user did not type
+      // (no invented category, prices, or stock quantity).
+      setCategory('');
       setShowBrand(false);
       setBrand('');
-      setBuyingPriceInput('100');
-      setSellingPriceInput('150');
-      setCurrentStockInput('25');
-      setMinStockAlertInput('5');
+      setBuyingPriceInput('');
+      setSellingPriceInput('');
+      setCurrentStockInput('');
+      setMinStockAlertInput('');
       setUnit('Piece');
       setExpiryDate('');
       setDescription('');
-      setImageUrl(''); // Default to empty - NO preset gallery by default
-      setFormError('');
-      setIsUrlInputOpen(false);
-      setCustomUrlInput('');
+      setImageUrl('');
     }
-  }, [productToEdit, isOpen, categories, products]);
+    // products/categories intentionally excluded: resetting on their
+    // changes wiped in-progress typing. The resetKey guard above makes
+    // this run once per open/product.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, productToEdit?.id]);
 
   if (!isOpen) return null;
 
@@ -260,6 +286,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
       return;
     }
 
+    const numericField = (value: string): number => {
+      const parsed = value === '' ? 0 : Number(value);
+      return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
+    };
     const finalCategory = category.trim() || 'General';
     const finalBrand = showBrand ? (brand.trim() || 'Generic') : 'Generic';
 
@@ -269,10 +299,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
       barcode: finalBarcode,
       category: finalCategory,
       brand: finalBrand,
-      buyingPrice: buyingPriceInput === '' ? 0 : Math.max(0, Number(buyingPriceInput)),
-      sellingPrice: sellingPriceInput === '' ? 0 : Math.max(0, Number(sellingPriceInput)),
-      currentStock: currentStockInput === '' ? 0 : Math.max(0, Number(currentStockInput)),
-      minStockAlert: minStockAlertInput === '' ? 0 : Math.max(0, Number(minStockAlertInput)),
+      buyingPrice: numericField(buyingPriceInput),
+      sellingPrice: numericField(sellingPriceInput),
+      currentStock: numericField(currentStockInput),
+      minStockAlert: numericField(minStockAlertInput),
       unit: unit || 'Piece',
       expiryDate: expiryDate || undefined,
       description: description.trim() || undefined,

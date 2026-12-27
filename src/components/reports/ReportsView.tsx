@@ -135,8 +135,17 @@ export const ReportsView: React.FC = () => {
   const netProfit = isProfit ? netResult : 0;
   const netLoss = isLoss ? totalExpenses - grossProfit : 0;
 
+  // Signed: negative in a loss period, never shown as a positive margin.
   const netMarginPercent =
-    totalSales > 0 ? ((Math.abs(netResult) / totalSales) * 100).toFixed(1) : '0';
+    totalSales > 0 ? ((netResult / totalSales) * 100).toFixed(1) : '0';
+  // All-time sales minus expenses is NOT a cash balance (it includes
+  // unpaid due sales and ignores purchases/capital), and context's
+  // totalBalance clamps it at 0 — compute it honestly here.
+  const allTimeSalesMinusExpenses =
+    sales
+      .filter((s) => !isVoidOrReturned(s))
+      .reduce((acc, s) => acc + (Number(s.total) || 0), 0) -
+    expenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
 
   const periodNewDue = filteredSales.reduce((acc, s) => acc + (Number(s.dueAmount) || 0), 0);
 
@@ -187,7 +196,7 @@ export const ReportsView: React.FC = () => {
       ['Sales Subtotal (before discount/tax)', raw(totalSubtotal)],
       ['Less: Discounts Given', raw(totalDiscounts)],
       ['Plus: Tax Collected', raw(totalTax)],
-      ['1. Total Sales (Revenue)', raw(totalSales)],
+      ['1. Total Sales (after discount, incl. tax)', raw(totalSales)],
       ['Returns / Voided Sales Excluded From Revenue', raw(totalReturns)],
       ['2. Cost of Goods Sold (COGS)', raw(costOfGoodsSold)],
       ['3. Gross Profit (Sales - COGS)', raw(grossProfit)],
@@ -218,13 +227,21 @@ export const ReportsView: React.FC = () => {
       ['Total Supplier Due Payable (Cumulative)', raw(metrics?.totalDueSuppliers)],
       ['Inventory Cost Valuation', raw(metrics?.totalInventoryCostValue)],
       ['Inventory Retail Potential Value', raw(metrics?.totalInventorySellingValue)],
-      ['All-Time Cash Balance', raw(metrics?.totalBalance)],
+      ['All-Time Sales Minus Expenses (not a cash balance)', raw(allTimeSalesMinusExpenses)],
     ];
 
+    // Quote every cell, double embedded quotes, and neutralise
+    // spreadsheet formula injection (=, +, -, @ at cell start).
+    const csvCell = (v: unknown): string => {
+      if (typeof v === 'number') return String(v);
+      const text = String(v ?? '');
+      const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const csvContent = reportData
-      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      .map((row) => row.map(csvCell).join(','))
+      .join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -540,10 +557,10 @@ export const ReportsView: React.FC = () => {
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 col-span-2 sm:col-span-1">
             <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-              {isBn ? 'মোট ক্যাশ ব্যালেন্স' : 'Current Cash Balance'}
+              {isBn ? 'সর্বমোট বিক্রয় − খরচ (ক্যাশ ব্যালেন্স নয়)' : 'All-Time Sales − Expenses (not cash)'}
             </span>
             <span className="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 block">
-              {formatVal(metrics?.totalBalance)}
+              {formatVal(allTimeSalesMinusExpenses)}
             </span>
           </div>
         </div>
@@ -691,7 +708,7 @@ export const ReportsView: React.FC = () => {
                     {/* Revenue */}
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 font-bold text-slate-800 dark:text-slate-200">
-                        {isBn ? '১. মোট বিক্রয় / রেভিনিউ' : '1. Total Revenue / Gross Sales'}
+                        {isBn ? '১. মোট বিক্রয় (ডিসকাউন্টের পর, ট্যাক্সসহ)' : '1. Total Sales (after discount, incl. tax)'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(+)</td>
                       <td className="p-3 sm:p-4 text-right font-black text-blue-600 dark:text-blue-400">
@@ -815,7 +832,7 @@ export const ReportsView: React.FC = () => {
                       <th className="p-3">Items</th>
                       <th className="p-3 text-right">Sale Price</th>
                       <th className="p-3 text-right">COGS</th>
-                      <th className="p-3 text-right">Gross Margin</th>
+                      <th className="p-3 text-right">Gross Profit (amount)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

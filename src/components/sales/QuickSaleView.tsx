@@ -41,6 +41,7 @@ interface QuickSaleViewProps {
 export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) => {
   const {
     user,
+    storeOwnerId,
     products,
     customers,
     addCustomer,
@@ -276,7 +277,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                   const val = e.target.value;
                   setSearchQuery(val);
                   if (val.trim()) {
-                    const currentStoreId = user?.id || user?.brandName || '';
+                    const currentStoreId = storeOwnerId || user?.brandName || '';
                     const result = findProductWithStoreCheck(products, val, currentStoreId);
                     if (result.product) {
                       const matched = result.product;
@@ -295,7 +296,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                 }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && searchQuery.trim()) {
-                    const currentStoreId = user?.id || user?.brandName || '';
+                    const currentStoreId = storeOwnerId || user?.brandName || '';
                     const result = findProductWithStoreCheck(products, searchQuery, currentStoreId);
                     if (result.error === 'different_store') {
                       alert(t('productNotFoundStore') || 'Product not found in this store.');

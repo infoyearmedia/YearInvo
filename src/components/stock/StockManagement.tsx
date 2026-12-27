@@ -252,12 +252,20 @@ export const StockManagement: React.FC = () => {
 
   // Export Inventory CSV
   const handleExportStockCSV = () => {
+    // Quote every cell, double embedded quotes, and neutralise
+    // spreadsheet formula injection (=, +, -, @ at cell start).
+    const csvCell = (v: unknown): string => {
+      if (typeof v === 'number') return String(v);
+      const text = String(v ?? '');
+      const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const rows = [
       ['Product Name', 'SKU', 'Category', 'Unit', 'Current Stock', 'Min Alert', 'Buying Price', 'Selling Price', 'Cost Valuation', 'Potential Value', 'Expiry Date'],
       ...products.map((p) => [
-        `"${p.name}"`,
-        `"${p.sku}"`,
-        `"${p.category}"`,
+        p.name,
+        p.sku,
+        p.category,
         p.unit || 'pcs',
         p.currentStock,
         p.minStockAlert,
@@ -269,8 +277,8 @@ export const StockManagement: React.FC = () => {
       ]),
     ];
 
-    const csvContent = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const csvContent = rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);

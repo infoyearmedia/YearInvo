@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 
 export const ProductList: React.FC = () => {
-  const { user, products, categories, brands, deleteProduct, clearAllProducts, setActiveTab, t, language, formatCurrency, importDataJSON, isDemoMode } = useApp();
+  const { user, storeOwnerId, products, categories, brands, deleteProduct, clearAllProducts, setActiveTab, t, language, formatCurrency, importDataJSON, isDemoMode } = useApp();
 
   // Premium-gated destinations (POS / Barcode): show a lock so Free/Pro users
   // are warned before landing on the upgrade screen. Navigation is unchanged.
@@ -88,7 +88,7 @@ export const ProductList: React.FC = () => {
       await bulkDeleteProducts({
         products,
         idsToDelete: selectedProductIds,
-        userId: user?.id,
+        storeOwnerId,
         isDemoMode,
         importDataJSON,
       });
@@ -104,7 +104,14 @@ export const ProductList: React.FC = () => {
   const totalExpectedProfit = totalSelling - totalCost;
 
   const handleExportCSV = () => {
-    const csvCell = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    // Quote every cell, double embedded quotes, and neutralise
+    // spreadsheet formula injection (=, +, -, @ at cell start).
+    const csvCell = (v: unknown): string => {
+      if (typeof v === 'number') return String(v);
+      const text = String(v ?? '');
+      const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const headers = 'ID,Name,SKU,Barcode,Category,Brand,BuyingPrice,SellingPrice,Stock,Unit\n';
     const rows = filteredProducts
       .map((p) =>
@@ -123,7 +130,7 @@ export const ProductList: React.FC = () => {
       )
       .join('\n');
 
-    const blob = new Blob([headers + rows], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + headers + rows], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

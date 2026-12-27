@@ -15,7 +15,8 @@ import { saveUserCloudCollection } from '../../services/cloudSyncService';
 export async function bulkDeleteProducts(args: {
   products: Product[];
   idsToDelete: Iterable<string>;
-  userId?: string | null;
+  /** Store owner id the products belong to (NOT the signed-in team member's own id). */
+  storeOwnerId?: string | null;
   isDemoMode?: boolean;
   importDataJSON: (jsonStr: string) => boolean;
 }): Promise<Product[]> {
@@ -25,15 +26,16 @@ export async function bulkDeleteProducts(args: {
 
   args.importDataJSON(JSON.stringify({ products: remaining }));
 
+  // Store-scoped cache only — an unscoped biz_products key would leak
+  // this store's catalog into whichever account signs in next.
   try {
-    localStorage.setItem('biz_products', JSON.stringify(remaining));
-    if (args.userId) {
-      localStorage.setItem(`biz_products_${args.userId}`, JSON.stringify(remaining));
+    if (args.storeOwnerId && !args.isDemoMode) {
+      localStorage.setItem(`biz_products_${args.storeOwnerId}`, JSON.stringify(remaining));
     }
   } catch (e) {}
 
-  if (args.userId && !args.isDemoMode) {
-    await saveUserCloudCollection(args.userId, 'products', { items: remaining });
+  if (args.storeOwnerId && !args.isDemoMode) {
+    await saveUserCloudCollection(args.storeOwnerId, 'products', { items: remaining });
   }
 
   return remaining;
