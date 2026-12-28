@@ -5,7 +5,7 @@
  * Navigations are network-first so users can never get trapped on a
  * stale version; the cached shell is only an offline fallback.
  */
-const CACHE_VERSION = 'yearinvo-v3';
+const CACHE_VERSION = 'yearinvo-v4';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
   '/',
@@ -109,6 +109,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/images/') ||
+    url.pathname.startsWith('/fonts/') ||
     /\.(?:js|css|png|jpg|jpeg|svg|webp|ico|woff2?|ttf)$/.test(url.pathname);
 
   if (isStaticAsset) {

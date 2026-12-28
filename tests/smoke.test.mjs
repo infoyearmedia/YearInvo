@@ -147,7 +147,7 @@ test('barcode protections: label copies <= stock, double-scan guard (2026-12-27)
 test('offline-first: precache all chunks + queue all collection saves (2026-12-28)', () => {
   const sw = read('public/sw.js');
   assert.match(sw, /precache-manifest\.json/);
-  assert.match(sw, /yearinvo-v3/);
+  assert.match(sw, /yearinvo-v4/);
   const vite = read('vite.config.ts');
   assert.match(vite, /precache-manifest\.json/);
   const queue = read('src/services/syncQueueService.ts');
@@ -344,6 +344,16 @@ test('modal fits viewport + Hind Siliguri everywhere (2026-12-28)', () => {
   assert.match(css, /--font-sans: 'Hind Siliguri'/);
   assert.match(css, /\.landing-font \{\s*\n\s*font-family: 'Hind Siliguri'/);
   assert.match(css, /input, button, select, textarea/);
-  assert.match(read('index.html'), /family=Hind\+Siliguri:wght@300;400;500;600;700/);
+  // Hind Siliguri is self-hosted (Boss 2026-12-28): @font-face with
+  // embedded woff2 data URIs in CSS, no Google Fonts dependency.
+  assert.equal((css.match(/@font-face/g) || []).length, 8);
+  const embedded = [...css.matchAll(/url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)\)/g)];
+  assert.equal(embedded.length, 8);
+  for (const m of embedded) {
+    assert.equal(Buffer.from(m[1], 'base64').subarray(0, 4).toString(), 'wOF2');
+  }
+  assert.doesNotMatch(read('index.html'), /family=Hind\+Siliguri/);
+  assert.match(read('public/sw.js'), /yearinvo-v4/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
+
