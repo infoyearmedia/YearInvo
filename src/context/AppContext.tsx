@@ -2,7 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { generateUniqueSku, generateUniqueBarcode } from '../utils/scanner';
 import { compressImage } from '../utils/imageCompressor';
 import { saveViewState, loadViewState, consumePendingRestore, markPendingRestore } from '../utils/viewState';
-import { supabase } from '../lib/supabase';
+import { supabase, SUPABASE_URL } from '../lib/supabase';
+import { effectiveNow as clockEffectiveNow, verifyServerTime } from '../utils/clockGuard';
 import {
   getSupabaseSubscriptionRequests,
   createSupabaseSubscriptionRequest,
@@ -1214,7 +1215,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setAccountBlocked(null);
       offlineRestoredRef.current = false;
-      if (!profileLoadFailed) cacheProfile(profile);
+      if (!profileLoadFailed) {
+        cacheProfile(profile);
+        // Online profile verified: anchor the clock guard to
+        // server time so expiry cannot be cheated by rolling the
+        // device clock back (and a wrong future clock heals).
+        verifyServerTime(profile.storeOwnerId || profile.id, SUPABASE_URL).catch(() => {});
+      }
       setUser(profile);
       setAuthChecked(true);
 
@@ -2456,6 +2463,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // ---- Plan enforcement (audit 19) ----
+  /** Effective now for expiry: never moves backwards on this
+   *  device, so rolling the clock back cannot extend a paid plan
+   *  offline (clockGuard). Scope = store owner. */
+  const planNow = (): number => clockEffectiveNow(storeOwnerId || user?.id || 'device');
   const planExpiryTime = (): number | null => {
     const expiry = user?.planExpiresAt || user?.expiryDate || user?.subscriptionExpiresAt;
     if (!expiry) return null;
@@ -2468,7 +2479,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (plan === 'Free' || plan === 'Lifetime') return false;
     if (user.subscriptionStatus === 'expired') return true;
     const expiry = planExpiryTime();
-    return expiry !== null && expiry < Date.now();
+    return expiry !== null && expiry < planNow();
   };
   /** Boss rule 2026-12-27: while a paid plan is active (not
    * expired/cancelled), it cannot be shifted DOWN (Premium->Pro,
@@ -2500,7 +2511,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!startRaw) return false;
     const start = new Date(startRaw).getTime();
     if (isNaN(start)) return false;
-    return Date.now() > start + PLAN_LIMITS.Free.trialDays * 24 * 60 * 60 * 1000;
+    return planNow() > start + PLAN_LIMITS.Free.trialDays * 24 * 60 * 60 * 1000;
   };
   /** Limits for the effective plan: expired paid -> Free limits. */
   const effectivePlanLimits = () =>
@@ -3992,7 +4003,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (isPaidPlanExpired() ||
         // Currently on Free after a switch: the paid expiry still
         // governs whether the paid plan can be switched back on.
-        (planExpiryTime() !== null && planExpiryTime()! < Date.now()) ||
+        (planExpiryTime() !== null && planExpiryTime()! < planNow()) ||
         user.subscriptionStatus === 'cancelled' ||
         user.subscriptionStatus === 'expired')
     ) {

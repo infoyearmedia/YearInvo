@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { effectiveNow } from '../../utils/clockGuard';
 import { useApp } from '../../context/AppContext';
 import { Language } from '../../types';
 import { fetchPlatformPaymentSettings } from '../../services/platformSettings';
@@ -534,7 +535,7 @@ export const SubscriptionView: React.FC = () => {
   const planExpiryDate = planExpiryRaw ? new Date(planExpiryRaw) : null;
   const paidPlanActive = (isProActive || isPremiumActive) && currentPlan !== 'Lifetime'
     && user?.subscriptionStatus !== 'cancelled' && user?.subscriptionStatus !== 'expired'
-    && (!planExpiryDate || planExpiryDate.getTime() > Date.now());
+    && (!planExpiryDate || planExpiryDate.getTime() > effectiveNow((user as any)?.storeOwnerId || user?.id || 'device'));
   const expiryText = planExpiryDate && !isNaN(planExpiryDate.getTime()) ? planExpiryDate.toLocaleDateString() : '';
   const downgradeNote = paidPlanActive
     ? (isBn

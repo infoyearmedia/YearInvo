@@ -162,3 +162,47 @@ test('offline-first: precache all chunks + queue all collection saves (2026-12-2
   // payment number untouched
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
+
+test('clock guard: rollback cannot extend paid plan (2026-12-28)', async () => {
+  const { transformSync } = await import('esbuild');
+  const src = read('src/utils/clockGuard.ts');
+  const { code } = transformSync(src, { loader: 'ts', format: 'esm' });
+  const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+  const DAY = 24 * 60 * 60 * 1000;
+  const expiry = Date.UTC(2027, 0, 28); // plan expires 28 Jan 2027
+  // Device last seen 1 Feb 2027 (after expiry), then clock rolled
+  // back to 1 Jan to try to keep the paid plan.
+  const state = { maxObserved: Date.UTC(2027, 1, 1), updatedAt: Date.UTC(2027, 1, 1) };
+  const rolledBack = Date.UTC(2027, 0, 1);
+  const eff = mod.effectiveNowFrom(state, rolledBack);
+  assert.equal(eff, state.maxObserved);
+  assert.equal(mod.isExpiredAt(expiry, eff), true, 'expired despite rollback');
+  assert.equal(mod.isClockRolledBack(state, rolledBack), true);
+  // Session elapsed (monotonic) keeps effective time advancing.
+  assert.equal(mod.effectiveNowFrom(state, rolledBack, 60_000), state.maxObserved + 60_000);
+  // Small clock drift within tolerance: no warning, device time used.
+  const drift = state.maxObserved - 2 * 60 * 1000;
+  assert.equal(mod.isClockRolledBack(state, drift), false);
+  // Normal forward time passes through.
+  assert.equal(mod.effectiveNowFrom(state, state.maxObserved + DAY), state.maxObserved + DAY);
+  // Server time raises a behind clock...
+  const raised = mod.applyServerTime(state, state.maxObserved + DAY);
+  assert.equal(raised.maxObserved, state.maxObserved + DAY);
+  assert.equal(raised.lastServerTime, state.maxObserved + DAY);
+  // ...and heals a future-poisoned maximum (legit wrong clock).
+  const poisoned = { maxObserved: Date.UTC(2030, 0, 1), updatedAt: Date.UTC(2030, 0, 1) };
+  const healed = mod.applyServerTime(poisoned, Date.UTC(2026, 11, 28));
+  assert.equal(healed.maxObserved, Date.UTC(2026, 11, 28));
+  // First login / no state: device time, no rollback flag.
+  assert.equal(mod.effectiveNowFrom(null, rolledBack), rolledBack);
+  assert.equal(mod.isClockRolledBack(null, rolledBack), false);
+  // Wiring: expiry checks use effective now, banner exists.
+  const ctx = read('src/context/AppContext.tsx');
+  assert.match(ctx, /clockEffectiveNow/);
+  assert.match(ctx, /verifyServerTime/);
+  assert.match(read('src/App.tsx'), /clockRolledBack/);
+  for (const f of ['src/components/pos/PosSystem.tsx', 'src/components/sales/QuickSaleView.tsx', 'src/components/subscription/SubscriptionView.tsx']) {
+    assert.match(read(f), /effectiveNow\(/, f);
+  }
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});

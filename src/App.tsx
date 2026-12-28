@@ -1,5 +1,6 @@
 import React, { Suspense, useState } from 'react';
 import { markPendingRestore } from './utils/viewState';
+import { clockRolledBack, effectiveNow } from './utils/clockGuard';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
@@ -91,6 +92,19 @@ const MainLayout: React.FC = () => {
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
   }, []);
+  // Clock-tamper notice: device date/time far behind the latest
+  // time this device has seen. Paid-plan expiry follows effective
+  // time, so rolling the clock back cannot extend a subscription.
+  const [clockWarning, setClockWarning] = useState(false);
+  React.useEffect(() => {
+    if (!user) { setClockWarning(false); return; }
+    const scope = (user as any).storeOwnerId || user.id;
+    const check = () => { effectiveNow(scope); setClockWarning(clockRolledBack(scope)); };
+    check();
+    const t = setInterval(check, 60_000);
+    window.addEventListener('online', check);
+    return () => { clearInterval(t); window.removeEventListener('online', check); };
+  }, [user?.id]);
   React.useEffect(() => {
     const onUpdate = () => setUpdateAvailable(true);
     window.addEventListener('yearinvo:update-available', onUpdate);
@@ -475,6 +489,12 @@ const MainLayout: React.FC = () => {
           >
             Exit Demo
           </button>
+        </div>
+      )}
+
+      {clockWarning && user && (
+        <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-red-600 px-4 py-2 text-center text-xs font-bold text-white">
+          <span>⚠️ আপনার ডিভাইসের তারিখ/সময় ভুল মনে হচ্ছে। সাবস্ক্রিপশনের মেয়াদ সঠিক সময় অনুযায়ী হিসাব হবে — তারিখ ঠিক করুন অথবা ইন্টারনেটে সংযোগ দিয়ে যাচাই করুন। / Your device date/time seems wrong. Subscription expiry follows correct time — fix the date or connect to the internet to verify.</span>
         </div>
       )}
 

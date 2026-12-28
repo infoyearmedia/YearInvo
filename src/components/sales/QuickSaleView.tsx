@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { effectiveNow } from '../../utils/clockGuard';
 import { useApp } from '../../context/AppContext';
 import { Sale, Product } from '../../types';
 import { QuickReceiptModal } from './QuickReceiptModal';
@@ -60,7 +61,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
 
   const plan = user?.subscriptionPlan || 'Free';
   const planExpiryRaw = (user as any)?.planExpiresAt || (user as any)?.expiryDate || (user as any)?.subscriptionExpiresAt;
-  const planNotExpired = plan === 'Lifetime' || !planExpiryRaw || new Date(planExpiryRaw).getTime() > Date.now();
+  const planNotExpired = plan === 'Lifetime' || !planExpiryRaw || new Date(planExpiryRaw).getTime() > effectiveNow(storeOwnerId || user?.id || 'device');
   const isPremiumPlan = (plan === 'Premium' || plan === 'Business' || plan === 'Lifetime') && planNotExpired && user?.subscriptionStatus !== 'expired' && user?.subscriptionStatus !== 'cancelled';
 
   const symbol = displayCurrencySymbol;
