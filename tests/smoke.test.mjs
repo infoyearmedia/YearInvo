@@ -206,3 +206,39 @@ test('clock guard: rollback cannot extend paid plan (2026-12-28)', async () => {
   }
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
+
+test('store branding has one editor + settings navigation (2026-12-28)', () => {
+  const settings = read('src/components/settings/SettingsView.tsx');
+  const branding = read('src/components/settings/BrandingView.tsx');
+  // Dedicated Branding page is the only store name/logo editor.
+  assert.match(branding, /handleLogoUpload/);
+  assert.doesNotMatch(settings, /handleLogoUpload|Store Profile & Branding|Brand Configuration Options/);
+  // Settings submit must not overwrite branding fields.
+  assert.match(settings, /brandName: settings\.brandName/);
+  assert.match(settings, /logoUrl: settings\.logoUrl/);
+  // Both pages share the quick-nav tabs: no navigation dead end.
+  assert.match(settings, /SettingsQuickNav active="settings"/);
+  assert.match(branding, /SettingsQuickNav active="branding"/);
+  assert.match(branding, /setActiveTab\('settings'\)/);
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});
+
+test('online business visible to everyone, explainer when off (2026-12-28)', () => {
+  const sidebar = read('src/components/layout/Sidebar.tsx');
+  const mobile = read('src/components/layout/MobileNav.tsx');
+  const settings = read('src/components/settings/SettingsView.tsx');
+  const mod = read('src/components/online/OnlineBusinessModule.tsx');
+  // Sidebar/mobile always show the entry for sales users, even when OFF.
+  assert.match(sidebar, /isOnlineVisible = perm\.sales/);
+  assert.doesNotMatch(sidebar, /isOnlineModeEnabled && \(\s*<div className="pt-0\.5/);
+  assert.match(sidebar, /অনলাইন সেবা/);
+  assert.match(mobile, /অনলাইন সেবা \(Online Business\)/);
+  assert.match(mobile, /id: 'online-business'/);
+  // Settings card: Bangla+English heading, correct eligibility check.
+  assert.match(settings, /অনলাইন সেবা \(Online Business Mode\)/);
+  assert.match(settings, /isOnlineBusinessEligible\(user \|\| null\)\.eligible/);
+  // Explainer page with direct enable + upgrade path.
+  assert.match(mod, /toggleOnlineBusinessMode\(true\)/);
+  assert.match(mod, /অনলাইন সেবা চালু করুন/);
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});

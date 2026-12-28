@@ -1,15 +1,14 @@
 import React, { useState, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { getDisplayBrandName } from '../../utils/brand';
-import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
-import { compressImage } from '../../utils/imageCompressor';
 import { SUPPORTED_LANGUAGE_CURRENCY_PAIRS } from '../../config/languageCurrency';
-import { Settings, Save, Shield, Download, Upload, Store, DollarSign, Receipt, Users, Camera, Trash2, Image, User, SlidersHorizontal, ShoppingBag, Truck, Lock, Crown, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Settings, Save, Shield, Download, Upload, Store, DollarSign, Receipt, Users, Trash2, ShoppingBag, Truck, Lock, Crown, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { SettingsQuickNav } from './SettingsQuickNav';
 import { isOnlineBusinessEligible, defaultOnlineBusinessSettings } from '../../types';
 import { OnlineUpgradeModal } from '../online/OnlineUpgradeModal';
 
 export const SettingsView: React.FC = () => {
-  const { settings, updateSettings, resetAllDataToZero, t, setActiveTab, user, storeOwnerId, toggleOnlineBusinessMode, isOnlineBusinessActive } = useApp();
+  const { settings, updateSettings, resetAllDataToZero, t, setActiveTab, user, storeOwnerId, toggleOnlineBusinessMode, isOnlineBusinessActive, language } = useApp();
+  const isBn = language === 'bn';
 
   // The old default receipt footer carried a fake support number
   // (+880 1700 000000). Strip it wherever it is still stored so it is
@@ -26,56 +25,8 @@ export const SettingsView: React.FC = () => {
   }));
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const siteFileInputRef = useRef<HTMLInputElement>(null);
 
-  const isEligible = isOnlineBusinessEligible(user?.subscriptionPlan);
-
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      try {
-        const compressed = await compressImage(file, {
-          maxWidth: 400,
-          maxHeight: 400,
-          quality: 0.85,
-          outputFormat: 'image/png',
-        });
-        if (compressed) {
-          setFormData((prev) => ({ ...prev, logoUrl: compressed }));
-        }
-      } catch (err) {
-        console.warn('Logo upload error:', err);
-      }
-    }
-  };
-
-  const handleSiteLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      try {
-        const compressed = await compressImage(file, {
-          maxWidth: 400,
-          maxHeight: 400,
-          quality: 0.85,
-          outputFormat: 'image/png',
-        });
-        if (compressed) {
-          setFormData((prev) => ({ ...prev, siteLogoUrl: compressed }));
-        }
-      } catch (err) {
-        console.warn('Site logo upload error:', err);
-      }
-    }
-  };
-
-  const handleRemoveLogo = () => {
-    setFormData({ ...formData, logoUrl: '' });
-  };
-
-  const handleRemoveSiteLogo = () => {
-    setFormData({ ...formData, siteLogoUrl: '' });
-  };
+  const isEligible = isOnlineBusinessEligible(user || null).eligible;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +35,11 @@ export const SettingsView: React.FC = () => {
       ...formData,
       receiptFooter: stripFakeSupportNumber(formData.receiptFooter),
       paymentSettings: settings.paymentSettings,
+      // Store name/logo are edited only on the Store Branding page;
+      // never overwrite them from this (possibly stale) form.
+      brandName: settings.brandName,
+      logoUrl: settings.logoUrl,
+      siteLogoUrl: settings.siteLogoUrl,
     });
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
@@ -257,179 +213,187 @@ export const SettingsView: React.FC = () => {
         )}
       </div>
 
-      {/* Quick Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-700/60">
-        <button
-          type="button"
-          onClick={() => setActiveTab('settings')}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 text-[#ff5c01] font-bold text-xs shadow-xs"
-        >
-          <Settings className="w-3.5 h-3.5" />
-          <span>{t('settings') || 'Store Settings'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('profile')}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium text-xs hover:bg-white/60 dark:hover:bg-slate-900/60 transition-all cursor-pointer"
-        >
-          <User className="w-3.5 h-3.5" />
-          <span>{t('profile') || 'User Profile'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('branding')}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium text-xs hover:bg-white/60 dark:hover:bg-slate-900/60 transition-all cursor-pointer"
-        >
-          <Store className="w-3.5 h-3.5" />
-          <span>{t('storeBranding') || 'Store Branding'}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('customize-dashboard')}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-medium text-xs hover:bg-white/60 dark:hover:bg-slate-900/60 transition-all cursor-pointer"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>{t('customizeDashboard') || 'Customize Dashboard'}</span>
-        </button>
-      </div>
+      <SettingsQuickNav active="settings" />
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Online Business Mode Configuration Card */}
+        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-indigo-600" />
+              <span>{isBn ? 'অনলাইন সেবা (Online Business Mode)' : 'Online Business Mode (অনলাইন সেবা)'}</span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                PRO & PREMIUM
+              </span>
+            </h3>
+
+            {/* Toggle Switch */}
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-slate-500">
+                {formData.onlineBusiness?.enabled ? 'ENABLED' : 'DISABLED'}
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  const targetState = !formData.onlineBusiness?.enabled;
+                  if (targetState && !isEligible) {
+                    setShowUpgradeModal(true);
+                    return;
+                  }
+
+                  const updatedOnline = {
+                    ...(formData.onlineBusiness || defaultOnlineBusinessSettings),
+                    enabled: targetState,
+                  };
+                  setFormData({
+                    ...formData,
+                    onlineBusiness: updatedOnline,
+                  });
+                  await toggleOnlineBusinessMode(targetState);
+                }}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+                  formData.onlineBusiness?.enabled
+                    ? 'bg-indigo-600'
+                    : 'bg-slate-300 dark:bg-slate-700'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    formData.onlineBusiness?.enabled ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Enables full online commerce capabilities alongside your existing in-store POS. Includes order fulfillment pipelines, courier tracking, cash-on-delivery (COD) receivables, and delivery rate rules.
+          </p>
+
+          {formData.onlineBusiness?.enabled ? (
+            <div className="space-y-4 pt-2">
+              <div className="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+                  <div className="text-xs">
+                    <span className="font-bold text-slate-900 dark:text-white">Online Business Layer Active: </span>
+                    <span className="text-slate-600 dark:text-slate-300">
+                      Normal business POS & inventory remain 100% active, with online sales synced seamlessly.
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('online-business')}
+                  className="whitespace-nowrap inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-xs"
+                >
+                  <span>Open Hub</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Quick Delivery Rates Configuration in Settings */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Inside City Delivery Fee ({formData.currency || '৳'})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.onlineBusiness?.insideCityRate ?? 60}
+                    onChange={(e) => {
+                      const rate = Number(e.target.value) || 0;
+                      setFormData({
+                        ...formData,
+                        onlineBusiness: {
+                          ...(formData.onlineBusiness || defaultOnlineBusinessSettings),
+                          insideCityRate: rate,
+                        },
+                      });
+                    }}
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Outside City Delivery Fee ({formData.currency || '৳'})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.onlineBusiness?.outsideCityRate ?? 120}
+                    onChange={(e) => {
+                      const rate = Number(e.target.value) || 0;
+                      setFormData({
+                        ...formData,
+                        onlineBusiness: {
+                          ...(formData.onlineBusiness || defaultOnlineBusinessSettings),
+                          outsideCityRate: rate,
+                        },
+                      });
+                    }}
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold"
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 text-xs text-slate-500">
+              <span>{isBn ? 'অনলাইন সেবা এখন বন্ধ আছে। চালু করতে উপরের সুইচটি অন করুন।' : 'Online Business mode is currently OFF. Turn on the switch above to enable it.'}</span>
+              {!isEligible && (
+                <button
+                  type="button"
+                  onClick={() => setShowUpgradeModal(true)}
+                  className="inline-flex items-center gap-1.5 font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                >
+                  <Crown className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Upgrade to unlock</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+
         {/* Store Profile Card */}
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Store className="w-4 h-4 text-blue-600" />
-            Store Profile & Branding
+            {isBn ? 'স্টোর প্রোফাইল' : 'Store Profile'}
           </h3>
 
-          {/* Logo Photo Upload Section */}
+          {/* Store name & logo live in ONE place: the Store Branding page.
+              Show them read-only here with a direct link, no duplicate editor. */}
           <div className="flex items-center gap-4 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200/60 dark:border-slate-800">
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              onChange={handleLogoUpload}
-              className="hidden"
-            />
-            <div className="relative group w-16 h-16 rounded-2xl bg-[#ff5c01] text-white flex items-center justify-center font-black text-2xl overflow-hidden shadow-md shadow-[#ff5c01]/20">
-              {formData.logoUrl ? (
-                <img src={formData.logoUrl} alt="Store Logo" className="w-full h-full object-cover" />
+            <div className="w-14 h-14 rounded-2xl bg-[#ff5c01] text-white flex items-center justify-center overflow-hidden shrink-0 shadow-md shadow-[#ff5c01]/20">
+              {settings.logoUrl ? (
+                <img src={settings.logoUrl} alt="Store Logo" className="w-full h-full object-cover" />
               ) : (
-                <Store className="w-8 h-8 text-white" />
+                <Store className="w-7 h-7 text-white" />
               )}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer text-white"
-                title="Upload Photo" aria-label="Upload Photo"
-              >
-                <Camera className="w-5 h-5" />
-              </div>
             </div>
-
-            <div className="flex-1">
-              <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100">Store Brand Logo Photo</h4>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">
+                {settings.brandName || user?.brandName || (isBn ? 'আপনার দোকানের নাম' : 'Your Store Name')}
+              </h4>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Upload your shop logo to appear on receipts, invoices, headers, and sidebar.
+                {isBn
+                  ? 'দোকানের নাম ও লোগো বদলাতে Store Branding পেজে যান।'
+                  : 'Change your store name and logo on the Store Branding page.'}
               </p>
-              <div className="flex items-center gap-2 mt-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-3 py-1 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload Photo</span>
-                </button>
-                {formData.logoUrl && (
-                  <button
-                    type="button"
-                    onClick={handleRemoveLogo}
-                    className="px-3 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-rose-100 dark:hover:bg-rose-950 text-slate-700 dark:text-slate-200 hover:text-rose-600 text-xs font-bold rounded-xl transition-colors flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove</span>
-                  </button>
-                )}
-              </div>
             </div>
-          </div>
-
-          {/* Hidden File Input for Main Site Logo */}
-          <input
-            type="file"
-            ref={siteFileInputRef}
-            onChange={handleSiteLogoUpload}
-            accept="image/*"
-            className="hidden"
-          />
-
-          {/* Branding Options (Main Site Brand vs Personal Store Account) */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-4">
-            <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 flex items-center justify-between">
-              <span>Brand Configuration Options</span>
-              <span className="text-[11px] text-[#ff5c01] font-extrabold uppercase">Primary: YearInvo by Year Media</span>
-            </h4>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              {/* Option 1: Primary Website Logo & Main Brand (Fixed / Non-Editable) */}
-              <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
-                    Option 1: Main Website Logo & Brand
-                  </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-extrabold">
-                    Fixed System Default
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 p-3 bg-slate-900 rounded-xl border border-slate-800 shadow-sm">
-                  <MainWebsiteLogo size={42} />
-                  <div>
-                    <div className="font-black text-sm text-white leading-tight">YearInvo</div>
-                    <div className="text-[11px] font-extrabold text-[#ff5c01] uppercase tracking-wider">by Year Media</div>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Official main platform brand and website logo (fixed system default - cannot be changed).
-                </p>
-              </div>
-
-              {/* Option 2: Personal Store / Business Name (Editable) */}
-              <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-extrabold text-[#ff5c01] uppercase tracking-wider block">
-                    Option 2: Personal Store / Account Name *
-                  </label>
-                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] font-extrabold uppercase">
-                    Editable Store Title
-                  </span>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-bold text-slate-400 uppercase block mb-1">Store / Business Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.brandName}
-                    onChange={(e) => setFormData({ ...formData, brandName: e.target.value })}
-                    placeholder="Your Store Name"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
-                  />
-                </div>
-
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Your customized store or business name (defaults to <strong>"Your Store Name"</strong>). Appears after Option 1 on invoices & headers.
-                </p>
-              </div>
-            </div>
-
-            {/* Live Combined Preview */}
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-emerald-800 dark:text-emerald-300">Live Header & Report Title Preview:</span>
-              <span className="font-black text-sm text-[#ff5c01]">
-                {getDisplayBrandName(formData.brandName)}
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('branding')}
+              className="shrink-0 px-3 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
+            >
+              <Store className="w-3.5 h-3.5" />
+              <span>{t('storeBranding') || 'Store Branding'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -570,147 +534,6 @@ export const SettingsView: React.FC = () => {
               />
             </div>
           </div>
-        </div>
-
-        {/* Online Business Mode Configuration Card */}
-        <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-indigo-600" />
-              <span>Online Business Mode</span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                PRO & PREMIUM
-              </span>
-            </h3>
-
-            {/* Toggle Switch */}
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-500">
-                {formData.onlineBusiness?.enabled ? 'ENABLED' : 'DISABLED'}
-              </span>
-              <button
-                type="button"
-                onClick={async () => {
-                  const targetState = !formData.onlineBusiness?.enabled;
-                  if (targetState && !isEligible) {
-                    setShowUpgradeModal(true);
-                    return;
-                  }
-
-                  const updatedOnline = {
-                    ...(formData.onlineBusiness || defaultOnlineBusinessSettings),
-                    enabled: targetState,
-                  };
-                  setFormData({
-                    ...formData,
-                    onlineBusiness: updatedOnline,
-                  });
-                  await toggleOnlineBusinessMode(targetState);
-                }}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                  formData.onlineBusiness?.enabled
-                    ? 'bg-indigo-600'
-                    : 'bg-slate-300 dark:bg-slate-700'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    formData.onlineBusiness?.enabled ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
-          </div>
-
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Enables full online commerce capabilities alongside your existing in-store POS. Includes order fulfillment pipelines, courier tracking, cash-on-delivery (COD) receivables, and delivery rate rules.
-          </p>
-
-          {formData.onlineBusiness?.enabled ? (
-            <div className="space-y-4 pt-2">
-              <div className="p-3.5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-indigo-600" />
-                  <div className="text-xs">
-                    <span className="font-bold text-slate-900 dark:text-white">Online Business Layer Active: </span>
-                    <span className="text-slate-600 dark:text-slate-300">
-                      Normal business POS & inventory remain 100% active, with online sales synced seamlessly.
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('online-business')}
-                  className="whitespace-nowrap inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-xs"
-                >
-                  <span>Open Hub</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* Quick Delivery Rates Configuration in Settings */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Inside City Delivery Fee ({formData.currency || '৳'})
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={formData.onlineBusiness?.insideCityRate ?? 60}
-                    onChange={(e) => {
-                      const rate = Number(e.target.value) || 0;
-                      setFormData({
-                        ...formData,
-                        onlineBusiness: {
-                          ...(formData.onlineBusiness || defaultOnlineBusinessSettings),
-                          insideCityRate: rate,
-                        },
-                      });
-                    }}
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Outside City Delivery Fee ({formData.currency || '৳'})
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={formData.onlineBusiness?.outsideCityRate ?? 120}
-                    onChange={(e) => {
-                      const rate = Number(e.target.value) || 0;
-                      setFormData({
-                        ...formData,
-                        onlineBusiness: {
-                          ...(formData.onlineBusiness || defaultOnlineBusinessSettings),
-                          outsideCityRate: rate,
-                        },
-                      });
-                    }}
-                    className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold"
-                  />
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 text-xs text-slate-500">
-              <span>Online Business mode is currently OFF. The app operates in Normal Business POS Mode.</span>
-              {!isEligible && (
-                <button
-                  type="button"
-                  onClick={() => setShowUpgradeModal(true)}
-                  className="inline-flex items-center gap-1.5 font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                >
-                  <Crown className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Upgrade to unlock</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Database Backup & Export Card */}

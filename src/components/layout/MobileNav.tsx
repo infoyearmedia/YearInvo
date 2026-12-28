@@ -41,7 +41,7 @@ import {
 } from 'lucide-react';
 
 export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSidebar }) => {
-  const { activeTab, setActiveTab, user, t, dashboardPreferences, settings } = useApp();
+  const { activeTab, setActiveTab, user, t, dashboardPreferences, settings, language } = useApp();
   const [showAllMenuSheet, setShowAllMenuSheet] = useState(false);
 
   const handleSelectTab = (tabId: string) => {
@@ -188,11 +188,11 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
           : []),
       ],
     },
-    ...(settings.onlineBusiness?.enabled && perm.sales
+    ...(perm.sales
       ? [
           {
-            title: t('onlineBusiness') || 'Online Business',
-            items: [
+            title: language === 'bn' ? 'অনলাইন সেবা (Online Business)' : 'Online Business',
+            items: settings.onlineBusiness?.enabled ? [
               {
                 id: 'online-dashboard',
                 name: t('onlineDashboard') || 'Online Dashboard',
@@ -234,6 +234,13 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
                 name: t('onlineReports') || 'Online Reports',
                 icon: TrendingUp,
                 color: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400',
+              },
+            ] : [
+              {
+                id: 'online-business',
+                name: language === 'bn' ? 'অনলাইন সেবা চালু করুন' : 'Enable Online Business',
+                icon: ShoppingBag,
+                color: 'bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400',
               },
             ],
           },

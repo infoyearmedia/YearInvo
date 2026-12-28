@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
 import { PaymentMethodIcon, BkashIcon, NagadIcon, RocketIcon, BankTransferIcon } from '../common/PaymentLogos';
 import { compressImage } from '../../utils/imageCompressor';
+import { SettingsQuickNav } from './SettingsQuickNav';
 import {
   Image,
   Upload,
@@ -189,6 +190,8 @@ export const BrandingView: React.FC = () => {
           </div>
         )}
       </div>
+
+      <SettingsQuickNav active="branding" />
 
       {/* Section Switcher Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-1">
@@ -646,10 +649,10 @@ export const BrandingView: React.FC = () => {
         <div className="flex items-center justify-end gap-3 pt-2">
           <button
             type="button"
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => setActiveTab('settings')}
             className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold text-xs hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
-            {isBn ? 'বাতিল' : 'Cancel'}
+            {isBn ? 'সেটিংসে ফিরুন' : 'Back to Settings'}
           </button>
 
           <button

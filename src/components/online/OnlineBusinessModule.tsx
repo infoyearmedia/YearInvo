@@ -43,7 +43,10 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
   initialSubTab,
   initialTab,
 }) => {
-  const { t, activeTab, setActiveTab, user, settings } = useApp();
+  const { t, activeTab, setActiveTab, user, settings, language, toggleOnlineBusinessMode } = useApp();
+  const isBn = language === 'bn';
+  const [enabling, setEnabling] = useState(false);
+  const [enableError, setEnableError] = useState<string | null>(null);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<string>(() =>
     normalizeSubTab(initialTab || initialSubTab || activeTab)
@@ -67,28 +70,80 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
     }
   };
 
-  // Honest plan gate: Online Business is a Pro/Premium feature and must also
-  // be switched on in Settings. Never render the module views otherwise.
+  // Honest plan gate + discovery page: Online Business (অনলাইন সেবা)
+  // is visible to everyone; this page explains the service and lets
+  // eligible stores switch it on right here. Module views never render
+  // unless the plan is eligible AND the mode is enabled.
   const eligibility = isOnlineBusinessEligible(user || null);
-  if (!eligibility.eligible) {
+  if (!eligibility.eligible || !settings.onlineBusiness?.enabled) {
+    const expired = eligibility.reason === 'expired';
+    const handleEnable = async () => {
+      if (!eligibility.eligible) {
+        setShowUpgradeModal(true);
+        return;
+      }
+      setEnabling(true);
+      setEnableError(null);
+      const result = await toggleOnlineBusinessMode(true);
+      setEnabling(false);
+      if (!result.success) {
+        if (result.reason === 'free' || result.reason === 'expired') {
+          setShowUpgradeModal(true);
+        } else {
+          setEnableError(result.error || (isBn ? 'চালু করা যায়নি। আবার চেষ্টা করুন।' : 'Could not enable. Please try again.'));
+        }
+      }
+    };
+    const features = isBn
+      ? ['অনলাইন অর্ডার নেওয়া ও ম্যানেজ করা', 'পার্সেল / কুরিয়ার ডেলিভারি ট্র্যাকিং', 'ক্যাশ অন ডেলিভারি (COD) হিসাব', 'ডেলিভারি চার্জ ও অনলাইন কাস্টমার ম্যানেজমেন্ট']
+      : ['Take and manage online orders', 'Parcel / courier delivery tracking', 'Cash on Delivery (COD) receivables', 'Delivery charges and online customer management'];
     return (
-      <div className="max-w-xl mx-auto text-center space-y-4 py-16 px-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+      <div className="max-w-xl mx-auto text-center space-y-4 py-12 px-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
         <ShoppingBag className="w-10 h-10 mx-auto text-indigo-600 dark:text-indigo-400" />
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-          {eligibility.reason === 'expired' ? 'Subscription expired' : 'Online Business is a Pro / Premium feature'}
+          {isBn ? 'অনলাইন সেবা (Online Business)' : 'Online Business (অনলাইন সেবা)'}
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          {eligibility.reason === 'expired'
-            ? 'Your subscription has expired, so Online Business is locked until you renew. Your existing orders and data are not deleted.'
-            : `Your current plan (${user?.subscriptionPlan || 'Free'}) does not include Online Business. Upgrade to Pro or Premium to use online orders, courier tracking and COD management.`}
+          {expired
+            ? (isBn ? 'আপনার সাবস্ক্রিপশনের মেয়াদ শেষ, তাই অনলাইন সেবা বন্ধ আছে। রিনিউ করলেই আবার চালু হবে, আগের অর্ডার ও ডাটা মুছে যায়নি।' : 'Your subscription has expired, so Online Business is locked until you renew. Your existing orders and data are not deleted.')
+            : !eligibility.eligible
+            ? (isBn ? `যাদের অনলাইনে দোকান আছে, তাদের জন্য এই সেবা। এটি Pro / Premium প্ল্যানে পাওয়া যায় (আপনার বর্তমান প্ল্যান: ${user?.subscriptionPlan || 'Free'})।` : `For shops that sell online. This service is included in Pro / Premium plans (your current plan: ${user?.subscriptionPlan || 'Free'}).`)
+            : (isBn ? 'যাদের অনলাইনে দোকান আছে, তাদের জন্য এই সেবা। আপনার প্ল্যানে এটি আছে, শুধু চালু করলেই অনলাইন অর্ডার, ডেলিভারি ও COD টুল খুলে যাবে।' : 'For shops that sell online. Your plan includes it — switch it on to open online orders, delivery and COD tools.')}
         </p>
-        <button
-          type="button"
-          onClick={() => setShowUpgradeModal(true)}
-          className="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors"
-        >
-          {eligibility.reason === 'expired' ? 'Renew Subscription' : 'Upgrade to Pro / Premium'}
-        </button>
+        <ul className="text-left text-sm text-slate-600 dark:text-slate-300 space-y-1.5 max-w-sm mx-auto">
+          {features.map((f) => (
+            <li key={f} className="flex items-start gap-2">
+              <span className="text-indigo-500 font-bold">✓</span>
+              <span>{f}</span>
+            </li>
+          ))}
+        </ul>
+        {enableError && (
+          <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">{enableError}</p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            disabled={enabling}
+            onClick={handleEnable}
+            className="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+          >
+            {enabling
+              ? (isBn ? 'চালু হচ্ছে…' : 'Enabling…')
+              : expired
+              ? (isBn ? 'সাবস্ক্রিপশন রিনিউ করুন' : 'Renew Subscription')
+              : !eligibility.eligible
+              ? (isBn ? 'Pro / Premium-এ আপগ্রেড করুন' : 'Upgrade to Pro / Premium')
+              : (isBn ? 'অনলাইন সেবা চালু করুন' : 'Enable Online Business')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className="px-5 py-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+          >
+            {isBn ? 'সেটিংসে যান' : 'Open Settings'}
+          </button>
+        </div>
         <OnlineUpgradeModal
           isOpen={showUpgradeModal}
           onClose={() => setShowUpgradeModal(false)}
@@ -98,30 +153,10 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
     );
   }
 
-  if (!settings.onlineBusiness?.enabled) {
-    return (
-      <div className="max-w-xl mx-auto text-center space-y-4 py-16 px-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
-        <ShoppingBag className="w-10 h-10 mx-auto text-indigo-600 dark:text-indigo-400" />
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Online Business is not switched on yet</h2>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Your plan includes Online Business, but it is currently disabled for this store. Turn on
-          Online Business Mode in Settings to open online orders, delivery and COD tools.
-        </p>
-        <button
-          type="button"
-          onClick={() => setActiveTab('settings')}
-          className="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors"
-        >
-          Open Settings
-        </button>
-      </div>
-    );
-  }
-
   const navItems = [
     { id: 'dashboard', label: t('onlineDashboard') || 'Online Dashboard', icon: LayoutDashboard },
     { id: 'orders', label: t('onlineOrders') || 'Online Orders', icon: ShoppingBag },
-    { id: 'products', label: t('onlineProducts') || 'Online Products', icon: Package },
+    { id: 'products', label: t('onlineProducts') || (isBn ? 'অনলাইন প্রোডাক্ট' : 'Online Products'), icon: Package },
     { id: 'status', label: t('orderStatus') || 'Order Status', icon: Truck },
     { id: 'customers', label: t('onlineCustomers') || 'Online Customers', icon: Users },
     { id: 'delivery', label: t('deliveryAndRates') || 'Delivery & Rates', icon: Settings },

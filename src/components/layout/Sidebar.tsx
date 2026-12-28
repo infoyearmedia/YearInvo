@@ -145,7 +145,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     }
   }, [isTeamActive]);
 
-  // Online Business Mode Navigation Group (Only shown when Online Business Mode is ON)
+  // Online Business (অনলাইন সেবা) is ALWAYS visible to sales users so
+  // everyone can discover it; when the mode is OFF, clicking opens the
+  // explainer/enable page instead of the module children.
+  const isOnlineVisible = perm.sales;
   const isOnlineModeEnabled = Boolean(settings.onlineBusiness?.enabled) && perm.sales;
   const isOnlineActive = activeTab.startsWith('online');
   const [isOnlineExpanded, setIsOnlineExpanded] = useState<boolean>(true);
@@ -332,12 +335,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             );
           })}
 
-          {/* Online Business Mode Navigation Group (Visible ONLY when Online Business Mode is Enabled) */}
-          {isOnlineModeEnabled && (
+          {/* Online Business / অনলাইন সেবা — always visible */}
+          {isOnlineVisible && (
             <div className="pt-0.5 pb-0.5">
               <button
                 type="button"
-                onClick={() => setIsOnlineExpanded((prev) => !prev)}
+                onClick={() => {
+                  if (!isOnlineModeEnabled) {
+                    setActiveTab('online-business');
+                    onClose();
+                  } else {
+                    setIsOnlineExpanded((prev) => !prev);
+                  }
+                }}
                 className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer group ${
                   isOnlineActive
                     ? 'bg-indigo-600 dark:bg-indigo-600/30 text-white font-bold border border-indigo-500/40 shadow-sm'
@@ -346,13 +356,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <ShoppingBag className={`w-4 h-4 shrink-0 transition-colors ${isOnlineActive ? 'text-white dark:text-indigo-400' : 'text-indigo-300 group-hover:text-white'}`} />
-                  <span className="truncate">Online Business</span>
+                  <span className="truncate">{language === 'bn' ? 'অনলাইন সেবা' : 'Online Business'}</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 pl-1">
                   <span className="text-[9px] px-1.5 py-0.5 rounded-md font-bold bg-indigo-500 text-white uppercase tracking-wider">
-                    ONLINE
+                    {isOnlineModeEnabled ? 'ONLINE' : 'OFF'}
                   </span>
-                  {isOnlineExpanded ? (
+                  {!isOnlineModeEnabled ? (
+                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white transition-transform" />
+                  ) : isOnlineExpanded ? (
                     <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-white transition-transform" />
                   ) : (
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white transition-transform" />
@@ -361,7 +373,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               </button>
 
               {/* Indented Online Business Child Items */}
-              {isOnlineExpanded && (
+              {isOnlineModeEnabled && isOnlineExpanded && (
                 <div className="pl-3 pr-1 py-1 space-y-1 border-l-2 border-indigo-500/30 ml-4 my-1">
                   {onlineChildren.map((child) => {
                     const ChildIcon = child.icon;
