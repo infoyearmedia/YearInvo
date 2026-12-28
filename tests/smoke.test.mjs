@@ -23,7 +23,7 @@ test('index.html SEO/PWA meta', () => {
     'rel="manifest" href="/manifest.webmanifest"',
     'name="theme-color"',
     'apple-mobile-web-app-capable',
-    'rel="canonical" href="https://yearinvo.vercel.app/"',
+    'rel="canonical" href="https://yearinvo.store/"',
     'property="og:title"',
     'name="twitter:card"',
     'application/ld+json',
@@ -49,8 +49,8 @@ test('service worker never caches API traffic', () => {
 });
 
 test('robots and sitemap are real files', () => {
-  assert.match(read('public/robots.txt'), /Sitemap: https:\/\/yearinvo\.vercel\.app\/sitemap\.xml/);
-  assert.match(read('public/sitemap.xml'), /<loc>https:\/\/yearinvo\.vercel\.app\/<\/loc>/);
+  assert.match(read('public/robots.txt'), /Sitemap: https:\/\/yearinvo\.store\/sitemap\.xml/);
+  assert.match(read('public/sitemap.xml'), /<loc>https:\/\/yearinvo\.store\/<\/loc>/);
 });
 
 test('vercel security headers and cache', () => {

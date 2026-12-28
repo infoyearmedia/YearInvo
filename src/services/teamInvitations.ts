@@ -80,7 +80,7 @@ export const buildInvitationLink = (token: string): string => {
   const origin =
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
-      : 'https://yearinvo.vercel.app';
+      : 'https://yearinvo.store';
   return `${origin}/?token=${encodeURIComponent(token)}`;
 };
 

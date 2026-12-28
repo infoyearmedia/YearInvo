@@ -227,7 +227,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               {qrUrl && <img src={qrUrl} alt="Scan to view invoice online" className="w-28 h-28 mx-auto" />}
               <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">Scan to view invoice online</p>
               <p className="text-[11px] text-slate-500">অনলাইনে ইনভয়েস দেখুন • Total / Paid / Due</p>
-              <p className="text-[10px] text-slate-400">Powered by YearInvo • yearinvo.vercel.app</p>
+              <p className="text-[10px] text-slate-400">Powered by YearInvo • yearinvo.store</p>
             </div>
           </div>
 

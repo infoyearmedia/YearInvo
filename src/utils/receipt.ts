@@ -21,14 +21,13 @@ export interface ReceiptMeta {
   invoiceUrl?: string;
 }
 
-export const YEARINVO_URL = 'https://yearinvo.vercel.app';
+export const YEARINVO_URL = 'https://yearinvo.store';
 
 /** Public invoice link: scan opens this sale online (total/paid/due/status). */
 export function publicInvoiceUrl(sale: Sale): string {
-  const base = typeof window !== 'undefined' && window.location?.origin
-    ? window.location.origin + window.location.pathname
-    : YEARINVO_URL + '/';
-  return `${base}?invoice=${encodeURIComponent(sale.invoiceNo)}`;
+  // Always the canonical custom domain, even if the app was opened via
+  // yearinvo.vercel.app, so printed QR codes and shared links stay on-brand.
+  return `${YEARINVO_URL}/?invoice=${encodeURIComponent(sale.invoiceNo)}`;
 }
 
 export async function invoiceQrDataUrl(sale: Sale, meta: ReceiptMeta, width = 480): Promise<string> {
@@ -81,7 +80,7 @@ ${qrDataUrl ? `<div class="c" style="margin-top:3mm"><img src="${qrDataUrl}" alt
 <p class="c small b">Scan to view invoice online</p>
 <p class="c small">অনলাইনে ইনভয়েস দেখুন</p>` : ''}
 <p class="c small">Thank you for your business!</p>
-<p class="c small">Powered by YearInvo • yearinvo.vercel.app</p>
+<p class="c small">Powered by YearInvo • yearinvo.store</p>
 </body></html>`;
 }
 
@@ -161,7 +160,7 @@ export async function invoiceImageFile(sale: Sale, meta: ReceiptMeta): Promise<F
   ctx.font = '26px Arial'; ctx.fillStyle = '#64748b'; ctx.textAlign = 'center';
   ctx.fillText('Thank you for your business!', W / 2, y);
   ctx.font = '22px Arial';
-  ctx.fillText('Powered by YearInvo • yearinvo.vercel.app', W / 2, y + 38);
+  ctx.fillText('Powered by YearInvo • yearinvo.store', W / 2, y + 38);
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('image failed'))), 'image/png'));
   return new File([blob], `invoice-${sale.invoiceNo}.png`, { type: 'image/png' });

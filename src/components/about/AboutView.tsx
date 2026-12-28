@@ -198,7 +198,7 @@ export const AboutView: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <a
-            href="https://yearinvo.vercel.app"
+            href="https://yearinvo.store"
             target="_blank"
             rel="noopener noreferrer"
             className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 hover:border-[#ff5c01] transition-all group flex flex-col justify-between"
@@ -209,7 +209,7 @@ export const AboutView: React.FC = () => {
             </div>
             <div>
               <p className="text-[11px] text-slate-400 uppercase font-bold">Official Website</p>
-              <p className="font-extrabold text-xs text-slate-900 dark:text-slate-100 mt-0.5">https://yearinvo.vercel.app</p>
+              <p className="font-extrabold text-xs text-slate-900 dark:text-slate-100 mt-0.5">https://yearinvo.store</p>
             </div>
           </a>
 

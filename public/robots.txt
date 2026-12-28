@@ -4,4 +4,4 @@ Disallow: /assets/
 Disallow: /*?invoice=
 Disallow: /*?due=
 
-Sitemap: https://yearinvo.vercel.app/sitemap.xml
+Sitemap: https://yearinvo.store/sitemap.xml

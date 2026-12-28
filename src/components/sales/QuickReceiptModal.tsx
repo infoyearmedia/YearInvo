@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { ReceiptModal } from '../pos/ReceiptModal';
 import { ShareInvoiceModal } from './ShareInvoiceModal';
 import { getCustomerStoreName } from '../../utils/brand';
+import { publicInvoiceUrl } from '../../utils/receipt';
 import { CheckCircle, Eye, Share2, X } from 'lucide-react';
 
 interface QuickReceiptModalProps {
@@ -23,7 +24,7 @@ export const QuickReceiptModal: React.FC<QuickReceiptModalProps> = ({ sale, isOp
   const rawBrand = settings.brandName || user?.brandName || '';
   const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'Our Store';
   const storePhone = settings.phone || user?.mobile || '';
-  const currentUrl = window.location.origin + window.location.pathname + `?invoice=${sale.invoiceNo}`;
+  const currentUrl = publicInvoiceUrl(sale);
 
   const handleShareClick = async () => {
     const invoiceText = `

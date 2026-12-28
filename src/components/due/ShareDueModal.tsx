@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Customer } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { getCustomerStoreName } from '../../utils/brand';
+import { YEARINVO_URL } from '../../utils/receipt';
 import { X, Share2, Copy, Check, Send, Mail, MessageSquare, Smartphone, Store, ExternalLink, Globe } from 'lucide-react';
 
 interface ShareDueModalProps {
@@ -21,7 +22,7 @@ export const ShareDueModal: React.FC<ShareDueModalProps> = ({ customer, isOpen, 
   const storePhone = settings.phone || user?.mobile || '';
   const isBn = language === 'bn';
 
-  const liveShareUrl = `${window.location.origin}${window.location.pathname}?dueCustomerId=${customer.id}`;
+  const liveShareUrl = `${YEARINVO_URL}/?dueCustomerId=${customer.id}`;
 
   const dueStatementText = `
 📢 LIVE STORE DUE STATEMENT - ${storeName.toUpperCase()}
