@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  /* font-sans uses Hind Siliguri first so Bangla renders in Hind Siliguri
-     everywhere font-sans applies (Tailwind v4 default is system-ui).
-     The landing keeps Inter/Plus Jakarta Sans first via .landing-font. */
+  /* Hind Siliguri is the primary font across the whole site/app
+     (Boss 2026-12-28), landing included; system fonts are the
+     offline fallback. */
   --font-sans: 'Hind Siliguri', 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -27,6 +27,7 @@
 
   body {
     font-family: 'Hind Siliguri', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
     @apply text-slate-800 antialiased transition-colors duration-200;
     background-color: var(--yi-light-bg);
     background-image:
@@ -51,10 +52,15 @@
 
 /* Landing-only design system (StoreInvo-style): geometric sans + dark-navy grid */
 .landing-font {
-  font-family: 'Inter', 'Plus Jakarta Sans', 'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Hind Siliguri', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .landing-font h1, .landing-font h2, .landing-font h3 {
-  font-family: 'Plus Jakarta Sans', 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+  font-family: 'Hind Siliguri', 'Inter', system-ui, sans-serif;
+}
+
+/* Form controls inherit Hind Siliguri too */
+input, button, select, textarea {
+  font-family: inherit;
 }
 
 .hero-grid-bg {

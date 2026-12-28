@@ -1,6 +1,7 @@
 import React, { Suspense, useState } from 'react';
 import { markPendingRestore } from './utils/viewState';
-import { clockRolledBack, effectiveNow } from './utils/clockGuard';
+import { clockRolledBack, effectiveNow, verifyServerTime } from './utils/clockGuard';
+import { SUPABASE_URL } from './lib/supabase';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
@@ -100,10 +101,14 @@ const MainLayout: React.FC = () => {
     if (!user) { setClockWarning(false); return; }
     const scope = (user as any).storeOwnerId || user.id;
     const check = () => { effectiveNow(scope); setClockWarning(clockRolledBack(scope)); };
+    // Online: server time is truth — heals a future-poisoned
+    // maximum and clears a false banner on a correct clock.
+    const verify = () => { verifyServerTime(scope, SUPABASE_URL).then(check).catch(() => {}); };
     check();
+    verify();
     const t = setInterval(check, 60_000);
-    window.addEventListener('online', check);
-    return () => { clearInterval(t); window.removeEventListener('online', check); };
+    window.addEventListener('online', verify);
+    return () => { clearInterval(t); window.removeEventListener('online', verify); };
   }, [user?.id]);
   React.useEffect(() => {
     const onUpdate = () => setUpdateAvailable(true);

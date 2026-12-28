@@ -149,7 +149,14 @@ export function effectiveNow(scope: string): number {
       updatedAt: eff,
     });
     anchor.lastPersist = mono();
-    if (eff > anchor.floor) anchor.floor = eff;
+    if (eff > anchor.floor) {
+      // Re-anchor: floor already includes elapsed time, so the
+      // monotonic start must reset or elapsed gets counted twice
+      // and maxObserved races into the future (false rollback
+      // banner on a correct clock).
+      anchor.floor = eff;
+      anchor.monoStart = mono();
+    }
   }
   return eff;
 }

@@ -27,7 +27,7 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-lg overflow-hidden bg-white rounded-2xl shadow-2xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+        className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white rounded-2xl shadow-2xl dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Accent Header Banner */}

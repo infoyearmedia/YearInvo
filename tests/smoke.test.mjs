@@ -277,3 +277,63 @@ test('separate online price + clear delivery/courier labels (2026-12-28)', () =>
   assert.match(read('src/components/online/OnlineOrderStatusView.tsx'), /কাস্টমার থেকে ডেলিভারি চার্জ/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
+
+test('clock guard: no false banner, max never races ahead (2026-12-28)', async () => {
+  const { transformSync } = await import('esbuild');
+  const src = read('src/utils/clockGuard.ts');
+  const { code } = transformSync(src, { loader: 'ts', format: 'esm' });
+  const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  const realDateNow = Date.now;
+  const realPerfNow = performance.now.bind(performance);
+  let deviceNow = Date.UTC(2026, 11, 28, 16, 0, 0);
+  let monoNow = 0;
+  Date.now = () => deviceNow;
+  performance.now = () => monoNow;
+  try {
+    // Simulate an hour-long session checked every minute on a
+    // CORRECT clock: effective/max time must track real time,
+    // never race into the future (double-counted elapsed bug).
+    for (let i = 0; i <= 60; i++) {
+      const eff = mod.effectiveNow('test-scope');
+      assert.ok(eff <= deviceNow + 1000, `eff ${eff} ahead of device ${deviceNow} at minute ${i}`);
+      assert.equal(mod.clockRolledBack('test-scope'), false);
+      deviceNow += 60_000; monoNow += 60_000;
+    }
+    // Future-poisoned stored max + correct device + server verify
+    // (applyServerTime) => healed down, no banner.
+    const poisoned = { maxObserved: deviceNow + 7 * 24 * 3600 * 1000, updatedAt: deviceNow };
+    assert.equal(mod.isClockRolledBack(poisoned, deviceNow), true);
+    const healed = mod.applyServerTime(poisoned, deviceNow);
+    assert.equal(healed.maxObserved, deviceNow);
+    assert.equal(mod.isClockRolledBack(healed, deviceNow), false);
+  } finally {
+    Date.now = realDateNow;
+    performance.now = realPerfNow;
+    delete globalThis.localStorage;
+  }
+  // App verifies server time online so a poisoned max heals live.
+  assert.match(read('src/App.tsx'), /verifyServerTime\(scope, SUPABASE_URL\)/);
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});
+
+test('modal fits viewport + Hind Siliguri everywhere (2026-12-28)', () => {
+  const orders = read('src/components/online/OnlineOrdersView.tsx');
+  assert.match(orders, /max-w-3xl max-h-\[92dvh\] flex flex-col overflow-hidden/);
+  assert.match(orders, /overflow-y-auto min-h-0 space-y-4 pr-1/);
+  assert.match(orders, /shrink-0 flex flex-col sm:flex-row sm:items-center justify-between/);
+  for (const f of ['OnlineProductsView', 'OnlineOrderStatusView', 'OnlineCustomersView', 'CodManagementView', 'OnlineUpgradeModal']) {
+    assert.match(read(`src/components/online/${f}.tsx`), /max-h-\[92dvh\]/, f);
+  }
+  const css = read('src/index.css');
+  assert.match(css, /--font-sans: 'Hind Siliguri'/);
+  assert.match(css, /\.landing-font \{\s*\n\s*font-family: 'Hind Siliguri'/);
+  assert.match(css, /input, button, select, textarea/);
+  assert.match(read('index.html'), /family=Hind\+Siliguri:wght@300;400;500;600;700/);
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});

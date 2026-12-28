@@ -885,8 +885,8 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
       {/* CREATE ONLINE ORDER MODAL */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="relative w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-5">
+            <div className="shrink-0 flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
                   <ShoppingBag className="w-5 h-5" />
@@ -930,7 +930,8 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleCreateOrderSubmit} className="space-y-4 text-xs">
+            <form onSubmit={handleCreateOrderSubmit} className="flex flex-col min-h-0 flex-1 space-y-4 text-xs">
+              <div className="overflow-y-auto min-h-0 space-y-4 pr-1">
               {/* CUSTOMER SELECTION SECTION */}
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-3">
                 <div className="flex items-center justify-between">
@@ -1430,8 +1431,9 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 />
               </div>
 
+              </div>
               {/* Submit Buttons */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
                   {selectedItems.length > 0 ? (
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
@@ -1487,7 +1489,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
       {/* STATUS ADVANCE / CANCELLATION MODAL */}
       {statusUpdateModalOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+          <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Update Order Status: #{statusUpdateModalOrder.orderNo}
@@ -1612,7 +1614,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
       {/* PRINTABLE ONLINE ORDER INVOICE MODAL */}
       {selectedOrderForInvoice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white text-slate-900 rounded-2xl shadow-2xl p-6 space-y-6">
+          <div className="relative w-full max-w-xl max-h-[92dvh] overflow-y-auto bg-white text-slate-900 rounded-2xl shadow-2xl p-6 space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h3 className="text-base font-bold text-slate-900">Online Invoice & Delivery Slip</h3>
               <div className="flex items-center gap-2">
@@ -1741,7 +1743,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
       {/* DETAIL MODAL */}
       {selectedOrderForDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+          <div className="relative w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
