@@ -182,13 +182,24 @@ export async function verifyServerTime(
 ): Promise<number | null> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
   try {
-    const res = await fetch(`${supabaseUrl}/auth/v1/health`, {
-      method: 'GET',
-      cache: 'no-store',
-    });
-    const dateHeader = res.headers.get('date');
-    if (!dateHeader) return null;
-    const serverNow = new Date(dateHeader).getTime();
+    // Primary: Supabase Date header. Fallback: same-origin Date
+    // header (always readable, no CORS) so a poisoned maximum
+    // heals on any online load even if Supabase is unreachable.
+    let serverNow = NaN;
+    const sources = [
+      `${supabaseUrl}/auth/v1/health`,
+      ...(typeof window !== 'undefined' && window.location?.origin
+        ? [`${window.location.origin}/?clock-verify=${Date.now()}`]
+        : []),
+    ];
+    for (const url of sources) {
+      try {
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        const dateHeader = res.headers.get('date');
+        if (dateHeader) serverNow = new Date(dateHeader).getTime();
+      } catch (e) {}
+      if (!isNaN(serverNow)) break;
+    }
     if (isNaN(serverNow)) return null;
     const next = applyServerTime(readClockGuard(scope), serverNow);
     persist(scope, next);

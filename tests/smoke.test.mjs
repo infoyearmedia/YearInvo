@@ -196,11 +196,12 @@ test('clock guard: rollback cannot extend paid plan (2026-12-28)', async () => {
   // First login / no state: device time, no rollback flag.
   assert.equal(mod.effectiveNowFrom(null, rolledBack), rolledBack);
   assert.equal(mod.isClockRolledBack(null, rolledBack), false);
-  // Wiring: expiry checks use effective now, banner exists.
+  // Wiring: expiry checks use effective now; anti-cheat is silent
+  // (no device-date banner in the app shell, Boss 2026-12-28).
   const ctx = read('src/context/AppContext.tsx');
   assert.match(ctx, /clockEffectiveNow/);
   assert.match(ctx, /verifyServerTime/);
-  assert.match(read('src/App.tsx'), /clockRolledBack/);
+  assert.doesNotMatch(read('src/App.tsx'), /clockRolledBack/);
   for (const f of ['src/components/pos/PosSystem.tsx', 'src/components/sales/QuickSaleView.tsx', 'src/components/subscription/SubscriptionView.tsx']) {
     assert.match(read(f), /effectiveNow\(/, f);
   }
@@ -319,6 +320,15 @@ test('clock guard: no false banner, max never races ahead (2026-12-28)', async (
   }
   // App verifies server time online so a poisoned max heals live.
   assert.match(read('src/App.tsx'), /verifyServerTime\(scope, SUPABASE_URL\)/);
+  // Boss 2026-12-28: the device-date warning banner must NEVER be
+  // shown; anti-cheat stays silent. Banner text/state absent.
+  const app = read('src/App.tsx');
+  assert.doesNotMatch(app, /আপনার ডিভাইসের তারিখ\/সময় ভুল/);
+  assert.doesNotMatch(app, /Your device date\/time seems wrong/);
+  assert.doesNotMatch(app, /clockWarning/);
+  // Same-origin Date-header fallback so healing works online even
+  // if Supabase is unreachable.
+  assert.match(src, /clock-verify=/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
 
