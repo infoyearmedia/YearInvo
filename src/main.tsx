@@ -20,6 +20,12 @@ createRoot(document.getElementById('root')!).render(
 // PWA service worker (public/sw.js, reconciled from the live site).
 // Production only so dev/HMR is never served stale code. The worker
 // caches same-origin static assets only — never Supabase/API traffic.
+// Ask the browser to keep our cache/IndexedDB under storage
+// pressure (offline shop data must not be evicted silently).
+if (navigator.storage?.persist) {
+  navigator.storage.persist().catch(() => {});
+}
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // A new service worker taking control means a new build shipped:
   // reload once so the page never runs old code against new chunks.

@@ -143,3 +143,22 @@ test('barcode protections: label copies <= stock, double-scan guard (2026-12-27)
     assert.match(src, /onProductScanned=\{\(scannedProduct\) => \{\s*addScannedProduct/, f);
   }
 });
+
+test('offline-first: precache all chunks + queue all collection saves (2026-12-28)', () => {
+  const sw = read('public/sw.js');
+  assert.match(sw, /precache-manifest\.json/);
+  assert.match(sw, /yearinvo-v3/);
+  const vite = read('vite.config.ts');
+  assert.match(vite, /precache-manifest\.json/);
+  const queue = read('src/services/syncQueueService.ts');
+  assert.match(queue, /COLLECTION_SAVE/);
+  assert.match(queue, /enqueueCollectionSave/);
+  const cloud = read('src/services/cloudSyncService.ts');
+  assert.match(cloud, /queueIfRetryable/);
+  assert.match(cloud, /saveCollectionForQueue/);
+  const ctx = read('src/context/AppContext.tsx');
+  assert.match(ctx, /biz_cached_profile_/);
+  assert.match(ctx, /triggerSync\(\)[\s\S]{0,80}startCloudLoad/);
+  // payment number untouched
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});

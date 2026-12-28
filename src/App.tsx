@@ -79,6 +79,18 @@ const MainLayout: React.FC = () => {
   const authChecked = ctx.authChecked;
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [installDismissed, setInstallDismissed] = useState(
+    () => localStorage.getItem('biz_install_dismissed') === '1'
+  );
+  React.useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
   React.useEffect(() => {
     const onUpdate = () => setUpdateAvailable(true);
     window.addEventListener('yearinvo:update-available', onUpdate);
@@ -476,6 +488,31 @@ const MainLayout: React.FC = () => {
             Update করুন
           </button>
           <button onClick={() => setUpdateAvailable(false)} className="px-2 py-1 text-[11px] font-bold text-emerald-100 hover:text-white cursor-pointer">পরে</button>
+        </div>
+      )}
+
+      {installPrompt && !installDismissed && user && (
+        <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[#12233f] px-4 py-2 text-center text-xs font-bold text-white">
+          <span>YearInvo অ্যাপ হিসেবে ইনস্টল করুন — ইন্টারনেট ছাড়াও চলবে, পরে অটো সিঙ্ক হবে।</span>
+          <button
+            onClick={async () => {
+              installPrompt.prompt();
+              await installPrompt.userChoice.catch(() => null);
+              setInstallPrompt(null);
+            }}
+            className="px-3 py-1 rounded-lg bg-[#ff5c01] text-white text-[11px] font-black hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            ইনস্টল করুন
+          </button>
+          <button
+            onClick={() => {
+              setInstallDismissed(true);
+              try { localStorage.setItem('biz_install_dismissed', '1'); } catch (e) {}
+            }}
+            className="px-2 py-1 text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer"
+          >
+            পরে
+          </button>
         </div>
       )}
 

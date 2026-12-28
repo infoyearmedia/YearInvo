@@ -1,11 +1,32 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
+
+
+// Emit dist/precache-manifest.json listing every built JS/CSS/asset
+// file so the service worker can precache ALL lazy view chunks at
+// install time. Without this, a view never opened while online
+// cannot load offline (its hashed chunk was never cached).
+function precacheManifestPlugin(): Plugin {
+  return {
+    name: 'yearinvo-precache-manifest',
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        .filter((f) => /\.(?:js|css|woff2?|ttf|png|jpg|jpeg|svg|webp)$/.test(f))
+        .sort();
+      this.emitFile({
+        type: 'asset',
+        fileName: 'precache-manifest.json',
+        source: JSON.stringify({ files }),
+      });
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), precacheManifestPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

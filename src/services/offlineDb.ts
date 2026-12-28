@@ -45,7 +45,8 @@ export interface SyncQueueItem {
     | 'UPDATE_ONLINE_CUSTOMER'
     | 'CREATE_ONLINE_PRODUCT'
     | 'UPDATE_ONLINE_PRODUCT'
-    | 'DELETE_ONLINE_PRODUCT';
+    | 'DELETE_ONLINE_PRODUCT'
+    | 'COLLECTION_SAVE';
   localTimestamp: string;
   payload: any;
   syncStatus: 'PENDING_SYNC' | 'SYNCING' | 'SYNCED' | 'FAILED';
@@ -253,6 +254,34 @@ class OfflineDatabase {
     }
   }
 
+
+  /**
+   * Enqueue a whole-collection save, replacing any pending op for
+   * the same user+collection+kind: only the latest snapshot needs
+   * to sync. knownIds (ids known to exist in the cloud, used for
+   * delete-diff) are UNIONED across replaced ops so an offline
+   * deletion is never lost when a later snapshot replaces an
+   * earlier queued one.
+   */
+  async replaceCollectionOperation(item: SyncQueueItem): Promise<void> {
+    const pending = await this.getPendingOperations(item.userId);
+    const same = pending.filter(
+      (op) =>
+        op.operationType === 'COLLECTION_SAVE' &&
+        op.payload?.collectionKey === item.payload?.collectionKey &&
+        op.payload?.kind === item.payload?.kind
+    );
+    if (same.length) {
+      const known = new Set<string>(item.payload?.knownIds || []);
+      for (const op of same) {
+        (op.payload?.knownIds || []).forEach((id: string) => known.add(String(id)));
+        await this.removeOperation(op.opId);
+      }
+      item.payload = { ...item.payload, knownIds: [...known] };
+    }
+    await this.enqueueOperation(item);
+  }
+
   /**
    * Get all pending operations for a user
    */
@@ -287,6 +316,25 @@ class OfflineDatabase {
     }
   }
 
+
+  /** Scrub an op from any localStorage fallback queue (used when
+   *  IndexedDB is unavailable, so ops can actually leave). */
+  private scrubLocalQueue(opId: string, status?: SyncQueueItem['syncStatus']): void {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('biz_sync_queue_')) continue;
+        const list: SyncQueueItem[] = JSON.parse(localStorage.getItem(key) || '[]');
+        const next = status
+          ? list.map((it) => (it.opId === opId ? { ...it, syncStatus: status } : it))
+          : list.filter((it) => it.opId !== opId);
+        if (next.length !== list.length || status) {
+          localStorage.setItem(key, JSON.stringify(next));
+        }
+      }
+    } catch (e) {}
+  }
+
   /**
    * Update or remove a sync queue item
    */
@@ -317,6 +365,7 @@ class OfflineDatabase {
         }
       });
     } catch (e) {}
+    this.scrubLocalQueue(opId, status);
   }
 
   /**
@@ -337,6 +386,7 @@ class OfflineDatabase {
         }
       });
     } catch (e) {}
+    this.scrubLocalQueue(opId);
   }
 
   /**

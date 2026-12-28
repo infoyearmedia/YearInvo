@@ -78,7 +78,11 @@ type CloudStatus = 'unknown' | 'ok' | 'error';
 class SyncQueueService {
   private isOnline: boolean = typeof navigator !== 'undefined' ? navigator.onLine : true;
   private isSyncing: boolean = false;
+  private syncPromise: Promise<boolean> | null = null;
   private currentUserId: string | null = null;
+  /** Extra scopes whose queues also flush (personal ledger of a
+   *  team member is keyed by their own id, not the store id). */
+  private extraUserIds: Set<string> = new Set();
   private listeners: Set<(state: SyncState) => void> = new Set();
   private pendingCount: number = 0;
   private failedCount: number = 0;
@@ -115,12 +119,27 @@ class SyncQueueService {
 
   public setUserId(userId: string | null) {
     this.currentUserId = userId;
+    this.extraUserIds.clear();
     if (userId) {
       this.refreshPendingCount();
     } else {
       this.pendingCount = 0;
       this.notifyState();
     }
+  }
+
+  public addUserId(userId: string | null) {
+    if (userId && userId !== this.currentUserId) {
+      this.extraUserIds.add(userId);
+      this.refreshPendingCount();
+    }
+  }
+
+  private allUserIds(): string[] {
+    return [
+      ...(this.currentUserId ? [this.currentUserId] : []),
+      ...this.extraUserIds,
+    ];
   }
 
   public subscribe(listener: (state: SyncState) => void): () => void {
@@ -222,7 +241,10 @@ class SyncQueueService {
     }
 
     try {
-      const items = await offlineDb.getPendingOperations(this.currentUserId);
+      const lists = await Promise.all(
+        this.allUserIds().map((id) => offlineDb.getPendingOperations(id))
+      );
+      const items = lists.flat();
       this.pendingCount = items.length;
       this.failedCount = items.filter((i: any) => i.syncStatus === 'FAILED').length;
       this.notifyState();
@@ -278,9 +300,63 @@ class SyncQueueService {
   }
 
   /**
+   * Queue a whole-collection (or record-batch) save that could not
+   * reach Supabase (offline / network failure). Deduped per
+   * user+collection+kind in offlineDb, latest snapshot wins, and
+   * auto-flushed on reconnect like every other op. This is what
+   * makes product/customer/expense/due/settings edits made offline
+   * survive a reload and sync later, not just POS sales.
+   */
+  public async enqueueCollectionSave(
+    userId: string,
+    payload: {
+      kind: 'collection' | 'records';
+      collectionKey: string;
+      data?: Record<string, any>;
+      items?: any[];
+      knownIds?: string[];
+    }
+  ): Promise<void> {
+    if (!userId) return;
+    const opId =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `op_${crypto.randomUUID()}`
+        : `op_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    await offlineDb.replaceCollectionOperation({
+      opId,
+      userId,
+      operationType: 'COLLECTION_SAVE',
+      localTimestamp: new Date().toISOString(),
+      payload,
+      syncStatus: 'PENDING_SYNC',
+      retryCount: 0,
+      error: null,
+    });
+    await this.refreshPendingCount();
+    if (this.isOnline && !this.isSyncing) {
+      this.triggerSync().catch(() => {});
+    }
+  }
+
+  /**
    * Process all queued operations against Supabase
    */
   public async triggerSync(): Promise<boolean> {
+    // Callers that must not read cloud state until queued offline
+    // edits have flushed (AppContext initial load) await this;
+    // joining the in-flight pass instead of returning early is
+    // what makes that ordering guarantee real.
+    if (this.isSyncing && this.syncPromise) return this.syncPromise;
+    const run = this.runSync();
+    this.syncPromise = run;
+    try {
+      return await run;
+    } finally {
+      if (this.syncPromise === run) this.syncPromise = null;
+    }
+  }
+
+  private async runSync(): Promise<boolean> {
     if (this.isSyncing) return false;
     if (!this.currentUserId) return false;
     if (!this.isOnline) {
@@ -289,6 +365,33 @@ class SyncQueueService {
     }
 
     const userId = this.currentUserId;
+    // Personal-ledger scope (team member) flushes in the same pass.
+    for (const extraId of this.extraUserIds) {
+      const extraOps = await offlineDb.getPendingOperations(extraId);
+      for (const op of extraOps) {
+        try {
+          await offlineDb.updateOperationStatus(op.opId, 'SYNCING');
+          const outcome = await this.processSingleOperation(extraId, op);
+          await offlineDb.removeOperation(op.opId);
+          this.emitResult({
+            opId: op.opId,
+            operationType: op.operationType,
+            ok: outcome !== 'dropped',
+            payload: op.payload,
+          });
+        } catch (err: any) {
+          if (isPermissionDeniedError(err)) {
+            await offlineDb.removeOperation(op.opId);
+          } else {
+            await offlineDb.updateOperationStatus(
+              op.opId,
+              'FAILED',
+              err?.message || 'Sync failed'
+            );
+          }
+        }
+      }
+    }
     const pendingOps = await offlineDb.getPendingOperations(userId);
 
     if (pendingOps.length === 0) {
@@ -537,6 +640,17 @@ class SyncQueueService {
       case 'UPDATE_SETTINGS':
       case 'UPDATE_ONLINE_SETTINGS': {
         return this.processStoreRecordOperation(userId, op);
+      }
+
+      case 'COLLECTION_SAVE': {
+        // Dynamic import: cloudSyncService imports this service.
+        const { saveCollectionForQueue } = await import('./cloudSyncService');
+        const outcome = await saveCollectionForQueue(userId, op.payload);
+        if (outcome.permissionDenied || outcome.migrationPending) return 'dropped';
+        if (!outcome.ok) {
+          throw new Error(`Supabase write failed (${op.payload?.collectionKey})`);
+        }
+        break;
       }
 
       default: {

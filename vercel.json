@@ -76,11 +76,20 @@
           "value": "public, max-age=86400"
         }
       ]
+    },
+    {
+      "source": "/precache-manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|icons/|images/|manifest\\.webmanifest|sw\\.js|robots\\.txt|sitemap\\.xml|favicon\\.|logo\\.).*)",
+      "source": "/((?!assets/|icons/|images/|manifest\\.webmanifest|sw\\.js|precache-manifest\\.json|robots\\.txt|sitemap\\.xml|favicon\\.|logo\\.).*)",
       "destination": "/index.html"
     }
   ]

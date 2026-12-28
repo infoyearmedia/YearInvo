@@ -842,6 +842,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   /** Surface a cloud failure to the user (toast + error state)
    * instead of swallowing it. Local data is kept either way. */
   const reportCloudError = (label: string, err?: unknown) => {
+    // Offline saves are queued and auto-sync on reconnect; the
+    // sync indicator shows Offline + pending count. A red error
+    // banner for the designed offline path would only alarm.
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      console.warn(`[CloudSync] ${label} queued offline:`, err ?? '');
+      return;
+    }
     const detail =
       err instanceof Error ? err.message : typeof err === 'string' ? err : '';
     console.warn(`[CloudSync] ${label} failed:`, err ?? '');
@@ -939,6 +946,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
    * permissions attached (audit 7). Only called with a real
    * verified session, so `user` is never a cached guess.
    */
+  // Offline reopen: the last verified profile is cached on this
+  // device (cleared on logout with all biz_* keys). It is used
+  // ONLY when the profile fetch itself fails (offline) or the
+  // stored session cannot refresh offline — never as a substitute
+  // for a reachable server check (audit 18 stays intact online).
+  const cacheProfile = (profile: UserProfile) => {
+    try {
+      localStorage.setItem(
+        `biz_cached_profile_${profile.id}`,
+        JSON.stringify(profile)
+      );
+    } catch (e) {}
+  };
+  const readCachedProfile = (userId?: string): UserProfile | null => {
+    try {
+      if (userId) {
+        const raw = localStorage.getItem(`biz_cached_profile_${userId}`);
+        return raw ? (JSON.parse(raw) as UserProfile) : null;
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('biz_cached_profile_')) {
+          const raw = localStorage.getItem(key);
+          if (raw) return JSON.parse(raw) as UserProfile;
+        }
+      }
+    } catch (e) {}
+    return null;
+  };
+  const offlineRestoredRef = useRef(false);
+  /** Store whose cache has been painted; local-persist effects
+   *  only write for that store, never a previous account's data
+   *  into a new account's keys during a switch. */
+  const hydratedSidRef = useRef<string | null>(null);
+
   const syncSupabaseProfile = async (sbUser: any): Promise<UserProfile | null> => {
     try {
       const userEmail = (sbUser.email || '').toLowerCase();
@@ -946,11 +988,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const meta = sbUser.user_metadata || {};
 
       let uData: any = null;
+      let profileLoadFailed = false;
       try {
         uData = await getSupabaseUser(sbUser.id);
         if (!uData && userEmail) uData = await getSupabaseUserByEmail(userEmail);
       } catch (e) {
+        profileLoadFailed = true;
         console.warn('[Supabase Auth] Profile load notice:', e);
+      }
+      if (profileLoadFailed) {
+        // Offline (or server unreachable): restore the exact last
+        // verified profile — plan, brand, team store, role — from
+        // this device instead of fabricating Free/'My Store'
+        // defaults, and never upsert those defaults over the real
+        // cloud profile when the network flickers back.
+        const cached = readCachedProfile(sbUser.id);
+        if (cached) {
+          offlineRestoredRef.current = true;
+          setAccountBlocked(null);
+          setUser(cached);
+          setAuthChecked(true);
+          return cached;
+        }
       }
 
       const accountStatus = (uData?.status || '').toString().toLowerCase();
@@ -1113,7 +1172,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setIsEmailVerified(true);
 
-      if (!uData) {
+      if (!uData && !profileLoadFailed) {
         // First login (incl. after email confirmation): create
         // the profile row from auth metadata / signup fields.
         await upsertSupabaseUser({
@@ -1154,6 +1213,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       setAccountBlocked(null);
+      offlineRestoredRef.current = false;
+      if (!profileLoadFailed) cacheProfile(profile);
       setUser(profile);
       setAuthChecked(true);
 
@@ -1213,17 +1274,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setAuthChecked(true);
       }
     };
+    const restoreOfflineProfile = (): boolean => {
+      // Token expired + refresh unreachable offline: getSession
+      // can return no session even though this device was signed
+      // in. Restore the cached verified profile so the shop can
+      // keep selling; a real logout clears the cache, and the
+      // 'online' listener below re-verifies with the server.
+      if (typeof navigator !== 'undefined' && navigator.onLine) return false;
+      if (passwordRecoveryRef.current) return false;
+      const cached = readCachedProfile();
+      if (!cached) return false;
+      offlineRestoredRef.current = true;
+      settled = true;
+      setUser(cached);
+      setAuthChecked(true);
+      return true;
+    };
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user && !passwordRecoveryRef.current) {
         settled = true;
         syncSupabaseProfile(session.user);
-      } else {
+      } else if (!restoreOfflineProfile()) {
         settleNoSession();
       }
     }).catch((err) => {
       console.warn('[Supabase Auth] Session fetch notice:', err);
-      settleNoSession();
+      if (!restoreOfflineProfile()) settleNoSession();
     });
+    // Back online after an offline restore: re-verify session +
+    // profile with the server (plan/role/blocked status refresh).
+    const onOnlineReverify = () => {
+      if (!offlineRestoredRef.current) return;
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session?.user) syncSupabaseProfile(session.user);
+      }).catch(() => {});
+    };
+    window.addEventListener('online', onOnlineReverify);
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
@@ -1235,6 +1321,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (session?.user && !passwordRecoveryRef.current) {
         syncSupabaseProfile(session.user);
       } else if (event === 'SIGNED_OUT') {
+        // A refresh failure offline must not log the shop out
+        // mid-day; explicit logout clears the cached profile
+        // first, so this only fires for involuntary sign-outs.
+        if (
+          typeof navigator !== 'undefined' &&
+          !navigator.onLine &&
+          readCachedProfile()
+        ) {
+          offlineRestoredRef.current = true;
+          setAuthChecked(true);
+          return;
+        }
         setUser(null);
         setAuthChecked(true);
       } else if (event === 'INITIAL_SESSION' && !session?.user) {
@@ -1244,6 +1342,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return () => {
       subscription.unsubscribe();
+      window.removeEventListener('online', onOnlineReverify);
     };
   }, []);
 
@@ -1293,6 +1392,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, isPlatformOwner]);
+
+  // Keep the offline-restore profile cache current with local
+  // profile edits (name/photo) made while offline.
+  useEffect(() => {
+    if (user && !isDemoMode && user.id !== 'usr-demo-merchant-01') {
+      cacheProfile(user);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isDemoMode]);
 
   // Update Offline Sync Queue Service with current user ID & network lifecycle
   useEffect(() => {
@@ -1563,6 +1671,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (cachedReadMap) setReadNotificationIds(cachedReadMap);
     const cachedLoyalty = readScoped<CustomerLoyaltySettings>('biz_loyalty_settings');
     if (cachedLoyalty) setLoyaltySettings(cachedLoyalty);
+    hydratedSidRef.current = sid;
 
     // Generic collection handler.
     const handle = <T,>(
@@ -1587,7 +1696,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
-    const unsubscribe = subscribeToUserBusinessData(
+    syncQueueService.addUserId(personalId);
+    // Offline edits queued on this device must reach Supabase
+    // BEFORE the cloud load below replaces local state/cache —
+    // otherwise reconnecting + reloading would clobber them with
+    // the older cloud copy. Cache is already painted, so the UI
+    // is usable while this flush runs.
+    let cancelledLoad = false;
+    let unsubscribe: () => void = () => {};
+    const startCloudLoad = () => {
+      if (cancelledLoad) return;
+      unsubscribe = subscribeToUserBusinessData(
       sid,
       {
         onProductsLoaded: handle('products', 'biz_products', setProducts),
@@ -1768,9 +1887,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       },
       { personalUserId: personalId }
-    );
+      );
+    };
+    if (typeof navigator !== 'undefined' && navigator.onLine) {
+      syncQueueService
+        .triggerSync()
+        .catch(() => {})
+        .finally(startCloudLoad);
+    } else {
+      startCloudLoad();
+    }
 
     return () => {
+      cancelledLoad = true;
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1862,6 +1991,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isDemoMode) return;
     scopedSet('biz_expenses', JSON.stringify(expenses));
   }, [expenses]);
+
+  // Offline-first local persistence for EVERY collection (not
+  // just products/sales/customers/suppliers/expenses): an offline
+  // edit to purchases, due, team, payroll, online shop, personal
+  // ledger, settings... must still be on screen after an offline
+  // reload, before/independent of cloud sync.
+  const persistLocal = (key: string, value: unknown, scopeId?: string) => {
+    if (isDemoMode) return;
+    const sid = getStoreId();
+    if (!sid || hydratedSidRef.current !== sid) return;
+    try {
+      localStorage.setItem(`${key}_${scopeId || sid}`, JSON.stringify(value));
+    } catch (e) {}
+  };
+  useEffect(() => { persistLocal('biz_categories', categories); }, [categories]);
+  useEffect(() => { persistLocal('biz_brands', brands); }, [brands]);
+  useEffect(() => { persistLocal('biz_purchases', purchases); }, [purchases]);
+  useEffect(() => { persistLocal('biz_adjustments', adjustments); }, [adjustments]);
+  useEffect(() => { persistLocal('biz_due_collections', dueCollections); }, [dueCollections]);
+  useEffect(() => { persistLocal('biz_investments', investments); }, [investments]);
+  useEffect(() => { persistLocal('biz_capital_withdrawals', capitalWithdrawals); }, [capitalWithdrawals]);
+  useEffect(() => { persistLocal('biz_team_members', teamMembers); }, [teamMembers]);
+  useEffect(() => { persistLocal('biz_devices', devices); }, [devices]);
+  useEffect(() => { persistLocal('biz_employees', employees); }, [employees]);
+  useEffect(() => { persistLocal('biz_payroll_payments', payrollPayments); }, [payrollPayments]);
+  useEffect(() => { persistLocal('biz_salary_adjustments', salaryAdjustments); }, [salaryAdjustments]);
+  useEffect(() => { persistLocal('biz_audit_logs', auditLogs); }, [auditLogs]);
+  useEffect(() => { persistLocal('biz_online_products', onlineProducts); }, [onlineProducts]);
+  useEffect(() => { persistLocal('biz_online_orders', onlineOrders); }, [onlineOrders]);
+  useEffect(() => { persistLocal('biz_online_customers', onlineCustomers); }, [onlineCustomers]);
+  useEffect(() => { persistLocal('biz_manual_notifications', manualNotifications); }, [manualNotifications]);
+  useEffect(() => { persistLocal('biz_settings', settings); }, [settings]);
+  useEffect(() => { persistLocal('biz_loyalty_settings', loyaltySettings); }, [loyaltySettings]);
+  useEffect(() => {
+    if (user?.id) persistLocal('biz_personal_contacts', personalContacts, user.id);
+  }, [personalContacts]);
+  useEffect(() => {
+    if (user?.id) persistLocal('biz_personal_transactions', personalTransactions, user.id);
+  }, [personalTransactions]);
+  useEffect(() => {
+    if (user?.id) persistLocal('biz_read_notifs', readNotificationIds, user.id);
+  }, [readNotificationIds]);
 
   // Generated Product POS / QR Code Limit Tracking State (Store Isolated)
   const [generatedProductCodes, setGeneratedProductCodes] = useState<string[]>(() => {
@@ -2709,6 +2880,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = async (): Promise<void> => {
+    // Explicit logout: drop the offline-restore cache first so
+    // the SIGNED_OUT offline guard cannot resurrect this session.
+    offlineRestoredRef.current = false;
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('biz_cached_profile_')) keys.push(key);
+      }
+      keys.forEach((key) => localStorage.removeItem(key));
+    } catch (e) {}
     try {
       await supabase.auth.signOut();
     } catch (sbErr) {

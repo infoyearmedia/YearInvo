@@ -44,9 +44,17 @@ export interface CloudSaveOutcome {
   collectionKey: string;
   permissionDenied?: boolean;
   migrationPending?: boolean;
+  /** Saved into the offline queue; will auto-sync on reconnect. */
+  queued?: boolean;
 }
 
+const isOfflineNow = (): boolean =>
+  typeof navigator !== 'undefined' && !navigator.onLine;
+
 const reportSaveOutcome = (outcome: CloudSaveOutcome): void => {
+  // Queued while offline is the designed path, not an error: the
+  // indicator already shows Offline + pending count.
+  if (outcome.queued && isOfflineNow()) return;
   if (outcome.permissionDenied || outcome.migrationPending) {
     if (!outcome.ok) {
       console.warn(
@@ -199,7 +207,8 @@ const itemIds = (items: any[]): string[] =>
 async function saveMappedCollection(
   userId: string,
   collectionKey: string,
-  items: any[]
+  items: any[],
+  knownIdsOverride?: Set<string>
 ): Promise<boolean> {
   const { table, save } = MAPPED_TABLES[collectionKey];
   let ok = true;
@@ -208,7 +217,7 @@ async function saveMappedCollection(
   }
   // Delete-diff: only ids we knew about, so another device's
   // newer records survive a stale whole-array save.
-  const known = getKnownIds(userId, collectionKey);
+  const known = knownIdsOverride || getKnownIds(userId, collectionKey);
   if (known && known.size) {
     const keep = new Set(itemIds(items));
     const removed = [...known].filter((id) => !keep.has(id));
@@ -234,13 +243,11 @@ async function saveMappedCollection(
  * Unknown / singleton collections are NOT silently reported as
  * saved: they return false (use saveUserCloudCollection).
  */
-export async function saveUserCloudRecords(
+async function saveRecordsOutcome(
   userId: string,
   collectionKey: string,
   items: any[]
-): Promise<boolean> {
-  if (!userId) return false;
-  if (!items.length) return true;
+): Promise<CloudSaveOutcome> {
   const outcome: CloudSaveOutcome = { ok: true, collectionKey };
   try {
     const mapped = MAPPED_TABLES[collectionKey];
@@ -274,6 +281,24 @@ export async function saveUserCloudRecords(
     outcome.migrationPending = isMissingTableError(err);
     console.warn(`[CloudSync] Notice saving records ${collectionKey}:`, err);
   }
+  return outcome;
+}
+
+export async function saveUserCloudRecords(
+  userId: string,
+  collectionKey: string,
+  items: any[]
+): Promise<boolean> {
+  if (!userId) return false;
+  if (!items.length) return true;
+  let outcome: CloudSaveOutcome = isOfflineNow()
+    ? { ok: false, collectionKey }
+    : await saveRecordsOutcome(userId, collectionKey, items);
+  outcome = await queueIfRetryable(userId, outcome, {
+    kind: 'records',
+    collectionKey,
+    items,
+  });
   reportSaveOutcome(outcome);
   return outcome.ok;
 }
@@ -281,7 +306,8 @@ export async function saveUserCloudRecords(
 async function saveCollectionOutcome(
   userId: string,
   collectionKey: string,
-  data: Record<string, any>
+  data: Record<string, any>,
+  knownIdsOverride?: Set<string>
 ): Promise<CloudSaveOutcome> {
   const outcome: CloudSaveOutcome = { ok: true, collectionKey };
   try {
@@ -292,14 +318,14 @@ async function saveCollectionOutcome(
         ...(settings?.onlineBusiness ? { onlineBusiness: settings.onlineBusiness } : {}),
       });
     } else if (MAPPED_TABLES[collectionKey]) {
-      outcome.ok = await saveMappedCollection(userId, collectionKey, data.items || []);
+      outcome.ok = await saveMappedCollection(userId, collectionKey, data.items || [], knownIdsOverride);
     } else if (RECORD_COLLECTIONS.has(collectionKey)) {
       const items = data.items || [];
       outcome.ok = await saveStoreCollection(
         userId,
         collectionKey,
         items,
-        getKnownIds(userId, collectionKey)
+        knownIdsOverride || getKnownIds(userId, collectionKey)
       );
       if (outcome.ok) rememberIds(userId, collectionKey, itemIds(items));
     } else if (SINGLETON_COLLECTIONS.has(collectionKey)) {
@@ -317,7 +343,7 @@ async function saveCollectionOutcome(
       // Unknown collection: persist generically rather than drop it.
       const items = data.items;
       outcome.ok = Array.isArray(items)
-        ? await saveStoreCollection(userId, collectionKey, items, getKnownIds(userId, collectionKey))
+        ? await saveStoreCollection(userId, collectionKey, items, knownIdsOverride || getKnownIds(userId, collectionKey))
         : await saveStoreSingleton(userId, collectionKey, data);
       if (outcome.ok && Array.isArray(items)) rememberIds(userId, collectionKey, itemIds(items));
     }
@@ -338,9 +364,41 @@ async function saveCollectionOutcome(
 }
 
 /**
+ * Queue a failed/offline collection save for auto-sync on
+ * reconnect. Permission/migration refusals are NOT queued (they
+ * can never succeed by retrying; data stays local as before).
+ */
+async function queueIfRetryable(
+  userId: string,
+  outcome: CloudSaveOutcome,
+  payload: {
+    kind: 'collection' | 'records';
+    collectionKey: string;
+    data?: Record<string, any>;
+    items?: any[];
+  }
+): Promise<CloudSaveOutcome> {
+  if (outcome.ok || outcome.permissionDenied || outcome.migrationPending) {
+    return outcome;
+  }
+  try {
+    await syncQueueService.enqueueCollectionSave(userId, {
+      ...payload,
+      knownIds: [...(getKnownIds(userId, payload.collectionKey) || [])],
+    });
+    return { ...outcome, queued: true };
+  } catch (e) {
+    console.warn('[CloudSync] Could not queue offline save:', e);
+    return outcome;
+  }
+}
+
+/**
  * Write a whole business-data collection for a store.
- * Returns the real cloud outcome (false = not synced, including
- * role refusals; those just don't pin the sync-error banner).
+ * Returns the real cloud outcome (false = not synced YET,
+ * including role refusals; those just don't pin the sync-error
+ * banner). Offline / network failures are queued and auto-sync
+ * on reconnect — the local copy is already persisted by caller.
  */
 export async function saveUserCloudCollection(
   userId: string,
@@ -351,9 +409,44 @@ export async function saveUserCloudCollection(
     console.warn(`[CloudSync] Cannot save ${collectionKey}: User ID is missing.`);
     return false;
   }
-  const outcome = await saveCollectionOutcome(userId, collectionKey, data);
+  // Offline: don't burn time on doomed per-row fetches; queue now.
+  let outcome: CloudSaveOutcome = isOfflineNow()
+    ? { ok: false, collectionKey }
+    : await saveCollectionOutcome(userId, collectionKey, data);
+  if (isOfflineNow() && Array.isArray(data.items)) {
+    offlineDb.setCollection(userId, collectionKey, data.items).catch(() => {});
+  }
+  outcome = await queueIfRetryable(userId, outcome, {
+    kind: 'collection',
+    collectionKey,
+    data,
+  });
   reportSaveOutcome(outcome);
   return outcome.ok;
+}
+
+/**
+ * Replay a queued COLLECTION_SAVE op (called by syncQueueService
+ * only). Bypasses queueing; returns the raw outcome so the queue
+ * can drop permission/migration refusals and retry the rest.
+ */
+export async function saveCollectionForQueue(
+  userId: string,
+  payload: {
+    kind: 'collection' | 'records';
+    collectionKey: string;
+    data?: Record<string, any>;
+    items?: any[];
+    knownIds?: string[];
+  }
+): Promise<CloudSaveOutcome> {
+  if (payload.kind === 'records') {
+    return saveRecordsOutcome(userId, payload.collectionKey, payload.items || []);
+  }
+  const known = payload.knownIds?.length
+    ? new Set(payload.knownIds.map(String))
+    : undefined;
+  return saveCollectionOutcome(userId, payload.collectionKey, payload.data || {}, known);
 }
 
 export async function saveUserCloudCollectionsBatch(
@@ -363,13 +456,28 @@ export async function saveUserCloudCollectionsBatch(
   if (!userId || !userId.trim()) return false;
   const outcomes: CloudSaveOutcome[] = [];
   for (const [collectionKey, data] of Object.entries(collections)) {
-    outcomes.push(await saveCollectionOutcome(userId, collectionKey, data));
+    let outcome: CloudSaveOutcome = isOfflineNow()
+      ? { ok: false, collectionKey }
+      : await saveCollectionOutcome(userId, collectionKey, data);
+    if (isOfflineNow() && Array.isArray(data.items)) {
+      offlineDb.setCollection(userId, collectionKey, data.items).catch(() => {});
+    }
+    outcome = await queueIfRetryable(userId, outcome, {
+      kind: 'collection',
+      collectionKey,
+      data,
+    });
+    outcomes.push(outcome);
   }
   const ok = outcomes.every((o) => o.ok);
   // Report the AGGREGATE once: per-collection reporting let a
   // later success clear an earlier failure from the indicator.
   const realFailures = outcomes.filter(
-    (o) => !o.ok && !o.permissionDenied && !o.migrationPending
+    (o) =>
+      !o.ok &&
+      !o.permissionDenied &&
+      !o.migrationPending &&
+      !(o.queued && isOfflineNow())
   );
   if (realFailures.length) {
     syncQueueService.reportCloudResult(

@@ -5,7 +5,7 @@
  * Navigations are network-first so users can never get trapped on a
  * stale version; the cached shell is only an offline fallback.
  */
-const CACHE_VERSION = 'yearinvo-v2';
+const CACHE_VERSION = 'yearinvo-v3';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
   '/',
@@ -19,11 +19,26 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(STATIC_CACHE)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
+    (async () => {
+      const cache = await caches.open(STATIC_CACHE);
+      // Precache the app shell PLUS every built JS/CSS chunk (incl.
+      // lazy views never opened yet) from the build manifest, so a
+      // full offline reload can open any screen. Individual adds:
+      // one missing file must not fail the whole precache.
+      let urls = [...PRECACHE_URLS];
+      try {
+        const res = await fetch('/precache-manifest.json', { cache: 'no-store' });
+        if (res.ok) {
+          const manifest = await res.json();
+          const files = Array.isArray(manifest.files) ? manifest.files : [];
+          urls = [...new Set([...urls, ...files.map((f) => '/' + f)])];
+        }
+      } catch (e) {
+        /* shell-only precache still beats none */
+      }
+      await Promise.allSettled(urls.map((u) => cache.add(u)));
+      await self.skipWaiting();
+    })().catch(() => self.skipWaiting())
   );
 });
 
@@ -48,7 +63,27 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never touch cross-origin traffic (Supabase API/auth, fonts, etc.)
+  // Google Fonts: cache-first so Bangla/English fonts render
+  // offline exactly as online. (Only these two font hosts.)
+  if (
+    url.origin === 'https://fonts.googleapis.com' ||
+    url.origin === 'https://fonts.gstatic.com'
+  ) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+            return response;
+          })
+      )
+    );
+    return;
+  }
+
+  // Never touch other cross-origin traffic (Supabase API/auth etc.)
   // or same-origin API paths.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
@@ -62,7 +97,9 @@ self.addEventListener('fetch', (event) => {
           caches.open(STATIC_CACHE).then((cache) => cache.put('/index.html', copy));
           return response;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(async () =>
+          (await caches.match('/index.html')) || (await caches.match('/'))
+        )
     );
     return;
   }
