@@ -242,3 +242,38 @@ test('online business visible to everyone, explainer when off (2026-12-28)', () 
   assert.match(mod, /অনলাইন সেবা চালু করুন/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
+
+test('online products page shows POS products too (2026-12-28)', () => {
+  const view = read('src/components/online/OnlineProductsView.tsx');
+  // Merged by id from POS products + online-only products.
+  assert.match(view, /const allProducts = useMemo/);
+  assert.match(view, /\(products \|\| \[\]\)\.forEach/);
+  assert.match(view, /stock: Number\(prod\.currentStock\)/);
+  assert.match(view, /source: 'both'/);
+  assert.match(view, /দোকান \+ অনলাইন/);
+  assert.match(view, /শুধু অনলাইন/);
+  // POS-only rows have no online record to edit/delete.
+  assert.match(view, /prod\.source === 'pos'/);
+  // Order picker + stock check use POS stock as the shared truth.
+  assert.match(read('src/components/online/OnlineOrdersView.tsx'), /stock: existing \? existing\.stock/);
+  assert.match(read('src/context/AppContext.tsx'), /POS currentStock is the single shared stock truth/);
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});
+
+test('separate online price + clear delivery/courier labels (2026-12-28)', () => {
+  const view = read('src/components/online/OnlineProductsView.tsx');
+  assert.match(view, /অনলাইন দাম বসান/);
+  assert.match(view, /দোকানের দাম:/);
+  assert.match(view, /অনলাইন দাম:/);
+  // Overlay record keyed by POS id; POS price untouched.
+  assert.match(view, /id: priceEditProduct\.id/);
+  assert.match(read('src/context/AppContext.tsx'), /id: productData\.id \|\| newRecordId\('onl_prod'\)/);
+  // Order picker: online overlay price wins over shop price.
+  assert.match(read('src/components/online/OnlineOrdersView.tsx'), /sellingPrice: Number\(p\.sellingPrice\) \|\| \(existing \? existing\.sellingPrice : 0\)/);
+  const orders = read('src/components/online/OnlineOrdersView.tsx');
+  assert.match(orders, /কাস্টমার থেকে ডেলিভারি চার্জ \(Delivery Charge from Customer\)/);
+  assert.match(orders, /কুরিয়ারকে দিতে হবে \(Courier Cost\)/);
+  assert.match(orders, /দুটো আলাদা হিসাব/);
+  assert.match(read('src/components/online/OnlineOrderStatusView.tsx'), /কাস্টমার থেকে ডেলিভারি চার্জ/);
+  assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
+});

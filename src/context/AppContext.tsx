@@ -6343,10 +6343,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       for (const [productId, qty] of qtyByProduct) {
         const online = onlineProducts.find((prod) => prod.id === productId);
         const pos = products.find((prod) => prod.id === productId);
-        const available = online
-          ? Number(online.stock) || 0
-          : pos
-            ? Number(pos.currentStock) || 0
+        // POS currentStock is the single shared stock truth.
+        const available = pos
+          ? Number(pos.currentStock) || 0
+          : online
+            ? Number(online.stock) || 0
             : null;
         if (available !== null && qty > available) return false;
       }
@@ -6897,7 +6898,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     requirePermission('createProduct', 'adding online products');
     const currentUserId = (!isDemoMode && getStoreId()) || 'default';
     const newProduct: OnlineProduct = {
-      id: newRecordId('onl_prod'),
+      id: productData.id || newRecordId('onl_prod'),
       name: productData.name,
       sku: productData.sku || `ONL-${randomToken(8)}`,
       barcode: productData.barcode,

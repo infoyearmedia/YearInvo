@@ -90,7 +90,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
         name: p.name,
         sellingPrice: Number(p.sellingPrice) || (existing ? existing.sellingPrice : 0),
         buyingPrice: Number(p.buyingPrice) || (existing ? existing.buyingPrice : 0),
-        stock: p.stock !== undefined ? p.stock : (existing ? existing.stock : 0),
+        stock: existing ? existing.stock : (p.stock !== undefined ? p.stock : 0),
         unit: p.unit || (existing ? existing.unit : 'pcs'),
         sku: p.sku || (existing ? existing.sku : ''),
         imageUrl: p.imageUrl || (existing ? existing.imageUrl : undefined),
@@ -1254,7 +1254,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               <div className="p-4 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <span className="font-bold text-slate-900 dark:text-white text-xs">
-                    Delivery Charge & Who Pays
+                    ডেলিভারি চার্জ কে দেবে? (Delivery Charge & Who Pays)
                   </span>
                   <div className="flex items-center gap-3 text-xs">
                     <label className="flex items-center gap-1.5 cursor-pointer">
@@ -1285,7 +1285,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Delivery Charge ({settings.currency})
+                      কাস্টমার থেকে ডেলিভারি চার্জ (Delivery Charge from Customer) ({settings.currency})
                     </label>
                     <input
                       type="number"
@@ -1297,7 +1297,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      Courier Cost ({settings.currency})
+                      কুরিয়ারকে দিতে হবে (Courier Cost) ({settings.currency})
                     </label>
                     <input
                       type="number"
@@ -1338,6 +1338,8 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   </div>
                 </div>
 
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">একটা কাস্টমারের কাছ থেকে নেওয়া হয়, আরেকটা কুরিয়ার কোম্পানিকে দেওয়া হয় — দুটো আলাদা হিসাব। One is charged to the customer, the other is paid to the courier company.</p>
+
                 {/* Clear Live Calculation Breakdown Card */}
                 <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/80 space-y-2">
                   <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-300">
@@ -1346,7 +1348,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   </div>
                   <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-300">
                     <span>
-                      Delivery Charge ({deliveryPayer === 'Customer' ? 'Customer' : 'Store Free Delivery'}):
+                      কাস্টমার থেকে ডেলিভারি চার্জ (Delivery Charge from Customer) ({deliveryPayer === 'Customer' ? 'Customer' : 'Store Free Delivery'}):
                     </span>
                     <span className="font-semibold text-slate-900 dark:text-white">
                       {deliveryPayer === 'Customer' ? `+ ${formatCurrency(deliveryCharge)}` : `(Store Paid: ${formatCurrency(deliveryCharge)})`}
@@ -1566,7 +1568,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   {/* Courier Cost Incurred on Cancellation */}
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      Incurred Courier Loss ({settings.currency})
+                      বাতিল/ফেরতে কুরিয়ারকে দিতে হবে (Courier Cost) (Incurred Courier Loss) ({settings.currency})
                     </label>
                     <input
                       type="number"
@@ -1705,7 +1707,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>
-                    Delivery Charge ({selectedOrderForInvoice.deliveryPayer === 'Owner' ? 'Paid by Store' : 'Customer'}):
+                    কাস্টমার থেকে ডেলিভারি চার্জ (Delivery Charge from Customer) ({selectedOrderForInvoice.deliveryPayer === 'Owner' ? 'Paid by Store' : 'Customer'}):
                   </span>
                   <span>{formatCurrency(selectedOrderForInvoice.deliveryCharge)}</span>
                 </div>
@@ -1836,7 +1838,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 </div>
                 <div className="flex justify-between text-slate-600 dark:text-slate-400">
                   <span>
-                    Delivery Charge (
+                    কাস্টমার থেকে ডেলিভারি চার্জ (Delivery Charge from Customer) (
                     {selectedOrderForDetail.deliveryPayer === 'Owner'
                       ? 'Paid by Store'
                       : 'Paid by Customer'}

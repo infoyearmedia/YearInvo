@@ -19,8 +19,11 @@ import {
   X,
 } from 'lucide-react';
 
+type DisplayProduct = OnlineProduct & { source: 'pos' | 'online' | 'both'; shopPrice?: number; onlinePrice?: number };
+
 export const OnlineProductsView: React.FC = () => {
   const {
+    products,
     onlineProducts,
     categories,
     createOnlineProduct,
@@ -37,6 +40,34 @@ export const OnlineProductsView: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<OnlineProduct | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [priceEditProduct, setPriceEditProduct] = useState<DisplayProduct | null>(null);
+  const [onlinePriceInput, setOnlinePriceInput] = useState<number | ''>('');
+
+  const handleSaveOnlinePrice = async () => {
+    if (!priceEditProduct || onlinePriceInput === '' || Number(onlinePriceInput) < 0) return;
+    const price = Number(onlinePriceInput);
+    if (priceEditProduct.source === 'pos') {
+      // Overlay record keyed by the POS product id: stores ONLY the online
+      // price; the normal POS price is never touched.
+      await createOnlineProduct({
+        id: priceEditProduct.id,
+        name: priceEditProduct.name,
+        sku: priceEditProduct.sku,
+        barcode: priceEditProduct.barcode,
+        category: priceEditProduct.category,
+        buyingPrice: priceEditProduct.buyingPrice,
+        sellingPrice: price,
+        stock: priceEditProduct.stock,
+        minStockAlert: priceEditProduct.minStockAlert,
+        unit: priceEditProduct.unit,
+        imageUrl: priceEditProduct.imageUrl,
+        status: 'active',
+      });
+    } else {
+      await updateOnlineProduct(priceEditProduct.id, { sellingPrice: price });
+    }
+    setPriceEditProduct(null);
+  };
 
   // Form State
   const [name, setName] = useState('');
@@ -52,8 +83,49 @@ export const OnlineProductsView: React.FC = () => {
   const [imageUrl, setImageUrl] = useState('');
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
 
+  // Every POS product is available for online orders and visible here;
+  // online-only products show too. Merged by id (same as OnlineOrdersView);
+  // POS currentStock is the single shared stock truth.
+  const allProducts = useMemo<DisplayProduct[]>(() => {
+    const map = new Map<string, DisplayProduct>();
+    (products || []).forEach((prod) => {
+      map.set(prod.id, {
+        id: prod.id,
+        name: prod.name,
+        sku: prod.sku || undefined,
+        barcode: prod.barcode || undefined,
+        category: prod.category || 'General',
+        buyingPrice: Number(prod.buyingPrice) || 0,
+        sellingPrice: Number(prod.sellingPrice) || 0,
+        stock: Number(prod.currentStock) || 0,
+        minStockAlert: prod.minStockAlert,
+        unit: prod.unit || 'Piece',
+        description: prod.description,
+        imageUrl: prod.imageUrl,
+        status: prod.status === 'expired' || prod.status === 'damaged' ? 'inactive' : 'active',
+        createdAt: prod.createdAt,
+        source: 'pos',
+        shopPrice: Number(prod.sellingPrice) || 0,
+      });
+    });
+    (onlineProducts || []).forEach((prod) => {
+      const existing = map.get(prod.id);
+      map.set(prod.id, existing
+        ? { ...prod, stock: existing.stock, source: 'both', shopPrice: existing.shopPrice, onlinePrice: Number(prod.sellingPrice) || 0 }
+        : { ...prod, source: 'online', onlinePrice: Number(prod.sellingPrice) || 0 });
+    });
+    return Array.from(map.values());
+  }, [products, onlineProducts]);
+
+  const categoryOptions = useMemo(() => {
+    const names = new Set<string>();
+    (categories || []).forEach((c) => c.name && names.add(c.name));
+    allProducts.forEach((prod) => prod.category && names.add(prod.category));
+    return Array.from(names);
+  }, [categories, allProducts]);
+
   const filteredProducts = useMemo(() => {
-    const list = onlineProducts || [];
+    const list = allProducts;
     return list.filter((prod) => {
       const matchSearch =
         (prod.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -69,7 +141,7 @@ export const OnlineProductsView: React.FC = () => {
 
       return matchSearch && matchCategory && matchStatus;
     });
-  }, [onlineProducts, searchTerm, selectedCategory, statusFilter]);
+  }, [allProducts, searchTerm, selectedCategory, statusFilter]);
 
   const handleOpenAddModal = () => {
     setEditingProduct(null);
@@ -168,7 +240,7 @@ export const OnlineProductsView: React.FC = () => {
             <span>{t('onlineProductCatalog') || 'Online Product Catalog'}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {t('onlineProductDesc') || 'Dedicated product catalog and independent inventory for your online store.'}
+            {'সব প্রোডাক্ট এখানে দেখা যাবে — দোকানের প্রোডাক্টও অনলাইন অর্ডারে ব্যবহার করা যাবে, স্টক একটাই। All products show here; shop products can be sold online too, with one shared stock.'}
           </p>
         </div>
 
@@ -187,7 +259,7 @@ export const OnlineProductsView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold text-slate-500 uppercase">{t('onlineProducts') || 'Online Products'}</div>
-            <div className="text-xl font-black text-slate-900 dark:text-white mt-1">{onlineProducts.length} items</div>
+            <div className="text-xl font-black text-slate-900 dark:text-white mt-1">{allProducts.length} items</div>
           </div>
           <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600">
             <Package className="w-5 h-5" />
@@ -198,7 +270,7 @@ export const OnlineProductsView: React.FC = () => {
           <div>
             <div className="text-xs font-semibold text-slate-500 uppercase">{t('stockAvailable') || 'Total Online Stock'}</div>
             <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-              {onlineProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} units
+              {allProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} units
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600">
@@ -210,7 +282,7 @@ export const OnlineProductsView: React.FC = () => {
           <div>
             <div className="text-xs font-semibold text-slate-500 uppercase">{t('lowStock') || 'Low Stock Alerts'}</div>
             <div className="text-xl font-black text-amber-600 dark:text-amber-400 mt-1">
-              {onlineProducts.filter((p) => p.stock <= (p.minStockAlert || 3)).length} items
+              {allProducts.filter((p) => p.stock <= (p.minStockAlert || 3)).length} items
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-600">
@@ -239,8 +311,8 @@ export const OnlineProductsView: React.FC = () => {
             className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="All">{t('all') || 'All Categories'}</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.name}>{c.name}</option>
+            {categoryOptions.map((name) => (
+              <option key={name} value={name}>{name}</option>
             ))}
           </select>
 
@@ -265,7 +337,7 @@ export const OnlineProductsView: React.FC = () => {
               No online products found
             </h4>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              Add your first online product to start accepting orders with independent online inventory.
+              দোকানের প্রোডাক্ট যোগ করলেই তা এখানে দেখাবে। Add products in Products, or add an online-only product here.
             </p>
             <button
               onClick={handleOpenAddModal}
@@ -282,8 +354,8 @@ export const OnlineProductsView: React.FC = () => {
                 <tr>
                   <th className="px-4 py-3">Product</th>
                   <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Selling Price</th>
-                  <th className="px-4 py-3">Online Stock</th>
+                  <th className="px-4 py-3">দোকানের দাম / অনলাইন দাম</th>
+                  <th className="px-4 py-3">স্টক / Stock</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
@@ -312,6 +384,11 @@ export const OnlineProductsView: React.FC = () => {
                         )}
                         <div>
                           <div className="font-bold text-slate-900 dark:text-white">{prod.name}</div>
+                          <div className="mt-1">
+                            <span className={`px-1.5 py-0.5 text-[11px] font-bold rounded ${prod.source === 'online' ? 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'}`}>
+                              {prod.source === 'online' ? 'শুধু অনলাইন / Online only' : 'দোকান + অনলাইন / Shop + Online'}
+                            </span>
+                          </div>
                           <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
                             {prod.sku && <span>SKU: {prod.sku}</span>}
                             {prod.barcode && <span>• Barcode: {prod.barcode}</span>}
@@ -325,8 +402,12 @@ export const OnlineProductsView: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
+                      {prod.shopPrice !== undefined && (
+                        <div className="text-[11px] text-slate-500">দোকানের দাম: {formatCurrency(prod.shopPrice)}</div>
+                      )}
                       <div className="font-black text-slate-900 dark:text-white">
-                        {formatCurrency(prod.sellingPrice)}
+                        অনলাইন দাম: {formatCurrency(prod.onlinePrice !== undefined ? prod.onlinePrice : prod.sellingPrice)}
+                        {prod.source === 'pos' && <span className="ml-1 text-[11px] font-semibold text-slate-400">(দোকানের দামই চলছে)</span>}
                       </div>
                       {prod.buyingPrice > 0 && (
                         <div className="text-[11px] text-slate-400">
@@ -364,6 +445,12 @@ export const OnlineProductsView: React.FC = () => {
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
+                      {prod.source === 'pos' ? (
+                        <button type="button" onClick={() => { setPriceEditProduct(prod); setOnlinePriceInput(prod.shopPrice ?? prod.sellingPrice); }}
+                          className="px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 rounded-lg">
+                          অনলাইন দাম বসান
+                        </button>
+                      ) : (
                       <div className="inline-flex items-center gap-1.5">
                         <button aria-label="Edit"
                           type="button"
@@ -382,6 +469,7 @@ export const OnlineProductsView: React.FC = () => {
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -594,6 +682,28 @@ export const OnlineProductsView: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Online Price Modal */}
+      {priceEditProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">অনলাইন দাম বসান / Set Online Price</h3>
+            <p className="text-xs text-slate-500">
+              {priceEditProduct.name} — দোকানের দাম {formatCurrency(priceEditProduct.shopPrice ?? priceEditProduct.sellingPrice)} বদলাবে না।
+              অনলাইন অর্ডারে এই দামটাই আসবে। Shop price stays unchanged; online orders will use this price.
+            </p>
+            <input type="number" min="0" step="any" value={onlinePriceInput} autoFocus
+              onChange={(e) => setOnlinePriceInput(e.target.value === '' ? '' : Number(e.target.value))}
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <div className="flex items-center justify-end gap-2.5">
+              <button type="button" onClick={() => setPriceEditProduct(null)}
+                className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">বাতিল / Cancel</button>
+              <button type="button" onClick={handleSaveOnlinePrice}
+                className="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow">সেভ করুন / Save</button>
+            </div>
           </div>
         </div>
       )}

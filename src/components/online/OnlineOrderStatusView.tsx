@@ -510,7 +510,7 @@ export const OnlineOrderStatusView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-900 dark:text-white mb-1">
-                  Actual Courier / Delivery Cost ({settings.currency})
+                  কুরিয়ারকে দিতে হবে (Courier Cost) ({settings.currency})
                 </label>
                 <input
                   type="number"
@@ -666,7 +666,7 @@ export const OnlineOrderStatusView: React.FC = () => {
                 </div>
                 <div className="flex justify-between text-slate-600 dark:text-slate-400">
                   <span>
-                    Delivery Charge (
+                    কাস্টমার থেকে ডেলিভারি চার্জ (Delivery Charge from Customer) (
                     {viewDetailOrder.deliveryPayer === 'Owner' ? 'Paid by Store' : 'Paid by Customer'}
                     ):
                   </span>
