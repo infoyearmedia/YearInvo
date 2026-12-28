@@ -500,19 +500,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
         {/* Subscription Footer Card */}
         {perm.subscription && (
-        <div className="p-3 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#0a0e1a]">
+        <div className="p-3 border-t border-white/10 bg-[#0a1020]/70">
           <button
             type="button"
             onClick={() => setActiveTab('subscription')}
-            className={`w-full text-left bg-slate-50 dark:bg-[#0e1424] hover:bg-slate-100 dark:hover:bg-[#131b30] border transition-all rounded-xl p-2.5 cursor-pointer ${
-              activeTab === 'subscription' ? 'border-[#ff5c01] ring-1 ring-[#ff5c01]' : 'border-slate-200 dark:border-white/10'
+            className={`w-full text-left bg-[#131f3a] hover:bg-[#1a2a4d] border transition-all rounded-xl p-2.5 cursor-pointer ${
+              activeTab === 'subscription' ? 'border-[#ff5c01] ring-1 ring-[#ff5c01]' : 'border-white/10'
             }`}
           >
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold tracking-wider mb-0.5 flex items-center justify-between">
+            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-0.5 flex items-center justify-between">
               <span>{t('subscription') || 'Subscription'}</span>
               <Crown className="w-3 h-3 text-[#ff5c01]" />
             </p>
-            <p className="text-xs font-semibold text-slate-900 dark:text-white">
+            <p className="text-xs font-semibold text-white">
               {user?.subscriptionPlan || 'Free Plan'}
             </p>
           </button>
