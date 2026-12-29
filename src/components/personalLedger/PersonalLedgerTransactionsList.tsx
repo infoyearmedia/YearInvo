@@ -30,7 +30,9 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
     formatCurrency,
     displayCurrencySymbol,
     language,
+    formatNumber,
   } = useApp();
+  const payLabel = (m: string): string => language === 'bn' ? ({ Cash: 'নগদ', bKash: 'বিকাশ', Nagad: 'নগদ মোবাইল ব্যাংকিং', Rocket: 'রকেট', Bank: 'ব্যাংক', 'Bank Transfer': 'ব্যাংক ট্রান্সফার', Card: 'কার্ড', Mobile: 'মোবাইল ব্যাংকিং', Cheque: 'চেক', Other: 'অন্যান্য' } as Record<string, string>)[m] || m : m;
 
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'ALL' | PersonalTransactionType>('ALL');
@@ -110,7 +112,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            {language === 'bn' ? 'সব লেনদেন' : 'All'} ({personalTransactions.length})
+            {language === 'bn' ? 'সব লেনদেন' : 'All'} ({formatNumber(personalTransactions.length)})
           </button>
           <button
             onClick={() => setTypeFilter('RECEIVABLE')}
@@ -180,7 +182,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
               }}
               className="text-orange-400 hover:text-orange-300 font-bold"
             >
-              {language === 'bn' ? 'রিসেট' : 'Clear'}
+              {language === 'bn' ? 'মুছে ফেলুন' : 'Clear'}
             </button>
           )}
         </div>
@@ -192,20 +194,20 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-950/60 border-b border-slate-800 text-slate-400 font-semibold">
-                <th className="py-3 px-4">তারিখ</th>
-                <th className="py-3 px-4">ব্যক্তি</th>
-                <th className="py-3 px-4">লেনদেনের ধরণ</th>
-                <th className="py-3 px-4">বিবরণ / নোট</th>
-                <th className="py-3 px-4">পেমেন্ট মাধ্যম</th>
-                <th className="py-3 px-4 text-right">পরিমাণ</th>
-                <th className="py-3 px-4 text-center">মুছুন</th>
+                <th className="py-3 px-4">{language === 'bn' ? 'তারিখ' : 'Date'}</th>
+                <th className="py-3 px-4">{language === 'bn' ? 'ব্যক্তি' : 'Person'}</th>
+                <th className="py-3 px-4">{language === 'bn' ? 'লেনদেনের ধরন' : 'Transaction Type'}</th>
+                <th className="py-3 px-4">{language === 'bn' ? 'বিবরণ / মন্তব্য' : 'Description / Note'}</th>
+                <th className="py-3 px-4">{language === 'bn' ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
+                <th className="py-3 px-4 text-right">{language === 'bn' ? 'পরিমাণ' : 'Amount'}</th>
+                <th className="py-3 px-4 text-center">{language === 'bn' ? 'মুছুন' : 'Delete'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-500">
-                    কোনো লেনদেন রেকর্ড পাওয়া যায়নি
+                    {language === 'bn' ? 'কোনো লেনদেনের রেকর্ড পাওয়া যায়নি' : 'No transaction records found'}
                   </td>
                 </tr>
               ) : (
@@ -221,7 +223,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
                         <span className="font-semibold">{tx.date}</span>
                         {tx.dueDate && (
                           <span className="block text-[11px] text-amber-400">
-                            ফেরত: {tx.dueDate}
+                            {language === 'bn' ? 'ফেরত' : 'Due'}: {tx.dueDate}
                           </span>
                         )}
                       </td>
@@ -275,7 +277,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
 
                       <td className="py-3 px-4 text-slate-400 whitespace-nowrap">
                         <span className="px-2 py-0.5 rounded bg-slate-950/60 border border-slate-800 text-[11px]">
-                          {tx.paymentMethod || 'Cash'}
+                          {payLabel(tx.paymentMethod || 'Cash')}
                         </span>
                       </td>
 
@@ -299,11 +301,11 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
                       </td>
 
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <button aria-label="মুছুন"
+                        <button aria-label={language === 'bn' ? 'মুছুন' : 'Delete'}
                           type="button"
                           onClick={() => handleDelete(tx.id)}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                          title="মুছুন"
+                          title={language === 'bn' ? 'মুছুন' : 'Delete'}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

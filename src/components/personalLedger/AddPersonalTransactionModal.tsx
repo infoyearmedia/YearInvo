@@ -102,13 +102,13 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
         targetContactName = created.name;
         targetContactPhone = created.phone || '';
       } catch (err: any) {
-        setError(err?.message || 'Failed to create contact');
+        setError(language === 'bn' ? 'পরিচিতি তৈরি করা যায়নি' : err?.message || 'Failed to create contact');
         return;
       }
     } else {
       const selected = personalContacts.find((c) => c.id === contactId);
       if (!selected) {
-        setError(language === 'bn' ? 'অনুগ্রহ করে একজন ব্যক্তি নির্বাচন করুন' : 'Please select a contact');
+        setError(language === 'bn' ? 'অনুগ্রহ করে একজন ব্যক্তি বাছুন' : 'Please select a contact');
         return;
       }
       targetContactName = selected.name;
@@ -134,7 +134,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
       onSuccess?.(createdTx);
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Failed to save transaction');
+      setError(language === 'bn' ? 'লেনদেন সংরক্ষণ করা যায়নি' : err?.message || 'Failed to save transaction');
     } finally {
       setIsSubmitting(false);
     }
@@ -155,7 +155,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                 : 'Lending, borrowing, or repayment record'}
             </p>
           </div>
-          <button aria-label="Close"
+          <button aria-label={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
@@ -174,7 +174,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
           {/* Transaction Type Selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-2">
-              {language === 'bn' ? 'লেনদেনের ধরণ নির্বাচন করুন *' : 'Transaction Nature *'}
+              {language === 'bn' ? 'লেনদেনের ধরন বাছুন *' : 'Transaction Nature *'}
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -267,7 +267,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-semibold text-slate-300">
-                {language === 'bn' ? 'ব্যক্তি নির্বাচন বা নতুন পরিচিতি *' : 'Contact Person *'}
+                {language === 'bn' ? 'ব্যক্তি বাছুন বা নতুন পরিচিতি *' : 'Contact Person *'}
               </label>
               {personalContacts.length > 0 && (
                 <button
@@ -381,7 +381,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                {language === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}
+                {language === 'bn' ? 'পরিশোধের মাধ্যম' : 'Payment Method'}
               </label>
               <div className="relative">
                 <CreditCard className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -390,12 +390,12 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
                 >
-                  <option value="Cash">নগদ (Cash)</option>
-                  <option value="bKash">বিকাশ (bKash)</option>
-                  <option value="Nagad">নগদ (Nagad)</option>
-                  <option value="Rocket">রকেট (Rocket)</option>
-                  <option value="Bank">ব্যাংক ট্রান্সফার (Bank)</option>
-                  <option value="Other">অন্যান্য (Other)</option>
+                  <option value="Cash">{language === 'bn' ? 'নগদ' : 'Cash'}</option>
+                  <option value="bKash">{language === 'bn' ? 'বিকাশ' : 'bKash'}</option>
+                  <option value="Nagad">{language === 'bn' ? 'নগদ মোবাইল ব্যাংকিং' : 'Nagad'}</option>
+                  <option value="Rocket">{language === 'bn' ? 'রকেট' : 'Rocket'}</option>
+                  <option value="Bank">{language === 'bn' ? 'ব্যাংক ট্রান্সফার' : 'Bank Transfer'}</option>
+                  <option value="Other">{language === 'bn' ? 'অন্যান্য' : 'Other'}</option>
                 </select>
               </div>
             </div>
@@ -404,7 +404,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
           {/* Notes */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {language === 'bn' ? 'লেনদেনের বিবরণ / নোট (ঐচ্ছিক)' : 'Transaction Note (Optional)'}
+              {language === 'bn' ? 'লেনদেনের বিবরণ / মন্তব্য (ঐচ্ছিক)' : 'Transaction Note (Optional)'}
             </label>
             <div className="relative">
               <FileText className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />

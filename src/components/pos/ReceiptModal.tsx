@@ -19,7 +19,8 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClose }) => {
-  const { settings, user, formatCurrency, isDemoMode } = useApp();
+  const { settings, user, formatCurrency, isDemoMode, language } = useApp();
+  const isBn = language === 'bn';
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [thermalWidth, setThermalWidth] = useState<ThermalWidth>(() =>
     (localStorage.getItem('biz_thermal_width') === '58' ? 58 : 80));
@@ -39,9 +40,11 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
   };
 
   const rawBrand = settings.brandName || user?.brandName || '';
-  const storeName = isDemoMode ? (rawBrand || 'Demo Store') : (getCustomerStoreName(rawBrand) || (rawBrand && !/demo/i.test(rawBrand) ? rawBrand : '') || 'My Store');
+  const storeName = isDemoMode ? (rawBrand || (isBn ? 'ডেমো দোকান' : 'Demo Store')) : (getCustomerStoreName(rawBrand) || (rawBrand && !/demo/i.test(rawBrand) ? rawBrand : '') || (isBn ? 'আমার দোকান' : 'My Store'));
   const storePhone = settings.phone || user?.mobile || '';
-  const cashierName = sale.cashierName || user?.ownerName || 'Cashier';
+  const cashierName = sale.cashierName || user?.ownerName || (isBn ? 'ক্যাশিয়ার' : 'Cashier');
+  const customerDisplay = !sale.customerName || ['Walk-in Customer', 'সাধারণ গ্রাহক', 'Valued Customer'].includes(sale.customerName) ? (isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer') : sale.customerName;
+  const paymentDisplay = isBn ? ({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod : sale.paymentMethod;
 
   return (
     <>
@@ -55,18 +58,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               </div>
               <div>
                 <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">
-                  Order Completed
+                  {isBn ? 'অর্ডার সম্পন্ন হয়েছে' : 'Order Completed'}
                 </h3>
                 <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
-                  Invoice #{sale.invoiceNo}
+                  {isBn ? 'ইনভয়েস' : 'Invoice'} #{sale.invoiceNo}
                 </p>
               </div>
             </div>
 
-            <button aria-label="Close"
+            <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
               onClick={onClose}
               className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Close"
+              title={isBn ? 'বন্ধ করুন' : 'Close'}
             >
               <X className="w-5 h-5" />
             </button>
@@ -98,13 +101,13 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                 {/* Invoice Meta */}
                 <div className="sm:text-right space-y-1 text-xs">
                   <div className="inline-block px-3 py-1 rounded-full bg-[#ff5c01]/10 text-[#ff5c01] font-black text-xs border border-[#ff5c01]/20">
-                    INVOICE
+                    {isBn ? 'ইনভয়েস' : 'INVOICE'}
                   </div>
                   <p className="font-mono font-bold text-slate-900 dark:text-slate-100">
                     #{sale.invoiceNo}
                   </p>
                   <p className="text-slate-500 font-medium text-[11px]">
-                    {new Date(sale.date).toLocaleDateString()} • {new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(sale.date).toLocaleDateString(isBn ? 'bn-BD' : undefined)} • {new Date(sale.date).toLocaleTimeString(isBn ? 'bn-BD' : [], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
               </div>
@@ -112,9 +115,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               {/* Customer & Cashier Info Bar */}
               <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Customer</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">{isBn ? 'গ্রাহক' : 'Customer'}</span>
                   <span className="font-bold text-slate-800 dark:text-slate-100">
-                    {sale.customerName || 'Walk-in Customer'}
+                    {customerDisplay}
                   </span>
                   {sale.customerPhone && (
                     <span className="block text-[11px] text-slate-500 font-mono">
@@ -123,10 +126,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                   )}
                 </div>
                 <div className="text-right">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Cashier</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">{isBn ? 'ক্যাশিয়ার' : 'Cashier'}</span>
                   <span className="font-bold text-slate-800 dark:text-slate-100">{cashierName}</span>
                   <span className="block text-[11px] text-slate-500 font-medium">
-                    Via {sale.paymentMethod}
+                    {isBn ? 'মাধ্যম:' : 'Via'} {paymentDisplay}
                   </span>
                 </div>
               </div>
@@ -135,16 +138,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
             {/* Product List Table */}
             <div className="space-y-2">
               <h4 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">
-                Product Details
+                {isBn ? 'পণ্যের বিবরণ' : 'Product Details'}
               </h4>
               <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-bold uppercase text-[11px]">
                     <tr>
-                      <th className="p-3">Product</th>
-                      <th className="p-3 text-center">Qty</th>
-                      <th className="p-3 text-right">Unit Price</th>
-                      <th className="p-3 text-right">Total</th>
+                      <th className="p-3">{isBn ? 'পণ্য' : 'Product'}</th>
+                      <th className="p-3 text-center">{isBn ? 'পরিমাণ' : 'Qty'}</th>
+                      <th className="p-3 text-right">{isBn ? 'একক দাম' : 'Unit Price'}</th>
+                      <th className="p-3 text-right">{isBn ? 'মোট' : 'Total'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-800 dark:text-slate-200">
@@ -171,32 +174,32 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
             {/* Financial Summary */}
             <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2 text-xs">
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>Subtotal</span>
+                <span>{isBn ? 'উপমোট' : 'Subtotal'}</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">{formatCurrency((sale.subtotal || 0))}</span>
               </div>
 
               {(sale.discount || 0) > 0 && (
                 <div className="flex justify-between text-rose-600 dark:text-rose-400 font-semibold">
-                  <span>Discount</span>
+                  <span>{isBn ? 'ছাড়' : 'Discount'}</span>
                   <span>-{formatCurrency((sale.discount || 0))}</span>
                 </div>
               )}
 
               {(sale.tax || 0) > 0 && (
                 <div className="flex justify-between text-slate-600 dark:text-slate-400 font-semibold">
-                  <span>Tax</span>
+                  <span>{isBn ? 'কর' : 'Tax'}</span>
                   <span>+{formatCurrency((sale.tax || 0))}</span>
                 </div>
               )}
 
               <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                <span>Grand Total</span>
+                <span>{isBn ? 'সর্বমোট' : 'Grand Total'}</span>
                 <span className="text-[#ff5c01]">{formatCurrency((sale.total || 0))}</span>
               </div>
 
               <div className="pt-2 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-2 text-xs pt-2">
                 <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-extrabold flex justify-between items-center">
-                  <span>Paid Amount</span>
+                  <span>{isBn ? 'পরিশোধিত পরিমাণ' : 'Paid Amount'}</span>
                   <span>{formatCurrency((sale.paidAmount || 0))}</span>
                 </div>
 
@@ -205,35 +208,35 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                     ? 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
                     : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                 }`}>
-                  <span>Due Amount</span>
+                  <span>{isBn ? 'বাকির পরিমাণ' : 'Due Amount'}</span>
                   <span>{formatCurrency((sale.dueAmount || 0))}</span>
                 </div>
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] text-slate-500">Payment Status:</span>
+                <span className="text-[11px] text-slate-500">{isBn ? 'পরিশোধের অবস্থা:' : 'Payment Status:'}</span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${
                   (sale.dueAmount || 0) > 0
                     ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                     : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
                 }`}>
-                  {(sale.dueAmount || 0) > 0 ? 'PARTIALLY PAID' : 'PAID IN FULL'}
+                  {(sale.dueAmount || 0) > 0 ? (isBn ? 'আংশিক পরিশোধিত' : 'PARTIALLY PAID') : (isBn ? 'সম্পূর্ণ পরিশোধিত' : 'PAID IN FULL')}
                 </span>
               </div>
             </div>
 
             {/* Online invoice QR */}
             <div className="text-center space-y-1 pt-1">
-              {qrUrl && <img src={qrUrl} alt="Scan to view invoice online" className="w-28 h-28 mx-auto" />}
-              <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">Scan to view invoice online</p>
-              <p className="text-[11px] text-slate-500">অনলাইনে ইনভয়েস দেখুন • Total / Paid / Due</p>
-              <p className="text-[10px] text-slate-400">Powered by YearInvo • yearinvo.store</p>
+              {qrUrl && <img src={qrUrl} alt={isBn ? 'অনলাইনে ইনভয়েস দেখতে স্ক্যান করুন' : 'Scan to view invoice online'} className="w-28 h-28 mx-auto" />}
+              <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">{isBn ? 'অনলাইনে ইনভয়েস দেখতে স্ক্যান করুন' : 'Scan to view invoice online'}</p>
+              <p className="text-[11px] text-slate-500">{isBn ? 'মোট / পরিশোধিত / বাকি অনলাইনে দেখুন' : 'View total / paid / due online'}</p>
+              <p className="text-[10px] text-slate-400">{isBn ? 'YearInvo দিয়ে তৈরি • yearinvo.store' : 'Powered by YearInvo • yearinvo.store'}</p>
             </div>
           </div>
 
           {/* Action Buttons Footer */}
           <div className="flex items-center justify-center gap-2 px-5 pt-3 print:hidden">
-            <span className="text-[11px] font-bold text-slate-500">Thermal:</span>
+            <span className="text-[11px] font-bold text-slate-500">{isBn ? 'থার্মাল প্রিন্টার:' : 'Thermal:'}</span>
             {([80, 58] as ThermalWidth[]).map((w) => (
               <button key={w} onClick={() => setThermalWidth(w)}
                 className={`px-3 py-1 rounded-lg text-[11px] font-black cursor-pointer ${thermalWidth === w ? 'bg-[#ff5c01] text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`}>
@@ -247,7 +250,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               className="px-4 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white font-extrabold text-xs rounded-xl shadow-md shadow-[#ff5c01]/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Print</span>
+              <span>{isBn ? 'ছাপুন' : 'Print'}</span>
             </button>
 
             <button
@@ -255,14 +258,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Share2 className="w-4 h-4" />
-              <span>Share</span>
+              <span>{isBn ? 'শেয়ার করুন' : 'Share'}</span>
             </button>
 
             <button
               onClick={onClose}
               className="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center cursor-pointer"
             >
-              Close
+              {isBn ? 'বন্ধ করুন' : 'Close'}
             </button>
           </div>
         </div>

@@ -40,7 +40,9 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
     formatCurrency,
     displayCurrencySymbol,
     language,
+    formatNumber,
   } = useApp();
+  const payLabel = (m: string): string => language === 'bn' ? ({ Cash: 'নগদ', bKash: 'বিকাশ', Nagad: 'নগদ মোবাইল ব্যাংকিং', Rocket: 'রকেট', Bank: 'ব্যাংক', 'Bank Transfer': 'ব্যাংক ট্রান্সফার', Card: 'কার্ড', Mobile: 'মোবাইল ব্যাংকিং', Cheque: 'চেক', Other: 'অন্যান্য' } as Record<string, string>)[m] || m : m;
 
   // Calculate Balances for each contact
   // A contact's receivable = sum(RECEIVABLE) - sum(SETTLEMENT_RECEIVED)
@@ -111,7 +113,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
           </div>
           <span>
             {language === 'bn'
-              ? 'ব্যক্তিগত খাতা আপনার ব্যবসার সেলস, ইনভেন্টরি ও লাভ-ক্ষতি থেকে ১০০% স্বাধীন ও পৃথক।'
+              ? 'ব্যক্তিগত খাতা আপনার ব্যবসার বিক্রি, মজুত ও লাভ-ক্ষতি থেকে শতভাগ স্বাধীন ও পৃথক।'
               : 'Personal Ledger is 100% separate from your business sales, stock & accounting metrics.'}
           </span>
         </div>
@@ -137,7 +139,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
               <ArrowUpRight className="w-6 h-6" />
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              {receivableContacts.length} {language === 'bn' ? 'জন পাবেন' : 'people owe'}
+              {formatNumber(receivableContacts.length)} {language === 'bn' ? 'জন পাবেন' : 'people owe'}
             </span>
           </div>
 
@@ -172,7 +174,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
               <ArrowDownLeft className="w-6 h-6" />
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-              {payableContacts.length} {language === 'bn' ? 'জনকে দিতে হবে' : 'people to pay'}
+              {formatNumber(payableContacts.length)} {language === 'bn' ? 'জনকে দিতে হবে' : 'people to pay'}
             </span>
           </div>
 
@@ -204,13 +206,13 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
                 <Wallet className="w-6 h-6" />
               </div>
               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
-                {personalContacts.length} {language === 'bn' ? 'মোট পরিচিতি' : 'Total contacts'}
+                {formatNumber(personalContacts.length)} {language === 'bn' ? 'মোট পরিচিতি' : 'Total contacts'}
               </span>
             </div>
 
             <div className="mt-4">
               <span className="text-xs font-medium text-slate-400 block">
-                {language === 'bn' ? 'নেট ব্যক্তিগত স্থিতি' : 'Net Personal Balance'}
+                {language === 'bn' ? 'নিট ব্যক্তিগত অবস্থা' : 'Net Personal Balance'}
               </span>
               <span
                 className={`text-2xl lg:text-3xl font-black tracking-tight block mt-1 ${
@@ -283,7 +285,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
                     <div className="min-w-0">
                       <h4 className="text-xs font-bold text-white truncate">{contact.name}</h4>
                       <p className="text-[11px] text-slate-400 truncate">
-                        {contact.phone || (language === 'bn' ? 'ফোন নম্বর নেই' : 'No phone')}
+                        {contact.phone || (language === 'bn' ? 'মোবাইল নম্বর নেই' : 'No phone')}
                       </p>
                     </div>
                   </div>
@@ -347,7 +349,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
                     <div className="min-w-0">
                       <h4 className="text-xs font-bold text-white truncate">{contact.name}</h4>
                       <p className="text-[11px] text-slate-400 truncate">
-                        {contact.phone || (language === 'bn' ? 'ফোন নম্বর নেই' : 'No phone')}
+                        {contact.phone || (language === 'bn' ? 'মোবাইল নম্বর নেই' : 'No phone')}
                       </p>
                     </div>
                   </div>
@@ -392,7 +394,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
         <div className="space-y-2">
           {recentTxs.length === 0 ? (
             <div className="py-8 text-center text-slate-500 text-xs">
-              {language === 'bn' ? 'কোনো লেনদেন রেকর্ড পাওয়া যায়নি' : 'No personal transactions yet'}
+              {language === 'bn' ? 'কোনো লেনদেনের রেকর্ড পাওয়া যায়নি' : 'No personal transactions yet'}
             </div>
           ) : (
             recentTxs.map((tx) => {
@@ -452,10 +454,10 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
                     >
                       {isReceivable && `+${formatCurrency(tx.amount)}`}
                       {isPayable && `-${formatCurrency(tx.amount)}`}
-                      {isSettleRec && `-${formatCurrency(tx.amount)} (আদায়)`}
-                      {isSettlePaid && `-${formatCurrency(tx.amount)} (শোধ)`}
+                      {isSettleRec && `-${formatCurrency(tx.amount)} (${language === 'bn' ? 'আদায়' : 'Collected'})`}
+                      {isSettlePaid && `-${formatCurrency(tx.amount)} (${language === 'bn' ? 'শোধ' : 'Paid'})`}
                     </span>
-                    <span className="text-[11px] text-slate-500">{tx.paymentMethod || 'Cash'}</span>
+                    <span className="text-[11px] text-slate-500">{payLabel(tx.paymentMethod || 'Cash')}</span>
                   </div>
                 </div>
               );

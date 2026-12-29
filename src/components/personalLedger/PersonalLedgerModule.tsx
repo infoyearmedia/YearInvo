@@ -19,7 +19,7 @@ import { SettlePersonalDueModal } from './SettlePersonalDueModal';
 import { PersonalContactStatementModal } from './PersonalContactStatementModal';
 
 export const PersonalLedgerModule: React.FC = () => {
-  const { personalContacts, personalTransactions, language, t } = useApp();
+  const { personalContacts, personalTransactions, language, t, formatNumber } = useApp();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'receivable' | 'payable' | 'contacts' | 'history'>('overview');
 
@@ -94,7 +94,7 @@ export const PersonalLedgerModule: React.FC = () => {
               </h1>
               <p className="text-xs text-slate-400">
                 {language === 'bn'
-                  ? 'ব্যক্তিগত ঋণ প্রদান ও গ্রহণের সম্পূর্ণ স্বাধীন ডিজিটাল খাতা'
+                  ? 'ব্যক্তিগত ঋণ প্রদান ও গ্রহণের সম্পূর্ণ স্বাধীন খাতা'
                   : 'Personal money-lending and borrowing tracker, isolated from business'}
               </p>
             </div>
@@ -168,7 +168,7 @@ export const PersonalLedgerModule: React.FC = () => {
           <Users className="w-4 h-4" />
           <span>{language === 'bn' ? 'ব্যক্তি ও পরিচিতি' : 'Contacts'}</span>
           <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-slate-900 text-slate-400">
-            {personalContacts.length}
+            {formatNumber(personalContacts.length)}
           </span>
         </button>
 
@@ -181,9 +181,9 @@ export const PersonalLedgerModule: React.FC = () => {
           }`}
         >
           <Clock className="w-4 h-4" />
-          <span>{language === 'bn' ? 'লেনদেন ইতিহাস' : 'Transactions'}</span>
+          <span>{language === 'bn' ? 'লেনদেনের ইতিহাস' : 'Transactions'}</span>
           <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-slate-900 text-slate-400">
-            {personalTransactions.length}
+            {formatNumber(personalTransactions.length)}
           </span>
         </button>
       </div>

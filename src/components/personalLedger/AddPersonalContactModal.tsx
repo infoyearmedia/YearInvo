@@ -79,7 +79,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
       }
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Failed to save contact');
+      setError(language === 'bn' ? 'পরিচিতি সংরক্ষণ করা যায়নি' : err?.message || 'Failed to save contact');
     } finally {
       setIsSubmitting(false);
     }
@@ -98,7 +98,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
               <h3 className="text-lg font-bold text-white">
                 {initialContact
                   ? language === 'bn'
-                    ? 'ব্যক্তির তথ্য পরিবর্তন'
+                    ? 'ব্যক্তির তথ্য বদলান'
                     : 'Edit Person Details'
                   : language === 'bn'
                   ? 'নতুন ব্যক্তি যোগ করুন'
@@ -109,7 +109,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
               </p>
             </div>
           </div>
-          <button aria-label="Close"
+          <button aria-label={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
@@ -177,7 +177,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {language === 'bn' ? 'বিশেষ নোট (ঐচ্ছিক)' : 'Notes (Optional)'}
+              {language === 'bn' ? 'বিশেষ মন্তব্য (ঐচ্ছিক)' : 'Notes (Optional)'}
             </label>
             <div className="relative">
               <FileText className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />
@@ -185,7 +185,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder={language === 'bn' ? 'ব্যক্তি বা লেনদেন সম্পর্কিত কোনো বিশেষ নোট' : 'Any additional notes or relation details'}
+                placeholder={language === 'bn' ? 'ব্যক্তি বা লেনদেন সম্পর্কিত কোনো বিশেষ মন্তব্য' : 'Any additional notes or relation details'}
                 className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
               />
             </div>

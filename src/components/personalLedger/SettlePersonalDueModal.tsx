@@ -74,7 +74,7 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
       onSuccess?.();
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Failed to settle balance');
+      setError(language === 'bn' ? 'হিসাব শোধ করা যায়নি' : err?.message || 'Failed to settle balance');
     } finally {
       setIsSubmitting(false);
     }
@@ -99,7 +99,7 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
               {contact.name} {contact.phone ? `(${contact.phone})` : ''}
             </p>
           </div>
-          <button aria-label="Close"
+          <button aria-label={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
@@ -184,7 +184,7 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                {language === 'bn' ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}
+                {language === 'bn' ? 'পরিশোধের মাধ্যম' : 'Payment Method'}
               </label>
               <div className="relative">
                 <CreditCard className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -193,12 +193,12 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   className="w-full bg-slate-950/60 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-orange-500"
                 >
-                  <option value="Cash">নগদ (Cash)</option>
-                  <option value="bKash">বিকাশ (bKash)</option>
-                  <option value="Nagad">নগদ (Nagad)</option>
-                  <option value="Rocket">রকেট (Rocket)</option>
-                  <option value="Bank">ব্যাংক (Bank)</option>
-                  <option value="Other">অন্যান্য (Other)</option>
+                  <option value="Cash">{language === 'bn' ? 'নগদ' : 'Cash'}</option>
+                  <option value="bKash">{language === 'bn' ? 'বিকাশ' : 'bKash'}</option>
+                  <option value="Nagad">{language === 'bn' ? 'নগদ মোবাইল ব্যাংকিং' : 'Nagad'}</option>
+                  <option value="Rocket">{language === 'bn' ? 'রকেট' : 'Rocket'}</option>
+                  <option value="Bank">{language === 'bn' ? 'ব্যাংক' : 'Bank'}</option>
+                  <option value="Other">{language === 'bn' ? 'অন্যান্য' : 'Other'}</option>
                 </select>
               </div>
             </div>
@@ -206,7 +206,7 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {language === 'bn' ? 'নোট / মন্তব্য' : 'Note / Remarks'}
+              {language === 'bn' ? 'মন্তব্য' : 'Note / Remarks'}
             </label>
             <div className="relative">
               <FileText className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />

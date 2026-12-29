@@ -218,6 +218,31 @@ export const PayrollView: React.FC = () => {
     salaryAdjustments: contextSalaryAdjustments,
     saveSalaryAdjustments: contextSaveSalaryAdjustments,
   } = useApp();
+  const isBn = language === 'bn';
+  // Stored values (department/status/salary type/method) stay English
+  // in the data; only their display is mapped.
+  const deptLabel = (d?: string) =>
+    isBn
+      ? ({ 'Sales & POS': 'বিক্রয় ও পিওএস', Operations: 'পরিচালনা', Inventory: 'মজুদ', Accounts: 'হিসাব', 'Kitchen / Service': 'রান্নাঘর / সেবা', 'General Staff': 'সাধারণ কর্মী' } as Record<string, string>)[d || ''] || d || ''
+      : d || '';
+  const statusLabel = (s?: string) =>
+    isBn
+      ? ({ Active: 'সক্রিয়', 'On Leave': 'ছুটিতে', Terminated: 'চাকরিচ্যুত', Paid: 'পরিশোধিত', 'Partially Paid': 'আংশিক পরিশোধিত', Pending: 'অপেক্ষমাণ' } as Record<string, string>)[s || ''] || s || ''
+      : s || '';
+  const salaryTypeLabel = (s?: string) =>
+    isBn
+      ? ({ Monthly: 'মাসিক', Weekly: 'সাপ্তাহিক', Daily: 'দৈনিক', Hourly: 'ঘণ্টাভিত্তিক', Custom: 'কাস্টম' } as Record<string, string>)[s || ''] || s || ''
+      : s || '';
+  const methodLabel = (m?: string) =>
+    isBn
+      ? ({ Cash: 'নগদ', 'Bank Transfer': 'ব্যাংক ট্রান্সফার', bKash: 'bKash', Nagad: 'Nagad', Rocket: 'Rocket' } as Record<string, string>)[m || ''] || m || ''
+      : m || '';
+  const adjTypeLabel = (t?: string) =>
+    isBn
+      ? ({ advance: 'অগ্রিম', bonus: 'বোনাস', commission: 'কমিশন', overtime: 'অতিরিক্ত কাজ', deduction: 'কর্তন' } as Record<string, string>)[t || ''] || t || ''
+      : t || '';
+  const friendlyError = (raw: string | undefined, bnFallback: string, enFallback: string) =>
+    isBn ? bnFallback : raw || enFallback;
 
   // Synced with Supabase cloud state. Cache keys are scoped to the
   // STORE OWNER (a team member's payroll data belongs to the owner's
@@ -325,15 +350,15 @@ export const PayrollView: React.FC = () => {
 
   // Tenure calculation helper
   const calculateTenure = (joiningDateStr: string) => {
-    if (!joiningDateStr) return 'N/A';
+    if (!joiningDateStr) return isBn ? 'প্রযোজ্য নয়' : 'N/A';
     const start = new Date(joiningDateStr);
     const now = new Date();
     const diffMonths = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
-    if (diffMonths <= 0) return 'Joined this month';
+    if (diffMonths <= 0) return isBn ? 'এই মাসে যোগ দিয়েছেন' : 'Joined this month';
     const years = Math.floor(diffMonths / 12);
     const months = diffMonths % 12;
-    if (years === 0) return `${months} month${months > 1 ? 's' : ''}`;
-    return `${years} yr${years > 1 ? 's' : ''} ${months} mo${months > 1 ? 's' : ''}`;
+    if (years === 0) return isBn ? `${months} মাস` : `${months} month${months > 1 ? 's' : ''}`;
+    return isBn ? `${years} বছর ${months} মাস` : `${years} yr${years > 1 ? 's' : ''} ${months} mo${months > 1 ? 's' : ''}`;
   };
 
   // Open Employee Modal
@@ -375,7 +400,7 @@ export const PayrollView: React.FC = () => {
     e.preventDefault();
     if (isSavingEmployee) return;
     if (!empFullName.trim() || !empPhone.trim()) {
-      alert('Please enter employee name and phone number.');
+      alert(isBn ? 'কর্মচারীর নাম ও ফোন নম্বর দিন।' : 'Please enter employee name and phone number.');
       return;
     }
     setIsSavingEmployee(true);
@@ -409,7 +434,7 @@ export const PayrollView: React.FC = () => {
         fullName: empFullName.trim(),
         phone: empPhone.trim(),
         email: empEmail.trim(),
-        jobTitle: empJobTitle.trim() || 'Staff',
+        jobTitle: empJobTitle.trim() || (isBn ? 'কর্মী' : 'Staff'),
         department: empDepartment,
         role: empRole,
         joiningDate: empJoiningDate,
@@ -424,7 +449,7 @@ export const PayrollView: React.FC = () => {
 
     setIsEmployeeModalOpen(false);
     } catch (err: any) {
-      alert(`Could not save the employee: ${err?.message || 'Please try again.'}`);
+      alert(friendlyError(err?.message, 'কর্মচারী সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', `Could not save the employee: ${err?.message || 'Please try again.'}`));
     } finally {
       setIsSavingEmployee(false);
     }
@@ -432,12 +457,12 @@ export const PayrollView: React.FC = () => {
 
   const handleDeleteEmployee = async (id: string, name: string) => {
     if (isSavingEmployee) return;
-    if (confirm(`Are you sure you want to remove employee "${name}"?`)) {
+    if (confirm(isBn ? `আপনি কি নিশ্চিত যে কর্মচারী "${name}"-কে মুছতে চান?` : `Are you sure you want to remove employee "${name}"?`)) {
       setIsSavingEmployee(true);
       try {
         await saveEmployees(employees.filter((e) => e.id !== id));
       } catch (err: any) {
-        alert(`Could not remove the employee: ${err?.message || 'Please try again.'}`);
+        alert(friendlyError(err?.message, 'কর্মচারীকে মোছা যায়নি। আবার চেষ্টা করুন।', `Could not remove the employee: ${err?.message || 'Please try again.'}`));
       } finally {
         setIsSavingEmployee(false);
       }
@@ -548,14 +573,13 @@ export const PayrollView: React.FC = () => {
     e.preventDefault();
     if (!selectedEmployeeForPay || isProcessingPayment) return;
     if (duplicatePeriodPayments.length > 0) {
-      const isBn = language === 'bn';
       if ((selectedEmployeeForPay.salaryType || 'Monthly') === 'Monthly') {
         // One salary record per employee per month: a second record is
         // almost always an accidental double payment. Top-ups belong
         // on the existing record (edit it — it tracks remaining due).
         alert(
           isBn
-            ? `সতর্কতা: ${selectedEmployeeForPay.fullName}-এর ${payPeriod} মাসের বেতন ইতিমধ্যে দেওয়া হয়েছে (${formatMoney(duplicatePeriodPaidTotal)})। একই মাসে দ্বিতীয়বার বেতন দেওয়া বন্ধ করা হয়েছে। বাকি টাকা দিতে হলে আগের পেমেন্টটি এডিট করুন।`
+            ? `সতর্কতা: ${selectedEmployeeForPay.fullName}-এর ${payPeriod} মাসের বেতন ইতিমধ্যে দেওয়া হয়েছে (${formatMoney(duplicatePeriodPaidTotal)})। একই মাসে দ্বিতীয়বার বেতন দেওয়া বন্ধ করা হয়েছে। বাকি টাকা দিতে হলে আগের পরিশোধটি সম্পাদনা করুন।`
             : `Blocked: ${selectedEmployeeForPay.fullName} already has a salary payment for ${payPeriod} (${formatMoney(duplicatePeriodPaidTotal)} paid). A second monthly payment would double-pay them. Edit the existing payment instead to pay any remaining amount.`
         );
         return;
@@ -564,7 +588,7 @@ export const PayrollView: React.FC = () => {
       // once in a month — warn and require explicit confirmation.
       const proceed = confirm(
         isBn
-          ? `সতর্কতা: ${selectedEmployeeForPay.fullName}-এর ${payPeriod} মাসে ইতিমধ্যে ${duplicatePeriodPayments.length}টি পেমেন্ট আছে (মোট ${formatMoney(duplicatePeriodPaidTotal)})। এটি কি সত্যিই আলাদা আরেকটি পেমেন্ট?`
+          ? `সতর্কতা: ${selectedEmployeeForPay.fullName}-এর ${payPeriod} মাসে ইতিমধ্যে ${duplicatePeriodPayments.length}টি পরিশোধ আছে (মোট ${formatMoney(duplicatePeriodPaidTotal)})। এটি কি সত্যিই আলাদা আরেকটি পরিশোধ?`
           : `Warning: ${selectedEmployeeForPay.fullName} already has ${duplicatePeriodPayments.length} payment(s) in ${payPeriod} totalling ${formatMoney(duplicatePeriodPaidTotal)}. Is this really a separate additional payment?`
       );
       if (!proceed) return;
@@ -596,7 +620,7 @@ export const PayrollView: React.FC = () => {
       date: paymentDateStr,
       method: payPaymentMethod,
       note: payNotes,
-      paidBy: user?.ownerName || 'Owner',
+      paidBy: user?.ownerName || (isBn ? 'মালিক' : 'Owner'),
     };
 
     // Editing applies every field — period, base, bonus, overtime,
@@ -654,16 +678,20 @@ export const PayrollView: React.FC = () => {
       const delta = totalPaid - linkedTotal;
       if (delta > 0) {
         await addExpense({
-          title: `Salary Payment - ${selectedEmployeeForPay.fullName} (${payPeriod})`,
+          title: isBn ? `বেতন পরিশোধ - ${selectedEmployeeForPay.fullName} (${payPeriod})` : `Salary Payment - ${selectedEmployeeForPay.fullName} (${payPeriod})`,
           category: 'Salary',
           amount: delta,
           currency: displayCurrency,
           date: paymentDateStr,
-          note:
-            `Net cash salary payment for ${selectedEmployeeForPay.fullName} (${payPeriod}). ` +
-            `Gross salary ${grossSalary}, advance deducted ${advanceDeductionClamped} ` +
-            `(already expensed when the advance was paid), net payable ${calculatedNetSalary}. ` +
-            `Method: ${payPaymentMethod}`,
+          note: isBn
+            ? `${selectedEmployeeForPay.fullName}-এর নিট নগদ বেতন পরিশোধ (${payPeriod})। ` +
+              `মোট বেতন ${grossSalary}, অগ্রিম কর্তন ${advanceDeductionClamped} ` +
+              `(অগ্রিম দেওয়ার সময়ই খরচ ধরা হয়েছে), নিট পরিশোধযোগ্য ${calculatedNetSalary}। ` +
+              `মাধ্যম: ${methodLabel(payPaymentMethod)}`
+            : `Net cash salary payment for ${selectedEmployeeForPay.fullName} (${payPeriod}). ` +
+              `Gross salary ${grossSalary}, advance deducted ${advanceDeductionClamped} ` +
+              `(already expensed when the advance was paid), net payable ${calculatedNetSalary}. ` +
+              `Method: ${payPaymentMethod}`,
           paymentMethod: payPaymentMethod,
           expenseReferenceId: paymentId,
         });
@@ -697,8 +725,10 @@ export const PayrollView: React.FC = () => {
       // reconciles the linked expense, so tell the user exactly that
       // instead of silently leaving a half-synced payment.
       alert(
-        `Payment could not be fully saved: ${err?.message || 'Please try again.'} ` +
-          'If the payment appears in the list, edit it and save again to finish syncing its expense.'
+        isBn
+          ? 'পরিশোধটি পুরোপুরি সংরক্ষণ করা যায়নি। তালিকায় পরিশোধটি দেখা গেলে সম্পাদনা করে আবার সংরক্ষণ করুন, যাতে এর খরচ মিলে যায়।'
+          : `Payment could not be fully saved: ${err?.message || 'Please try again.'} ` +
+            'If the payment appears in the list, edit it and save again to finish syncing its expense.'
       );
     } finally {
       setIsProcessingPayment(false);
@@ -710,7 +740,7 @@ export const PayrollView: React.FC = () => {
     e.preventDefault();
     if (isSavingAdjustment) return;
     if (!adjEmployeeId || adjAmount <= 0) {
-      alert('Please select an employee and enter a valid amount.');
+      alert(isBn ? 'একজন কর্মচারী বেছে নিন ও সঠিক পরিমাণ দিন।' : 'Please select an employee and enter a valid amount.');
       return;
     }
     setIsSavingAdjustment(true);
@@ -720,7 +750,7 @@ export const PayrollView: React.FC = () => {
       type: adjType,
       amount: adjAmount,
       currency: displayCurrency,
-      reason: adjReason.trim() || `${adjType.toUpperCase()} Record`,
+      reason: adjReason.trim() || (isBn ? `${adjTypeLabel(adjType)} রেকর্ড` : `${adjType.toUpperCase()} Record`),
       date: adjDate,
       // Period-scoped to the month the advance was actually paid, so it
       // settles against that month's (or a later) salary only.
@@ -741,12 +771,12 @@ export const PayrollView: React.FC = () => {
         const emp = employees.find((e) => e.id === adjEmployeeId);
         try {
           await addExpense({
-            title: `Salary Advance - ${emp?.fullName || 'Staff'}`,
+            title: isBn ? `বেতন অগ্রিম - ${emp?.fullName || 'কর্মী'}` : `Salary Advance - ${emp?.fullName || 'Staff'}`,
             category: 'Salary',
             amount: adjAmount,
             currency: displayCurrency,
             date: adjDate,
-            note: `Salary advance paid to ${emp?.fullName || 'Staff'} (expensed once here; deducted from net salary payment later, not expensed again). Reason: ${adjReason}`,
+            note: isBn ? `${emp?.fullName || 'কর্মী'}-কে বেতন অগ্রিম দেওয়া হয়েছে (এখানে একবার খরচ ধরা হয়েছে; পরে নিট বেতন পরিশোধ থেকে কাটা হবে, আবার খরচ ধরা হবে না)। কারণ: ${adjReason}` : `Salary advance paid to ${emp?.fullName || 'Staff'} (expensed once here; deducted from net salary payment later, not expensed again). Reason: ${adjReason}`,
             paymentMethod: 'Cash',
             expenseReferenceId: newAdj.id,
           });
@@ -759,7 +789,7 @@ export const PayrollView: React.FC = () => {
 
       setIsAdjustmentModalOpen(false);
     } catch (err: any) {
-      alert(`Could not save the adjustment: ${err?.message || 'Please try again.'}`);
+      alert(friendlyError(err?.message, 'সমন্বয় সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', `Could not save the adjustment: ${err?.message || 'Please try again.'}`));
     } finally {
       setIsSavingAdjustment(false);
     }
@@ -806,15 +836,15 @@ export const PayrollView: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                Workforce Compensation
+                {isBn ? 'কর্মীবাহিনীর পারিশ্রমিক' : 'Workforce Compensation'}
               </span>
             </div>
             <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
               <DollarSign className="w-6 h-6 text-emerald-400" />
-              <span>Employee Salary & Payroll</span>
+              <span>{isBn ? 'কর্মচারী বেতন ও পে-রোল' : 'Employee Salary & Payroll'}</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              Track staff compensation, base salaries, overtime calculations, advances, partial disbursements, and detailed payslips.
+              {isBn ? 'কর্মীদের পারিশ্রমিক, মূল বেতন, অতিরিক্ত কাজের হিসাব, অগ্রিম, আংশিক পরিশোধ ও বিস্তারিত বেতন স্লিপ অনুসরণ করুন।' : 'Track staff compensation, base salaries, overtime calculations, advances, partial disbursements, and detailed payslips.'}
             </p>
           </div>
 
@@ -825,7 +855,7 @@ export const PayrollView: React.FC = () => {
               className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Receipt className="w-4 h-4 text-amber-400" />
-              <span>Record Advance / Bonus</span>
+              <span>{isBn ? 'অগ্রিম / বোনাস লিখুন' : 'Record Advance / Bonus'}</span>
             </button>
 
             <button
@@ -833,7 +863,7 @@ export const PayrollView: React.FC = () => {
               className="px-4 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-xl shadow-md shadow-[#ff5c01]/20 transition-all flex items-center gap-2 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>Add Employee</span>
+              <span>{isBn ? 'কর্মচারী যোগ করুন' : 'Add Employee'}</span>
             </button>
           </div>
         </div>
@@ -842,7 +872,7 @@ export const PayrollView: React.FC = () => {
         <div className="flex items-center justify-between mt-6 pt-5 border-t border-slate-800/80">
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-slate-400" />
-            <span className="text-xs font-semibold text-slate-300">Select Payroll Period:</span>
+            <span className="text-xs font-semibold text-slate-300">{isBn ? 'বেতনের সময়কাল বেছে নিন:' : 'Select Payroll Period:'}</span>
             <input
               type="month"
               value={selectedMonth}
@@ -860,7 +890,7 @@ export const PayrollView: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Overview
+              {isBn ? 'সারসংক্ষেপ' : 'Overview'}
             </button>
             <button
               onClick={() => setActivePayrollTab('employees')}
@@ -870,7 +900,7 @@ export const PayrollView: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Employees ({employees.length})
+              {isBn ? 'কর্মচারী' : 'Employees'} ({employees.length})
             </button>
             <button
               onClick={() => setActivePayrollTab('process')}
@@ -880,7 +910,7 @@ export const PayrollView: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Disburse Salary
+              {isBn ? 'বেতন পরিশোধ' : 'Disburse Salary'}
             </button>
             <button
               onClick={() => setActivePayrollTab('advances')}
@@ -890,7 +920,7 @@ export const PayrollView: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Advances & Bonuses
+              {isBn ? 'অগ্রিম ও বোনাস' : 'Advances & Bonuses'}
             </button>
             <button
               onClick={() => setActivePayrollTab('reports')}
@@ -900,7 +930,7 @@ export const PayrollView: React.FC = () => {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              History & Payslips
+              {isBn ? 'ইতিহাস ও বেতন স্লিপ' : 'History & Payslips'}
             </button>
           </div>
         </div>
@@ -910,53 +940,53 @@ export const PayrollView: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-semibold">Total Monthly Payroll</span>
+            <span className="text-xs font-semibold">{isBn ? 'মোট মাসিক বেতন' : 'Total Monthly Payroll'}</span>
             <DollarSign className="w-4 h-4 text-blue-400" />
           </div>
           <p className="text-xl font-bold text-white mt-1">
             {formatMoney(totalMonthlyPayrollExpected)}
           </p>
           <span className="text-[11px] text-slate-400 mt-0.5 block">
-            {activeEmployees} active employees
+            {activeEmployees} {isBn ? 'জন সক্রিয় কর্মচারী' : 'active employees'}
           </span>
         </div>
 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-semibold text-emerald-400">Paid This Month</span>
+            <span className="text-xs font-semibold text-emerald-400">{isBn ? 'এই মাসে পরিশোধিত' : 'Paid This Month'}</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
           <p className="text-xl font-bold text-emerald-400 mt-1">
             {formatMoney(totalPaidThisMonth)}
           </p>
           <span className="text-[11px] text-emerald-500/80 mt-0.5 block">
-            Disbursed in {selectedMonth}
+            {isBn ? `${selectedMonth}-এ পরিশোধিত` : `Disbursed in ${selectedMonth}`}
           </span>
         </div>
 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-semibold text-amber-400">Pending Salary</span>
+            <span className="text-xs font-semibold text-amber-400">{isBn ? 'অপেক্ষমাণ বেতন' : 'Pending Salary'}</span>
             <AlertCircle className="w-4 h-4 text-amber-400" />
           </div>
           <p className="text-xl font-bold text-amber-400 mt-1">
             {formatMoney(Math.max(0, totalMonthlyPayrollExpected - totalPaidThisMonth))}
           </p>
           <span className="text-[11px] text-amber-500/80 mt-0.5 block">
-            Pending disbursements
+            {isBn ? 'অপেক্ষমাণ পরিশোধ' : 'Pending disbursements'}
           </span>
         </div>
 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 mb-1">
-            <span className="text-xs font-semibold text-purple-400">Unsettled Advances</span>
+            <span className="text-xs font-semibold text-purple-400">{isBn ? 'অমীমাংসিত অগ্রিম' : 'Unsettled Advances'}</span>
             <Receipt className="w-4 h-4 text-purple-400" />
           </div>
           <p className="text-xl font-bold text-purple-400 mt-1">
             {formatMoney(totalUnsettledAdvances)}
           </p>
           <span className="text-[11px] text-purple-400/80 mt-0.5 block">
-            {formatMoney(totalAdvancesThisMonth)} advanced in {selectedMonth}
+            {formatMoney(totalAdvancesThisMonth)} {isBn ? `${selectedMonth}-এ অগ্রিম দেওয়া` : `advanced in ${selectedMonth}`}
           </span>
         </div>
       </div>
@@ -969,13 +999,13 @@ export const PayrollView: React.FC = () => {
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-[#ff5c01]" />
-                <span>Current Month Payroll Status ({selectedMonth})</span>
+                <span>{isBn ? 'চলতি মাসের বেতনের অবস্থা' : 'Current Month Payroll Status'} ({selectedMonth})</span>
               </h3>
               <button
                 onClick={() => setActivePayrollTab('process')}
                 className="text-xs font-bold text-[#ff5c01] hover:underline"
               >
-                Disburse All →
+                {isBn ? 'সব পরিশোধ করুন →' : 'Disburse All →'}
               </button>
             </div>
 
@@ -994,7 +1024,7 @@ export const PayrollView: React.FC = () => {
                       <div>
                         <h4 className="text-xs font-bold text-white">{emp.fullName}</h4>
                         <p className="text-[11px] text-slate-400">
-                          {emp.jobTitle} • {emp.department} • Base: {formatMoney(emp.baseSalary)}
+                          {emp.jobTitle} • {deptLabel(emp.department)} • {isBn ? 'মূল:' : 'Base:'} {formatMoney(emp.baseSalary)}
                         </p>
                       </div>
                     </div>
@@ -1009,7 +1039,7 @@ export const PayrollView: React.FC = () => {
                             : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                         }`}
                       >
-                        {isPaid ? 'PAID' : isPartial ? 'PARTIAL' : 'PENDING'}
+                        {isPaid ? (isBn ? 'পরিশোধিত' : 'PAID') : isPartial ? (isBn ? 'আংশিক' : 'PARTIAL') : isBn ? 'অপেক্ষমাণ' : 'PENDING'}
                       </span>
 
                       {payment ? (
@@ -1019,7 +1049,7 @@ export const PayrollView: React.FC = () => {
                           </p>
                           {payment.remainingAmount > 0 && (
                             <p className="text-[11px] text-amber-400">
-                              Due: {formatMoney(payment.remainingAmount)}
+                              {isBn ? 'বকেয়া:' : 'Due:'} {formatMoney(payment.remainingAmount)}
                             </p>
                           )}
                         </div>
@@ -1028,7 +1058,7 @@ export const PayrollView: React.FC = () => {
                           onClick={() => openPaySalaryModal(emp)}
                           className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                         >
-                          Pay Salary
+                          {isBn ? 'বেতন দিন' : 'Pay Salary'}
                         </button>
                       )}
                     </div>
@@ -1043,24 +1073,24 @@ export const PayrollView: React.FC = () => {
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm">
               <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
                 <Calculator className="w-4 h-4 text-emerald-400" />
-                <span>Monthly Compensation Breakdown</span>
+                <span>{isBn ? 'মাসিক পারিশ্রমিকের বিবরণ' : 'Monthly Compensation Breakdown'}</span>
               </h3>
 
               <div className="space-y-2.5 text-xs">
                 <div className="flex items-center justify-between text-slate-300 py-1.5 border-b border-slate-800">
-                  <span>Gross Base Salaries:</span>
+                  <span>{isBn ? 'মোট মূল বেতন:' : 'Gross Base Salaries:'}</span>
                   <span className="font-bold text-white">{formatMoney(totalMonthlyPayrollExpected)}</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-300 py-1.5 border-b border-slate-800">
-                  <span>Total Bonuses:</span>
+                  <span>{isBn ? 'মোট বোনাস:' : 'Total Bonuses:'}</span>
                   <span className="font-bold text-emerald-400">+{formatMoney(totalBonusesThisMonth)}</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-300 py-1.5 border-b border-slate-800">
-                  <span>Total Advances / Deductions:</span>
+                  <span>{isBn ? 'মোট অগ্রিম / কর্তন:' : 'Total Advances / Deductions:'}</span>
                   <span className="font-bold text-rose-400">-{formatMoney(totalDeductionsThisMonth + totalAdvancesThisMonth)}</span>
                 </div>
                 <div className="flex items-center justify-between text-slate-200 py-2 font-bold text-sm bg-slate-850 px-2 rounded-lg mt-2">
-                  <span>Total Net Paid:</span>
+                  <span>{isBn ? 'মোট নিট পরিশোধিত:' : 'Total Net Paid:'}</span>
                   <span className="text-emerald-400">{formatMoney(totalPaidThisMonth)}</span>
                 </div>
               </div>
@@ -1069,7 +1099,7 @@ export const PayrollView: React.FC = () => {
             {/* Quick Links Card */}
             <div className="bg-gradient-to-br from-slate-900 to-slate-850 border border-slate-800 rounded-2xl p-5">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                Smart Payroll Actions
+                {isBn ? 'স্মার্ট বেতন কাজ' : 'Smart Payroll Actions'}
               </h4>
               <div className="space-y-2">
                 <button
@@ -1078,7 +1108,7 @@ export const PayrollView: React.FC = () => {
                 >
                   <span className="flex items-center gap-2">
                     <UserPlus className="w-4 h-4 text-[#ff5c01]" />
-                    <span>Add New Staff Employee</span>
+                    <span>{isBn ? 'নতুন কর্মী যোগ করুন' : 'Add New Staff Employee'}</span>
                   </span>
                   <ChevronRight className="w-4 h-4 text-slate-500" />
                 </button>
@@ -1088,7 +1118,7 @@ export const PayrollView: React.FC = () => {
                 >
                   <span className="flex items-center gap-2">
                     <Receipt className="w-4 h-4 text-amber-400" />
-                    <span>Disburse Salary Advance</span>
+                    <span>{isBn ? 'বেতন অগ্রিম দিন' : 'Disburse Salary Advance'}</span>
                   </span>
                   <ChevronRight className="w-4 h-4 text-slate-500" />
                 </button>
@@ -1108,7 +1138,7 @@ export const PayrollView: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search employee by name, ID or phone..."
+                placeholder={isBn ? 'নাম, আইডি বা ফোন দিয়ে কর্মচারী খুঁজুন...' : 'Search employee by name, ID or phone...'}
                 className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#ff5c01]"
               />
             </div>
@@ -1119,12 +1149,12 @@ export const PayrollView: React.FC = () => {
                 onChange={(e) => setDepartmentFilter(e.target.value)}
                 className="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#ff5c01] cursor-pointer"
               >
-                <option value="all">All Departments</option>
-                <option value="Sales & POS">Sales & POS</option>
-                <option value="Operations">Operations</option>
-                <option value="Inventory">Inventory</option>
-                <option value="Accounts">Accounts</option>
-                <option value="Kitchen / Service">Kitchen / Service</option>
+                <option value="all">{isBn ? 'সব বিভাগ' : 'All Departments'}</option>
+                <option value="Sales & POS">{deptLabel('Sales & POS')}</option>
+                <option value="Operations">{deptLabel('Operations')}</option>
+                <option value="Inventory">{deptLabel('Inventory')}</option>
+                <option value="Accounts">{deptLabel('Accounts')}</option>
+                <option value="Kitchen / Service">{deptLabel('Kitchen / Service')}</option>
               </select>
 
               <select
@@ -1132,10 +1162,10 @@ export const PayrollView: React.FC = () => {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="bg-slate-800 border border-slate-700 text-xs text-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#ff5c01] cursor-pointer"
               >
-                <option value="all">All Status</option>
-                <option value="Active">Active</option>
-                <option value="On Leave">On Leave</option>
-                <option value="Terminated">Terminated</option>
+                <option value="all">{isBn ? 'সব অবস্থা' : 'All Status'}</option>
+                <option value="Active">{statusLabel('Active')}</option>
+                <option value="On Leave">{statusLabel('On Leave')}</option>
+                <option value="Terminated">{statusLabel('Terminated')}</option>
               </select>
             </div>
           </div>
@@ -1145,12 +1175,12 @@ export const PayrollView: React.FC = () => {
             <table className="w-full text-left text-xs text-slate-300">
               <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
                 <tr>
-                  <th className="py-3 px-4">Employee</th>
-                  <th className="py-3 px-4">Job Title & Dept</th>
-                  <th className="py-3 px-4">Salary Structure</th>
-                  <th className="py-3 px-4">Joining & Tenure</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{isBn ? 'কর্মচারী' : 'Employee'}</th>
+                  <th className="py-3 px-4">{isBn ? 'পদবি ও বিভাগ' : 'Job Title & Dept'}</th>
+                  <th className="py-3 px-4">{isBn ? 'বেতন কাঠামো' : 'Salary Structure'}</th>
+                  <th className="py-3 px-4">{isBn ? 'যোগদান ও মেয়াদ' : 'Joining & Tenure'}</th>
+                  <th className="py-3 px-4">{isBn ? 'অবস্থা' : 'Status'}</th>
+                  <th className="py-3 px-4 text-right">{isBn ? 'কাজ' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
@@ -1167,14 +1197,14 @@ export const PayrollView: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <p className="font-semibold text-white">{emp.jobTitle}</p>
-                      <p className="text-slate-400 text-[11px]">{emp.department}</p>
+                      <p className="text-slate-400 text-[11px]">{deptLabel(emp.department)}</p>
                     </td>
                     <td className="py-3 px-4">
                       <p className="font-bold text-emerald-400 text-sm">
                         {formatMoney(emp.baseSalary)}
                       </p>
                       <span className="text-[11px] text-slate-400 uppercase font-semibold">
-                        {emp.salaryType}
+                        {salaryTypeLabel(emp.salaryType)}
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -1193,7 +1223,7 @@ export const PayrollView: React.FC = () => {
                             : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                         }`}
                       >
-                        {emp.status}
+                        {statusLabel(emp.status)}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -1202,19 +1232,19 @@ export const PayrollView: React.FC = () => {
                           onClick={() => openPaySalaryModal(emp)}
                           className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow-xs cursor-pointer"
                         >
-                          Disburse
+                          {isBn ? 'পরিশোধ করুন' : 'Disburse'}
                         </button>
                         <button
                           onClick={() => openEditEmployeeModal(emp)}
                           className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer"
-                          title="Edit" aria-label="Edit"
+                          title={isBn ? 'সম্পাদনা করুন' : 'Edit'} aria-label={isBn ? 'সম্পাদনা করুন' : 'Edit'}
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => handleDeleteEmployee(emp.id, emp.fullName)}
                           className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg cursor-pointer"
-                          title="Delete" aria-label="Delete"
+                          title={isBn ? 'মুছুন' : 'Delete'} aria-label={isBn ? 'মুছুন' : 'Delete'}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1234,10 +1264,10 @@ export const PayrollView: React.FC = () => {
           <div className="flex items-center justify-between mb-2">
             <div>
               <h3 className="text-base font-bold text-white">
-                Salary Disbursement Sheet ({selectedMonth})
+                {isBn ? 'বেতন পরিশোধের তালিকা' : 'Salary Disbursement Sheet'} ({selectedMonth})
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Process monthly payouts, compute overtime and deduct advances with automatic expense logging.
+                {isBn ? 'মাসিক পরিশোধ করুন, অতিরিক্ত কাজের হিসাব করুন ও স্বয়ংক্রিয় খরচ লেখাসহ অগ্রিম কাটুন।' : 'Process monthly payouts, compute overtime and deduct advances with automatic expense logging.'}
               </p>
             </div>
           </div>
@@ -1271,24 +1301,24 @@ export const PayrollView: React.FC = () => {
                             : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                         }`}
                       >
-                        {isPaid ? 'PAID' : isPartial ? 'PARTIAL' : 'PENDING'}
+                        {isPaid ? (isBn ? 'পরিশোধিত' : 'PAID') : isPartial ? (isBn ? 'আংশিক' : 'PARTIAL') : isBn ? 'অপেক্ষমাণ' : 'PENDING'}
                       </span>
                     </div>
 
                     <div className="space-y-1.5 py-2.5 border-y border-slate-800 text-xs">
                       <div className="flex justify-between text-slate-300">
-                        <span>Base Salary:</span>
+                        <span>{isBn ? 'মূল বেতন:' : 'Base Salary:'}</span>
                         <span className="font-bold text-white">{formatMoney(emp.baseSalary)}</span>
                       </div>
                       {payment && (
                         <>
                           <div className="flex justify-between text-emerald-400">
-                            <span>Paid Amount:</span>
+                            <span>{isBn ? 'পরিশোধিত পরিমাণ:' : 'Paid Amount:'}</span>
                             <span className="font-bold">{formatMoney(payment.paidAmount)}</span>
                           </div>
                           {payment.remainingAmount > 0 && (
                             <div className="flex justify-between text-amber-400">
-                              <span>Remaining Due:</span>
+                              <span>{isBn ? 'অবশিষ্ট বকেয়া:' : 'Remaining Due:'}</span>
                               <span className="font-bold">{formatMoney(payment.remainingAmount)}</span>
                             </div>
                           )}
@@ -1304,17 +1334,17 @@ export const PayrollView: React.FC = () => {
                         className="px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Print Payslip</span>
+                        <span>{isBn ? 'বেতন স্লিপ ছাপুন' : 'Print Payslip'}</span>
                       </button>
                     ) : (
-                      <span className="text-[11px] text-slate-500 italic">No disbursement yet</span>
+                      <span className="text-[11px] text-slate-500 italic">{isBn ? 'এখনো পরিশোধ হয়নি' : 'No disbursement yet'}</span>
                     )}
 
                     <button
                       onClick={() => openPaySalaryModal(emp, payment)}
                       className="px-3.5 py-1.5 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-xs font-bold text-white shadow-xs cursor-pointer"
                     >
-                      {isPaid ? 'Add Adjustment' : isPartial ? 'Pay Remaining' : 'Disburse Salary'}
+                      {isPaid ? (isBn ? 'সমন্বয় যোগ করুন' : 'Add Adjustment') : isPartial ? (isBn ? 'বাকি পরিশোধ করুন' : 'Pay Remaining') : isBn ? 'বেতন পরিশোধ করুন' : 'Disburse Salary'}
                     </button>
                   </div>
                 </div>
@@ -1329,9 +1359,9 @@ export const PayrollView: React.FC = () => {
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold text-white">Staff Advances & Adjustments</h3>
+              <h3 className="text-base font-bold text-white">{isBn ? 'কর্মীদের অগ্রিম ও সমন্বয়' : 'Staff Advances & Adjustments'}</h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Record salary advances, festival bonuses, commissions, or disciplinary deductions.
+                {isBn ? 'বেতন অগ্রিম, উৎসব বোনাস, কমিশন বা শৃঙ্খলাজনিত কর্তন লিখুন।' : 'Record salary advances, festival bonuses, commissions, or disciplinary deductions.'}
               </p>
             </div>
             <button
@@ -1339,7 +1369,7 @@ export const PayrollView: React.FC = () => {
               className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Record New Advance</span>
+              <span>{isBn ? 'নতুন অগ্রিম লিখুন' : 'Record New Advance'}</span>
             </button>
           </div>
 
@@ -1347,13 +1377,13 @@ export const PayrollView: React.FC = () => {
             <table className="w-full text-left text-xs text-slate-300">
               <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
                 <tr>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Employee</th>
-                  <th className="py-3 px-4">Type</th>
-                  <th className="py-3 px-4">Reason / Notes</th>
-                  <th className="py-3 px-4">Amount</th>
-                  <th className="py-3 px-4">Settlement</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{isBn ? 'তারিখ' : 'Date'}</th>
+                  <th className="py-3 px-4">{isBn ? 'কর্মচারী' : 'Employee'}</th>
+                  <th className="py-3 px-4">{isBn ? 'ধরন' : 'Type'}</th>
+                  <th className="py-3 px-4">{isBn ? 'কারণ / নোট' : 'Reason / Notes'}</th>
+                  <th className="py-3 px-4">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                  <th className="py-3 px-4">{isBn ? 'মীমাংসা' : 'Settlement'}</th>
+                  <th className="py-3 px-4 text-right">{isBn ? 'কাজ' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
@@ -1363,7 +1393,7 @@ export const PayrollView: React.FC = () => {
                     <tr key={adj.id} className="hover:bg-slate-800/40 transition-colors">
                       <td className="py-3 px-4 text-slate-400">{adj.date}</td>
                       <td className="py-3 px-4 font-bold text-white">
-                        {emp?.fullName || 'Unknown Employee'}
+                        {emp?.fullName || (isBn ? 'অজানা কর্মচারী' : 'Unknown Employee')}
                       </td>
                       <td className="py-3 px-4">
                         <span
@@ -1375,7 +1405,7 @@ export const PayrollView: React.FC = () => {
                               : 'bg-rose-500/10 text-rose-400'
                           }`}
                         >
-                          {adj.type}
+                          {adjTypeLabel(adj.type)}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-slate-300">{adj.reason}</td>
@@ -1389,15 +1419,15 @@ export const PayrollView: React.FC = () => {
                             const unsettledAmt = Math.max(0, adj.amount - settledAmt);
                             return unsettledAmt <= 0 ? (
                               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400">
-                                Settled
+                                {isBn ? 'মীমাংসিত' : 'Settled'}
                               </span>
                             ) : settledAmt > 0 ? (
                               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400">
-                                {formatMoney(unsettledAmt)} unsettled
+                                {formatMoney(unsettledAmt)} {isBn ? 'অমীমাংসিত' : 'unsettled'}
                               </span>
                             ) : (
                               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400">
-                                Unsettled
+                                {isBn ? 'অমীমাংসিত' : 'Unsettled'}
                               </span>
                             );
                           })()
@@ -1407,18 +1437,20 @@ export const PayrollView: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-right">
                         <button
-                          aria-label={`Delete adjustment for ${emp?.fullName || 'employee'}`}
+                          aria-label={isBn ? `${emp?.fullName || 'কর্মচারী'}-এর সমন্বয় মুছুন` : `Delete adjustment for ${emp?.fullName || 'employee'}`}
                           disabled={deletingAdjustmentId === adj.id}
                           onClick={async () => {
                             if (deletingAdjustmentId) return;
                             const settledAmt = settledById.get(adj.id) || 0;
                             if (adj.type === 'advance' && settledAmt > 0) {
                               alert(
-                                'This advance has already been settled against a salary payment, so it cannot be deleted. Edit that salary payment first to release the settlement.'
+                                isBn
+                                  ? 'এই অগ্রিম ইতিমধ্যে বেতন পরিশোধের সঙ্গে মীমাংসিত, তাই মোছা যাবে না। মীমাংসা ছাড়াতে প্রথমে সেই বেতন পরিশোধ সম্পাদনা করুন।'
+                                  : 'This advance has already been settled against a salary payment, so it cannot be deleted. Edit that salary payment first to release the settlement.'
                               );
                               return;
                             }
-                            if (confirm('Delete this adjustment record?')) {
+                            if (confirm(isBn ? 'এই সমন্বয় রেকর্ড মুছবেন?' : 'Delete this adjustment record?')) {
                               setDeletingAdjustmentId(adj.id);
                               try {
                                 // Remove the linked expense FIRST (awaited):
@@ -1428,7 +1460,7 @@ export const PayrollView: React.FC = () => {
                                 if (linked) await deleteExpense(linked.id);
                                 await saveSalaryAdjustments(salaryAdjustments.filter((a) => a.id !== adj.id));
                               } catch (err: any) {
-                                alert(`Could not delete the adjustment: ${err?.message || 'Please try again.'}`);
+                                alert(friendlyError(err?.message, 'সমন্বয় মোছা যায়নি। আবার চেষ্টা করুন।', `Could not delete the adjustment: ${err?.message || 'Please try again.'}`));
                               } finally {
                                 setDeletingAdjustmentId(null);
                               }
@@ -1453,9 +1485,9 @@ export const PayrollView: React.FC = () => {
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-bold text-white">Disbursement Archive & Payslips</h3>
+              <h3 className="text-base font-bold text-white">{isBn ? 'পরিশোধের সংরক্ষণ ও বেতন স্লিপ' : 'Disbursement Archive & Payslips'}</h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Past transaction receipts and official employee payslip generator.
+                {isBn ? 'আগের লেনদেনের রসিদ ও আনুষ্ঠানিক কর্মচারী বেতন স্লিপ তৈরি।' : 'Past transaction receipts and official employee payslip generator.'}
               </p>
             </div>
           </div>
@@ -1464,15 +1496,15 @@ export const PayrollView: React.FC = () => {
             <table className="w-full text-left text-xs text-slate-300">
               <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
                 <tr>
-                  <th className="py-3 px-4">Period</th>
-                  <th className="py-3 px-4">Employee</th>
-                  <th className="py-3 px-4">Base Salary</th>
-                  <th className="py-3 px-4">Bonus / OT</th>
-                  <th className="py-3 px-4">Deductions</th>
-                  <th className="py-3 px-4">Net Salary</th>
-                  <th className="py-3 px-4">Paid</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Payslip</th>
+                  <th className="py-3 px-4">{isBn ? 'সময়কাল' : 'Period'}</th>
+                  <th className="py-3 px-4">{isBn ? 'কর্মচারী' : 'Employee'}</th>
+                  <th className="py-3 px-4">{isBn ? 'মূল বেতন' : 'Base Salary'}</th>
+                  <th className="py-3 px-4">{isBn ? 'বোনাস / অতিরিক্ত কাজ' : 'Bonus / OT'}</th>
+                  <th className="py-3 px-4">{isBn ? 'কর্তন' : 'Deductions'}</th>
+                  <th className="py-3 px-4">{isBn ? 'নিট বেতন' : 'Net Salary'}</th>
+                  <th className="py-3 px-4">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
+                  <th className="py-3 px-4">{isBn ? 'অবস্থা' : 'Status'}</th>
+                  <th className="py-3 px-4 text-right">{isBn ? 'বেতন স্লিপ' : 'Payslip'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
@@ -1497,7 +1529,7 @@ export const PayrollView: React.FC = () => {
                             : 'bg-amber-500/10 text-amber-400'
                         }`}
                       >
-                        {pay.status}
+                        {statusLabel(pay.status)}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -1506,7 +1538,7 @@ export const PayrollView: React.FC = () => {
                         className="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-semibold flex items-center gap-1 ml-auto cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />
-                        <span>Payslip</span>
+                        <span>{isBn ? 'বেতন স্লিপ' : 'Payslip'}</span>
                       </button>
                     </td>
                   </tr>
@@ -1524,10 +1556,10 @@ export const PayrollView: React.FC = () => {
             <div className="p-6 border-b border-slate-800 flex items-center justify-between">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <UserPlus className="w-5 h-5 text-[#ff5c01]" />
-                <span>{editingEmployee ? 'Edit Employee Profile' : 'Add New Staff Employee'}</span>
+                <span>{editingEmployee ? (isBn ? 'কর্মচারী প্রোফাইল সম্পাদনা করুন' : 'Edit Employee Profile') : isBn ? 'নতুন কর্মী যোগ করুন' : 'Add New Staff Employee'}</span>
               </h2>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsEmployeeModalOpen(false)}
                 className="p-2 text-slate-400 hover:text-white rounded-xl"
               >
@@ -1540,49 +1572,49 @@ export const PayrollView: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Employee ID *
+                      {isBn ? 'কর্মচারী আইডি *' : 'Employee ID *'}
                     </label>
                     <input
                       type="text"
                       required
                       value={empId}
                       onChange={(e) => setEmpId(e.target.value)}
-                      placeholder="e.g. EMP-001"
+                      placeholder={isBn ? 'যেমন: ০০১' : 'e.g. EMP-001'}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Full Name *
+                      {isBn ? 'পূর্ণ নাম *' : 'Full Name *'}
                     </label>
                     <input
                       type="text"
                       required
                       value={empFullName}
                       onChange={(e) => setEmpFullName(e.target.value)}
-                      placeholder="e.g. Tanvir Ahmed"
+                      placeholder={isBn ? 'যেমন: তানভীর আহমেদ' : 'e.g. Tanvir Ahmed'}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Phone Number *
+                      {isBn ? 'ফোন নম্বর *' : 'Phone Number *'}
                     </label>
                     <input
                       type="text"
                       required
                       value={empPhone}
                       onChange={(e) => setEmpPhone(e.target.value)}
-                      placeholder="+880 1700 000000"
+                      placeholder={isBn ? '+৮৮০ ১৭০০ ০০০০০০' : '+880 1700 000000'}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Email Address (Optional)
+                      {isBn ? 'ইমেইল ঠিকানা (ঐচ্ছিক)' : 'Email Address (Optional)'}
                     </label>
                     <input
                       type="email"
@@ -1595,39 +1627,39 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Job Title / Designation *
+                      {isBn ? 'পদবি *' : 'Job Title / Designation *'}
                     </label>
                     <input
                       type="text"
                       required
                       value={empJobTitle}
                       onChange={(e) => setEmpJobTitle(e.target.value)}
-                      placeholder="e.g. Store Manager, Cashier"
+                      placeholder={isBn ? 'যেমন: স্টোর ম্যানেজার, ক্যাশিয়ার' : 'e.g. Store Manager, Cashier'}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Department
+                      {isBn ? 'বিভাগ' : 'Department'}
                     </label>
                     <select
                       value={empDepartment}
                       onChange={(e) => setEmpDepartment(e.target.value)}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01] cursor-pointer"
                     >
-                      <option value="Sales & POS">Sales & POS</option>
-                      <option value="Operations">Operations</option>
-                      <option value="Inventory">Inventory</option>
-                      <option value="Accounts">Accounts</option>
-                      <option value="Kitchen / Service">Kitchen / Service</option>
-                      <option value="General Staff">General Staff</option>
+                      <option value="Sales & POS">{deptLabel('Sales & POS')}</option>
+                      <option value="Operations">{deptLabel('Operations')}</option>
+                      <option value="Inventory">{deptLabel('Inventory')}</option>
+                      <option value="Accounts">{deptLabel('Accounts')}</option>
+                      <option value="Kitchen / Service">{deptLabel('Kitchen / Service')}</option>
+                      <option value="General Staff">{deptLabel('General Staff')}</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Joining Date *
+                      {isBn ? 'যোগদানের তারিখ *' : 'Joining Date *'}
                     </label>
                     <input
                       type="date"
@@ -1640,24 +1672,24 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Salary Structure Type
+                      {isBn ? 'বেতন কাঠামোর ধরন' : 'Salary Structure Type'}
                     </label>
                     <select
                       value={empSalaryType}
                       onChange={(e) => setEmpSalaryType(e.target.value as SalaryType)}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01] cursor-pointer"
                     >
-                      <option value="Monthly">Monthly Salary</option>
-                      <option value="Weekly">Weekly Wage</option>
-                      <option value="Daily">Daily Rate</option>
-                      <option value="Hourly">Hourly Rate</option>
-                      <option value="Custom">Custom / Commission</option>
+                      <option value="Monthly">{isBn ? 'মাসিক বেতন' : 'Monthly Salary'}</option>
+                      <option value="Weekly">{isBn ? 'সাপ্তাহিক মজুরি' : 'Weekly Wage'}</option>
+                      <option value="Daily">{isBn ? 'দৈনিক হার' : 'Daily Rate'}</option>
+                      <option value="Hourly">{isBn ? 'ঘণ্টাভিত্তিক হার' : 'Hourly Rate'}</option>
+                      <option value="Custom">{isBn ? 'কাস্টম / কমিশন' : 'Custom / Commission'}</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Base Salary Amount ({displayCurrency}) *
+                      {isBn ? 'মূল বেতনের পরিমাণ' : 'Base Salary Amount'} ({displayCurrency}) *
                     </label>
                     <input
                       type="number"
@@ -1671,29 +1703,29 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Employee Status
+                      {isBn ? 'কর্মচারীর অবস্থা' : 'Employee Status'}
                     </label>
                     <select
                       value={empStatus}
                       onChange={(e) => setEmpStatus(e.target.value as EmployeeStatus)}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01] cursor-pointer"
                     >
-                      <option value="Active">Active</option>
-                      <option value="On Leave">On Leave</option>
-                      <option value="Terminated">Terminated / Inactive</option>
+                      <option value="Active">{statusLabel('Active')}</option>
+                      <option value="On Leave">{statusLabel('On Leave')}</option>
+                      <option value="Terminated">{isBn ? 'চাকরিচ্যুত / নিষ্ক্রিয়' : 'Terminated / Inactive'}</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Notes / Comments
+                    {isBn ? 'নোট / মন্তব্য' : 'Notes / Comments'}
                   </label>
                   <textarea
                     rows={2}
                     value={empNotes}
                     onChange={(e) => setEmpNotes(e.target.value)}
-                    placeholder="Additional details, emergency contacts..."
+                    placeholder={isBn ? 'অতিরিক্ত বিবরণ, জরুরি যোগাযোগ...' : 'Additional details, emergency contacts...'}
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                   />
                 </div>
@@ -1705,14 +1737,14 @@ export const PayrollView: React.FC = () => {
                   onClick={() => setIsEmployeeModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingEmployee}
                   className="px-5 py-2 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-[#ff5c01]/20 cursor-pointer"
                 >
-                  {isSavingEmployee ? 'Saving…' : editingEmployee ? 'Save Changes' : 'Add Employee'}
+                  {isSavingEmployee ? (isBn ? 'সংরক্ষণ করা হচ্ছে…' : 'Saving…') : editingEmployee ? (isBn ? 'পরিবর্তন সংরক্ষণ করুন' : 'Save Changes') : isBn ? 'কর্মচারী যোগ করুন' : 'Add Employee'}
                 </button>
               </div>
             </form>
@@ -1728,14 +1760,14 @@ export const PayrollView: React.FC = () => {
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-emerald-400" />
-                  <span>Salary Payment — {selectedEmployeeForPay.fullName}</span>
+                  <span>{isBn ? 'বেতন পরিশোধ' : 'Salary Payment'} — {selectedEmployeeForPay.fullName}</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Period: {payPeriod} • Designation: {selectedEmployeeForPay.jobTitle}
+                  {isBn ? 'সময়কাল:' : 'Period:'} {payPeriod} • {isBn ? 'পদবি:' : 'Designation:'} {selectedEmployeeForPay.jobTitle}
                 </p>
               </div>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsPayModalOpen(false)}
                 className="p-2 text-slate-400 hover:text-white rounded-xl"
               >
@@ -1750,7 +1782,7 @@ export const PayrollView: React.FC = () => {
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>
                       {language === 'bn'
-                        ? `এই কর্মচারীর ${payPeriod} মাসের পেমেন্ট ইতিমধ্যে আছে (মোট দেওয়া ${formatMoney(duplicatePeriodPaidTotal)})।${(selectedEmployeeForPay.salaryType || 'Monthly') === 'Monthly' ? ' মাসিক বেতন একই মাসে দ্বিতীয়বার দেওয়া যাবে না — আগের পেমেন্টটি এডিট করুন।' : ' সেভ করার আগে নিশ্চিত করা হবে।'}`
+                        ? `এই কর্মচারীর ${payPeriod} মাসের পেমেন্ট ইতিমধ্যে আছে (মোট দেওয়া ${formatMoney(duplicatePeriodPaidTotal)})।${(selectedEmployeeForPay.salaryType || 'Monthly') === 'Monthly' ? ' মাসিক বেতন একই মাসে দ্বিতীয়বার দেওয়া যাবে না — আগের পরিশোধটি সম্পাদনা করুন।' : ' সংরক্ষণের আগে নিশ্চিত করা হবে।'}`
                         : `This employee already has a payment for ${payPeriod} (${formatMoney(duplicatePeriodPaidTotal)} paid).${(selectedEmployeeForPay.salaryType || 'Monthly') === 'Monthly' ? ' A second monthly payment is blocked — edit the existing payment instead.' : ' You will be asked to confirm before saving.'}`}
                     </span>
                   </div>
@@ -1758,7 +1790,7 @@ export const PayrollView: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Base Salary ({displayCurrency})
+                      {isBn ? 'মূল বেতন' : 'Base Salary'} ({displayCurrency})
                     </label>
                     <input
                       type="number"
@@ -1770,7 +1802,7 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Bonus / Festival ({displayCurrency})
+                      {isBn ? 'বোনাস / উৎসব' : 'Bonus / Festival'} ({displayCurrency})
                     </label>
                     <input
                       type="number"
@@ -1783,7 +1815,7 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Overtime Hours
+                      {isBn ? 'অতিরিক্ত কাজের ঘণ্টা' : 'Overtime Hours'}
                     </label>
                     <input
                       type="number"
@@ -1800,7 +1832,7 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Overtime Rate / Hour
+                      {isBn ? 'প্রতি ঘণ্টায় অতিরিক্ত কাজের হার' : 'Overtime Rate / Hour'}
                     </label>
                     <input
                       type="number"
@@ -1816,7 +1848,7 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Overtime Amount ({displayCurrency})
+                      {isBn ? 'অতিরিক্ত কাজের পরিমাণ' : 'Overtime Amount'} ({displayCurrency})
                     </label>
                     <input
                       type="number"
@@ -1830,7 +1862,7 @@ export const PayrollView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Advance Deduction ({displayCurrency})
+                      {isBn ? 'অগ্রিম কর্তন' : 'Advance Deduction'} ({displayCurrency})
                     </label>
                     <input
                       type="number"
@@ -1843,17 +1875,19 @@ export const PayrollView: React.FC = () => {
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-rose-400 font-bold"
                     />
                     <span id="advance-deduction-hint" className="text-[11px] text-slate-400 mt-1 block">
-                      Unsettled advance balance: {formatMoney(unsettledAdvanceForPay)}
+                      {isBn ? 'অমীমাংসিত অগ্রিমের ব্যালেন্স:' : 'Unsettled advance balance:'} {formatMoney(unsettledAdvanceForPay)}
                       {existingPaymentRecord
-                        ? ` (+ ${formatMoney(existingPaymentRecord.advance || 0)} already deducted in this payment)`
+                        ? isBn
+                          ? ` (+ ${formatMoney(existingPaymentRecord.advance || 0)} এই পরিশোধে ইতিমধ্যে কাটা হয়েছে)`
+                          : ` (+ ${formatMoney(existingPaymentRecord.advance || 0)} already deducted in this payment)`
                         : ''}
-                      . Settled advances are never deducted again.
+                      {isBn ? '। মীমাংসিত অগ্রিম আর কখনো কাটা হয় না।' : '. Settled advances are never deducted again.'}
                     </span>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Other Deductions ({displayCurrency})
+                      {isBn ? 'অন্যান্য কর্তন' : 'Other Deductions'} ({displayCurrency})
                     </label>
                     <input
                       type="number"
@@ -1868,29 +1902,29 @@ export const PayrollView: React.FC = () => {
                 {/* Net Salary Calculation Box */}
                 <div className="bg-slate-850 border border-slate-800 rounded-xl p-4 space-y-2">
                   <div className="flex justify-between text-xs text-slate-300">
-                    <span>Base ({formatMoney(payBaseSalary)}) + Bonus ({formatMoney(payBonus)}) + Overtime ({formatMoney(calculatedOvertime)}) - Deductions ({formatMoney(payDeduction)})</span>
+                    <span>{isBn ? 'মূল' : 'Base'} ({formatMoney(payBaseSalary)}) + {isBn ? 'বোনাস' : 'Bonus'} ({formatMoney(payBonus)}) + {isBn ? 'অতিরিক্ত কাজ' : 'Overtime'} ({formatMoney(calculatedOvertime)}) - {isBn ? 'কর্তন' : 'Deductions'} ({formatMoney(payDeduction)})</span>
                     <span>{formatMoney(grossSalary)}</span>
                   </div>
                   <div className="flex justify-between text-xs font-semibold text-slate-200">
-                    <span>Total Salary Cost (Gross):</span>
+                    <span>{isBn ? 'মোট বেতন খরচ:' : 'Total Salary Cost (Gross):'}</span>
                     <span>{formatMoney(grossSalary)}</span>
                   </div>
                   <div className="flex justify-between text-xs text-rose-400">
-                    <span>Less Advance Already Paid (expensed when advance was given)</span>
+                    <span>{isBn ? 'বাদ: আগেই দেওয়া অগ্রিম (অগ্রিম দেওয়ার সময় খরচ ধরা হয়েছে)' : 'Less Advance Already Paid (expensed when advance was given)'}</span>
                     <span>-{formatMoney(advanceDeductionClamped)}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-slate-700">
-                    <span>Net Cash Payable Now:</span>
+                    <span>{isBn ? 'এখন নিট নগদ পরিশোধযোগ্য:' : 'Net Cash Payable Now:'}</span>
                     <span className="text-emerald-400">{formatMoney(calculatedNetSalary)}</span>
                   </div>
                   {previouslyPaid > 0 && (
                     <div className="flex justify-between text-xs text-slate-400">
-                      <span>Already Paid Against This Salary:</span>
+                      <span>{isBn ? 'এই বেতনের বিপরীতে ইতিমধ্যে পরিশোধিত:' : 'Already Paid Against This Salary:'}</span>
                       <span>{formatMoney(previouslyPaid)}</span>
                     </div>
                   )}
                   <p className="text-[11px] text-slate-400">
-                    Advance {formatMoney(advanceDeductionClamped)} + net cash {formatMoney(calculatedNetSalary)} = total salary cost {formatMoney(grossSalary)}. The advance is expensed once, when it was paid.
+                    {isBn ? `অগ্রিম ${formatMoney(advanceDeductionClamped)} + নিট নগদ ${formatMoney(calculatedNetSalary)} = মোট বেতন খরচ ${formatMoney(grossSalary)}। অগ্রিম দেওয়ার সময় একবারই খরচ ধরা হয়।` : `Advance ${formatMoney(advanceDeductionClamped)} + net cash ${formatMoney(calculatedNetSalary)} = total salary cost ${formatMoney(grossSalary)}. The advance is expensed once, when it was paid.`}
                   </p>
                 </div>
 
@@ -1898,7 +1932,7 @@ export const PayrollView: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Amount Paying Now ({displayCurrency}) *
+                      {isBn ? 'এখন পরিশোধের পরিমাণ' : 'Amount Paying Now'} ({displayCurrency}) *
                     </label>
                     <input
                       type="number"
@@ -1911,25 +1945,25 @@ export const PayrollView: React.FC = () => {
                     />
                     {remainingDue > 0 && (
                       <span className="text-[11px] text-amber-400 mt-1 block">
-                        Remaining balance of {formatMoney(remainingDue)} will be tracked as Partial.
+                        {isBn ? `${formatMoney(remainingDue)} অবশিষ্ট ব্যালেন্স আংশিক হিসেবে অনুসরণ করা হবে।` : `Remaining balance of ${formatMoney(remainingDue)} will be tracked as Partial.`}
                       </span>
                     )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Payment Method
+                      {isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}
                     </label>
                     <select
                       value={payPaymentMethod}
                       onChange={(e) => setPayPaymentMethod(e.target.value)}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01] cursor-pointer"
                     >
-                      <option value="Cash">Cash In Hand</option>
+                      <option value="Cash">{isBn ? 'হাতে নগদ' : 'Cash In Hand'}</option>
                       <option value="bKash">bKash</option>
                       <option value="Nagad">Nagad</option>
                       <option value="Rocket">Rocket</option>
-                      <option value="Bank Transfer">Bank Transfer</option>
+                      <option value="Bank Transfer">{methodLabel('Bank Transfer')}</option>
                     </select>
                   </div>
                 </div>
@@ -1943,9 +1977,9 @@ export const PayrollView: React.FC = () => {
                     className="rounded text-emerald-500 focus:ring-emerald-500"
                   />
                   <div className="text-xs">
-                    <p className="font-semibold text-white">Record Net Cash Paid as Business Expense (Salary)</p>
+                    <p className="font-semibold text-white">{isBn ? 'পরিশোধিত নিট নগদ ব্যবসায়িক খরচ (বেতন) হিসেবে লিখুন' : 'Record Net Cash Paid as Business Expense (Salary)'}</p>
                     <p className="text-slate-400 text-[11px]">
-                      Only the cash paid now is expensed here. The advance was already expensed when it was given, so total salary cost is counted once.
+                      {isBn ? 'এখানে শুধু এখন পরিশোধিত নগদ খরচ ধরা হয়। অগ্রিম দেওয়ার সময়ই খরচ ধরা হয়েছে, তাই মোট বেতন খরচ একবারই গণনা হয়।' : 'Only the cash paid now is expensed here. The advance was already expensed when it was given, so total salary cost is counted once.'}
                     </p>
                   </div>
                 </label>
@@ -1957,14 +1991,14 @@ export const PayrollView: React.FC = () => {
                   onClick={() => setIsPayModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={isProcessingPayment}
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-emerald-600/20 cursor-pointer"
                 >
-                  {isProcessingPayment ? 'Processing…' : `Confirm Disbursement (${formatMoney(payingNowClamped)})`}
+                  {isProcessingPayment ? (isBn ? 'প্রক্রিয়া হচ্ছে…' : 'Processing…') : isBn ? `পরিশোধ নিশ্চিত করুন (${formatMoney(payingNowClamped)})` : `Confirm Disbursement (${formatMoney(payingNowClamped)})`}
                 </button>
               </div>
             </form>
@@ -1979,10 +2013,10 @@ export const PayrollView: React.FC = () => {
             <div className="p-6 border-b border-slate-800 flex items-center justify-between">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <Receipt className="w-5 h-5 text-amber-400" />
-                <span>Record Advance / Adjustment</span>
+                <span>{isBn ? 'অগ্রিম / সমন্বয় লিখুন' : 'Record Advance / Adjustment'}</span>
               </h2>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsAdjustmentModalOpen(false)}
                 className="p-2 text-slate-400 hover:text-white rounded-xl"
               >
@@ -1994,7 +2028,7 @@ export const PayrollView: React.FC = () => {
               <div className="p-6 space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Select Employee *
+                    {isBn ? 'কর্মচারী বেছে নিন *' : 'Select Employee *'}
                   </label>
                   <select
                     required
@@ -2002,7 +2036,7 @@ export const PayrollView: React.FC = () => {
                     onChange={(e) => setAdjEmployeeId(e.target.value)}
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01] cursor-pointer"
                   >
-                    <option value="">-- Choose Employee --</option>
+                    <option value="">{isBn ? '-- কর্মচারী বেছে নিন --' : '-- Choose Employee --'}</option>
                     {employees.map((e) => (
                       <option key={e.id} value={e.id}>
                         {e.fullName} ({e.employeeId} - {e.jobTitle})
@@ -2014,23 +2048,23 @@ export const PayrollView: React.FC = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Adjustment Type
+                      {isBn ? 'সমন্বয়ের ধরন' : 'Adjustment Type'}
                     </label>
                     <select
                       value={adjType}
                       onChange={(e) => setAdjType(e.target.value as any)}
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01] cursor-pointer"
                     >
-                      <option value="advance">Salary Advance</option>
-                      <option value="bonus">Festival / Performance Bonus</option>
-                      <option value="commission">Sales Commission</option>
-                      <option value="deduction">Disciplinary Deduction</option>
+                      <option value="advance">{isBn ? 'বেতন অগ্রিম' : 'Salary Advance'}</option>
+                      <option value="bonus">{isBn ? 'উৎসব / কর্মদক্ষতা বোনাস' : 'Festival / Performance Bonus'}</option>
+                      <option value="commission">{isBn ? 'বিক্রয় কমিশন' : 'Sales Commission'}</option>
+                      <option value="deduction">{isBn ? 'শৃঙ্খলাজনিত কর্তন' : 'Disciplinary Deduction'}</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Amount ({displayCurrency}) *
+                      {isBn ? 'পরিমাণ' : 'Amount'} ({displayCurrency}) *
                     </label>
                     <input
                       type="number"
@@ -2045,7 +2079,7 @@ export const PayrollView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Date
+                    {isBn ? 'তারিখ' : 'Date'}
                   </label>
                   <input
                     type="date"
@@ -2057,13 +2091,13 @@ export const PayrollView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Reason / Description
+                    {isBn ? 'কারণ / বিবরণ' : 'Reason / Description'}
                   </label>
                   <textarea
                     rows={2}
                     value={adjReason}
                     onChange={(e) => setAdjReason(e.target.value)}
-                    placeholder="e.g. Emergency advance for family medical expenses..."
+                    placeholder={isBn ? 'যেমন: পরিবারের চিকিৎসা খরচের জন্য জরুরি অগ্রিম...' : 'e.g. Emergency advance for family medical expenses...'}
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white"
                   />
                 </div>
@@ -2075,14 +2109,14 @@ export const PayrollView: React.FC = () => {
                   onClick={() => setIsAdjustmentModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 hover:bg-slate-800"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingAdjustment}
                   className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-xs font-bold text-white shadow-md shadow-amber-600/20 cursor-pointer"
                 >
-                  {isSavingAdjustment ? 'Saving…' : 'Save Record'}
+                  {isSavingAdjustment ? (isBn ? 'সংরক্ষণ করা হচ্ছে…' : 'Saving…') : isBn ? 'রেকর্ড সংরক্ষণ করুন' : 'Save Record'}
                 </button>
               </div>
             </form>
@@ -2097,12 +2131,12 @@ export const PayrollView: React.FC = () => {
             <div className="flex items-center justify-between border-b pb-3">
               <div>
                 <h2 className="text-base font-black uppercase tracking-wider text-slate-900">
-                  {user?.brandName || 'YearInvo Store'}
+                  {user?.brandName || (isBn ? 'YearInvo স্টোর' : 'YearInvo Store')}
                 </h2>
-                <p className="text-xs text-slate-500">Official Salary Payslip</p>
+                <p className="text-xs text-slate-500">{isBn ? 'আনুষ্ঠানিক বেতন স্লিপ' : 'Official Salary Payslip'}</p>
               </div>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setPrintPayslipRecord(null)}
                 className="p-1 text-slate-400 hover:text-slate-700 print:hidden"
               >
@@ -2112,76 +2146,76 @@ export const PayrollView: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-2 text-xs py-2 border-b">
               <div>
-                <span className="text-slate-500">Employee Name:</span>
+                <span className="text-slate-500">{isBn ? 'কর্মচারীর নাম:' : 'Employee Name:'}</span>
                 <p className="font-bold">{printPayslipRecord.employeeName}</p>
               </div>
               <div>
-                <span className="text-slate-500">Pay Period:</span>
+                <span className="text-slate-500">{isBn ? 'বেতনের সময়কাল:' : 'Pay Period:'}</span>
                 <p className="font-bold">{printPayslipRecord.period}</p>
               </div>
               <div>
-                <span className="text-slate-500">Payment Date:</span>
-                <p className="font-bold">{printPayslipRecord.paymentDate || 'N/A'}</p>
+                <span className="text-slate-500">{isBn ? 'পরিশোধের তারিখ:' : 'Payment Date:'}</span>
+                <p className="font-bold">{printPayslipRecord.paymentDate || (isBn ? 'প্রযোজ্য নয়' : 'N/A')}</p>
               </div>
               <div>
-                <span className="text-slate-500">Payment Method:</span>
-                <p className="font-bold">{printPayslipRecord.paymentMethod}</p>
+                <span className="text-slate-500">{isBn ? 'পরিশোধের মাধ্যম:' : 'Payment Method:'}</span>
+                <p className="font-bold">{methodLabel(printPayslipRecord.paymentMethod)}</p>
               </div>
             </div>
 
             <div className="space-y-1.5 text-xs py-2">
               <div className="flex justify-between">
-                <span>Base Salary:</span>
+                <span>{isBn ? 'মূল বেতন:' : 'Base Salary:'}</span>
                 <span className="font-semibold">{formatMoney(printPayslipRecord.baseSalary)}</span>
               </div>
               {printPayslipRecord.bonus > 0 && (
                 <div className="flex justify-between text-emerald-600">
-                  <span>Bonus / Incentives:</span>
+                  <span>{isBn ? 'বোনাস / প্রণোদনা:' : 'Bonus / Incentives:'}</span>
                   <span className="font-semibold">+{formatMoney(printPayslipRecord.bonus)}</span>
                 </div>
               )}
               {printPayslipRecord.overtime > 0 && (
                 <div className="flex justify-between text-emerald-600">
-                  <span>Overtime:</span>
+                  <span>{isBn ? 'অতিরিক্ত কাজ:' : 'Overtime:'}</span>
                   <span className="font-semibold">+{formatMoney(printPayslipRecord.overtime)}</span>
                 </div>
               )}
               {printPayslipRecord.advance > 0 && (
                 <div className="flex justify-between text-rose-600">
-                  <span>Advance Deducted (already paid earlier):</span>
+                  <span>{isBn ? 'অগ্রিম কর্তন (আগেই পরিশোধিত):' : 'Advance Deducted (already paid earlier):'}</span>
                   <span className="font-semibold">-{formatMoney(printPayslipRecord.advance)}</span>
                 </div>
               )}
               {printPayslipRecord.deduction > 0 && (
                 <div className="flex justify-between text-rose-600">
-                  <span>Other Deductions:</span>
+                  <span>{isBn ? 'অন্যান্য কর্তন:' : 'Other Deductions:'}</span>
                   <span className="font-semibold">-{formatMoney(printPayslipRecord.deduction)}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm font-black border-t pt-2 mt-2">
-                <span>Net Cash Payable (after advance):</span>
+                <span>{isBn ? 'নিট নগদ পরিশোধযোগ্য (অগ্রিমের পর):' : 'Net Cash Payable (after advance):'}</span>
                 <span>{formatMoney(printPayslipRecord.netSalary)}</span>
               </div>
               <div className="flex justify-between text-sm font-black text-emerald-700">
-                <span>Amount Paid:</span>
+                <span>{isBn ? 'পরিশোধিত পরিমাণ:' : 'Amount Paid:'}</span>
                 <span>{formatMoney(printPayslipRecord.paidAmount)}</span>
               </div>
               {printPayslipRecord.remainingAmount > 0 && (
                 <div className="flex justify-between text-xs font-bold text-amber-700">
-                  <span>Remaining Balance:</span>
+                  <span>{isBn ? 'অবশিষ্ট ব্যালেন্স:' : 'Remaining Balance:'}</span>
                   <span>{formatMoney(printPayslipRecord.remainingAmount)}</span>
                 </div>
               )}
             </div>
 
             <div className="border-t pt-4 flex items-center justify-between text-xs print:hidden">
-              <span className="text-slate-400">System generated via YearInvo</span>
+              <span className="text-slate-400">{isBn ? 'YearInvo দিয়ে সিস্টেমে তৈরি' : 'System generated via YearInvo'}</span>
               <button
                 onClick={() => window.print()}
                 className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
-                <span>Print Document</span>
+                <span>{isBn ? 'নথি ছাপুন' : 'Print Document'}</span>
               </button>
             </div>
           </div>

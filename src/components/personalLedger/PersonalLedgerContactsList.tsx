@@ -41,6 +41,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
     deletePersonalContact,
     formatCurrency,
     language,
+    formatNumber,
   } = useApp();
 
   const [search, setSearch] = useState('');
@@ -118,11 +119,11 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
     const cleanPhone = phone.replace(/[^0-9]/g, '');
     let msg = '';
     if (balance > 0) {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(balance)}.\nধন্যবাদ।`;
+      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(balance)}।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, the current amount receivable from you is ${formatCurrency(balance)}.\nThank you.`;
     } else if (balance < 0) {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(balance))}.\nধন্যবাদ।`;
+      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(balance))}।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, your outstanding payable is ${formatCurrency(Math.abs(balance))}.\nThank you.`;
     } else {
-      msg = `নমস্কার / আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ${formatCurrency(0)}).\nধন্যবাদ।`;
+      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ${formatCurrency(0)})।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, there is no outstanding balance between us (settled ${formatCurrency(0)}).\nThank you.`;
     }
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
@@ -167,7 +168,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
           }`}
         >
-          {language === 'bn' ? 'সকল পরিচিতি' : 'All Contacts'} ({personalContacts.length})
+          {language === 'bn' ? 'সব পরিচিতি' : 'All Contacts'} ({formatNumber(personalContacts.length)})
         </button>
         <button
           onClick={() => setFilterTab('receivable')}
@@ -179,7 +180,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
         >
           <div className="w-2 h-2 rounded-full bg-emerald-500" />
           <span>{language === 'bn' ? 'আমি পাব (পাওনা)' : 'I Will Receive'}</span>
-          <span>({contactStats.filter((c) => c.netBalance > 0).length})</span>
+          <span>({formatNumber(contactStats.filter((c) => c.netBalance > 0).length)})</span>
         </button>
         <button
           onClick={() => setFilterTab('payable')}
@@ -191,7 +192,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
         >
           <div className="w-2 h-2 rounded-full bg-rose-500" />
           <span>{language === 'bn' ? 'আমি দেব (দেনা)' : 'I Will Pay'}</span>
-          <span>({contactStats.filter((c) => c.netBalance < 0).length})</span>
+          <span>({formatNumber(contactStats.filter((c) => c.netBalance < 0).length)})</span>
         </button>
         <button
           onClick={() => setFilterTab('settled')}
@@ -201,8 +202,8 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
           }`}
         >
-          {language === 'bn' ? 'পরিশোধিত (০ স্থিতি)' : `Settled (${formatCurrency(0)})`} (
-          {contactStats.filter((c) => c.netBalance === 0).length})
+          {language === 'bn' ? 'পরিশোধিত (শূন্য অবস্থা)' : `Settled (${formatCurrency(0)})`} (
+          {formatNumber(contactStats.filter((c) => c.netBalance === 0).length)})
         </button>
       </div>
 
@@ -212,11 +213,11 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
           <div className="col-span-full py-16 text-center bg-slate-900/40 border border-slate-800/80 rounded-2xl">
             <User className="w-12 h-12 text-slate-600 mx-auto mb-3 opacity-50" />
             <h4 className="text-sm font-bold text-white mb-1">
-              {language === 'bn' ? 'কোনো ব্যক্তি বা হিসাব পাওয়া যায়নি' : 'No contacts found'}
+              {language === 'bn' ? 'কোনো ব্যক্তি বা হিসাব পাওয়া যায়নি' : 'No contacts found'}
             </h4>
             <p className="text-xs text-slate-400 max-w-sm mx-auto mb-4">
               {language === 'bn'
-                ? 'ব্যক্তিগত খাতার পরিচিতি যোগ করতে উপরের বাটনে ক্লিক করুন।'
+                ? 'ব্যক্তিগত খাতার পরিচিতি যোগ করতে উপরের বোতামে ক্লিক করুন।'
                 : 'Click the button below to add your first personal ledger contact.'}
             </p>
             <button
@@ -266,7 +267,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                           </p>
                         ) : (
                           <p className="text-[11px] text-slate-500 mt-0.5">
-                            {language === 'bn' ? 'ফোন নম্বর নেই' : 'No phone'}
+                            {language === 'bn' ? 'মোবাইল নম্বর নেই' : 'No phone'}
                           </p>
                         )}
                       </div>
@@ -274,27 +275,27 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
 
                     <div className="flex items-center gap-1">
                       {contact.phone && (
-                        <button aria-label="WhatsApp"
+                        <button aria-label={language === 'bn' ? 'হোয়াটসঅ্যাপে বার্তা পাঠান' : 'WhatsApp'}
                           type="button"
                           onClick={() => handleWhatsApp(contact.phone, contact.name, netBalance)}
-                          title="WhatsApp"
+                          title={language === 'bn' ? 'হোয়াটসঅ্যাপে বার্তা পাঠান' : 'WhatsApp'}
                           className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-colors"
                         >
                           <MessageSquare className="w-4 h-4" />
                         </button>
                       )}
-                      <button aria-label="Edit Details"
+                      <button aria-label={language === 'bn' ? 'তথ্য বদলান' : 'Edit Details'}
                         type="button"
                         onClick={() => onOpenEditContact(contact)}
-                        title="Edit Details"
+                        title={language === 'bn' ? 'তথ্য বদলান' : 'Edit Details'}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button aria-label="Delete Person"
+                      <button aria-label={language === 'bn' ? 'ব্যক্তি মুছুন' : 'Delete Person'}
                         type="button"
                         onClick={() => handleDelete(contact.id, contact.name)}
-                        title="Delete Person"
+                        title={language === 'bn' ? 'ব্যক্তি মুছুন' : 'Delete Person'}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -324,10 +325,10 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                       <span className="text-slate-400 font-medium">
                         {isReceivable && (language === 'bn' ? 'আমি পাব' : 'I Will Receive')}
                         {isPayable && (language === 'bn' ? 'আমি দেব' : 'I Will Pay')}
-                        {isSettled && (language === 'bn' ? 'হিসাব ক্লিয়ার' : 'Settled')}
+                        {isSettled && (language === 'bn' ? 'হিসাব পরিষ্কার' : 'Settled')}
                       </span>
                       <span className="text-[11px] text-slate-500">
-                        {txCount} {language === 'bn' ? 'টি লেনদেন' : 'txs'}
+                        {formatNumber(txCount)} {language === 'bn' ? 'টি লেনদেন' : 'transactions'}
                       </span>
                     </div>
                     <div
@@ -367,14 +368,14 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                     className="flex-1 py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-1 transition-all active:scale-98"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>{language === 'bn' ? 'লেনদেন' : 'Add Tx'}</span>
+                    <span>{language === 'bn' ? 'লেনদেন যোগ করুন' : 'Add Transaction'}</span>
                   </button>
 
-                  <button aria-label="খতিয়ান / বিবরণী"
+                  <button aria-label={language === 'bn' ? 'খতিয়ান / বিবরণী' : 'Ledger / Statement'}
                     type="button"
                     onClick={() => onOpenStatement(contact)}
                     className="py-2 px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white text-xs font-bold transition-colors"
-                    title="খতিয়ান / বিবরণী"
+                    title={language === 'bn' ? 'খতিয়ান / বিবরণী' : 'Ledger / Statement'}
                   >
                     <FileText className="w-3.5 h-3.5" />
                   </button>

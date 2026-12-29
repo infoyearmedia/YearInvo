@@ -67,6 +67,7 @@ export const PosSystem: React.FC = () => {
     storeBaseCurrency,
     displayCurrencySymbol,
   } = appContext;
+  const isBn = language === 'bn';
 
   const plan = user?.subscriptionPlan || 'Free';
   const planExpiryRaw = (user as any)?.planExpiresAt || (user as any)?.expiryDate || (user as any)?.subscriptionExpiresAt;
@@ -125,7 +126,7 @@ export const PosSystem: React.FC = () => {
     };
     if (isDuplicateScan(lastScanRef.current, prod.id)) {
       showNotice(language === 'bn'
-        ? `⚠️ "${prod.name}" ইতিমধ্যে স্ক্যান হয়েছে — পরিমাণ (quantity) চেক করুন। ভুলে দুইবার স্ক্যান হলে দ্বিতীয়টি যোগ হয়নি।`
+        ? `⚠️ "${prod.name}" ইতিমধ্যে স্ক্যান হয়েছে — পরিমাণ যাচাই করুন। ভুলে দুইবার স্ক্যান হলে দ্বিতীয়টি যোগ হয়নি।`
         : `⚠️ "${prod.name}" already scanned — please check quantity. The accidental second scan was not added.`);
       return false;
     }
@@ -180,19 +181,19 @@ export const PosSystem: React.FC = () => {
           const result = findProductWithStoreCheck(products, code, currentStoreId);
 
           if (result.error === 'different_store') {
-            alert('Product not found in this store.');
+            alert(isBn ? 'এই দোকানে পণ্যটি পাওয়া যায়নি।' : 'Product not found in this store.');
           } else if (result.product) {
             const matchedProd = result.product;
             const todayStr = new Date().toISOString().split('T')[0];
             if (matchedProd.expiryDate && matchedProd.expiryDate <= todayStr) {
-              alert(`Product "${matchedProd.name}" has expired and cannot be sold.`);
+              alert(isBn ? `"${matchedProd.name}" পণ্যের মেয়াদ শেষ হয়ে গেছে, এটি বিক্রি করা যাবে না।` : `Product "${matchedProd.name}" has expired and cannot be sold.`);
             } else if (matchedProd.currentStock <= 0 || matchedProd.status === 'out_of_stock') {
-              alert(`Product "${matchedProd.name}" is out of stock!`);
+              alert(isBn ? `"${matchedProd.name}" পণ্যের স্টক শেষ!` : `Product "${matchedProd.name}" is out of stock!`);
             } else if (addScannedRef.current(matchedProd)) {
               playBeepSound();
             }
           } else {
-            alert(`Product not found for code: "${code}"`);
+            alert(isBn ? `এই কোডের কোনো পণ্য পাওয়া যায়নি: "${code}"` : `Product not found for code: "${code}"`);
           }
           barcodeBuffer = '';
         }
@@ -203,7 +204,7 @@ export const PosSystem: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [products, addToCart, user]);
+  }, [products, addToCart, user, language, storeOwnerId]);
 
   // Filter and sort Products (Valid products first, expired products last)
   const todayStr = new Date().toISOString().split('T')[0];
@@ -259,7 +260,7 @@ export const PosSystem: React.FC = () => {
       const prod = products.find((p) => p.id === id);
       if (prod) {
         if (prod.expiryDate && prod.expiryDate <= todayStr) {
-          alert(`Product "${prod.name}" has expired and cannot be sold.`);
+          alert(isBn ? `"${prod.name}" পণ্যের মেয়াদ শেষ হয়ে গেছে, এটি বিক্রি করা যাবে না।` : `Product "${prod.name}" has expired and cannot be sold.`);
         } else {
           addToCart(prod);
         }
@@ -332,7 +333,7 @@ export const PosSystem: React.FC = () => {
   const handleCheckout = async () => {
     if (isProcessing) return;
     if (cart.length === 0) {
-      alert('Cart is empty! Add products to proceed.');
+      alert(isBn ? 'কার্ট খালি! এগিয়ে যেতে পণ্য যোগ করুন।' : 'Cart is empty! Add products to proceed.');
       return;
     }
 
@@ -341,17 +342,17 @@ export const PosSystem: React.FC = () => {
       (item) => item.product.expiryDate && item.product.expiryDate <= todayStr
     );
     if (expiredItem) {
-      alert(`"${expiredItem.product.name}" has expired and cannot be sold. Please remove it from the cart.`);
+      alert(isBn ? `"${expiredItem.product.name}" পণ্যের মেয়াদ শেষ হয়ে গেছে, এটি বিক্রি করা যাবে না। কার্ট থেকে সরিয়ে ফেলুন।` : `"${expiredItem.product.name}" has expired and cannot be sold. Please remove it from the cart.`);
       return;
     }
 
     if (paymentMethod === 'Split' && splitParts.filter((part) => part.amount > 0).length < 2) {
-      alert('Split payment needs amounts in at least two methods (Cash, bKash/Mobile, Card).');
+      alert(isBn ? 'ভাগ করে পরিশোধের ক্ষেত্রে অন্তত দুটি মাধ্যমে টাকার পরিমাণ দিতে হবে (নগদ, bKash/মোবাইল ব্যাংকিং, কার্ড)।' : 'Split payment needs amounts in at least two methods (Cash, bKash/Mobile, Card).');
       return;
     }
 
     if (remainingDue > 0 && !selectedCustomerId) {
-      alert('A remaining due balance of ' + formatCurrency(remainingDue || 0) + ' requires choosing a registered customer! Please select or add a customer.');
+      alert(isBn ? formatCurrency(remainingDue || 0) + ' বাকি রাখতে হলে নিবন্ধিত গ্রাহক বেছে নিতে হবে! গ্রাহক বেছে নিন অথবা নতুন গ্রাহক যোগ করুন।' : 'A remaining due balance of ' + formatCurrency(remainingDue || 0) + ' requires choosing a registered customer! Please select or add a customer.');
       return;
     }
 
@@ -359,14 +360,14 @@ export const PosSystem: React.FC = () => {
       setIsProcessing(true);
       const sale = await checkoutPOS({
         customerId: selectedCustomerId || undefined,
-        customerName: selectedCustomerObj ? selectedCustomerObj.name : 'Walk-in Customer',
+        customerName: selectedCustomerObj ? selectedCustomerObj.name : (isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer'),
         customerPhone: selectedCustomerObj ? selectedCustomerObj.phone : undefined,
         discount: calculatedDiscount,
         tax: taxPercent,
         paymentMethod,
         cashReceived: numericPaid,
         note: paymentMethod === 'Split'
-          ? 'Split payment: ' + splitParts.filter((part) => part.amount > 0).map((part) => `${part.label} ${part.amount}`).join(', ')
+          ? (isBn ? 'ভাগ করে পরিশোধ: ' : 'Split payment: ') + splitParts.filter((part) => part.amount > 0).map((part) => `${isBn ? ({ Cash: 'নগদ', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', Card: 'কার্ড' } as Record<string, string>)[part.label] || part.label : part.label} ${part.amount}`).join(', ')
           : undefined,
       });
 
@@ -384,7 +385,7 @@ export const PosSystem: React.FC = () => {
       }
     } catch (err: any) {
       console.error('POS Checkout failed:', err);
-      alert(`Checkout failed: ${err?.message || 'Database error occurred. Transaction was not saved.'}`);
+      alert(isBn ? `বিক্রয় সম্পন্ন করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে। লেনদেনটি সংরক্ষণ করা হয়নি।'}` : `Checkout failed: ${err?.message || 'Database error occurred. Transaction was not saved.'}`);
     } finally {
       setIsProcessing(false);
     }
@@ -403,12 +404,12 @@ export const PosSystem: React.FC = () => {
       setIsAddCustModalOpen(false);
     } catch (err: any) {
       console.error('Failed to add customer:', err);
-      alert(`Failed to add customer: ${err?.message || 'Database error occurred'}`);
+      alert(isBn ? `গ্রাহক যোগ করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে'}` : `Failed to add customer: ${err?.message || 'Database error occurred'}`);
     }
   };
 
   return (
-    <DeviceAuthorizationGuard moduleName="POS Billing Terminal">
+    <DeviceAuthorizationGuard moduleName={isBn ? 'POS বিক্রয় কাউন্টার' : 'POS Billing Terminal'}>
       {scanNotice && (
         <div role="alert" className="mb-3 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-bold">
           {scanNotice}
@@ -450,24 +451,24 @@ export const PosSystem: React.FC = () => {
                   const currentStoreId = storeOwnerId || user?.brandName || '';
                   const result = findProductWithStoreCheck(products, searchQuery, currentStoreId);
                   if (result.error === 'different_store') {
-                    alert('Product not found in this store.');
+                    alert(isBn ? 'এই দোকানে পণ্যটি পাওয়া যায়নি।' : 'Product not found in this store.');
                   } else if (result.product) {
                     const matched = result.product;
                     const todayStr = new Date().toISOString().split('T')[0];
                     if (matched.expiryDate && matched.expiryDate <= todayStr) {
-                      alert(`Product "${matched.name}" has expired and cannot be sold.`);
+                      alert(isBn ? `"${matched.name}" পণ্যের মেয়াদ শেষ হয়ে গেছে, এটি বিক্রি করা যাবে না।` : `Product "${matched.name}" has expired and cannot be sold.`);
                     } else if (matched.currentStock <= 0 || matched.status === 'out_of_stock') {
-                      alert(`Product "${matched.name}" is out of stock!`);
+                      alert(isBn ? `"${matched.name}" পণ্যের স্টক শেষ!` : `Product "${matched.name}" is out of stock!`);
                     } else {
                       if (addScannedProduct(matched)) playBeepSound();
                       setSearchQuery('');
                     }
                   } else {
-                    alert(`Product not found for code: "${searchQuery.trim()}"`);
+                    alert(isBn ? `এই কোডের কোনো পণ্য পাওয়া যায়নি: "${searchQuery.trim()}"` : `Product not found for code: "${searchQuery.trim()}"`);
                   }
                 }
               }}
-              placeholder={t('searchPosPlaceholder') + " (or scan Barcode / QR)"}
+              placeholder={t('searchPosPlaceholder') + (isBn ? ' (অথবা বারকোড / QR স্ক্যান করুন)' : ' (or scan Barcode / QR)')}
               className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100 font-medium"
             />
           </div>
@@ -482,10 +483,10 @@ export const PosSystem: React.FC = () => {
                 ? 'bg-[#ff5c01]/10 text-[#ff5c01] border-[#ff5c01]/40'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
             }`}
-            title="Toggle Multi-Select Mode"
+            title={isBn ? 'একাধিক নির্বাচনের মোড চালু/বন্ধ করুন' : 'Toggle Multi-Select Mode'}
           >
             <CheckSquare className="w-4 h-4" />
-            <span className="hidden sm:inline">Multi-Select</span>
+            <span className="hidden sm:inline">{isBn ? 'একাধিক নির্বাচন' : 'Multi-Select'}</span>
             {selectedProductIds.length > 0 && (
               <span className="ml-1 px-1.5 py-0.2 bg-[#ff5c01] text-white rounded-full text-[11px] font-black">
                 {selectedProductIds.length}
@@ -496,7 +497,7 @@ export const PosSystem: React.FC = () => {
           <button
             onClick={() => {
               if (!isPremiumPlan) {
-                alert('Camera Barcode & QR Scanner is a Premium Plan feature. Please upgrade your subscription.');
+                alert(isBn ? 'ক্যামেরা বারকোড ও QR স্ক্যানার প্রিমিয়াম প্ল্যানের সুবিধা। অনুগ্রহ করে আপনার সাবস্ক্রিপশন আপগ্রেড করুন।' : 'Camera Barcode & QR Scanner is a Premium Plan feature. Please upgrade your subscription.');
                 return;
               }
               setIsScannerOpen(true);
@@ -508,12 +509,12 @@ export const PosSystem: React.FC = () => {
                   : 'bg-[#ff5c01] text-white hover:bg-[#e05100] shadow-md shadow-[#ff5c01]/20'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
             }`}
-            title={isPremiumPlan ? (lastScannedProduct ? 'Scan another product (One scan per session)' : 'Scan Barcode / QR Code') : 'Barcode & QR Scanner (Premium Feature)'}
+            title={isPremiumPlan ? (lastScannedProduct ? (isBn ? 'আরেকটি পণ্য স্ক্যান করুন (প্রতি বারে একটি স্ক্যান)' : 'Scan another product (One scan per session)') : (isBn ? 'বারকোড / QR কোড স্ক্যান করুন' : 'Scan Barcode / QR Code')) : (isBn ? 'বারকোড ও QR স্ক্যানার (প্রিমিয়াম সুবিধা)' : 'Barcode & QR Scanner (Premium Feature)')}
           >
             {isPremiumPlan ? <Camera className="w-4 h-4" /> : <Lock className="w-4 h-4 text-amber-500" />}
             <span className="hidden sm:inline">
               {lastScannedProduct
-                ? (language === 'bn' ? 'আরেকটি স্ক্যান করুন (Scan Again)' : 'Scan Again')
+                ? (language === 'bn' ? 'আরেকটি স্ক্যান করুন' : 'Scan Again')
                 : (t('scanBarcode') || 'Scan Barcode / QR')}
             </span>
           </button>
@@ -524,13 +525,13 @@ export const PosSystem: React.FC = () => {
         <div className="flex items-center justify-between px-3 py-1.5 mb-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 font-medium flex-wrap gap-2">
           <div className="flex items-center gap-1.5">
             <Scan className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-            <span>Scanner Ready (Barcode & QR / USB / Bluetooth)</span>
+            <span>{isBn ? 'স্ক্যানার প্রস্তুত (বারকোড ও QR / USB / ব্লুটুথ)' : 'Scanner Ready (Barcode & QR / USB / Bluetooth)'}</span>
           </div>
           <div className="flex items-center gap-2">
             <SyncStatusIndicator variant="pill" />
             <div className="flex items-center gap-1 text-[11px] text-emerald-500 font-bold">
               <Volume2 className="w-3 h-3" />
-              <span>Audio Beep On</span>
+              <span>{isBn ? 'শব্দ সংকেত চালু' : 'Audio Beep On'}</span>
             </div>
           </div>
         </div>
@@ -547,7 +548,7 @@ export const PosSystem: React.FC = () => {
               ) : (
                 <Square className="w-4 h-4 text-slate-400" />
               )}
-              <span>Select All ({filteredProducts.length})</span>
+              <span>{isBn ? 'সব নির্বাচন করুন' : 'Select All'} ({filteredProducts.length})</span>
             </button>
 
             <button
@@ -556,7 +557,7 @@ export const PosSystem: React.FC = () => {
               className="px-3 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-lg shadow-sm text-xs transition-all cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
-              <span>Add Selected ({selectedProductIds.length}) to Cart</span>
+              <span>{isBn ? `নির্বাচিত (${selectedProductIds.length}) কার্টে যোগ করুন` : `Add Selected (${selectedProductIds.length}) to Cart`}</span>
             </button>
           </div>
         )}
@@ -571,7 +572,7 @@ export const PosSystem: React.FC = () => {
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
-            All Items
+            {isBn ? 'সব পণ্য' : 'All Items'}
           </button>
           {categories.map((cat) => (
             <button
@@ -602,7 +603,7 @@ export const PosSystem: React.FC = () => {
                 key={prod.id}
                 onClick={(e) => {
                   if (isExpired) {
-                    alert('This product has expired and cannot be sold.');
+                    alert(isBn ? 'এই পণ্যের মেয়াদ শেষ হয়ে গেছে, এটি বিক্রি করা যাবে না।' : 'This product has expired and cannot be sold.');
                     return;
                   }
                   if (isMultiSelectMode) {
@@ -627,7 +628,7 @@ export const PosSystem: React.FC = () => {
                   onClick={(e) => {
                     if (isExpired) {
                       e.stopPropagation();
-                      alert('This product has expired and cannot be sold.');
+                      alert(isBn ? 'এই পণ্যের মেয়াদ শেষ হয়ে গেছে, এটি বিক্রি করা যাবে না।' : 'This product has expired and cannot be sold.');
                       return;
                     }
                     toggleSelectProduct(prod.id, e);
@@ -648,12 +649,12 @@ export const PosSystem: React.FC = () => {
                 {/* Status Badges: Expired vs Last Scanned vs In Cart */}
                 {isExpired ? (
                   <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-rose-600 text-white font-black text-[11px] uppercase shadow-sm tracking-wide">
-                    EXPIRED
+                    {isBn ? 'মেয়াদ শেষ' : 'EXPIRED'}
                   </div>
                 ) : isLastScanned ? (
                   <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black text-[11px] uppercase shadow-sm tracking-wide flex items-center gap-1">
                     <CheckCircle className="w-2.5 h-2.5" />
-                    SCANNED
+                    {isBn ? 'স্ক্যান হয়েছে' : 'SCANNED'}
                   </div>
                 ) : cartItem ? (
                   <div className="absolute top-2 right-2 z-10 px-2 py-0.5 rounded-full bg-emerald-500 text-white font-black text-[11px] shadow-sm">
@@ -692,14 +693,14 @@ export const PosSystem: React.FC = () => {
                       {formatCurrency(prod.sellingPrice)}
                     </span>
                     {!isExpired && (
-                      <button aria-label="Add to Cart"
+                      <button aria-label={isBn ? 'কার্টে যোগ করুন' : 'Add to Cart'}
                         onClick={(e) => {
                           e.stopPropagation();
                           addToCart(prod);
                           playBeepSound();
                         }}
                         className="p-1 rounded-md bg-[#ff5c01]/10 hover:bg-[#ff5c01] text-[#ff5c01] hover:text-white transition-colors"
-                        title="Add to Cart"
+                        title={isBn ? 'কার্টে যোগ করুন' : 'Add to Cart'}
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -766,7 +767,7 @@ export const PosSystem: React.FC = () => {
                       {isScannedItem && (
                         <span className="px-1.5 py-0.2 rounded text-[11px] font-black bg-emerald-600 text-white uppercase tracking-wider flex items-center gap-0.5">
                           <CheckCircle className="w-2.5 h-2.5" />
-                          Selected
+                          {isBn ? 'নির্বাচিত' : 'Selected'}
                         </span>
                       )}
                     </div>
@@ -779,7 +780,7 @@ export const PosSystem: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <button aria-label="Decrease quantity"
+                    <button aria-label={isBn ? 'পরিমাণ কমান' : 'Decrease quantity'}
                       onClick={() => updateCartQuantity(item.product.id, item.quantity - 1)}
                       className="p-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-600 cursor-pointer"
                     >
@@ -788,10 +789,10 @@ export const PosSystem: React.FC = () => {
                     <span className="w-5 text-center text-xs font-bold text-slate-800 dark:text-slate-100">
                       {item.quantity}
                     </span>
-                    <button aria-label="Increase quantity"
+                    <button aria-label={isBn ? 'পরিমাণ বাড়ান' : 'Increase quantity'}
                       onClick={() => {
                         if (isItemExpired) {
-                          alert('This product has expired and cannot be sold.');
+                          alert(isBn ? 'এই পণ্যের মেয়াদ শেষ হয়ে গেছে, এটি বিক্রি করা যাবে না।' : 'This product has expired and cannot be sold.');
                           return;
                         }
                         updateCartQuantity(item.product.id, item.quantity + 1);
@@ -803,7 +804,7 @@ export const PosSystem: React.FC = () => {
                     </button>
                   </div>
 
-                  <button aria-label="Delete"
+                  <button aria-label={isBn ? 'মুছে ফেলুন' : 'Delete'}
                     onClick={() => removeFromCart(item.product.id)}
                     className="p-1 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
                   >
@@ -821,11 +822,11 @@ export const PosSystem: React.FC = () => {
           {cart.length > 0 && (
             <div>
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-                Quick Cash Tender
+                {isBn ? 'দ্রুত নগদ পরিমাণ' : 'Quick Cash Tender'}
               </span>
               <div className="grid grid-cols-4 gap-1.5">
                 {[
-                  { label: 'Exact', amount: grandTotal },
+                  { label: isBn ? 'ঠিক পরিমাণ' : 'Exact', amount: grandTotal },
                   ...quickCashDenominations.map((amount) => ({ label: formatCurrency(amount), amount })),
                 ].map((tender, i) => (
                   <button
@@ -908,14 +909,14 @@ export const PosSystem: React.FC = () => {
           <div className="p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                Amount Paid ({symbol}):
+                {isBn ? 'পরিশোধিত পরিমাণ' : 'Amount Paid'} ({symbol}):
               </span>
               <input
                 type="number"
                 min="0"
                 value={paymentMethod === 'Split' ? splitTotal.toString() : paidAmountInput}
                 disabled={paymentMethod === 'Split'}
-                aria-label="Amount paid"
+                aria-label={isBn ? 'পরিশোধিত পরিমাণ' : 'Amount paid'}
                 onChange={(e) => setPaidAmountInput(e.target.value)}
                 placeholder={grandTotal.toString()}
                 className="w-28 px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-right font-black text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-[#ff5c01]"
@@ -923,26 +924,26 @@ export const PosSystem: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
-              <span className="font-semibold text-slate-600 dark:text-slate-400">Remaining Due (Credit):</span>
+              <span className="font-semibold text-slate-600 dark:text-slate-400">{isBn ? 'অবশিষ্ট বাকি:' : 'Remaining Due (Credit):'}</span>
               <span className={`font-black text-xs ${remainingDue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                 {formatCurrency((remainingDue || 0))}
               </span>
             </div>
 
             <div className="flex items-center justify-between text-[11px] pt-1">
-              <span className="text-slate-500">Invoice Status:</span>
+              <span className="text-slate-500">{isBn ? 'ইনভয়েসের অবস্থা:' : 'Invoice Status:'}</span>
               <span className={`px-2 py-0.2 rounded-full font-black text-[11px] ${
                 remainingDue > 0
                   ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                   : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
               }`}>
-                {remainingDue > 0 ? 'PARTIALLY PAID / DUE' : 'PAID IN FULL'}
+                {remainingDue > 0 ? (isBn ? 'আংশিক পরিশোধ / বাকি' : 'PARTIALLY PAID / DUE') : (isBn ? 'সম্পূর্ণ পরিশোধিত' : 'PAID IN FULL')}
               </span>
             </div>
 
             {changeReturn > 0 && (
               <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span className="font-medium text-slate-500">Change Return:</span>
+                <span className="font-medium text-slate-500">{isBn ? 'ফেরত দিতে হবে:' : 'Change Return:'}</span>
                 <span className="font-black text-amber-500">{formatCurrency((changeReturn || 0))}</span>
               </div>
             )}
@@ -953,11 +954,11 @@ export const PosSystem: React.FC = () => {
             <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('paymentMethod')}</span>
             <div className="grid grid-cols-5 gap-1.5">
               {[
-                { id: 'Cash', labelLines: ['Cash'], icon: Banknote },
-                { id: 'bKash/Mobile', labelLines: ['Mobile', 'Banking'], icon: Smartphone },
-                { id: 'Card', labelLines: ['Card'], icon: CreditCard },
-                { id: 'Due/Credit', labelLines: ['Due /', 'Credit'], icon: Tag },
-                { id: 'Split', labelLines: ['Split'], icon: Split },
+                { id: 'Cash', labelLines: isBn ? ['নগদ'] : ['Cash'], icon: Banknote },
+                { id: 'bKash/Mobile', labelLines: isBn ? ['মোবাইল', 'ব্যাংকিং'] : ['Mobile', 'Banking'], icon: Smartphone },
+                { id: 'Card', labelLines: isBn ? ['কার্ড'] : ['Card'], icon: CreditCard },
+                { id: 'Due/Credit', labelLines: isBn ? ['বাকি'] : ['Due /', 'Credit'], icon: Tag },
+                { id: 'Split', labelLines: isBn ? ['ভাগ করে'] : ['Split'], icon: Split },
               ].map((pm) => {
                 const isSelected = paymentMethod === pm.id;
                 const PmIcon = pm.icon;
@@ -989,11 +990,11 @@ export const PosSystem: React.FC = () => {
 
           {paymentMethod === 'Split' && (
             <div className="p-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">Split payment amounts ({symbol})</span>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">{isBn ? 'ভাগ করে পরিশোধের পরিমাণ' : 'Split payment amounts'} ({symbol})</span>
               {[
-                { label: 'Cash', value: splitCash, setValue: setSplitCash },
-                { label: 'bKash / Mobile', value: splitMobile, setValue: setSplitMobile },
-                { label: 'Card', value: splitCard, setValue: setSplitCard },
+                { label: isBn ? 'নগদ' : 'Cash', value: splitCash, setValue: setSplitCash },
+                { label: isBn ? 'bKash / মোবাইল ব্যাংকিং' : 'bKash / Mobile', value: splitMobile, setValue: setSplitMobile },
+                { label: isBn ? 'কার্ড' : 'Card', value: splitCard, setValue: setSplitCard },
               ].map((part) => (
                 <label key={part.label} className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <span>{part.label}</span>
@@ -1003,16 +1004,16 @@ export const PosSystem: React.FC = () => {
                     value={part.value}
                     onChange={(e) => part.setValue(e.target.value)}
                     placeholder="0"
-                    aria-label={`Split payment ${part.label} amount`}
+                    aria-label={isBn ? `ভাগ করে পরিশোধে ${part.label} পরিমাণ` : `Split payment ${part.label} amount`}
                     className="w-28 px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg text-right font-black text-xs text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-[#ff5c01]"
                   />
                 </label>
               ))}
               <div className="flex items-center justify-between text-xs pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span className="font-semibold text-slate-600 dark:text-slate-400">Split total paid:</span>
+                <span className="font-semibold text-slate-600 dark:text-slate-400">{isBn ? 'ভাগ করে মোট পরিশোধ:' : 'Split total paid:'}</span>
                 <span className="font-black text-emerald-600 dark:text-emerald-400">{formatCurrency(splitTotal)}</span>
               </div>
-              <p className="text-[11px] text-slate-500">Any amount still unpaid stays as due on the selected customer. The breakdown is saved on the sale.</p>
+              <p className="text-[11px] text-slate-500">{isBn ? 'অপরিশোধিত যেকোনো পরিমাণ নির্বাচিত গ্রাহকের বাকি হিসেবে থাকবে। ভাগের বিবরণ বিক্রয়ের সঙ্গে সংরক্ষণ করা হবে।' : 'Any amount still unpaid stays as due on the selected customer. The breakdown is saved on the sale.'}</p>
             </div>
           )}
 
@@ -1028,8 +1029,8 @@ export const PosSystem: React.FC = () => {
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>
                 {syncFailed
-                  ? 'Sync failed for a recent sale. It is saved on this device — reconnect and check sync before relying on it on another device.'
-                  : `Sale saved on this device${pendingSyncCount > 0 ? ` (${pendingSyncCount} pending)` : ''} — cloud sync is still pending, so it may not appear on other devices yet.`}
+                  ? (isBn ? 'সাম্প্রতিক একটি বিক্রয় সিঙ্ক করা যায়নি। এটি এই ডিভাইসে সংরক্ষিত আছে — অন্য ডিভাইসে নির্ভর করার আগে ইন্টারনেটে যুক্ত হয়ে সিঙ্ক যাচাই করুন।' : 'Sync failed for a recent sale. It is saved on this device — reconnect and check sync before relying on it on another device.')
+                  : isBn ? `বিক্রয়টি এই ডিভাইসে সংরক্ষিত হয়েছে${pendingSyncCount > 0 ? ` (${pendingSyncCount}টি বাকি)` : ''} — ক্লাউড সিঙ্ক এখনো বাকি, তাই অন্য ডিভাইসে এখনই নাও দেখা যেতে পারে।` : `Sale saved on this device${pendingSyncCount > 0 ? ` (${pendingSyncCount} pending)` : ''} — cloud sync is still pending, so it may not appear on other devices yet.`}
               </span>
             </div>
           )}
@@ -1043,7 +1044,7 @@ export const PosSystem: React.FC = () => {
               </span>
             </div>
             <div className="text-right">
-              <span className="text-[11px] text-slate-400 block font-semibold">Net Received</span>
+              <span className="text-[11px] text-slate-400 block font-semibold">{isBn ? 'মোট গৃহীত' : 'Net Received'}</span>
               <span className="text-xs font-bold text-emerald-400">
                 {formatCurrency((numericPaid || 0))}
               </span>
@@ -1057,7 +1058,7 @@ export const PosSystem: React.FC = () => {
             className="w-full py-3 bg-gradient-to-r from-[#b03a08] via-[#93300a] to-[#7a2808] hover:from-[#93300a] hover:via-[#7f2b09] hover:to-[#662206] disabled:bg-none disabled:bg-slate-300 dark:disabled:bg-slate-800 disabled:text-slate-500 text-white font-black text-xs rounded-xl shadow-md shadow-[#7a2808]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
             <CheckCircle className="w-4 h-4" />
-            <span>{isProcessing ? 'Processing Transaction...' : (t('checkout') || 'Complete POS Sale')}</span>
+            <span>{isProcessing ? (isBn ? 'লেনদেন প্রক্রিয়াধীন...' : 'Processing Transaction...') : (t('checkout') || (isBn ? 'POS বিক্রয় সম্পন্ন করুন' : 'Complete POS Sale'))}</span>
           </button>
         </div>
       </div>
@@ -1078,19 +1079,19 @@ export const PosSystem: React.FC = () => {
       {isAddCustModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
           <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl">
-            <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">Add Quick Customer</h3>
+            <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">{isBn ? 'দ্রুত গ্রাহক যোগ করুন' : 'Add Quick Customer'}</h3>
             <form onSubmit={handleAddQuickCustomer} className="space-y-3">
               <input
                 type="text"
                 required
-                placeholder="Customer Name *"
+                placeholder={isBn ? 'গ্রাহকের নাম *' : 'Customer Name *'}
                 value={newCustName}
                 onChange={(e) => setNewCustName(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#ff5c01]"
               />
               <input
                 type="text"
-                placeholder="Mobile Number"
+                placeholder={isBn ? 'মোবাইল নম্বর' : 'Mobile Number'}
                 value={newCustPhone}
                 onChange={(e) => setNewCustPhone(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#ff5c01]"
@@ -1101,13 +1102,13 @@ export const PosSystem: React.FC = () => {
                   onClick={() => setIsAddCustModalOpen(false)}
                   className="px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল করুন' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
                 >
-                  Save
+                  {isBn ? 'সংরক্ষণ করুন' : 'Save'}
                 </button>
               </div>
             </form>
