@@ -80,20 +80,20 @@ export const ExpiredProductsView: React.FC = () => {
     // hold a stale snapshot if stock changed while it was open.
     const latest = products.find((p) => p.id === prod.id);
     if (!latest || !isProductExpired(latest)) {
-      alert('This product is no longer in the expired list. Please refresh and try again.');
+      alert(isBn ? 'এই পণ্যটি আর মেয়াদোত্তীর্ণ তালিকায় নেই। অনুগ্রহ করে পেজটি হালনাগাদ করে আবার চেষ্টা করুন।' : 'This product is no longer in the expired list. Please refresh and try again.');
       setShowWriteOffConfirm(null);
       return;
     }
     setIsWritingOff(true);
     try {
       if (latest.currentStock > 0) {
-        await adjustStock(latest.id, -latest.currentStock, 'Expired product write-off', 'damage_writeoff');
+        await adjustStock(latest.id, -latest.currentStock, isBn ? 'মেয়াদোত্তীর্ণ পণ্য বাতিল' : 'Expired product write-off', 'damage_writeoff');
       } else {
         await updateProduct(latest.id, { status: 'out_of_stock' });
       }
     } catch (err: any) {
       console.error('Failed to write off expired product:', err);
-      alert(`Write-off failed: ${err?.message || 'Database error occurred'}`);
+      alert(isBn ? `বাতিল করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে'}` : `Write-off failed: ${err?.message || 'Database error occurred'}`);
     } finally {
       setIsWritingOff(false);
       setShowWriteOffConfirm(null);
@@ -125,7 +125,7 @@ export const ExpiredProductsView: React.FC = () => {
           targets.map((prod) => ({
             productId: prod.id,
             quantityDelta: -prod.currentStock,
-            reason: 'Bulk expired product write-off',
+            reason: isBn ? 'সব মেয়াদোত্তীর্ণ পণ্য বাতিল' : 'Bulk expired product write-off',
             type: 'damage_writeoff',
           }))
         );
@@ -133,19 +133,19 @@ export const ExpiredProductsView: React.FC = () => {
         const failed: string[] = [];
         for (const prod of targets) {
           try {
-            await adjustStock(prod.id, -prod.currentStock, 'Bulk expired product write-off', 'damage_writeoff');
+            await adjustStock(prod.id, -prod.currentStock, isBn ? 'সব মেয়াদোত্তীর্ণ পণ্য বাতিল' : 'Bulk expired product write-off', 'damage_writeoff');
           } catch (err) {
             console.error('Failed to write off expired product:', prod.id, err);
             failed.push(prod.name);
           }
         }
         if (failed.length > 0) {
-          alert(`Write-off finished with ${failed.length} failure(s): ${failed.join(', ')}. Those items still hold expired stock — please retry.`);
+          alert(isBn ? `বাতিল সম্পন্ন হয়েছে, তবে ${failed.length}টি ব্যর্থ হয়েছে: ${failed.join(', ')}। ওই পণ্যগুলোতে এখনো মেয়াদোত্তীর্ণ স্টক আছে — অনুগ্রহ করে আবার চেষ্টা করুন।` : `Write-off finished with ${failed.length} failure(s): ${failed.join(', ')}. Those items still hold expired stock — please retry.`);
         }
       }
     } catch (err: any) {
       console.error('Failed to write off all expired products:', err);
-      alert(`Bulk write-off failed: ${err?.message || 'Database error occurred'}`);
+      alert(isBn ? `সব বাতিল করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে'}` : `Bulk write-off failed: ${err?.message || 'Database error occurred'}`);
     } finally {
       setIsWritingOff(false);
       setShowWriteOffAllConfirm(false);
@@ -162,7 +162,7 @@ export const ExpiredProductsView: React.FC = () => {
       setNewExpiryDate('');
     } catch (err: any) {
       console.error('Failed to update expiry date:', err);
-      alert(`Update failed: ${err?.message || 'Database error occurred'}`);
+      alert(isBn ? `হালনাগাদ করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে'}` : `Update failed: ${err?.message || 'Database error occurred'}`);
     }
   };
 
@@ -181,7 +181,7 @@ export const ExpiredProductsView: React.FC = () => {
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {isBn
-                  ? 'কেবলমাত্র মেয়াদোত্তীর্ণ পণ্য সমূহের আলাদা তালিকা, ক্ষতি হিসাব ও রাইট-অফ ব্যবস্থাপনা।'
+                  ? 'কেবলমাত্র মেয়াদোত্তীর্ণ পণ্য সমূহের আলাদা তালিকা, ক্ষতি হিসাব ও বাতিল ব্যবস্থাপনা।'
                   : 'Dedicated module for tracking, writing off, and managing expired products only.'}
               </p>
             </div>
@@ -195,7 +195,7 @@ export const ExpiredProductsView: React.FC = () => {
             className="flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm hover:shadow-md cursor-pointer self-start sm:self-auto"
           >
             <Trash2 className="w-4 h-4" />
-            {isBn ? 'সকল মেয়াদোত্তীর্ণ পণ্য রাইট-অফ করুন' : 'Write Off All Expired Stock'}
+            {isBn ? 'সকল মেয়াদোত্তীর্ণ পণ্যের স্টক বাতিল করুন' : 'Write Off All Expired Stock'}
           </button>
         )}
       </div>
@@ -206,13 +206,13 @@ export const ExpiredProductsView: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {isBn ? 'মেয়াদোত্তীর্ণ আইটেম সংখ্যা' : 'Expired Item Types'}
+              {isBn ? 'মেয়াদোত্তীর্ণ আইটেম সংখ্যা' : 'Expired Item Types'}
             </p>
             <h3 className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">
               {totalExpiredItems}
             </h3>
             <span className="text-[11px] text-slate-400 font-medium">
-              {isBn ? 'কেবলমাত্র এক্সপায়ার্ড প্রোডাক্টস' : 'Only expired catalog items'}
+              {isBn ? 'শুধু মেয়াদোত্তীর্ণ পণ্য' : 'Only expired catalog items'}
             </span>
           </div>
           <div className="p-3 bg-rose-50 dark:bg-rose-950/40 rounded-2xl text-rose-600 dark:text-rose-400">
@@ -224,13 +224,13 @@ export const ExpiredProductsView: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {isBn ? 'মোট মেয়াদোত্তীর্ণ স্টক সংখ্যা' : 'Expired Stock Units'}
+              {isBn ? 'মোট মেয়াদোত্তীর্ণ স্টক সংখ্যা' : 'Expired Stock Units'}
             </p>
             <h3 className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
               {totalExpiredStockQty}
             </h3>
             <span className="text-[11px] text-slate-400 font-medium">
-              {isBn ? 'অবশিষ্ট স্টক যা মেয়াদি' : 'Units remaining in stock'}
+              {isBn ? 'স্টকে থাকা অবশিষ্ট পরিমাণ' : 'Units remaining in stock'}
             </span>
           </div>
           <div className="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-2xl text-amber-600 dark:text-amber-400">
@@ -242,13 +242,13 @@ export const ExpiredProductsView: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {isBn ? 'ক্রয়মূল্য ভিত্তিক ক্ষতি (Loss)' : 'Cost Value Lost'}
+              {isBn ? 'ক্রয়মূল্য অনুযায়ী ক্ষতি' : 'Cost Value Lost'}
             </p>
             <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
               {formatCurrency(totalCostLoss)}
             </h3>
             <span className="text-[11px] text-rose-500 font-medium">
-              {isBn ? 'কেনা দাম অনুযায়ী মোট ক্ষতি' : 'Based on buying price'}
+              {isBn ? 'কেনা দাম অনুযায়ী মোট ক্ষতি' : 'Based on buying price'}
             </span>
           </div>
           <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-2xl text-slate-700 dark:text-slate-300">
@@ -260,13 +260,13 @@ export const ExpiredProductsView: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {isBn ? 'বিক্রয়মূল্য ভিত্তিক মূল্য' : 'Retail Value Lost'}
+              {isBn ? 'বিক্রয়মূল্য ভিত্তিক মূল্য' : 'Retail Value Lost'}
             </p>
             <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1">
               {formatCurrency(totalRetailLoss)}
             </h3>
             <span className="text-[11px] text-slate-400 font-medium">
-              {isBn ? 'বিক্রি দাম অনুযায়ী সম্ভাব্য রেভিনিউ' : 'Unrealized retail revenue'}
+              {isBn ? 'বিক্রয়মূল্য অনুযায়ী সম্ভাব্য আয়' : 'Unrealized retail revenue'}
             </span>
           </div>
           <div className="p-3 bg-purple-50 dark:bg-purple-950/40 rounded-2xl text-purple-600 dark:text-purple-400">
@@ -284,7 +284,7 @@ export const ExpiredProductsView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isBn ? 'মেয়াদোত্তীর্ণ পণ্য খুঁজুন (নাম, SKU)...' : 'Search expired products by name or SKU...'}
+            placeholder={isBn ? 'মেয়াদোত্তীর্ণ পণ্য খুঁজুন (নাম, SKU)...' : 'Search expired products by name or SKU...'}
             className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
           />
         </div>
@@ -316,7 +316,7 @@ export const ExpiredProductsView: React.FC = () => {
               <th className="p-4">{t('category')}</th>
               <th className="p-4 text-center">{t('currentStock')}</th>
               <th className="p-4 text-center">{t('expiryDate')}</th>
-              <th className="p-4 text-center">{isBn ? 'ক্রয়মূল্য ক্ষতি' : 'Cost Value'}</th>
+              <th className="p-4 text-center">{isBn ? 'ক্রয়মূল্য ক্ষতি' : 'Cost Value'}</th>
               <th className="p-4 text-center">{t('actions')}</th>
             </tr>
           </thead>
@@ -330,15 +330,15 @@ export const ExpiredProductsView: React.FC = () => {
                     </div>
                     <div>
                       <h4 className="text-base font-bold text-slate-800 dark:text-slate-100">
-                        {isBn ? 'কোন মেয়াদোত্তীর্ণ পণ্য নেই!' : 'No Expired Products Found'}
+                        {isBn ? 'কোনো মেয়াদোত্তীর্ণ পণ্য নেই!' : 'No Expired Products Found'}
                       </h4>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                         {allExpiredProducts.length === 0
                           ? isBn
-                            ? 'আপনার ইনভেন্টরির সকল পণ্য মেয়াদের মধ্যে রয়েছে। কোন এক্সপায়ার্ড আইটেম নেই।'
+                            ? 'আপনার ইনভেন্টরির সকল পণ্য মেয়াদের মধ্যে রয়েছে। কোন এক্সপায়ার্ড আইটেম নেই।'
                             : 'All products in your inventory are fresh and within valid expiry limits.'
                           : isBn
-                          ? 'সার্চ বা ফিল্টারের সাথে কোন মেয়াদোত্তীর্ণ পণ্য মেলেনি।'
+                          ? 'সার্চ বা ফিল্টারের সাথে কোন মেয়াদোত্তীর্ণ পণ্য মেলেনি।'
                           : 'No expired products match your search or filter selection.'}
                       </p>
                     </div>
@@ -387,7 +387,7 @@ export const ExpiredProductsView: React.FC = () => {
                           p.currentStock > 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
-                        {p.currentStock} {p.unit}
+                        {p.currentStock} {isBn ? ({ Piece: 'পিস', KG: 'কেজি', Liter: 'লিটার', Box: 'বক্স', Packet: 'প্যাকেট', Jar: 'জার', Bag: 'বস্তা' } as Record<string, string>)[p.unit] || p.unit : p.unit}
                       </span>
                     </td>
                     <td className="p-4 text-center">
@@ -398,8 +398,8 @@ export const ExpiredProductsView: React.FC = () => {
                         </span>
                         <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1">
                           {daysExp === 0
-                            ? isBn ? 'আজকে মেয়াদ শেষ' : 'Expired Today'
-                            : isBn ? `${daysExp} দিন আগে মেয়াদ শেষ` : `Expired ${daysExp} day(s) ago`}
+                            ? isBn ? 'আজকে মেয়াদ শেষ' : 'Expired Today'
+                            : isBn ? `${daysExp} দিন আগে মেয়াদ শেষ` : `Expired ${daysExp} day(s) ago`}
                         </span>
                       </div>
                     </td>
@@ -409,38 +409,38 @@ export const ExpiredProductsView: React.FC = () => {
                     <td className="p-4 text-center">
                       <div className="flex items-center justify-center gap-1.5">
                         {/* Write Off Stock */}
-                        <button aria-label={isBn ? 'স্টক জিরো/রাইট-অফ করুন' : 'Write Off Expired Stock'}
+                        <button aria-label={isBn ? 'স্টক শূন্য করে বাতিল করুন' : 'Write Off Expired Stock'}
                           onClick={() => setShowWriteOffConfirm(p)}
-                          title={isBn ? 'স্টক জিরো/রাইট-অফ করুন' : 'Write Off Expired Stock'}
+                          title={isBn ? 'স্টক শূন্য করে বাতিল করুন' : 'Write Off Expired Stock'}
                           className="p-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 rounded-xl transition-all cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
 
                         {/* Edit Expiry Date */}
-                        <button aria-label={isBn ? 'মেয়াদ বা ব্যাচ তারিখ নতুন করুন' : 'Update Expiry Date'}
+                        <button aria-label={isBn ? 'মেয়াদ বা ব্যাচ তারিখ নতুন করুন' : 'Update Expiry Date'}
                           onClick={() => {
                             setEditingProduct(p);
                             setNewExpiryDate(p.expiryDate || '');
                           }}
-                          title={isBn ? 'মেয়াদ বা ব্যাচ তারিখ নতুন করুন' : 'Update Expiry Date'}
+                          title={isBn ? 'মেয়াদ বা ব্যাচ তারিখ নতুন করুন' : 'Update Expiry Date'}
                           className="p-1.5 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 rounded-xl transition-all cursor-pointer"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
 
                         {/* Permanent Delete */}
-                        <button aria-label={isBn ? 'প্রোডাক্ট ডিলিট করুন' : 'Delete Product Record'}
+                        <button aria-label={isBn ? 'পণ্য মুছে ফেলুন' : 'Delete Product Record'}
                           onClick={async () => {
-                            if (window.confirm(isBn ? 'আপনি কি এই এক্সপায়ার্ড পণ্যটি পার্মানেন্টলি ডিলিট করতে চান?' : 'Are you sure you want to permanently delete this expired product?')) {
+                            if (window.confirm(isBn ? 'আপনি কি এই মেয়াদোত্তীর্ণ পণ্যটি স্থায়ীভাবে মুছে ফেলতে চান?' : 'Are you sure you want to permanently delete this expired product?')) {
                               try {
                                 await deleteProduct(p.id);
                               } catch (err: any) {
-                                alert(`Delete failed: ${err?.message || 'Database error occurred'}`);
+                                alert(isBn ? `মুছে ফেলা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে'}` : `Delete failed: ${err?.message || 'Database error occurred'}`);
                               }
                             }
                           }}
-                          title={isBn ? 'প্রোডাক্ট ডিলিট করুন' : 'Delete Product Record'}
+                          title={isBn ? 'পণ্য মুছে ফেলুন' : 'Delete Product Record'}
                           className="p-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 rounded-xl transition-all cursor-pointer"
                         >
                           <X className="w-4 h-4" />
@@ -462,9 +462,9 @@ export const ExpiredProductsView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <RefreshCw className="w-5 h-5 text-blue-500" />
-                {isBn ? 'মেয়াদোত্তীর্ণ তারিখ আপডেট / পরিবর্তন' : 'Update Expiry Date'}
+                {isBn ? 'মেয়াদ শেষের তারিখ হালনাগাদ / পরিবর্তন' : 'Update Expiry Date'}
               </h3>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setEditingProduct(null)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
@@ -477,7 +477,7 @@ export const ExpiredProductsView: React.FC = () => {
                 <span className="font-bold text-slate-800 dark:text-slate-200">{editingProduct.name}</span>
                 <br />
                 {isBn
-                  ? 'নতুন মেয়াদের পণ্য বা ব্যাচ পাওয়ার ক্ষেত্রে তারিখ আপডেট করুন:'
+                  ? 'নতুন মেয়াদের পণ্য বা ব্যাচ পাওয়ার ক্ষেত্রে তারিখ হালনাগাদ করুন:'
                   : 'Update the expiry date if fresh inventory batch has arrived:'}
               </p>
             </div>
@@ -485,7 +485,7 @@ export const ExpiredProductsView: React.FC = () => {
             <form onSubmit={handleUpdateExpiryDate} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {isBn ? 'নতুন মেয়াদের তারিখ' : 'New Expiry Date'}
+                  {isBn ? 'নতুন মেয়াদের তারিখ' : 'New Expiry Date'}
                 </label>
                 <input
                   type="date"
@@ -502,14 +502,14 @@ export const ExpiredProductsView: React.FC = () => {
                   onClick={() => setEditingProduct(null)}
                   className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl"
                 >
-                  {isBn ? 'বাতিল' : 'Cancel'}
+                  {isBn ? 'না, থাক' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5"
                 >
                   <Check className="w-4 h-4" />
-                  {isBn ? 'সেভ করুন' : 'Save Expiry Date'}
+                  {isBn ? 'সংরক্ষণ করুন' : 'Save Expiry Date'}
                 </button>
               </div>
             </form>
@@ -526,11 +526,11 @@ export const ExpiredProductsView: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
-                {isBn ? 'স্টক রাইট-অফ নিশ্চিত করুন' : 'Confirm Stock Write-Off'}
+                {isBn ? 'স্টক বাতিল নিশ্চিত করুন' : 'Confirm Stock Write-Off'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {isBn
-                  ? `আপনি কি "${showWriteOffConfirm.name}"-এর ${showWriteOffConfirm.currentStock} ${showWriteOffConfirm.unit} স্টক জিরো/রাইট-অফ করতে চান?`
+                  ? `আপনি কি "${showWriteOffConfirm.name}"-এর ${showWriteOffConfirm.currentStock} ${({ Piece: 'পিস', KG: 'কেজি', Liter: 'লিটার', Box: 'বক্স', Packet: 'প্যাকেট', Jar: 'জার', Bag: 'বস্তা' } as Record<string, string>)[showWriteOffConfirm.unit] || showWriteOffConfirm.unit} স্টক শূন্য করে বাতিল করতে চান?`
                   : `Are you sure you want to write off all ${showWriteOffConfirm.currentStock} ${showWriteOffConfirm.unit} of "${showWriteOffConfirm.name}"?`}
               </p>
             </div>
@@ -539,14 +539,14 @@ export const ExpiredProductsView: React.FC = () => {
                 onClick={() => setShowWriteOffConfirm(null)}
                 className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl"
               >
-                {isBn ? 'বাতিল' : 'Cancel'}
+                {isBn ? 'না, থাক' : 'Cancel'}
               </button>
               <button
                 onClick={() => handleSingleWriteOff(showWriteOffConfirm)}
                 disabled={isWritingOff}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl"
               >
-                {isBn ? 'হ্যাঁ, রাইট-অফ করুন' : 'Confirm Write-Off'}
+                {isBn ? 'হ্যাঁ, বাতিল করুন' : 'Confirm Write-Off'}
               </button>
             </div>
           </div>
@@ -562,11 +562,11 @@ export const ExpiredProductsView: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
-                {isBn ? 'সকল মেয়াদোত্তীর্ণ পণ্য রাইট-অফ করুন' : 'Write Off All Expired Inventory'}
+                {isBn ? 'সকল মেয়াদোত্তীর্ণ পণ্যের স্টক বাতিল করুন' : 'Write Off All Expired Inventory'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {isBn
-                  ? `মোট ${allExpiredProducts.filter((p) => p.currentStock > 0).length}টি মেয়াদোত্তীর্ণ পণ্যের ${totalExpiredStockQty} ইউনিট স্টক একবারে রাইট-অফ করা হবে। (মোট ক্ষতি: ${formatCurrency(totalCostLoss)})`
+                  ? `মোট ${allExpiredProducts.filter((p) => p.currentStock > 0).length}টি মেয়াদোত্তীর্ণ পণ্যের ${totalExpiredStockQty} একক স্টক একবারে বাতিল করা হবে। (মোট ক্ষতি: ${formatCurrency(totalCostLoss)})`
                   : `This will write off ${totalExpiredStockQty} stock units across ${allExpiredProducts.filter((p) => p.currentStock > 0).length} expired products with stock (Total Cost Loss: ${formatCurrency(totalCostLoss)}).`}
               </p>
             </div>
@@ -575,14 +575,14 @@ export const ExpiredProductsView: React.FC = () => {
                 onClick={() => setShowWriteOffAllConfirm(false)}
                 className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl"
               >
-                {isBn ? 'বাতিল' : 'Cancel'}
+                {isBn ? 'না, থাক' : 'Cancel'}
               </button>
               <button
                 onClick={handleWriteOffAll}
                 disabled={isWritingOff}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl"
               >
-                {isBn ? 'হ্যাঁ, সব রাইট-অফ করুন' : 'Yes, Write Off All'}
+                {isBn ? 'হ্যাঁ, সব বাতিল করুন' : 'Yes, Write Off All'}
               </button>
             </div>
           </div>

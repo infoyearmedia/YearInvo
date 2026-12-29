@@ -12,13 +12,18 @@ import { Settings, Store, User, SlidersHorizontal } from 'lucide-react';
 export const SettingsQuickNav: React.FC<{
   active: 'settings' | 'profile' | 'branding' | 'customize-dashboard';
 }> = ({ active }) => {
-  const { t, setActiveTab } = useApp();
+  const { t, setActiveTab, language } = useApp();
+  const isBn = language === 'bn';
+  const tr = (key: string, bn: string, en: string) => {
+    const v = t(key);
+    return v && v !== key ? v : isBn ? bn : en;
+  };
 
   const tabs = [
-    { id: 'settings', label: t('settings') || 'Store Settings', icon: Settings },
-    { id: 'profile', label: t('profile') || 'User Profile', icon: User },
-    { id: 'branding', label: t('storeBranding') || 'Store Branding', icon: Store },
-    { id: 'customize-dashboard', label: t('customizeDashboard') || 'Customize Dashboard', icon: SlidersHorizontal },
+    { id: 'settings', label: tr('settings', 'স্টোর সেটিংস', 'Store Settings'), icon: Settings },
+    { id: 'profile', label: tr('profile', 'ব্যবহারকারীর প্রোফাইল', 'User Profile'), icon: User },
+    { id: 'branding', label: tr('storeBranding', 'স্টোর ব্র্যান্ডিং', 'Store Branding'), icon: Store },
+    { id: 'customize-dashboard', label: tr('customizeDashboard', 'ড্যাশবোর্ড কাস্টমাইজ করুন', 'Customize Dashboard'), icon: SlidersHorizontal },
   ] as const;
 
   return (

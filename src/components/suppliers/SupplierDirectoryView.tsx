@@ -47,7 +47,10 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
     t,
     formatCurrency,
     displayCurrencySymbol,
+    language,
+    formatNumber,
   } = useApp();
+  const isBn = language === 'bn';
 
   const symbol = displayCurrencySymbol;
 
@@ -216,7 +219,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
 
     const amount = Number(payAmountInput);
     if (!amount || amount <= 0) {
-      setPayError('Please enter a valid payment amount greater than 0');
+      setPayError(isBn ? 'অনুগ্রহ করে ০-এর বেশি সঠিক পরিশোধের পরিমাণ লিখুন' : 'Please enter a valid payment amount greater than 0');
       return;
     }
 
@@ -224,7 +227,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
     const maxDue = metrics ? metrics.outstandingDue : payingSupplier.dueAmount;
 
     if (amount > maxDue && maxDue > 0) {
-      if (!confirm(`The amount (${formatCurrency(amount)}) is greater than the outstanding due (${formatCurrency(maxDue)}). Proceed?`)) {
+      if (!confirm(isBn ? `পরিমাণটি (${formatCurrency(amount)}) বকেয়া বাকির (${formatCurrency(maxDue)}) চেয়ে বেশি। এগিয়ে যাবেন?` : `The amount (${formatCurrency(amount)}) is greater than the outstanding due (${formatCurrency(maxDue)}). Proceed?`)) {
         return;
       }
     }
@@ -234,7 +237,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
       entityId: payingSupplier.id,
       amountPaid: amount,
       paymentMethod: payMethod,
-      note: payNote.trim() || `Payment to ${payingSupplier.name}`,
+      note: payNote.trim() || (isBn ? `${payingSupplier.name}-কে পরিশোধ` : `Payment to ${payingSupplier.name}`),
     });
 
     setIsPayModalOpen(false);
@@ -252,10 +255,10 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                {t('navSuppliers') || 'Supplier Management'}
+                {t('navSuppliers') || (isBn ? 'সরবরাহকারী পরিচালনা' : 'Supplier Management')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Wholesale vendor accounts, purchases integration, and automated payable ledger.
+                {isBn ? 'পাইকারি বিক্রেতার হিসাব, ক্রয়ের সঙ্গে সংযোগ এবং স্বয়ংক্রিয় দেনার খাতা।' : 'Wholesale vendor accounts, purchases integration, and automated payable ledger.'}
               </p>
             </div>
           </div>
@@ -267,7 +270,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             className="flex items-center gap-2 px-4 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-2xl transition-all shadow-md shadow-[#ff5c01]/20 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Supplier</span>
+            <span>{isBn ? 'সরবরাহকারী যোগ করুন' : 'Add Supplier'}</span>
           </button>
         </div>
       </div>
@@ -277,23 +280,23 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
         {/* Total Vendors */}
         <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Suppliers</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'মোট সরবরাহকারী' : 'Total Suppliers'}</span>
             <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
               <Truck className="w-4 h-4" />
             </div>
           </div>
           <p className="text-2xl font-black text-slate-900 dark:text-white mt-2">
-            {globalKpis.totalSuppliers}
+            {formatNumber(globalKpis.totalSuppliers)}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Active vendor partnerships
+            {isBn ? 'সক্রিয় বিক্রেতা অংশীদারত্ব' : 'Active vendor partnerships'}
           </p>
         </div>
 
         {/* Total Purchases */}
         <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Purchases</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'মোট ক্রয়' : 'Total Purchases'}</span>
             <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
               <ShoppingBag className="w-4 h-4" />
             </div>
@@ -302,14 +305,14 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             {formatCurrency((globalKpis.grandPurchases || 0))}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Total inventory cost invoiced
+            {isBn ? 'চালানে মোট মজুত পণ্যের খরচ' : 'Total inventory cost invoiced'}
           </p>
         </div>
 
         {/* Total Paid */}
         <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Paid</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'মোট পরিশোধিত' : 'Total Paid'}</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
               <ArrowDownLeft className="w-4 h-4" />
             </div>
@@ -318,14 +321,14 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             {formatCurrency((globalKpis.grandPaid || 0))}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Settled to suppliers
+            {isBn ? 'সরবরাহকারীদের পরিশোধ করা হয়েছে' : 'Settled to suppliers'}
           </p>
         </div>
 
         {/* Total Outstanding Payable */}
         <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-rose-500 uppercase tracking-wider">Outstanding Payable</span>
+            <span className="text-xs font-bold text-rose-500 uppercase tracking-wider">{isBn ? 'বকেয়া দেনা' : 'Outstanding Payable'}</span>
             <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </div>
@@ -334,7 +337,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             {formatCurrency((globalKpis.grandDue || 0))}
           </p>
           <p className="text-[11px] text-slate-400 mt-0.5">
-            Across {globalKpis.suppliersWithDueCount} suppliers
+            {isBn ? `${formatNumber(globalKpis.suppliersWithDueCount)} জন সরবরাহকারীর কাছে` : `Across ${globalKpis.suppliersWithDueCount} suppliers`}
           </p>
         </div>
       </div>
@@ -347,7 +350,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by name, company, phone..."
+            placeholder={isBn ? 'নাম, প্রতিষ্ঠান বা মোবাইল দিয়ে খুঁজুন...' : 'Search by name, company, phone...'}
             className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100"
           />
         </div>
@@ -362,7 +365,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
-            All ({suppliers.length})
+            {isBn ? 'সব' : 'All'} ({formatNumber(suppliers.length)})
           </button>
           <button
             onClick={() => setStatusFilter('due')}
@@ -372,9 +375,9 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                 : 'text-slate-500 hover:text-rose-600'
             }`}
           >
-            <span>With Due</span>
+            <span>{isBn ? 'বাকি আছে' : 'With Due'}</span>
             <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-white/20">
-              {globalKpis.suppliersWithDueCount}
+              {formatNumber(globalKpis.suppliersWithDueCount)}
             </span>
           </button>
           <button
@@ -385,7 +388,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                 : 'text-slate-500 hover:text-emerald-600'
             }`}
           >
-            Settled ({suppliers.length - globalKpis.suppliersWithDueCount})
+            {isBn ? 'পরিশোধিত' : 'Settled'} ({formatNumber(suppliers.length - globalKpis.suppliersWithDueCount)})
           </button>
         </div>
       </div>
@@ -396,17 +399,17 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
           <div className="text-center py-16 px-4">
             <Truck className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
             <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
-              No suppliers found
+              {isBn ? 'কোনো সরবরাহকারী পাওয়া যায়নি' : 'No suppliers found'}
             </h4>
             <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-              Add wholesale suppliers to connect with Purchases and keep your payable ledger accurate.
+              {isBn ? 'ক্রয়ের সঙ্গে যুক্ত করতে পাইকারি সরবরাহকারী যোগ করুন এবং দেনার খাতা সঠিক রাখুন।' : 'Add wholesale suppliers to connect with Purchases and keep your payable ledger accurate.'}
             </p>
             <button
               onClick={handleOpenAddModal}
               className="mt-4 px-4 py-2 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-xl transition-all inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Add First Supplier</span>
+              <span>{isBn ? 'প্রথম সরবরাহকারী যোগ করুন' : 'Add First Supplier'}</span>
             </button>
           </div>
         ) : (
@@ -414,13 +417,13 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
-                  <th className="py-3.5 px-4">Supplier & Company</th>
-                  <th className="py-3.5 px-4">Contact</th>
-                  <th className="py-3.5 px-4 text-right">Total Purchases</th>
-                  <th className="py-3.5 px-4 text-right">Total Paid</th>
-                  <th className="py-3.5 px-4 text-right">Outstanding Due</th>
-                  <th className="py-3.5 px-4 text-center">Status</th>
-                  <th className="py-3.5 px-4 text-center">Actions</th>
+                  <th className="py-3.5 px-4">{isBn ? 'সরবরাহকারী ও প্রতিষ্ঠান' : 'Supplier & Company'}</th>
+                  <th className="py-3.5 px-4">{isBn ? 'যোগাযোগ' : 'Contact'}</th>
+                  <th className="py-3.5 px-4 text-right">{isBn ? 'মোট ক্রয়' : 'Total Purchases'}</th>
+                  <th className="py-3.5 px-4 text-right">{isBn ? 'মোট পরিশোধিত' : 'Total Paid'}</th>
+                  <th className="py-3.5 px-4 text-right">{isBn ? 'বকেয়া বাকি' : 'Outstanding Due'}</th>
+                  <th className="py-3.5 px-4 text-center">{isBn ? 'অবস্থা' : 'Status'}</th>
+                  <th className="py-3.5 px-4 text-center">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-200">
@@ -455,7 +458,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                                 {sup.company}
                               </div>
                             ) : (
-                              <div className="text-[11px] text-slate-400">Direct Vendor</div>
+                              <div className="text-[11px] text-slate-400">{isBn ? 'সরাসরি বিক্রেতা' : 'Direct Vendor'}</div>
                             )}
                           </div>
                         </div>
@@ -466,7 +469,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                         <div className="space-y-0.5">
                           <div className="font-mono text-slate-700 dark:text-slate-300 font-semibold flex items-center gap-1">
                             <Phone className="w-3 h-3 text-slate-400" />
-                            {sup.mobile || 'N/A'}
+                            {sup.mobile || (isBn ? 'দেওয়া নেই' : 'N/A')}
                           </div>
                           {sup.address && (
                             <div className="text-[11px] text-slate-400 truncate max-w-xs flex items-center gap-1">
@@ -483,7 +486,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                           {formatCurrency((m.totalPurchasesAmount || 0))}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {m.invoiceCount} invoices
+                          {formatNumber(m.invoiceCount)} {isBn ? 'টি চালান' : 'invoices'}
                         </div>
                       </td>
 
@@ -493,7 +496,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                           {formatCurrency((m.totalPaid || 0))}
                         </div>
                         <div className="text-[11px] text-slate-400">
-                          {Math.round(((m.totalPaid || 0) / (m.totalPurchasesAmount || 1)) * 100)}% settled
+                          {Math.round(((m.totalPaid || 0) / (m.totalPurchasesAmount || 1)) * 100)}% {isBn ? 'পরিশোধিত' : 'settled'}
                         </div>
                       </td>
 
@@ -512,11 +515,11 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                       <td className="py-3.5 px-4 text-center">
                         {hasDue ? (
                           <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-black bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                            Due Pending
+                            {isBn ? 'বাকি বকেয়া' : 'Due Pending'}
                           </span>
                         ) : (
                           <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> Settled
+                            <CheckCircle2 className="w-3 h-3" /> {isBn ? 'পরিশোধিত' : 'Settled'}
                           </span>
                         )}
                       </td>
@@ -525,10 +528,10 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                       <td className="py-3.5 px-4 text-center">
                         <div className="flex items-center justify-center gap-1.5">
                           {/* View Details Ledger */}
-                          <button aria-label="View Supplier Ledger & Statement"
+                          <button aria-label={isBn ? 'সরবরাহকারীর খাতা ও হিসাব দেখুন' : 'View Supplier Ledger & Statement'}
                             onClick={() => setSelectedSupplierForDetails(sup)}
                             className="p-1.5 rounded-xl bg-slate-100 hover:bg-[#ff5c01] hover:text-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
-                            title="View Supplier Ledger & Statement"
+                            title={isBn ? 'সরবরাহকারীর খাতা ও হিসাব দেখুন' : 'View Supplier Ledger & Statement'}
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -538,31 +541,31 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                             <button
                               onClick={() => handleOpenPayModal(sup)}
                               className="px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] transition-all shadow-xs flex items-center gap-1 cursor-pointer"
-                              title="Record Payment for Outstanding Due"
+                              title={isBn ? 'বকেয়া বাকির পরিশোধ লিখুন' : 'Record Payment for Outstanding Due'}
                             >
                               <CreditCard className="w-3 h-3" />
-                              <span>Pay</span>
+                              <span>{isBn ? 'পরিশোধ করুন' : 'Pay'}</span>
                             </button>
                           )}
 
                           {/* Edit */}
-                          <button aria-label="Edit Supplier"
+                          <button aria-label={isBn ? 'সরবরাহকারীর তথ্য বদলান' : 'Edit Supplier'}
                             onClick={() => handleOpenEditModal(sup)}
                             className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
-                            title="Edit Supplier"
+                            title={isBn ? 'সরবরাহকারীর তথ্য বদলান' : 'Edit Supplier'}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
 
                           {/* Delete */}
-                          <button aria-label="Delete Supplier"
+                          <button aria-label={isBn ? 'সরবরাহকারী মুছুন' : 'Delete Supplier'}
                             onClick={() => {
-                              if (confirm(`Delete supplier "${sup.name}"?`)) {
+                              if (confirm(isBn ? `সরবরাহকারী “${sup.name}”-কে মুছে ফেলবেন?` : `Delete supplier "${sup.name}"?`)) {
                                 deleteSupplier(sup.id);
                               }
                             }}
                             className="p-1.5 rounded-xl hover:bg-rose-500/10 text-slate-400 hover:text-rose-600 transition-all cursor-pointer"
-                            title="Delete Supplier"
+                            title={isBn ? 'সরবরাহকারী মুছুন' : 'Delete Supplier'}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -606,12 +609,12 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                    Pay Supplier Due
+                    {isBn ? 'সরবরাহকারীর বাকি পরিশোধ করুন' : 'Pay Supplier Due'}
                   </h3>
                   <p className="text-[11px] text-slate-400">{payingSupplier.name}</p>
                 </div>
               </div>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsPayModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
@@ -623,7 +626,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
               {/* Due Summary Card */}
               <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                  Current Outstanding Due:
+                  {isBn ? 'বর্তমান বকেয়া বাকি:' : 'Current Outstanding Due:'}
                 </span>
                 <span className="text-base font-black text-rose-600 dark:text-rose-400">
                   {formatCurrency(
@@ -637,7 +640,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
               {/* Amount Input */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Payment Amount ({symbol}) *
+                  {isBn ? 'পরিশোধের পরিমাণ' : 'Payment Amount'} ({symbol}) *
                 </label>
                 <input
                   type="number"
@@ -646,7 +649,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                   required
                   value={payAmountInput}
                   onChange={(e) => setPayAmountInput(e.target.value)}
-                  placeholder="Enter amount to pay"
+                  placeholder={isBn ? 'পরিশোধের পরিমাণ লিখুন' : 'Enter amount to pay'}
                   className="w-full px-3.5 py-2.5 text-sm font-black bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-900 dark:text-white"
                 />
               </div>
@@ -654,31 +657,31 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
               {/* Payment Method */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Payment Method
+                  {isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}
                 </label>
                 <select
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100"
                 >
-                  <option value="Cash">Cash / নগদ</option>
-                  <option value="bKash">bKash / বিকাশ</option>
-                  <option value="Nagad">Nagad / নগদ (মোবাইল)</option>
-                  <option value="Bank Transfer">Bank Transfer / ব্যাংক</option>
-                  <option value="Card">Credit/Debit Card</option>
+                  <option value="Cash">{isBn ? 'নগদ' : 'Cash'}</option>
+                  <option value="bKash">{isBn ? 'বিকাশ' : 'bKash'}</option>
+                  <option value="Nagad">{isBn ? 'নগদ মোবাইল ব্যাংকিং' : 'Nagad'}</option>
+                  <option value="Bank Transfer">{isBn ? 'ব্যাংক ট্রান্সফার' : 'Bank Transfer'}</option>
+                  <option value="Card">{isBn ? 'ক্রেডিট/ডেবিট কার্ড' : 'Credit/Debit Card'}</option>
                 </select>
               </div>
 
               {/* Payment Notes */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Reference Note (Optional)
+                  {isBn ? 'তথ্যসূত্রের নোট (ঐচ্ছিক)' : 'Reference Note (Optional)'}
                 </label>
                 <input
                   type="text"
                   value={payNote}
                   onChange={(e) => setPayNote(e.target.value)}
-                  placeholder="Cheque no, invoice ref, or note..."
+                  placeholder={isBn ? 'চেক নম্বর, চালানের তথ্য বা নোট...' : 'Cheque no, invoice ref, or note...'}
                   className="w-full px-3.5 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>
@@ -695,14 +698,14 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                   onClick={() => setIsPayModalOpen(false)}
                   className="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 text-xs font-bold bg-[#ff5c01] hover:bg-[#e05100] text-white rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Confirm Payment</span>
+                  <span>{isBn ? 'পরিশোধ নিশ্চিত করুন' : 'Confirm Payment'}</span>
                 </button>
               </div>
             </form>
@@ -717,9 +720,9 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#ff5c01]" />
-                {editingSupplier ? 'Edit Supplier Details' : 'Add New Wholesale Supplier'}
+                {editingSupplier ? (isBn ? 'সরবরাহকারীর তথ্য বদলান' : 'Edit Supplier Details') : isBn ? 'নতুন পাইকারি সরবরাহকারী যোগ করুন' : 'Add New Wholesale Supplier'}
               </h3>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsAddEditModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
               >
@@ -730,47 +733,47 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
             <form onSubmit={handleSaveSupplier} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Contact Person / Supplier Name *
+                  {isBn ? 'যোগাযোগের ব্যক্তি / সরবরাহকারীর নাম *' : 'Contact Person / Supplier Name *'}
                 </label>
                 <input
                   type="text"
                   required
                   value={supplierFormData.name}
                   onChange={(e) => setSupplierFormData({ ...supplierFormData, name: e.target.value })}
-                  placeholder="e.g. Rahim Wholesale Traders"
+                  placeholder={isBn ? 'যেমন: রহিম পাইকারি ব্যবসায়ী' : 'e.g. Rahim Wholesale Traders'}
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Company / Enterprise Name
+                  {isBn ? 'প্রতিষ্ঠান / উদ্যোগের নাম' : 'Company / Enterprise Name'}
                 </label>
                 <input
                   type="text"
                   value={supplierFormData.company}
                   onChange={(e) => setSupplierFormData({ ...supplierFormData, company: e.target.value })}
-                  placeholder="e.g. Meghna Group Distribution"
+                  placeholder={isBn ? 'যেমন: মেঘনা গ্রুপ পরিবেশক' : 'e.g. Meghna Group Distribution'}
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Mobile Number
+                  {isBn ? 'মোবাইল নম্বর' : 'Mobile Number'}
                 </label>
                 <input
                   type="text"
                   value={supplierFormData.mobile}
                   onChange={(e) => setSupplierFormData({ ...supplierFormData, mobile: e.target.value })}
-                  placeholder="e.g. 01XXXXXXXXX"
+                  placeholder={isBn ? 'যেমন: 01XXXXXXXXX' : 'e.g. 01XXXXXXXXX'}
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Email Address (Optional)
+                  {isBn ? 'ইমেইল ঠিকানা (ঐচ্ছিক)' : 'Email Address (Optional)'}
                 </label>
                 <input
                   type="email"
@@ -783,13 +786,13 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Warehouse / Office Address
+                  {isBn ? 'গুদাম / কার্যালয়ের ঠিকানা' : 'Warehouse / Office Address'}
                 </label>
                 <input
                   type="text"
                   value={supplierFormData.address}
                   onChange={(e) => setSupplierFormData({ ...supplierFormData, address: e.target.value })}
-                  placeholder="e.g. Khatungonj, Chittagong"
+                  placeholder={isBn ? 'যেমন: খাতুনগঞ্জ, চট্টগ্রাম' : 'e.g. Khatungonj, Chittagong'}
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>
@@ -800,13 +803,13 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
                   onClick={() => setIsAddEditModalOpen(false)}
                   className="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-[#ff5c01] hover:bg-[#e05100] text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
                 >
-                  {editingSupplier ? 'Update Supplier' : 'Save Supplier'}
+                  {editingSupplier ? (isBn ? 'সরবরাহকারী হালনাগাদ করুন' : 'Update Supplier') : isBn ? 'সরবরাহকারী সংরক্ষণ করুন' : 'Save Supplier'}
                 </button>
               </div>
             </form>

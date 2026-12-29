@@ -56,7 +56,7 @@ export const TwoFactorSettings: React.FC<{
     const res = await startMfaEnrollment(isBn);
     if (!res.success || !res.data) {
       setBusy(false);
-      setError(res.message || 'Something went wrong. Please try again.');
+      setError(res.message || (isBn ? 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।' : 'Something went wrong. Please try again.'));
       void refresh();
       return;
     }
@@ -80,7 +80,7 @@ export const TwoFactorSettings: React.FC<{
     if (!enrollment) return;
     setError('');
     if (!isValidTotpCode(code)) {
-      setError(isBn ? 'Authenticator অ্যাপের ৬-সংখ্যার কোডটি দিন।' : 'Enter the 6-digit code from your authenticator app.');
+      setError(isBn ? 'অথেনটিকেটর অ্যাপের ৬-সংখ্যার কোডটি দিন।' : 'Enter the 6-digit code from your authenticator app.');
       return;
     }
     setBusy(true);
@@ -91,12 +91,12 @@ export const TwoFactorSettings: React.FC<{
       setCode('');
       setNotice(
         isBn
-          ? '✓ 2FA চালু হয়েছে। পরের বার লগইনের সময় Authenticator কোড লাগবে।'
+          ? '✓ দুই-ধাপ যাচাই চালু হয়েছে। পরের বার লগইনের সময় অথেনটিকেটর কোড লাগবে।'
           : '✓ 2FA is now enabled. You will be asked for an authenticator code at your next sign-in.'
       );
       void refresh();
     } else {
-      setError(res.message || 'Something went wrong. Please try again.');
+      setError(res.message || (isBn ? 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।' : 'Something went wrong. Please try again.'));
       setCode('');
     }
   };
@@ -119,13 +119,13 @@ export const TwoFactorSettings: React.FC<{
     setError('');
     setNotice('');
     if (!isValidTotpCode(disableCode)) {
-      setError(isBn ? 'বন্ধ করতে বর্তমান ৬-সংখ্যার Authenticator কোডটি দিন।' : 'Enter a current 6-digit authenticator code to disable 2FA.');
+      setError(isBn ? 'বন্ধ করতে বর্তমান ৬-সংখ্যার অথেনটিকেটর কোডটি দিন।' : 'Enter a current 6-digit authenticator code to disable 2FA.');
       return;
     }
     if (
       !confirm(
         isBn
-          ? '2FA বন্ধ করবেন? এরপর শুধু পাসওয়ার্ড দিয়েই লগইন করা যাবে।'
+          ? 'দুই-ধাপ যাচাই বন্ধ করবেন? এরপর শুধু পাসওয়ার্ড দিয়েই লগইন করা যাবে।'
           : 'Disable 2FA? After this, your password alone will be enough to sign in.'
       )
     ) {
@@ -137,10 +137,10 @@ export const TwoFactorSettings: React.FC<{
     if (res.success) {
       setShowDisable(false);
       setDisableCode('');
-      setNotice(isBn ? '2FA বন্ধ করা হয়েছে।' : '2FA has been disabled.');
+      setNotice(isBn ? 'দুই-ধাপ যাচাই বন্ধ করা হয়েছে।' : '2FA has been disabled.');
       void refresh();
     } else {
-      setError(res.message || 'Something went wrong. Please try again.');
+      setError(res.message || (isBn ? 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।' : 'Something went wrong. Please try again.'));
       setDisableCode('');
     }
   };
@@ -164,7 +164,7 @@ export const TwoFactorSettings: React.FC<{
         <ShieldCheck className="w-4 h-4 text-indigo-600" />
         <span>
           {isBn
-            ? 'দুই-ধাপ যাচাই — 2FA (Authenticator App)'
+            ? 'দুই-ধাপ যাচাই (অথেনটিকেটর অ্যাপ)'
             : 'Two-Factor Authentication — 2FA (Authenticator App)'}
         </span>
         {verified && (
@@ -176,7 +176,7 @@ export const TwoFactorSettings: React.FC<{
 
       <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
         {isBn
-          ? '2FA সবার জন্য ঐচ্ছিক (optional)। চালু করলে পাসওয়ার্ডের পর Authenticator অ্যাপের (Google Authenticator / Authy) ৬-সংখ্যার কোড লাগবে — পাসওয়ার্ড চুরি হলেও অন্য কেউ ঢুকতে পারবে না।'
+          ? 'দুই-ধাপ যাচাই সবার জন্য ঐচ্ছিক। চালু করলে পাসওয়ার্ডের পর অথেনটিকেটর অ্যাপের (Google Authenticator / Authy) ৬-সংখ্যার কোড লাগবে — পাসওয়ার্ড চুরি হলেও অন্য কেউ ঢুকতে পারবে না।'
           : '2FA is optional for everyone. When enabled, signing in also needs a 6-digit code from an authenticator app (Google Authenticator / Authy), so a stolen password alone cannot open your account.'}
       </p>
 
@@ -184,9 +184,10 @@ export const TwoFactorSettings: React.FC<{
         <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 flex items-start gap-2.5">
           <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <p className="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-            <span className="font-bold">Platform Owner:</span> আপনার অ্যাকাউন্টের জন্য 2FA চালু করা
-            জোরালোভাবে সুপারিশ করা হচ্ছে। / Enabling 2FA is strongly recommended for the platform
-            owner account.
+            <span className="font-bold">{isBn ? 'প্ল্যাটফর্ম মালিক:' : 'Platform Owner:'}</span>{' '}
+            {isBn
+              ? 'আপনার অ্যাকাউন্টের জন্য দুই-ধাপ যাচাই চালু করা জোরালোভাবে সুপারিশ করা হচ্ছে।'
+              : 'Enabling 2FA is strongly recommended for the platform owner account.'}
           </p>
         </div>
       )}
@@ -204,7 +205,7 @@ export const TwoFactorSettings: React.FC<{
 
       {status === null && !loadError && (
         <p className="text-xs text-slate-500" role="status">
-          {isBn ? '2FA অবস্থা দেখা হচ্ছে...' : 'Checking 2FA status...'}
+          {isBn ? 'দুই-ধাপ যাচাইয়ের অবস্থা দেখা হচ্ছে...' : 'Checking 2FA status...'}
         </p>
       )}
 
@@ -227,7 +228,7 @@ export const TwoFactorSettings: React.FC<{
       {status && !status.hasSession && (
         <p className="text-xs text-slate-500">
           {isBn
-            ? 'Demo মোডে 2FA নেই। নিজের অ্যাকাউন্টে লগইন করে এখান থেকে চালু করুন।'
+            ? 'ডেমো মোডে দুই-ধাপ যাচাই নেই। নিজের অ্যাকাউন্টে লগইন করে এখান থেকে চালু করুন।'
             : '2FA is not available in Demo mode. Sign in with your own account to enable it here.'}
         </p>
       )}
@@ -255,13 +256,13 @@ export const TwoFactorSettings: React.FC<{
               }}
               className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
             >
-              {isBn ? '2FA বন্ধ করুন' : 'Disable 2FA'}
+              {isBn ? 'দুই-ধাপ যাচাই বন্ধ করুন' : 'Disable 2FA'}
             </button>
           ) : (
             <form onSubmit={handleDisable} className="space-y-3 max-w-sm">
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 {isBn
-                  ? 'নিরাপত্তার জন্য বন্ধ করতে বর্তমান Authenticator কোড লাগবে (শুধু পাসওয়ার্ডে হবে না)।'
+                  ? 'নিরাপত্তার জন্য বন্ধ করতে বর্তমান অথেনটিকেটর কোড লাগবে (শুধু পাসওয়ার্ডে হবে না)।'
                   : 'For security, disabling needs a current authenticator code (password alone is not enough).'}
               </p>
               <input
@@ -315,7 +316,7 @@ export const TwoFactorSettings: React.FC<{
                 ? 'তৈরি হচ্ছে...'
                 : 'Preparing...'
               : isBn
-                ? '2FA চালু করুন'
+                ? 'দুই-ধাপ যাচাই চালু করুন'
                 : 'Enable 2FA'}
           </span>
         </button>
@@ -331,12 +332,12 @@ export const TwoFactorSettings: React.FC<{
             </li>
             <li>
               {isBn
-                ? 'নিচের QR কোডটি স্ক্যান করুন (না পারলে secret key হাতে লিখুন)।'
+                ? 'নিচের কিউআর কোডটি স্ক্যান করুন (না পারলে গোপন চাবিটি হাতে লিখুন)।'
                 : 'Scan the QR code below (or type the secret key manually).'}
             </li>
             <li>
               {isBn
-                ? 'অ্যাপে দেখানো ৬-সংখ্যার কোডটি দিয়ে যাচাই করুন — তবেই 2FA চালু হবে।'
+                ? 'অ্যাপে দেখানো ৬-সংখ্যার কোডটি দিয়ে যাচাই করুন — তবেই দুই-ধাপ যাচাই চালু হবে।'
                 : 'Enter the 6-digit code from the app to verify — 2FA turns on only after this step.'}
             </li>
           </ol>
@@ -345,13 +346,13 @@ export const TwoFactorSettings: React.FC<{
             {enrollment.qrDataUrl && (
               <img
                 src={enrollment.qrDataUrl}
-                alt={isBn ? '2FA QR কোড' : '2FA QR code'}
+                alt={isBn ? 'দুই-ধাপ যাচাইয়ের কিউআর কোড' : '2FA QR code'}
                 className="w-44 h-44 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white p-2 shrink-0"
               />
             )}
             <div className="space-y-2 min-w-0">
               <p className="text-[11px] font-bold text-slate-500">
-                {isBn ? 'Secret key (QR স্ক্যান না হলে)' : 'Secret key (if you cannot scan)'}
+                {isBn ? 'গোপন চাবি (কিউআর স্ক্যান না হলে)' : 'Secret key (if you cannot scan)'}
               </p>
               <div className="flex items-center gap-2">
                 <code className="text-xs font-bold break-all bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
@@ -368,7 +369,7 @@ export const TwoFactorSettings: React.FC<{
               </div>
               <p className="text-[11px] text-rose-600 dark:text-rose-400 leading-relaxed">
                 {isBn
-                  ? '⚠️ এই secret কারো সাথে শেয়ার করবেন না। ফোন/Authenticator হারালে মালিক/সাপোর্ট দিয়ে 2FA রিসেট করতে হবে — Authenticator অ্যাপের ব্যাকআপ চালু রাখুন।'
+                  ? '⚠️ এই গোপন চাবি কারো সঙ্গে শেয়ার করবেন না। ফোন বা অথেনটিকেটর হারালে মালিক বা সাপোর্টের মাধ্যমে দুই-ধাপ যাচাই রিসেট করতে হবে — অথেনটিকেটর অ্যাপের ব্যাকআপ চালু রাখুন।'
                   : '⚠️ Never share this secret. If you lose your phone/authenticator, 2FA must be reset by the owner/support — keep your authenticator app backup on.'}
               </p>
             </div>

@@ -10,6 +10,14 @@ import { OnlineUpgradeModal } from '../online/OnlineUpgradeModal';
 export const SettingsView: React.FC = () => {
   const { settings, updateSettings, resetAllDataToZero, t, setActiveTab, user, storeOwnerId, toggleOnlineBusinessMode, isOnlineBusinessActive, language } = useApp();
   const isBn = language === 'bn';
+  const tr = (key: string, bn: string, en: string) => {
+    const v = t(key);
+    return v && v !== key ? v : isBn ? bn : en;
+  };
+  const collectionLabel = (name: string) =>
+    isBn
+      ? ({ products: 'পণ্য', categories: 'শ্রেণি', brands: 'ব্র্যান্ড', customers: 'কাস্টমার', suppliers: 'সরবরাহকারী', expenses: 'খরচ', sales: 'বিক্রয়', purchases: 'ক্রয়', investments: 'বিনিয়োগ', capital_withdrawals: 'মূলধন উত্তোলন', team_members: 'টিম সদস্য', devices: 'ডিভাইস', employees: 'কর্মচারী', payroll_payments: 'বেতন পরিশোধ', salary_adjustments: 'বেতন সমন্বয়', audit_logs: 'অডিট লগ', loyalty_settings: 'লয়্যালটি সেটিংস', online_products: 'অনলাইন পণ্য', online_orders: 'অনলাইন অর্ডার', online_customers: 'অনলাইন কাস্টমার', personal_contacts: 'ব্যক্তিগত যোগাযোগ', personal_transactions: 'ব্যক্তিগত লেনদেন', read_notifs: 'পড়া বিজ্ঞপ্তি' } as Record<string, string>)[name] || name
+      : name;
 
   // The old default receipt footer carried a fake support number
   // (+880 1700 000000). Strip it wherever it is still stored so it is
@@ -67,7 +75,7 @@ export const SettingsView: React.FC = () => {
   const handleExportDatabase = () => {
     setBackupError(null);
     if (!storeOwnerId) {
-      setBackupError('You must be signed in to export a backup for your store.');
+      setBackupError(isBn ? 'স্টোরের ব্যাকআপ রপ্তানি করতে লগইন করতে হবে।' : 'You must be signed in to export a backup for your store.');
       return;
     }
     const data: Record<string, unknown> = {};
@@ -94,7 +102,7 @@ export const SettingsView: React.FC = () => {
         accountEmail: user?.email || null,
         collections: Object.keys(data),
         counts,
-        note: 'Current-account local data only. Not encrypted — keep this file private.',
+        note: isBn ? 'শুধু বর্তমান অ্যাকাউন্টের স্থানীয় তথ্য। এনক্রিপ্ট করা নয় — ফাইলটি গোপন রাখুন।' : 'Current-account local data only. Not encrypted — keep this file private.',
       },
       settings: {
         ...settings,
@@ -112,7 +120,7 @@ export const SettingsView: React.FC = () => {
     downloadAnchor.click();
     downloadAnchor.remove();
     URL.revokeObjectURL(url);
-    setBackupStatus(`Backup exported: ${Object.keys(data).length} collection(s) for your store only.`);
+    setBackupStatus(isBn ? `ব্যাকআপ রপ্তানি হয়েছে: শুধু আপনার স্টোরের ${Object.keys(data).length}টি সংগ্রহ।` : `Backup exported: ${Object.keys(data).length} collection(s) for your store only.`);
   };
 
   const handleImportDatabase = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,28 +130,28 @@ export const SettingsView: React.FC = () => {
     setBackupError(null);
     if (!file) return;
     if (!storeOwnerId) {
-      setBackupError('You must be signed in to restore a backup into your store.');
+      setBackupError(isBn ? 'স্টোরে ব্যাকআপ ফিরিয়ে আনতে লগইন করতে হবে।' : 'You must be signed in to restore a backup into your store.');
       return;
     }
     let parsed: any;
     try {
       parsed = JSON.parse(await file.text());
     } catch {
-      setBackupError('That file is not valid JSON. Choose a YearInvo backup file exported from Settings.');
+      setBackupError(isBn ? 'ফাইলটি সঠিক জেসন নয়। সেটিংস থেকে রপ্তানি করা YearInvo ব্যাকআপ ফাইল বেছে নিন।' : 'That file is not valid JSON. Choose a YearInvo backup file exported from Settings.');
       return;
     }
     // Schema validation before anything is written.
     const manifest = parsed?.manifest;
     if (!manifest || manifest.kind !== BACKUP_KIND || typeof manifest.version !== 'number') {
-      setBackupError('That file is not a YearInvo account backup (missing or invalid manifest). Nothing was changed.');
+      setBackupError(isBn ? 'ফাইলটি YearInvo অ্যাকাউন্টের ব্যাকআপ নয় (তালিকা নেই বা ভুল)। কিছুই বদলানো হয়নি।' : 'That file is not a YearInvo account backup (missing or invalid manifest). Nothing was changed.');
       return;
     }
     if (manifest.version > BACKUP_VERSION) {
-      setBackupError(`This backup uses format version ${manifest.version}, which this app version cannot restore yet. Nothing was changed.`);
+      setBackupError(isBn ? `এই ব্যাকআপের ধরনের সংস্করণ ${manifest.version}, যা এই অ্যাপ সংস্করণ এখনো ফিরিয়ে আনতে পারে না। কিছুই বদলানো হয়নি।` : `This backup uses format version ${manifest.version}, which this app version cannot restore yet. Nothing was changed.`);
       return;
     }
     if (!parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
-      setBackupError('Backup data section is missing or invalid. Nothing was changed.');
+      setBackupError(isBn ? 'ব্যাকআপের তথ্যের অংশ নেই বা ভুল। কিছুই বদলানো হয়নি।' : 'Backup data section is missing or invalid. Nothing was changed.');
       return;
     }
     const entries = Object.entries(parsed.data).filter(([name]) =>
@@ -153,27 +161,34 @@ export const SettingsView: React.FC = () => {
       (name) => !(BACKUP_COLLECTIONS as readonly string[]).includes(name)
     );
     if (entries.length === 0 && !parsed.settings) {
-      setBackupError('Backup contains no restorable collections for this app. Nothing was changed.');
+      setBackupError(isBn ? 'ব্যাকআপে এই অ্যাপের ফিরিয়ে আনার মতো কোনো সংগ্রহ নেই। কিছুই বদলানো হয়নি।' : 'Backup contains no restorable collections for this app. Nothing was changed.');
       return;
     }
     for (const [name, value] of entries) {
       if (value === null || (typeof value !== 'object')) {
-        setBackupError(`Backup collection "${name}" has an invalid shape. Nothing was changed.`);
+        setBackupError(isBn ? `ব্যাকআপের "${collectionLabel(name)}" সংগ্রহের গঠন ভুল। কিছুই বদলানো হয়নি।` : `Backup collection "${name}" has an invalid shape. Nothing was changed.`);
         return;
       }
     }
     const backupStoreId = manifest.storeOwnerId || manifest.accountId;
     const otherAccount = backupStoreId && backupStoreId !== storeOwnerId;
     const summary = entries
-      .map(([name, value]) => `${name}: ${Array.isArray(value) ? value.length : 1}`)
+      .map(([name, value]) => `${collectionLabel(name)}: ${Array.isArray(value) ? value.length : 1}`)
       .join(', ');
     const confirmed = confirm(
-      `Restore this backup into your current account?\n\n` +
-      `Exported: ${manifest.exportedAt || 'unknown date'}\n` +
-      (otherAccount ? `WARNING: this backup was exported from a different store (${manifest.accountEmail || backupStoreId}).\n` : '') +
-      `Collections: ${summary || 'settings only'}\n` +
-      (rejected.length ? `Ignored (not restorable): ${rejected.join(', ')}\n` : '') +
-      `\nThis overwrites the matching local data for your store on this device. The app will reload after restoring.`
+      isBn
+        ? `এই ব্যাকআপটি আপনার বর্তমান অ্যাকাউন্টে ফিরিয়ে আনবেন?\n\n` +
+          `রপ্তানির সময়: ${manifest.exportedAt || 'অজানা তারিখ'}\n` +
+          (otherAccount ? `সতর্কতা: এই ব্যাকআপটি অন্য স্টোর থেকে রপ্তানি করা (${manifest.accountEmail || backupStoreId})।\n` : '') +
+          `সংগ্রহ: ${summary || 'শুধু সেটিংস'}\n` +
+          (rejected.length ? `বাদ দেওয়া হয়েছে (ফিরিয়ে আনা যাবে না): ${rejected.map(collectionLabel).join(', ')}\n` : '') +
+          `\nএতে এই ডিভাইসে আপনার স্টোরের মিল থাকা স্থানীয় তথ্য বদলে যাবে। ফিরিয়ে আনার পর অ্যাপ আবার লোড হবে।`
+        : `Restore this backup into your current account?\n\n` +
+          `Exported: ${manifest.exportedAt || 'unknown date'}\n` +
+          (otherAccount ? `WARNING: this backup was exported from a different store (${manifest.accountEmail || backupStoreId}).\n` : '') +
+          `Collections: ${summary || 'settings only'}\n` +
+          (rejected.length ? `Ignored (not restorable): ${rejected.join(', ')}\n` : '') +
+          `\nThis overwrites the matching local data for your store on this device. The app will reload after restoring.`
     );
     if (!confirmed) return;
 
@@ -189,7 +204,7 @@ export const SettingsView: React.FC = () => {
         paymentSettings: settings.paymentSettings,
       });
     }
-    setBackupStatus('Backup restored. Reloading…');
+    setBackupStatus(isBn ? 'ব্যাকআপ ফিরিয়ে আনা হয়েছে। আবার লোড হচ্ছে…' : 'Backup restored. Reloading…');
     setTimeout(() => window.location.reload(), 600);
   };
 
@@ -200,16 +215,16 @@ export const SettingsView: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
             <Settings className="w-6 h-6 text-blue-600" />
-            {t('settingsTitle')}
+            {tr('settingsTitle', 'ব্যবসা ও সিস্টেম সেটিংস', 'Business & System Settings')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Configure store profile, currency, receipt headers, tax percentages, and staff permissions.
+            {isBn ? 'স্টোর প্রোফাইল, মুদ্রা, রসিদের শিরোনাম, করের হার ও কর্মীদের অনুমতি সাজান।' : 'Configure store profile, currency, receipt headers, tax percentages, and staff permissions.'}
           </p>
         </div>
 
         {savedSuccess && (
           <span className="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold text-xs">
-            ✓ Settings saved successfully!
+            {isBn ? '✓ সেটিংস সফলভাবে সংরক্ষিত হয়েছে!' : '✓ Settings saved successfully!'}
           </span>
         )}
       </div>
@@ -222,16 +237,16 @@ export const SettingsView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-indigo-600" />
-              <span>{isBn ? 'অনলাইন সেবা (Online Business Mode)' : 'Online Business Mode (অনলাইন সেবা)'}</span>
+              <span>{isBn ? 'অনলাইন ব্যবসা মোড' : 'Online Business Mode'}</span>
               <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                PRO & PREMIUM
+                {isBn ? 'প্রো ও প্রিমিয়াম' : 'PRO & PREMIUM'}
               </span>
             </h3>
 
             {/* Toggle Switch */}
             <div className="flex items-center gap-3">
               <span className="text-xs font-bold text-slate-500">
-                {formData.onlineBusiness?.enabled ? 'ENABLED' : 'DISABLED'}
+                {formData.onlineBusiness?.enabled ? (isBn ? 'চালু' : 'ENABLED') : isBn ? 'বন্ধ' : 'DISABLED'}
               </span>
               <button
                 type="button"
@@ -268,7 +283,7 @@ export const SettingsView: React.FC = () => {
           </div>
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Enables full online commerce capabilities alongside your existing in-store POS. Includes order fulfillment pipelines, courier tracking, cash-on-delivery (COD) receivables, and delivery rate rules.
+            {isBn ? 'দোকানের পিওএসের পাশাপাশি পূর্ণ অনলাইন বাণিজ্যের সুবিধা চালু করে। এতে অর্ডার সম্পন্নের ধাপ, কুরিয়ার অনুসরণ, ক্যাশ অন ডেলিভারির পাওনা ও ডেলিভারি ভাড়ার নিয়ম আছে।' : 'Enables full online commerce capabilities alongside your existing in-store POS. Includes order fulfillment pipelines, courier tracking, cash-on-delivery (COD) receivables, and delivery rate rules.'}
           </p>
 
           {formData.onlineBusiness?.enabled ? (
@@ -277,9 +292,9 @@ export const SettingsView: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-indigo-600" />
                   <div className="text-xs">
-                    <span className="font-bold text-slate-900 dark:text-white">Online Business Layer Active: </span>
+                    <span className="font-bold text-slate-900 dark:text-white">{isBn ? 'অনলাইন ব্যবসা স্তর সক্রিয়: ' : 'Online Business Layer Active: '}</span>
                     <span className="text-slate-600 dark:text-slate-300">
-                      Normal business POS & inventory remain 100% active, with online sales synced seamlessly.
+                      {isBn ? 'সাধারণ ব্যবসার পিওএস ও মজুদ শতভাগ সক্রিয় থাকবে, অনলাইন বিক্রয় নির্বিঘ্নে মিলে যাবে।' : 'Normal business POS & inventory remain 100% active, with online sales synced seamlessly.'}
                     </span>
                   </div>
                 </div>
@@ -289,7 +304,7 @@ export const SettingsView: React.FC = () => {
                   onClick={() => setActiveTab('online-business')}
                   className="whitespace-nowrap inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-xs"
                 >
-                  <span>Open Hub</span>
+                  <span>{isBn ? 'কেন্দ্র খুলুন' : 'Open Hub'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -298,7 +313,7 @@ export const SettingsView: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Inside City Delivery Fee ({formData.currency || '৳'})
+                    {isBn ? 'শহরের ভিতরে ডেলিভারি ভাড়া' : 'Inside City Delivery Fee'} ({formData.currency || '৳'})
                   </label>
                   <input
                     type="number"
@@ -320,7 +335,7 @@ export const SettingsView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Outside City Delivery Fee ({formData.currency || '৳'})
+                    {isBn ? 'শহরের বাইরে ডেলিভারি ভাড়া' : 'Outside City Delivery Fee'} ({formData.currency || '৳'})
                   </label>
                   <input
                     type="number"
@@ -343,7 +358,7 @@ export const SettingsView: React.FC = () => {
             </div>
           ) : (
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 text-xs text-slate-500">
-              <span>{isBn ? 'অনলাইন সেবা এখন বন্ধ আছে। চালু করতে উপরের সুইচটি অন করুন।' : 'Online Business mode is currently OFF. Turn on the switch above to enable it.'}</span>
+              <span>{isBn ? 'অনলাইন ব্যবসা মোড এখন বন্ধ আছে। চালু করতে উপরের সুইচটি চালু করুন।' : 'Online Business mode is currently OFF. Turn on the switch above to enable it.'}</span>
               {!isEligible && (
                 <button
                   type="button"
@@ -351,7 +366,7 @@ export const SettingsView: React.FC = () => {
                   className="inline-flex items-center gap-1.5 font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
                 >
                   <Crown className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Upgrade to unlock</span>
+                  <span>{isBn ? 'খুলতে আপগ্রেড করুন' : 'Upgrade to unlock'}</span>
                 </button>
               )}
             </div>
@@ -371,7 +386,7 @@ export const SettingsView: React.FC = () => {
           <div className="flex items-center gap-4 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200/60 dark:border-slate-800">
             <div className="w-14 h-14 rounded-2xl bg-[#ff5c01] text-white flex items-center justify-center overflow-hidden shrink-0 shadow-md shadow-[#ff5c01]/20">
               {settings.logoUrl ? (
-                <img src={settings.logoUrl} alt="Store Logo" className="w-full h-full object-cover" />
+                <img src={settings.logoUrl} alt={isBn ? 'স্টোর লোগো' : 'Store Logo'} className="w-full h-full object-cover" />
               ) : (
                 <Store className="w-7 h-7 text-white" />
               )}
@@ -382,7 +397,7 @@ export const SettingsView: React.FC = () => {
               </h4>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 {isBn
-                  ? 'দোকানের নাম ও লোগো বদলাতে Store Branding পেজে যান।'
+                  ? 'দোকানের নাম ও লোগো বদলাতে স্টোর ব্র্যান্ডিং পেজে যান।'
                   : 'Change your store name and logo on the Store Branding page.'}
               </p>
             </div>
@@ -392,14 +407,14 @@ export const SettingsView: React.FC = () => {
               className="shrink-0 px-3 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Store className="w-3.5 h-3.5" />
-              <span>{t('storeBranding') || 'Store Branding'}</span>
+              <span>{tr('storeBranding', 'স্টোর ব্র্যান্ডিং', 'Store Branding')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('ownerName')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('ownerName', 'মালিকের নাম', 'Owner Name')}</label>
               <input
                 type="text"
                 value={formData.ownerName}
@@ -409,7 +424,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('mobileNumber')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('mobileNumber', 'মোবাইল নম্বর', 'Mobile Number')}</label>
               <input
                 type="text"
                 value={formData.mobileNumber}
@@ -419,7 +434,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('emailAddress')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('emailAddress', 'ইমেইল ঠিকানা', 'Email Address')}</label>
               <input
                 type="email"
                 value={formData.email}
@@ -429,7 +444,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('address')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('address', 'ঠিকানা', 'Address')}</label>
               <input
                 type="text"
                 value={formData.address}
@@ -444,12 +459,12 @@ export const SettingsView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <DollarSign className="w-4 h-4 text-emerald-600" />
-            Financial & Localization Settings
+            {isBn ? 'আর্থিক ও ভাষা-অঞ্চল সেটিংস' : 'Financial & Localization Settings'}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">System Language</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'সিস্টেমের ভাষা' : 'System Language'}</label>
               <select
                 value={formData.language}
                 onChange={(e) => {
@@ -467,7 +482,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('currencySymbol')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('currencySymbol', 'মুদ্রার চিহ্ন', 'Currency Symbol')}</label>
               <select
                 value={formData.currency || '৳'}
                 onChange={(e) => {
@@ -485,7 +500,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('taxRatePercent')} (%)</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('taxRatePercent', 'কর হার', 'Tax Rate')} (%)</label>
               <input
                 type="number"
                 min="0"
@@ -496,7 +511,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('businessType')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('businessType', 'ব্যবসার ধরন', 'Business Type')}</label>
               <input
                 type="text"
                 value={formData.businessType}
@@ -511,12 +526,12 @@ export const SettingsView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Receipt className="w-4 h-4 text-purple-600" />
-            Thermal POS Receipt Branding
+            {isBn ? 'থার্মাল পিওএস রসিদ ব্র্যান্ডিং' : 'Thermal POS Receipt Branding'}
           </h3>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('receiptHeader')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('receiptHeader', 'রসিদের শিরোনাম', 'Receipt Header')}</label>
               <input
                 type="text"
                 value={formData.receiptHeader}
@@ -526,7 +541,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{t('receiptFooter')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('receiptFooter', 'রসিদের পাদটীকা', 'Receipt Footer')}</label>
               <input
                 type="text"
                 value={formData.receiptFooter}
@@ -541,13 +556,13 @@ export const SettingsView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Shield className="w-4 h-4 text-amber-600" />
-            Database Backup & System Security
+            {isBn ? 'তথ্যভাণ্ডার ব্যাকআপ ও সিস্টেম নিরাপত্তা' : 'Database Backup & System Security'}
           </h3>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="font-bold text-xs text-slate-800 dark:text-slate-200">Export My Account Backup</p>
-              <p className="text-[11px] text-slate-500">Download a JSON backup of your current account's data on this device only (with a manifest and version). Not encrypted — keep the file private.</p>
+              <p className="font-bold text-xs text-slate-800 dark:text-slate-200">{isBn ? 'আমার অ্যাকাউন্টের ব্যাকআপ রপ্তানি করুন' : 'Export My Account Backup'}</p>
+              <p className="text-[11px] text-slate-500">{isBn ? 'শুধু এই ডিভাইসে থাকা বর্তমান অ্যাকাউন্টের তথ্যের জেসন ব্যাকআপ নামান (তালিকা ও সংস্করণসহ)। এনক্রিপ্ট করা নয় — ফাইলটি গোপন রাখুন।' : "Download a JSON backup of your current account's data on this device only (with a manifest and version). Not encrypted — keep the file private."}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -557,7 +572,7 @@ export const SettingsView: React.FC = () => {
                 className="flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all"
               >
                 <Download className="w-4 h-4" />
-                <span>Download Backup</span>
+                <span>{isBn ? 'ব্যাকআপ নামান' : 'Download Backup'}</span>
               </button>
               <button
                 type="button"
@@ -565,14 +580,14 @@ export const SettingsView: React.FC = () => {
                 className="flex items-center gap-1.5 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl shadow-xs transition-all"
               >
                 <Upload className="w-4 h-4" />
-                <span>Restore Backup</span>
+                <span>{isBn ? 'ব্যাকআপ ফিরিয়ে আনুন' : 'Restore Backup'}</span>
               </button>
               <input
                 ref={importFileInputRef}
                 type="file"
                 accept="application/json,.json"
                 className="hidden"
-                aria-label="Choose a YearInvo backup file to restore"
+                aria-label={isBn ? 'ফিরিয়ে আনতে YearInvo ব্যাকআপ ফাইল বেছে নিন' : 'Choose a YearInvo backup file to restore'}
                 onChange={handleImportDatabase}
               />
             </div>
@@ -587,21 +602,21 @@ export const SettingsView: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div>
-              <p className="font-bold text-xs text-slate-800 dark:text-slate-200">Reset System Metrics & Data to 00</p>
-              <p className="text-[11px] text-slate-500">Reset all sales, expenses, and totals to 00 for a fresh start.</p>
+              <p className="font-bold text-xs text-slate-800 dark:text-slate-200">{isBn ? 'সিস্টেমের হিসাব ও তথ্য ০০-তে ফিরিয়ে নিন' : 'Reset System Metrics & Data to 00'}</p>
+              <p className="text-[11px] text-slate-500">{isBn ? 'নতুন করে শুরু করতে সব বিক্রয়, খরচ ও মোট হিসাব ০০-তে ফিরিয়ে নিন।' : 'Reset all sales, expenses, and totals to 00 for a fresh start.'}</p>
             </div>
 
             <button
               type="button"
               onClick={() => {
-                if (confirm('Are you sure you want to reset all metrics, sales, and totals to 00?')) {
+                if (confirm(isBn ? 'আপনি কি নিশ্চিত যে সব হিসাব, বিক্রয় ও মোট ০০-তে ফিরিয়ে নিতে চান?' : 'Are you sure you want to reset all metrics, sales, and totals to 00?')) {
                   resetAllDataToZero();
                 }
               }}
               className="flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
-              <span>Reset All to 00</span>
+              <span>{isBn ? 'সব ০০-তে ফিরিয়ে নিন' : 'Reset All to 00'}</span>
             </button>
           </div>
         </div>
@@ -613,7 +628,7 @@ export const SettingsView: React.FC = () => {
             className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/30 transition-all"
           >
             <Save className="w-4 h-4" />
-            <span>{t('saveSettings')}</span>
+            <span>{tr('saveSettings', 'সেটিংস সংরক্ষণ করুন', 'Save Settings')}</span>
           </button>
         </div>
       </form>
