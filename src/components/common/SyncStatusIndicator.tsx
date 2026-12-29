@@ -121,7 +121,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({
             type="button"
             onClick={handleManualSync}
             className="hover:opacity-80 transition-opacity p-0.5"
-            aria-label="Force sync now" title="Force sync now"
+            aria-label={isBn ? 'এখনই জোর করে সিঙ্ক করুন' : 'Force sync now'} title={isBn ? 'এখনই জোর করে সিঙ্ক করুন' : 'Force sync now'}
           >
             <RefreshCw className={`w-3 h-3 ${isManualSyncing ? 'animate-spin' : ''}`} />
           </button>

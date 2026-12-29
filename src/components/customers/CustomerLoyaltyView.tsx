@@ -27,7 +27,9 @@ export const CustomerLoyaltyView: React.FC = () => {
     user,
     loyaltySettings: contextLoyaltySettings,
     saveLoyaltySettings: contextSaveLoyaltySettings,
+    language,
   } = useApp();
+  const isBn = language === 'bn';
 
   // Settings come from context when available; a local copy is also kept on this device.
   const loyaltySettings: CustomerLoyaltySettings = contextLoyaltySettings || {
@@ -143,15 +145,15 @@ export const CustomerLoyaltyView: React.FC = () => {
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full flex items-center gap-1">
                 <Gift className="w-3 h-3" />
-                <span>Rewards & Retention</span>
+                <span>{isBn ? 'পুরস্কার ও গ্রাহক ধরে রাখা' : 'Rewards & Retention'}</span>
               </span>
             </div>
             <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
               <Award className="w-6 h-6 text-purple-400" />
-              <span>Customer Loyalty & Rewards Program</span>
+              <span>{isBn ? 'গ্রাহক আনুগত্য ও পুরস্কার কর্মসূচি' : 'Customer Loyalty & Rewards Program'}</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              Manually award or deduct loyalty points for repeat shoppers. Points are tracked here for reference only — there is no automatic checkout redemption. Loyalty settings are kept on this device until sync confirms, so they may not appear on another device yet.
+              {isBn ? 'বারবার কেনাকাটা করা গ্রাহকদের হাতে আনুগত্য পয়েন্ট দিন বা কাটুন। পয়েন্ট এখানে শুধু তথ্যের জন্য রাখা হয় — কেনার সময় স্বয়ংক্রিয়ভাবে ছাড় পাওয়া যায় না। সমন্বয় নিশ্চিত না হওয়া পর্যন্ত আনুগত্যের সেটিংস এই ডিভাইসেই থাকে, তাই অন্য ডিভাইসে এখনো নাও দেখাতে পারে।' : 'Manually award or deduct loyalty points for repeat shoppers. Points are tracked here for reference only — there is no automatic checkout redemption. Loyalty settings are kept on this device until sync confirms, so they may not appear on another device yet.'}
             </p>
           </div>
 
@@ -168,7 +170,7 @@ export const CustomerLoyaltyView: React.FC = () => {
               className="px-4 py-2.5 bg-slate-800 hover:bg-slate-750 border border-slate-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer"
             >
               <Settings className="w-4 h-4 text-purple-400" />
-              <span>Configure Rules</span>
+              <span>{isBn ? 'নিয়ম সাজান' : 'Configure Rules'}</span>
             </button>
           </div>
         </div>
@@ -176,7 +178,7 @@ export const CustomerLoyaltyView: React.FC = () => {
         {/* Program Status & Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-800/80">
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-slate-400">Program Status</p>
+            <p className="text-[11px] font-semibold text-slate-400">{isBn ? 'কর্মসূচির অবস্থা' : 'Program Status'}</p>
             <span
               className={`inline-block text-xs font-bold px-2 py-0.5 rounded-full mt-1 ${
                 loyaltySettings.enabled
@@ -184,22 +186,22 @@ export const CustomerLoyaltyView: React.FC = () => {
                   : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
               }`}
             >
-              {loyaltySettings.enabled ? 'Active (Collecting)' : 'Disabled'}
+              {loyaltySettings.enabled ? (isBn ? 'চালু (পয়েন্ট জমছে)' : 'Active (Collecting)') : isBn ? 'বন্ধ' : 'Disabled'}
             </span>
           </div>
 
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-purple-400">Active Points Balance</p>
-            <p className="text-xl font-bold text-purple-400 mt-0.5">{totalPointsDistributed} pts</p>
+            <p className="text-[11px] font-semibold text-purple-400">{isBn ? 'চলতি পয়েন্টের পরিমাণ' : 'Active Points Balance'}</p>
+            <p className="text-xl font-bold text-purple-400 mt-0.5">{totalPointsDistributed} {isBn ? 'পয়েন্ট' : 'pts'}</p>
           </div>
 
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-emerald-400">Total Points Redeemed</p>
-            <p className="text-xl font-bold text-emerald-400 mt-0.5">{totalPointsRedeemed} pts</p>
+            <p className="text-[11px] font-semibold text-emerald-400">{isBn ? 'মোট ব্যবহৃত পয়েন্ট' : 'Total Points Redeemed'}</p>
+            <p className="text-xl font-bold text-emerald-400 mt-0.5">{totalPointsRedeemed} {isBn ? 'পয়েন্ট' : 'pts'}</p>
           </div>
 
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-blue-400">Est. Liability Value</p>
+            <p className="text-[11px] font-semibold text-blue-400">{isBn ? 'আনুমানিক দায়ের মূল্য' : 'Est. Liability Value'}</p>
             <p className="text-xl font-bold text-blue-400 mt-0.5">
               {formatMoney(totalLoyaltyValue)}
             </p>
@@ -216,13 +218,13 @@ export const CustomerLoyaltyView: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search customer by name or phone..."
+              placeholder={isBn ? 'নাম বা মোবাইল দিয়ে গ্রাহক খুঁজুন...' : 'Search customer by name or phone...'}
               className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#ff5c01]"
             />
           </div>
 
           <div className="text-xs text-slate-400">
-            Rule: Earning <span className="text-purple-400 font-bold">{loyaltySettings.pointsPerAmount} pt</span> per <span className="text-white font-bold">{formatMoney(loyaltySettings.spendingAmountUnit)}</span> spent. (1 pt = {formatMoney(loyaltySettings.pointRedemptionValue)} discount)
+            {isBn ? 'নিয়ম: প্রতি' : 'Rule: Earning'} <span className="text-purple-400 font-bold">{loyaltySettings.pointsPerAmount} {isBn ? 'পয়েন্ট' : 'pt'}</span> {isBn ? 'পাওয়া যাবে' : 'per'} <span className="text-white font-bold">{formatMoney(loyaltySettings.spendingAmountUnit)}</span> {isBn ? 'কেনাকাটায়।' : 'spent.'} ({isBn ? '১ পয়েন্ট =' : '1 pt ='} {formatMoney(loyaltySettings.pointRedemptionValue)} {isBn ? 'ছাড়' : 'discount'})
           </div>
         </div>
 
@@ -231,13 +233,13 @@ export const CustomerLoyaltyView: React.FC = () => {
           <table className="w-full text-left text-xs text-slate-300">
             <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
               <tr>
-                <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">Current Points</th>
-                <th className="py-3 px-4">Discount Value</th>
-                <th className="py-3 px-4">Lifetime Earned</th>
-                <th className="py-3 px-4">Lifetime Redeemed</th>
-                <th className="py-3 px-4">Total Spent</th>
-                <th className="py-3 px-4 text-right">Adjust Points</th>
+                <th className="py-3 px-4">{isBn ? 'গ্রাহক' : 'Customer'}</th>
+                <th className="py-3 px-4">{isBn ? 'বর্তমান পয়েন্ট' : 'Current Points'}</th>
+                <th className="py-3 px-4">{isBn ? 'ছাড়ের মূল্য' : 'Discount Value'}</th>
+                <th className="py-3 px-4">{isBn ? 'সারাজীবনে অর্জিত' : 'Lifetime Earned'}</th>
+                <th className="py-3 px-4">{isBn ? 'সারাজীবনে ব্যবহৃত' : 'Lifetime Redeemed'}</th>
+                <th className="py-3 px-4">{isBn ? 'মোট কেনাকাটা' : 'Total Spent'}</th>
+                <th className="py-3 px-4 text-right">{isBn ? 'পয়েন্ট ঠিক করুন' : 'Adjust Points'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
@@ -250,22 +252,22 @@ export const CustomerLoyaltyView: React.FC = () => {
                     <td className="py-3.5 px-4">
                       <div>
                         <h4 className="font-bold text-white text-sm">{c.name}</h4>
-                        <p className="text-[11px] text-slate-400">{c.phone || 'No phone'}</p>
+                        <p className="text-[11px] text-slate-400">{c.phone || (isBn ? 'মোবাইল নম্বর নেই' : 'No phone')}</p>
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <span className="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 font-black text-sm">
-                        {points} pts
+                        {points} {isBn ? 'পয়েন্ট' : 'pts'}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 font-bold text-emerald-400">
                       {formatMoney(discountValue)}
                     </td>
                     <td className="py-3.5 px-4 text-slate-300">
-                      {c.lifetimePointsEarned || points} pts
+                      {c.lifetimePointsEarned || points} {isBn ? 'পয়েন্ট' : 'pts'}
                     </td>
                     <td className="py-3.5 px-4 text-slate-300">
-                      {c.lifetimePointsRedeemed || 0} pts
+                      {c.lifetimePointsRedeemed || 0} {isBn ? 'পয়েন্ট' : 'pts'}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-white">
                       {formatMoney(c.totalSpent || 0)}
@@ -280,7 +282,7 @@ export const CustomerLoyaltyView: React.FC = () => {
                         }}
                         className="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-750 text-slate-200 text-xs font-semibold ml-auto cursor-pointer"
                       >
-                        Adjust Points
+                        {isBn ? 'পয়েন্ট ঠিক করুন' : 'Adjust Points'}
                       </button>
                     </td>
                   </tr>
@@ -298,9 +300,9 @@ export const CustomerLoyaltyView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <Settings className="w-5 h-5 text-purple-400" />
-                <span>Loyalty Program Settings</span>
+                <span>{isBn ? 'আনুগত্য কর্মসূচির সেটিংস' : 'Loyalty Program Settings'}</span>
               </h2>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsSettingsModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-white rounded-lg"
               >
@@ -317,9 +319,9 @@ export const CustomerLoyaltyView: React.FC = () => {
                   className="rounded text-purple-500 focus:ring-purple-500"
                 />
                 <div>
-                  <p className="text-xs font-bold text-white">Enable Customer Loyalty Program</p>
+                  <p className="text-xs font-bold text-white">{isBn ? 'গ্রাহক আনুগত্য কর্মসূচি চালু করুন' : 'Enable Customer Loyalty Program'}</p>
                   <p className="text-[11px] text-slate-400">
-                    Points are adjusted manually from the customer table. No points are awarded automatically on receipts and there is no checkout redemption.
+                    {isBn ? 'গ্রাহকের তালিকা থেকে হাতে পয়েন্ট ঠিক করা হয়। রসিদে স্বয়ংক্রিয়ভাবে পয়েন্ট দেওয়া হয় না এবং কেনার সময় ছাড় পাওয়া যায় না।' : 'Points are adjusted manually from the customer table. No points are awarded automatically on receipts and there is no checkout redemption.'}
                   </p>
                 </div>
               </label>
@@ -327,7 +329,7 @@ export const CustomerLoyaltyView: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Points Earned
+                    {isBn ? 'অর্জিত পয়েন্ট' : 'Points Earned'}
                   </label>
                   <input
                     type="number"
@@ -341,7 +343,7 @@ export const CustomerLoyaltyView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    For Every ({displayCurrency}) Spent
+                    {isBn ? 'প্রতি' : 'For Every'} ({displayCurrency}) {isBn ? 'কেনাকাটায়' : 'Spent'}
                   </label>
                   <input
                     type="number"
@@ -355,7 +357,7 @@ export const CustomerLoyaltyView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    1 Point Value in ({displayCurrency})
+                    {isBn ? '১ পয়েন্টের মূল্য' : '1 Point Value in'} ({displayCurrency})
                   </label>
                   <input
                     type="number"
@@ -370,7 +372,7 @@ export const CustomerLoyaltyView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Min Points to Redeem
+                    {isBn ? 'ব্যবহারের সর্বনিম্ন পয়েন্ট' : 'Min Points to Redeem'}
                   </label>
                   <input
                     type="number"
@@ -384,7 +386,7 @@ export const CustomerLoyaltyView: React.FC = () => {
               </div>
 
               <div className="p-3 bg-purple-950/20 border border-purple-900/40 rounded-xl text-xs text-purple-300">
-                Summary: {formPointsPerUnit} points are worth {formatMoney(formPointsPerUnit * formRedeemValue)} at the configured point value. Points are adjusted manually — they are not earned automatically on sales or redeemed at checkout.
+                {isBn ? `সারসংক্ষেপ: নির্ধারিত পয়েন্টমূল্যে ${formPointsPerUnit} পয়েন্টের মূল্য ${formatMoney(formPointsPerUnit * formRedeemValue)}। পয়েন্ট হাতে ঠিক করা হয় — বিক্রিতে স্বয়ংক্রিয়ভাবে অর্জিত হয় না বা কেনার সময় ব্যবহৃত হয় না।` : `Summary: ${formPointsPerUnit} points are worth ${formatMoney(formPointsPerUnit * formRedeemValue)} at the configured point value. Points are adjusted manually — they are not earned automatically on sales or redeemed at checkout.`}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -393,13 +395,13 @@ export const CustomerLoyaltyView: React.FC = () => {
                   onClick={() => setIsSettingsModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white shadow-md shadow-purple-600/20 cursor-pointer"
                 >
-                  Save Settings
+                  {isBn ? 'সেটিংস সংরক্ষণ করুন' : 'Save Settings'}
                 </button>
               </div>
             </form>
@@ -413,9 +415,9 @@ export const CustomerLoyaltyView: React.FC = () => {
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl p-6 text-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h2 className="text-lg font-bold text-white">
-                Adjust Points — {selectedCustomer.name}
+                {isBn ? 'পয়েন্ট ঠিক করুন' : 'Adjust Points'} — {selectedCustomer.name}
               </h2>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsAdjustPointsModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-white rounded-lg"
               >
@@ -426,7 +428,7 @@ export const CustomerLoyaltyView: React.FC = () => {
             <form onSubmit={handleAdjustPoints} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Action Type
+                  {isBn ? 'কাজের ধরন' : 'Action Type'}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -438,7 +440,7 @@ export const CustomerLoyaltyView: React.FC = () => {
                         : 'bg-slate-800 border-slate-700 text-slate-300'
                     }`}
                   >
-                    + Add Bonus Points
+                    {isBn ? '+ বোনাস পয়েন্ট যোগ করুন' : '+ Add Bonus Points'}
                   </button>
                   <button
                     type="button"
@@ -449,14 +451,14 @@ export const CustomerLoyaltyView: React.FC = () => {
                         : 'bg-slate-800 border-slate-700 text-slate-300'
                     }`}
                   >
-                    - Deduct Points
+                    {isBn ? '- পয়েন্ট কাটুন' : '- Deduct Points'}
                   </button>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Points Amount
+                  {isBn ? 'পয়েন্টের পরিমাণ' : 'Points Amount'}
                 </label>
                 <input
                   type="number"
@@ -470,13 +472,13 @@ export const CustomerLoyaltyView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Reason for Adjustment
+                  {isBn ? 'ঠিক করার কারণ' : 'Reason for Adjustment'}
                 </label>
                 <textarea
                   rows={2}
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
-                  placeholder="e.g. Festival VIP gift, manual compensation..."
+                  placeholder={isBn ? 'যেমন: উৎসবের বিশেষ উপহার, হাতে ক্ষতিপূরণ...' : 'e.g. Festival VIP gift, manual compensation...'}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white"
                 />
               </div>
@@ -487,13 +489,13 @@ export const CustomerLoyaltyView: React.FC = () => {
                   onClick={() => setIsAdjustPointsModalOpen(false)}
                   className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-xs font-bold text-white cursor-pointer"
                 >
-                  Apply Adjustment
+                  {isBn ? 'পরিবর্তন প্রয়োগ করুন' : 'Apply Adjustment'}
                 </button>
               </div>
             </form>

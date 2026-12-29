@@ -25,22 +25,23 @@ export class ErrorBoundary extends React.Component<
   }
 
   render() {
+    const isBn = (() => { try { return localStorage.getItem('biz_language') === 'bn'; } catch { return false; } })();
     if (!this.state.error) return this.props.children;
     if (isChunkLoadError(this.state.error)) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-[#0b0f19] text-slate-200 p-6" role="status">
           <div className="max-w-md w-full text-center bg-slate-900 border border-slate-800 rounded-2xl p-8">
             <div className="mx-auto mb-4 w-8 h-8 rounded-full border-2 border-slate-700 border-t-[#ff5c01] animate-spin" />
-            <h1 className="text-xl font-black text-white">Updating YearInvo…</h1>
+            <h1 className="text-xl font-black text-white">{isBn ? 'YearInvo হালনাগাদ হচ্ছে…' : 'Updating YearInvo…'}</h1>
             <p className="mt-2 text-sm text-slate-400">
-              A new version was released. Reloading to load it — your saved data is safe.
+              {isBn ? 'নতুন সংস্করণ প্রকাশিত হয়েছে। সেটি চালু করতে আবার লোড করা হচ্ছে — আপনার সংরক্ষিত তথ্য নিরাপদ আছে।' : 'A new version was released. Reloading to load it — your saved data is safe.'}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
               className="mt-6 px-5 py-2.5 rounded-xl bg-[#ff5c01] text-white text-sm font-bold hover:bg-[#e65200] transition-colors cursor-pointer"
             >
-              Reload YearInvo
+              {isBn ? 'YearInvo আবার লোড করুন' : 'Reload YearInvo'}
             </button>
           </div>
         </div>
@@ -49,9 +50,9 @@ export class ErrorBoundary extends React.Component<
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0b0f19] text-slate-200 p-6" role="alert">
         <div className="max-w-md w-full text-center bg-slate-900 border border-slate-800 rounded-2xl p-8">
-          <h1 className="text-xl font-black text-white">Something went wrong</h1>
+          <h1 className="text-xl font-black text-white">{isBn ? 'কিছু একটা ভুল হয়েছে' : 'Something went wrong'}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            YearInvo hit an unexpected error. Your saved data is not affected — reload the app to continue.
+            {isBn ? 'YearInvo-তে অপ্রত্যাশিত ত্রুটি হয়েছে। আপনার সংরক্ষিত তথ্যের কোনো ক্ষতি হয়নি — চালিয়ে যেতে অ্যাপটি আবার লোড করুন।' : 'YearInvo hit an unexpected error. Your saved data is not affected — reload the app to continue.'}
           </p>
           <button
             type="button"

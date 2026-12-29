@@ -41,7 +41,7 @@ export const ALL_PREMIUM_FEATURES = [
   {
     key: 'isPosAllowed',
     nameEn: 'POS & Sell',
-    nameBn: 'POS ও ক্যাশ কাউন্টার বিলিং',
+    nameBn: 'পিওএস ও ক্যাশ কাউন্টার বিলিং',
     descEn: 'Full counter register with quick barcode scanning, discounts & instant thermal receipt printing.',
     descBn: 'দ্রুত বারকোড স্ক্যানিং, ডিসকাউন্ট ও রসিদ প্রিন্টিংসহ ফুল ক্যাশ কাউন্টার।',
   },
@@ -122,6 +122,8 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
   const { user, language, setActiveTab } = useApp();
 
   const isBn = language === 'bn';
+  const planLabel = (n: string) => !isBn ? n : ({ Premium: 'প্রিমিয়াম', Pro: 'প্রো', Free: 'ফ্রি', Lifetime: 'লাইফটাইম' } as Record<string,string>)[n] || n;
+  const cleanBn = (s?: string) => (s || '').replace(/\bPOS\b/g, 'পিওএস').replace(/\bQR\b/g, 'কিউআর').replace(/\bAI\b/g, 'এআই');
   const email = (user?.email || '').toLowerCase();
   const isSuperAdmin = isTeamStockAdmin(email) || user?.role === 'PlatformOwner';
 
@@ -185,7 +187,9 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
           ? 'প্রিমিয়াম প্ল্যান'
           : 'Premium Plan'
         : canonicalPlan === 'Lifetime'
-          ? 'Lifetime'
+          ? isBn
+            ? 'লাইফটাইম প্ল্যান'
+            : 'Lifetime'
           : isBn
             ? 'ফ্রি ট্রায়াল'
             : 'Free Trial';
@@ -211,15 +215,15 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
                   <Crown className="w-6 h-6 animate-pulse" />
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  {isBn ? `${featureNameBn} (অনুমোদনের অপেক্ষায়)` : `${featureNameEn} (Pending Approval)`}
+                  {isBn ? `${cleanBn(featureNameBn)} (অনুমোদনের অপেক্ষায়)` : `${featureNameEn} (Pending Approval)`}
                 </h1>
               </div>
 
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
                 {isBn
                   ? pendingUnlocksFeature
-                    ? `আপনার ${pendingPlanName} প্ল্যানে আপগ্রেড করার আবেদনটি জমা দেওয়া হয়েছে এবং বর্তমানে পেন্ডিং রয়েছে। প্ল্যাটফর্ম ওনার (Owner Panel) থেকে এটি অ্যাক্টিভ/অনুমোদন করার সাথে সাথে এই প্যানেলটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।`
-                    : `আপনার ${pendingPlanName} প্ল্যানের আবেদনটি পেন্ডিং রয়েছে, কিন্তু এই ফিচারটি শুধুমাত্র প্রিমিয়াম প্ল্যানে আছে — ${pendingPlanName} অনুমোদিত হলেও এটি আনলক হবে না। প্রিমিয়ামে আপগ্রেড করতে হবে।`
+                    ? `আপনার ${planLabel(pendingPlanName)} প্ল্যানে আপগ্রেড করার আবেদনটি জমা দেওয়া হয়েছে এবং বর্তমানে পেন্ডিং রয়েছে। প্ল্যাটফর্মের মালিকের প্যানেল থেকে এটি চালু/অনুমোদন করার সাথে সাথে এই প্যানেলটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।`
+                    : `আপনার ${planLabel(pendingPlanName)} প্ল্যানের আবেদনটি পেন্ডিং রয়েছে, কিন্তু এই ফিচারটি শুধুমাত্র প্রিমিয়াম প্ল্যানে আছে — ${planLabel(pendingPlanName)} অনুমোদিত হলেও এটি আনলক হবে না। প্রিমিয়ামে আপগ্রেড করতে হবে।`
                   : pendingUnlocksFeature
                     ? `Your request to upgrade to the ${pendingPlanName} Plan has been submitted and is pending review. As soon as the platform owner approves it from the Owner Panel, this feature and panel will be activated automatically.`
                     : `Your ${pendingPlanName} Plan request is pending review, but this feature is Premium-only — approving ${pendingPlanName} will not unlock it. You need the Premium Plan for this feature.`}
@@ -228,11 +232,11 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300">
                   <span>{isBn ? 'বর্তমান প্ল্যান:' : 'Current Plan:'}</span>
-                  <span className="text-slate-200 font-bold">{currentPlanName}</span>
+                  <span className="text-slate-200 font-bold">{isBn ? planLabel(currentPlanName) : currentPlanName}</span>
                 </div>
                 <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300">
                   <Clock className="w-3 h-3" />
-                  <span>{isBn ? `পেন্ডিং আপগ্রেড: ${pendingPlanName}` : `Pending Plan: ${pendingPlanName}`}</span>
+                  <span>{isBn ? `পেন্ডিং আপগ্রেড: ${planLabel(pendingPlanName)}` : `Pending Plan: ${pendingPlanName}`}</span>
                 </div>
               </div>
             </div>
@@ -282,16 +286,16 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
                   <Icon className="w-6 h-6" />
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  {isBn ? featureNameBn : featureNameEn}
+                  {isBn ? cleanBn(featureNameBn) : featureNameEn}
                 </h1>
               </div>
 
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
                 {isBn
                   ? isExpired
-                    ? `আপনার ${basePlanName}-এর মেয়াদ শেষ হয়ে গেছে, তাই এই ফিচারটি বন্ধ আছে। প্রিমিয়াম রিনিউ করলেই এটি আবার চালু হবে।`
-                    : descriptionBn ||
-                      `এই ফিচারটি শুধুমাত্র প্রিমিয়াম (Premium) সাবস্ক্রিপশন প্ল্যানের অন্তর্ভুক্ত। আপনার বর্তমান প্ল্যান (${currentPlanName})-এ এটি উপলব্ধ নয়।`
+                    ? `আপনার ${planLabel(basePlanName)}-এর মেয়াদ শেষ হয়ে গেছে, তাই এই ফিচারটি বন্ধ আছে। প্রিমিয়াম রিনিউ করলেই এটি আবার চালু হবে।`
+                    : cleanBn(descriptionBn) ||
+                      `এই ফিচারটি শুধুমাত্র প্রিমিয়াম সাবস্ক্রিপশন প্ল্যানের অন্তর্ভুক্ত। আপনার বর্তমান প্ল্যানে (${planLabel(currentPlanName)}) এটি উপলব্ধ নয়।`
                   : isExpired
                     ? `Your ${basePlanName} has expired, so this feature is switched off. Renew Premium to turn it back on.`
                     : descriptionEn ||
@@ -301,11 +305,11 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300">
                   <span>{isBn ? 'আপনার বর্তমান প্ল্যান:' : 'Your Current Plan:'}</span>
-                  <span className="text-amber-400 font-bold">{currentPlanName}</span>
+                  <span className="text-amber-400 font-bold">{isBn ? planLabel(currentPlanName) : currentPlanName}</span>
                 </div>
                 <div className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300">
                   <Lock className="w-3 h-3" />
-                  <span>{isBn ? `প্রয়োজনীয় আপগ্রেড: ${upgradeTargetPlan}` : `Required Upgrade: ${upgradeTargetPlan}`}</span>
+                  <span>{isBn ? `প্রয়োজনীয় আপগ্রেড: ${planLabel(upgradeTargetPlan)}` : `Required Upgrade: ${upgradeTargetPlan}`}</span>
                 </div>
               </div>
             </div>

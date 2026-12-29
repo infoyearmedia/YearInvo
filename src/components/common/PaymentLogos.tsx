@@ -1,6 +1,8 @@
 import React from 'react';
 import { Banknote, CreditCard, Tag, QrCode, Wallet, Landmark, Check } from 'lucide-react';
 
+const isBnLang = () => { try { return localStorage.getItem('biz_language') === 'bn'; } catch { return false; } };
+
 export const YearInvoLogo: React.FC<{ className?: string; size?: number; rounded?: boolean }> = ({ className = 'w-9 h-9', size, rounded = true }) => (
   <img src="/logo.svg" alt="YearInvo" className={`shrink-0 object-cover shadow-xs ${rounded ? 'rounded-xl' : ''} ${className}`} style={size ? { width: size, height: size } : undefined} />
 );
@@ -41,7 +43,7 @@ export const BankTransferIcon = BankPaymentIcon;
 export const BankPaymentLogo: React.FC<{ className?: string; showText?: boolean }> = ({ className = 'h-11', showText = true }) => (
   <span className={`inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-700 px-3 text-white ${className}`}>
     <Landmark className="h-5 w-5" />
-    {showText && <span className="text-xs font-black">Bank Transfer</span>}
+    {showText && <span className="text-xs font-black">{isBnLang() ? 'ব্যাংক স্থানান্তর' : 'Bank Transfer'}</span>}
   </span>
 );
 export const BankTransferLogo = BankPaymentLogo;
@@ -143,29 +145,30 @@ export const PaymentCheckoutSection: React.FC<{
   onSelectMethod,
   className = '',
 }) => {
+  const isBn = isBnLang();
   const methods: PaymentMethodOption[] = [
     {
       id: 'bkash',
       name: 'bKash',
-      subtitle: 'Instant Mobile Wallet',
+      subtitle: isBn ? 'তাৎক্ষণিক মোবাইল ওয়ালেট' : 'Instant Mobile Wallet',
       icon: <BkashIcon className="w-8 h-8" />,
     },
     {
       id: 'nagad',
       name: 'Nagad',
-      subtitle: 'Postal Digital Service',
+      subtitle: isBn ? 'ডাক বিভাগের ডিজিটাল সেবা' : 'Postal Digital Service',
       icon: <NagadIcon className="w-8 h-8" />,
     },
     {
       id: 'rocket',
       name: 'Rocket',
-      subtitle: 'DBBL Mobile Banking',
+      subtitle: isBn ? 'DBBL মোবাইল ব্যাংকিং' : 'DBBL Mobile Banking',
       icon: <RocketIcon className="w-8 h-8" />,
     },
     {
       id: 'bank',
-      name: 'Bank Payment',
-      subtitle: 'BEFTN / NPSB / Wire',
+      name: isBn ? 'ব্যাংক পেমেন্ট' : 'Bank Payment',
+      subtitle: isBn ? 'বিইএফটিএন / এনপিএসবি / ওয়্যার' : 'BEFTN / NPSB / Wire',
       icon: <BankPaymentIcon className="w-8 h-8" />,
     },
   ];
@@ -181,20 +184,20 @@ export const PaymentCheckoutSection: React.FC<{
               YearInvo
             </h3>
             <p className="text-xs text-slate-400 font-medium mt-1">
-              Secure Checkout &amp; Payment Gateway
+              {isBn ? 'নিরাপদ বিল পরিশোধ ও পেমেন্ট গেটওয়ে' : 'Secure Checkout & Payment Gateway'}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-bold">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Official Verified Payment</span>
+          <span>{isBn ? 'আনুষ্ঠানিক যাচাইকৃত পেমেন্ট' : 'Official Verified Payment'}</span>
         </div>
       </div>
 
       {/* Payment Methods Grid */}
       <div className="space-y-2.5">
         <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300">
-          Select Payment Method
+          {isBn ? 'পেমেন্টের মাধ্যম বেছে নিন' : 'Select Payment Method'}
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {methods.map((method) => {

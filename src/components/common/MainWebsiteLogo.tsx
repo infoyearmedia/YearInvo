@@ -15,8 +15,10 @@ export const MainWebsiteLogo: React.FC<MainWebsiteLogoProps> = ({
   showText = false,
   customUrl = '',
   siteName = 'YearInvo',
-  subName = 'by Year Media',
+  subName,
 }) => {
+  const isBn = (() => { try { return (localStorage.getItem('biz_language') || localStorage.getItem('biz_landing_language')) === 'bn'; } catch { return false; } })();
+  const subNameDisplay = subName ?? (isBn ? 'Year Media-র তৈরি' : 'by Year Media');
   if (customUrl) {
     return (
       <div className={`inline-flex items-center gap-2.5 ${className}`}>
@@ -31,9 +33,9 @@ export const MainWebsiteLogo: React.FC<MainWebsiteLogoProps> = ({
             <span className="font-black tracking-tight leading-none text-slate-900 dark:text-white text-base">
               {siteName}
             </span>
-            {subName && (
+            {subNameDisplay && (
               <span className="text-[10px] font-extrabold text-[#ff5c01] tracking-wider uppercase mt-0.5">
-                {subName}
+                {subNameDisplay}
               </span>
             )}
           </div>
@@ -59,9 +61,9 @@ export const MainWebsiteLogo: React.FC<MainWebsiteLogoProps> = ({
           <span className="font-black tracking-tight leading-none text-slate-900 dark:text-white text-base">
             {siteName}
           </span>
-          {subName && (
+          {subNameDisplay && (
             <span className="text-[10px] font-extrabold text-[#ff5c01] tracking-wider uppercase mt-0.5">
-              {subName}
+              {subNameDisplay}
             </span>
           )}
         </div>

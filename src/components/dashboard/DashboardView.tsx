@@ -90,7 +90,7 @@ export const DashboardView: React.FC = () => {
   // Sales are stored in the store base currency, so each aggregated value
   // is converted to the display currency with convertMoney before plotting
   // (e.g. a ৳50 sale plots as 0.40 in USD view, ৳50 in BDT view).
-  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const dayNames = language === 'bn' ? ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র', 'শনি'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const salesChartData = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
@@ -108,7 +108,7 @@ export const DashboardView: React.FC = () => {
   const calcBalance = todaySalesTotal - todayExpenseTotal;
 
   const rawStore = settings.brandName || user?.brandName || '';
-  const storeName = getCustomerStoreName(rawStore) || rawStore || 'Your Store Name';
+  const storeName = getCustomerStoreName(rawStore) || rawStore || (language === 'bn' ? 'আপনার দোকানের নাম' : 'Your Store Name');
 
   // 6 Metric Cards with Premium Glassmorphism & Soft Glow
   const metricCards = [
@@ -116,7 +116,7 @@ export const DashboardView: React.FC = () => {
       id: 'balance',
       // This is today's sales minus today's expenses only — not a
       // cash/current balance, so it is labelled as exactly that.
-      label: language === 'bn' ? 'আজকের বিক্রয় − খরচ' : "Today's Sales − Expenses",
+      label: language === 'bn' ? 'আজকের বিক্রয় − খরচ' : "Today's Sales − Expenses",
       value: formatCurrency(calcBalance),
       icon: Wallet,
       iconBg: 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-md shadow-blue-500/30 text-white',
@@ -150,8 +150,8 @@ export const DashboardView: React.FC = () => {
     {
       id: 'profit',
       label: todayLossTotal > 0
-        ? (language === 'bn' ? 'আজকের ক্ষতি (Loss)' : "Today's Loss")
-        : (t('todayProfit') || (language === 'bn' ? 'আজকের লাভ (Profit)' : "Today's Profit")),
+        ? (language === 'bn' ? 'আজকের ক্ষতি' : "Today's Loss")
+        : (t('todayProfit') || (language === 'bn' ? 'আজকের লাভ' : "Today's Profit")),
       value: todayLossTotal > 0 ? formatCurrency(todayLossTotal) : formatCurrency(todayProfitTotal),
       icon: todayLossTotal > 0 ? AlertTriangle : TrendingUp,
       iconBg: todayLossTotal > 0
@@ -169,7 +169,7 @@ export const DashboardView: React.FC = () => {
     },
     {
       id: 'due',
-      label: t('todayDue') || (language === 'bn' ? 'আজকের বকেয়া' : "Today's Due"),
+      label: t('todayDue') || (language === 'bn' ? 'আজকের বকেয়া' : "Today's Due"),
       value: formatCurrency(todayDueTotal),
       icon: CreditCard,
       iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-md shadow-amber-500/30 text-white',
@@ -198,7 +198,7 @@ export const DashboardView: React.FC = () => {
   // Grouped Feature Sections
   const rawFeatureGroups = [
     {
-      title: language === 'bn' ? 'সেলস ও কাউন্টার (Sales & POS)' : 'Sales & POS Modes',
+      title: language === 'bn' ? 'বিক্রয় ও কাউন্টার' : 'Sales & POS Modes',
       items: [
         ...(dashboardPreferences?.quickSale !== false ? [{
           id: 'quicksale',
@@ -210,28 +210,28 @@ export const DashboardView: React.FC = () => {
         ...(dashboardPreferences?.pos !== false ? [{
           id: 'pos',
           title: language === 'bn' ? '🛒 POS কাউন্টার' : 'POS Register',
-          desc: language === 'bn' ? 'সুপারমার্কেট এর জন্য অ্যাডভান্সড POS' : 'Complete POS with barcode & receipt print',
+          desc: language === 'bn' ? 'সুপারমার্কেটের জন্য উন্নত POS' : 'Complete POS with barcode & receipt print',
           icon: ShoppingCart,
           color: 'from-sky-500 to-blue-600',
         }] : []),
         ...(dashboardPreferences?.salesHistory !== false ? [{
           id: 'saleshistory',
           title: language === 'bn' ? '🧾 সেলস হিস্টোরি' : 'Sales History',
-          desc: language === 'bn' ? 'সকল ইনভয়েস ও রিসিপ্ট record' : 'View past transactions & invoice receipts',
+          desc: language === 'bn' ? 'সকল ইনভয়েস ও রসিদের রেকর্ড' : 'View past transactions & invoice receipts',
           icon: ShoppingBag,
           color: 'from-emerald-500 to-teal-600',
         }] : []),
         ...(dashboardPreferences?.dueManagement !== false ? [{
           id: 'due',
-          title: language === 'bn' ? '💳 কাস্টমার বাকি (Due)' : 'Customer Dues',
-          desc: language === 'bn' ? 'বকেয়া ট্র্যাকিং ও কালেকশন' : 'Track customer balance & due ledger',
+          title: language === 'bn' ? '💳 কাস্টমার বাকি' : 'Customer Dues',
+          desc: language === 'bn' ? 'বকেয়া ট্র্যাকিং ও কালেকশন' : 'Track customer balance & due ledger',
           icon: CreditCard,
           color: 'from-amber-500 to-orange-600',
         }] : []),
       ],
     },
     {
-      title: language === 'bn' ? 'ইনভেন্টরি ও প্রোডাক্ট (Inventory)' : 'Inventory & Catalog',
+      title: language === 'bn' ? 'মজুত ও পণ্য' : 'Inventory & Catalog',
       items: [
         ...(isProductsOn ? [{
           id: 'products',
@@ -277,7 +277,7 @@ export const DashboardView: React.FC = () => {
         }] : []),
         ...(dashboardPreferences?.expiryManagement !== false ? [{
           id: 'expired',
-          title: language === 'bn' ? 'মেয়াদোত্তীর্ণ পণ্য' : 'Expired Items',
+          title: language === 'bn' ? 'মেয়াদোত্তীর্ণ পণ্য' : 'Expired Items',
           desc: language === 'bn' ? 'এক্সপায়ারি ডেট ট্র্যাকার' : 'Identify & clear expiring inventory',
           icon: AlertTriangle,
           color: 'from-rose-500 to-red-600',
@@ -416,10 +416,10 @@ export const DashboardView: React.FC = () => {
           {/* Small Text: Welcome Back, {User Name} */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
-              Welcome Back, <span className="font-bold text-slate-700 dark:text-slate-200">{user?.ownerName || storeName}</span>
+              {language === 'bn' ? 'স্বাগতম,' : 'Welcome Back,'} <span className="font-bold text-slate-700 dark:text-slate-200">{user?.ownerName || storeName}</span>
             </span>
             <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              ● Live
+              ● {language === 'bn' ? 'চালু আছে' : 'Live'}
             </span>
           </div>
 
@@ -430,8 +430,8 @@ export const DashboardView: React.FC = () => {
 
           {/* Below Store Name: Managing your business with Year Invo by Year Media */}
           <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium leading-relaxed space-y-0.5">
-            <p>Managing your business with <span className="font-bold text-[#ff5c01]">Year Invo</span></p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">by Year Media</p>
+            <p>{language === 'bn' ? 'আপনার ব্যবসা পরিচালনা করুন' : 'Managing your business with'} <span className="font-bold text-[#ff5c01]">Year Invo</span>{language === 'bn' ? ' দিয়ে' : ''}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-normal">{language === 'bn' ? 'Year Media-এর তৈরি' : 'by Year Media'}</p>
           </div>
         </div>
 
@@ -442,7 +442,7 @@ export const DashboardView: React.FC = () => {
             className="bg-[#ff5c01] hover:bg-[#e05100] text-white px-4 py-3 rounded-2xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 shadow-md shadow-[#ff5c01]/25 cursor-pointer whitespace-nowrap"
           >
             <Zap className="w-4 h-4" />
-            <span>Quick Sale</span>
+            <span>{language === 'bn' ? 'দ্রুত বিক্রয়' : 'Quick Sale'}</span>
           </button>
 
           <button
@@ -458,7 +458,7 @@ export const DashboardView: React.FC = () => {
             className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-4 py-3 rounded-2xl text-xs font-bold transition-all flex items-center justify-center gap-2 border border-[#E8EEF2] dark:border-slate-700 cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-4 h-4 text-[#ff5c01]" />
-            <span>View Reports</span>
+            <span>{language === 'bn' ? 'রিপোর্ট দেখুন' : 'View Reports'}</span>
           </button>
 
           <button
@@ -466,7 +466,7 @@ export const DashboardView: React.FC = () => {
             className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-3 rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-2 shadow-md shadow-purple-600/25 cursor-pointer whitespace-nowrap"
           >
             <Crown className="w-4 h-4 text-amber-300" />
-            <span>Upgrade Plan</span>
+            <span>{language === 'bn' ? 'প্ল্যান আপগ্রেড করুন' : 'Upgrade Plan'}</span>
           </button>
         </div>
       </div>
@@ -480,10 +480,10 @@ export const DashboardView: React.FC = () => {
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-black text-white">
-                Unlock POS &amp; Sell, Barcode Scanner &amp; QR Payments
+                {language === 'bn' ? 'POS কাউন্টার, বারকোড স্ক্যানার ও QR পেমেন্ট চালু করুন' : 'Unlock POS & Sell, Barcode Scanner & QR Payments'}
               </h3>
               <p className="text-xs text-slate-300 mt-0.5">
-                Upgrade to Premium to run full supermarket POS &amp; Sell counters and print barcode stickers.
+                {language === 'bn' ? 'সম্পূর্ণ সুপারমার্কেট POS কাউন্টার চালাতে ও বারকোড স্টিকার ছাপাতে প্রিমিয়ামে আপগ্রেড করুন।' : 'Upgrade to Premium to run full supermarket POS & Sell counters and print barcode stickers.'}
               </p>
             </div>
           </div>
@@ -491,7 +491,7 @@ export const DashboardView: React.FC = () => {
             onClick={() => setActiveTab('subscription')}
             className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold rounded-xl text-xs transition-all shadow-lg whitespace-nowrap cursor-pointer z-10 shrink-0"
           >
-            🚀 Upgrade Plan Now
+            🚀 {language === 'bn' ? 'এখনই প্ল্যান আপগ্রেড করুন' : 'Upgrade Plan Now'}
           </button>
         </div>
       )}
@@ -609,14 +609,14 @@ export const DashboardView: React.FC = () => {
               <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100">
                 {language === 'bn' ? 'বিক্রয় ও মোট লাভ ট্রেন্ড' : 'Weekly Sales & Gross Profit'}
               </h3>
-              <p className="text-[11px] text-slate-600 dark:text-slate-400">7-Day Sales Performance</p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-400">{language === 'bn' ? 'গত ৭ দিনের বিক্রয়' : '7-Day Sales Performance'}</p>
             </div>
             <div className="flex gap-3 text-[11px] font-bold text-slate-600 dark:text-slate-400">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#ff5c01]"></span> Sales
+                <span className="w-2.5 h-2.5 rounded-full bg-[#ff5c01]"></span> {language === 'bn' ? 'বিক্রয়' : 'Sales'}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Gross profit (before expenses)
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> {language === 'bn' ? 'মোট লাভ (খরচ বাদ দেওয়ার আগে)' : 'Gross profit (before expenses)'}
               </span>
             </div>
           </div>
@@ -649,8 +649,8 @@ export const DashboardView: React.FC = () => {
                     backdropFilter: 'blur(8px)',
                   }}
                 />
-                <Area type="monotone" dataKey="sales" stroke="#ff5c01" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" name="Sales" />
-                <Area type="monotone" dataKey="profit" stroke="#10B981" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" name="Gross profit (before expenses)" />
+                <Area type="monotone" dataKey="sales" stroke="#ff5c01" strokeWidth={2} fillOpacity={1} fill="url(#colorSales)" name={language === 'bn' ? 'বিক্রয়' : 'Sales'} />
+                <Area type="monotone" dataKey="profit" stroke="#10B981" strokeWidth={2} fillOpacity={1} fill="url(#colorProfit)" name={language === 'bn' ? 'মোট লাভ (খরচ বাদ দেওয়ার আগে)' : 'Gross profit (before expenses)'} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -660,7 +660,7 @@ export const DashboardView: React.FC = () => {
               {language === 'bn' ? 'এখনও যথেষ্ট বিক্রির তথ্য নেই' : 'Not enough data yet'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {language === 'bn' ? 'গত ৭ দিনে কোনো বিক্রি রেকর্ড হয়নি। বিক্রি শুরু হলে এখানে ট্রেন্ড দেখা যাবে।' : 'No sales recorded in the last 7 days. The trend will appear here once sales are recorded.'}
+              {language === 'bn' ? 'গত ৭ দিনে কোনো বিক্রি রেকর্ড হয়নি। বিক্রি শুরু হলে এখানে ট্রেন্ড দেখা যাবে।' : 'No sales recorded in the last 7 days. The trend will appear here once sales are recorded.'}
             </p>
           </div>
           )}
@@ -672,7 +672,7 @@ export const DashboardView: React.FC = () => {
             <h3 className="font-bold text-sm text-slate-900 dark:text-slate-100 mb-3 flex items-center justify-between">
               <span>{language === 'bn' ? 'স্টক নোটিফিকেশন' : 'Inventory Alerts'}</span>
               <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/20">
-                {metrics.lowStockCount} Low Stock
+                {metrics.lowStockCount} {language === 'bn' ? 'টি কম স্টক' : 'Low Stock'}
               </span>
             </h3>
 
@@ -685,25 +685,25 @@ export const DashboardView: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-slate-800 dark:text-slate-200 line-clamp-1">{p.name}</p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">{p.currentStock} {p.unit} remaining</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">{p.currentStock} {p.unit} {language === 'bn' ? 'বাকি আছে' : 'remaining'}</p>
                     </div>
                   </div>
                   <button
                     onClick={() => setActiveTab('stock')}
                     className="text-[11px] font-bold text-[#ff5c01] hover:underline"
                   >
-                    REORDER
+                    {language === 'bn' ? 'আবার অর্ডার করুন' : 'REORDER'}
                   </button>
                 </div>
               ))}
               {products.filter((p) => p.currentStock <= p.minStockAlert).length === 0 && (
-                <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">All inventory levels are healthy.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">{language === 'bn' ? 'সব পণ্যের স্টক ঠিক আছে।' : 'All inventory levels are healthy.'}</p>
               )}
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60">
-            <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Total Stock Valuation (Cost)</p>
+            <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">{language === 'bn' ? 'মোট স্টকের মূল্য (ক্রয়মূল্য অনুযায়ী)' : 'Total Stock Valuation (Cost)'}</p>
             <p className="text-lg font-black text-slate-900 dark:text-white">
               {formatCurrency((metrics?.totalInventoryCostValue || 0))}
             </p>

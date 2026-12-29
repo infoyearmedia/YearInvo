@@ -33,7 +33,12 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
     requestDeviceAuthorization,
     refreshDevices,
     t,
+    language,
   } = useApp();
+  const isBn = language === 'bn';
+  const moduleNameDisplay = isBn ? ({ 'POS & Sales': 'পিওএস ও বিক্রয়', POS: 'পিওএস', 'Quick Sale': 'দ্রুত বিক্রয়' } as Record<string,string>)[moduleName] || moduleName.replace(/\bPOS\b/g,'পিওএস').replace(/Quick Sale/g,'দ্রুত বিক্রয়') : moduleName;
+  const roleLabel = (r?: string) => !isBn ? (r || 'Staff') : ({ Owner: 'মালিক', Manager: 'ব্যবস্থাপক', Admin: 'প্রশাসক', Cashier: 'ক্যাশিয়ার', Staff: 'কর্মী', Accountant: 'হিসাবরক্ষক', 'Inventory Manager': 'মজুত ব্যবস্থাপক', 'Custom Role': 'কাস্টম ভূমিকা' } as Record<string,string>)[r || 'Staff'] || r;
+  const statusLabel = (st?: string) => !isBn ? (st || 'Unregistered') : ({ Approved: 'অনুমোদিত', Pending: 'অনুমোদনের অপেক্ষায়', Revoked: 'বাতিল করা হয়েছে', Rejected: 'প্রত্যাখ্যাত', Unregistered: 'নিবন্ধিত নয়' } as Record<string,string>)[st || 'Unregistered'] || st;
 
   const [deviceNameInput, setDeviceNameInput] = useState(
     currentDevice?.deviceName || ''
@@ -92,7 +97,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
       setSendError(null);
     } catch (err: any) {
       setRequestSentMessage(false);
-      setSendError(err?.message || 'Request could not be sent. Please try again.');
+      setSendError(isBn ? 'অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।' : (err?.message || 'Request could not be sent. Please try again.'));
       console.error('Error submitting device authorization request:', err);
     } finally {
       setIsSubmitting(false);
@@ -126,33 +131,31 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
         {/* Title */}
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 tracking-tight">
           {isRevoked
-            ? 'Device Access Revoked'
+            ? (isBn ? 'ডিভাইসের প্রবেশ বাতিল করা হয়েছে' : 'Device Access Revoked')
             : isPending
-            ? 'Device Authorization Pending'
-            : 'Device Authorization Required'}
+            ? (isBn ? 'ডিভাইসের অনুমোদন অপেক্ষমাণ' : 'Device Authorization Pending')
+            : (isBn ? 'ডিভাইসের অনুমোদন প্রয়োজন' : 'Device Authorization Required')}
         </h2>
 
         {/* Subtitle */}
         <p className="text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto mb-6 leading-relaxed">
           {isRevoked ? (
             <>
-              Access for this device has been revoked by the store owner.
+              {isBn ? 'দোকানের মালিক এই ডিভাইসের প্রবেশ বাতিল করেছেন।' : 'Access for this device has been revoked by the store owner.'}
               {currentDevice?.rejectionReason && (
                 <span className="block mt-1 font-medium text-rose-500 dark:text-rose-400">
-                  Reason: {currentDevice.rejectionReason}
+                  {isBn ? 'কারণ' : 'Reason'}: {currentDevice.rejectionReason}
                 </span>
               )}
-              Please contact your store administrator to restore POS access.
+              {isBn ? 'পিওএসে আবার প্রবেশ পেতে দোকানের প্রশাসকের সঙ্গে যোগাযোগ করুন।' : 'Please contact your store administrator to restore POS access.'}
             </>
           ) : isPending ? (
             <>
-              Your authorization request for this device is awaiting approval by the Store Owner.
-              Once approved, {moduleName} will automatically unlock.
+              {isBn ? `এই ডিভাইসের অনুমোদনের অনুরোধ দোকানের মালিকের অনুমোদনের অপেক্ষায় আছে। অনুমোদন হলেই ${moduleNameDisplay} নিজে থেকে খুলে যাবে।` : <>Your authorization request for this device is awaiting approval by the Store Owner. Once approved, {moduleName} will automatically unlock.</>}
             </>
           ) : (
             <>
-              To protect store operations and ensure financial security, team members can only access {moduleName} from authorized devices registered by the store owner.
-              <span className="block mt-2">বাংলা: Permission থাকলেও POS/Quick Sale-এর জন্য এই device-টা Owner-কে Approve করতে হবে। নিচে Request পাঠান, Owner Team Management → Device Authorization থেকে Approve করলেই এই screen নিজে খুলে যাবে (প্রতি ১৫ সেকেন্ডে check হয়)।</span>
+              {isBn ? <>দোকানের কাজ ও আর্থিক নিরাপত্তা রক্ষার জন্য দলের সদস্যরা শুধু দোকানের মালিকের নিবন্ধিত অনুমোদিত ডিভাইস থেকেই {moduleNameDisplay}-এ প্রবেশ করতে পারবেন।<span className="block mt-2">অনুমতি থাকলেও পিওএস/দ্রুত বিক্রয়ের জন্য এই ডিভাইসটি মালিককে অনুমোদন করতে হবে। নিচে অনুরোধ পাঠান; মালিক দল ব্যবস্থাপনা → ডিভাইস অনুমোদন থেকে অনুমোদন করলেই এই পাতা নিজে খুলে যাবে (প্রতি ১৫ সেকেন্ডে যাচাই হয়)।</span></> : <>To protect store operations and ensure financial security, team members can only access {moduleName} from authorized devices registered by the store owner.</>}
             </>
           )}
         </p>
@@ -160,7 +163,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
         {/* Device Information Panel */}
         <div className="glass-panel p-4 rounded-xl border border-white/20 dark:border-white/10 text-left mb-6 space-y-3">
           <div className="flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-slate-500 dark:text-slate-400">Current Device ID:</span>
+            <span className="text-slate-500 dark:text-slate-400">{isBn ? 'বর্তমান ডিভাইসের আইডি:' : 'Current Device ID:'}</span>
             <div className="flex items-center space-x-2">
               <code className="px-2 py-0.5 rounded bg-slate-200/60 dark:bg-slate-800/60 font-mono text-xs text-slate-800 dark:text-slate-200">
                 {currentDeviceId.substring(0, 16)}...
@@ -169,7 +172,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
                 type="button"
                 onClick={handleCopyId}
                 className="p-1 rounded hover:bg-slate-200/50 dark:hover:bg-slate-800/50 text-slate-600 dark:text-slate-300 transition-colors"
-                aria-label="Copy Full Device ID" title="Copy Full Device ID"
+                aria-label={isBn ? 'ডিভাইসের পুরো আইডি অনুলিপি করুন' : 'Copy Full Device ID'} title={isBn ? 'ডিভাইসের পুরো আইডি অনুলিপি করুন' : 'Copy Full Device ID'}
               >
                 {copiedId ? (
                   <Check className="w-4 h-4 text-emerald-500" />
@@ -181,14 +184,14 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           </div>
 
           <div className="flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-slate-500 dark:text-slate-400">Registered Staff:</span>
+            <span className="text-slate-500 dark:text-slate-400">{isBn ? 'নিবন্ধিত কর্মী:' : 'Registered Staff:'}</span>
             <span className="font-medium text-slate-800 dark:text-slate-200">
-              {user?.ownerName || user?.fullName || user?.email || 'Current User'} ({user?.role || 'Staff'})
+              {user?.ownerName || user?.fullName || user?.email || (isBn ? 'বর্তমান ব্যবহারকারী' : 'Current User')} ({roleLabel(user?.role)})
             </span>
           </div>
 
           <div className="flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-slate-500 dark:text-slate-400">Device Status:</span>
+            <span className="text-slate-500 dark:text-slate-400">{isBn ? 'ডিভাইসের অবস্থা:' : 'Device Status:'}</span>
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                 isRevoked
@@ -198,7 +201,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
                   : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border border-slate-500/20'
               }`}
             >
-              {currentDevice?.status || 'Unregistered'}
+              {statusLabel(currentDevice?.status)}
             </span>
           </div>
         </div>
@@ -208,26 +211,26 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           <form onSubmit={handleSendRequest} className="space-y-4 text-left">
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Device Name / Counter Label
+                {isBn ? 'ডিভাইসের নাম / কাউন্টারের নাম' : 'Device Name / Counter Label'}
               </label>
               <input
                 type="text"
                 value={deviceNameInput}
                 onChange={(e) => setDeviceNameInput(e.target.value)}
-                placeholder="e.g. Counter 1 Desktop, Cashier iPad, POS Mobile"
+                placeholder={isBn ? 'যেমন কাউন্টার ১-এর ডেস্কটপ, ক্যাশিয়ারের ট্যাব, পিওএস মোবাইল' : 'e.g. Counter 1 Desktop, Cashier iPad, POS Mobile'}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Note for Store Owner (Optional)
+                {isBn ? 'দোকানের মালিকের জন্য নোট (ঐচ্ছিক)' : 'Note for Store Owner (Optional)'}
               </label>
               <input
                 type="text"
                 value={requestNotes}
                 onChange={(e) => setRequestNotes(e.target.value)}
-                placeholder="e.g. Assigned to main billing register"
+                placeholder={isBn ? 'যেমন প্রধান বিলের রেজিস্টারে দেওয়া হয়েছে' : 'e.g. Assigned to main billing register'}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
               />
             </div>
@@ -245,8 +248,8 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
                 )}
                 <span>
                   {isPending
-                    ? 'Update Authorization Request'
-                    : 'Request Device Authorization'}
+                    ? (isBn ? 'অনুমোদনের অনুরোধ হালনাগাদ করুন' : 'Update Authorization Request')
+                    : (isBn ? 'ডিভাইসের অনুমোদন চান' : 'Request Device Authorization')}
                 </span>
               </button>
             </div>
@@ -262,7 +265,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center justify-center space-x-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
-              Request sent to Store Owner. Once approved in Team & Device Management, access will unlock immediately.
+              {isBn ? 'দোকানের মালিকের কাছে অনুরোধ পাঠানো হয়েছে। দল ও ডিভাইস ব্যবস্থাপনায় অনুমোদন হলেই প্রবেশ সঙ্গে সঙ্গে খুলে যাবে।' : 'Request sent to Store Owner. Once approved in Team & Device Management, access will unlock immediately.'}
             </span>
           </div>
         )}
