@@ -42,7 +42,8 @@ const normalizeImageUrl = (url: string): string => {
 };
 
 export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, productToEdit }) => {
-  const { addProduct, updateProduct, addCategory, addBrand, categories, brands, settings, t, products, storeOwnerId, isDemoMode } = useApp();
+  const { addProduct, updateProduct, addCategory, addBrand, categories, brands, settings, t, products, storeOwnerId, isDemoMode, language } = useApp();
+  const isBn = language === 'bn';
   const symbol = settings.currency || '৳';
 
   // Controlled Form State with String Inputs for Numbers to avoid "0100" / "1000" typing bug
@@ -267,7 +268,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
     }
 
     if (!isSkuUnique(products, finalSku, productToEdit?.id)) {
-      setFormError(`The SKU "${finalSku}" is already assigned to another product. Please use a unique SKU.`);
+      setFormError(isBn ? `SKU "${finalSku}" ইতিমধ্যে অন্য একটি পণ্যে ব্যবহার করা হয়েছে। অনুগ্রহ করে আলাদা SKU ব্যবহার করুন।` : `The SKU "${finalSku}" is already assigned to another product. Please use a unique SKU.`);
       return;
     }
 
@@ -281,7 +282,9 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
     const barcodeConflict = findBarcodeConflict(products, finalBarcode, productToEdit?.id);
     if (barcodeConflict) {
       setFormError(
-        `The barcode "${finalBarcode}" is already assigned to "${barcodeConflict.name}". Please use a unique barcode.`
+        isBn
+          ? `বারকোড "${finalBarcode}" ইতিমধ্যে "${barcodeConflict.name}" পণ্যে ব্যবহার করা হয়েছে। অনুগ্রহ করে আলাদা বারকোড ব্যবহার করুন।`
+          : `The barcode "${finalBarcode}" is already assigned to "${barcodeConflict.name}". Please use a unique barcode.`
       );
       return;
     }
@@ -290,8 +293,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
       const parsed = value === '' ? 0 : Number(value);
       return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
     };
-    const finalCategory = category.trim() || 'General';
-    const finalBrand = showBrand ? (brand.trim() || 'Generic') : 'Generic';
+    const finalCategory = category.trim() || (isBn ? 'সাধারণ' : 'General');
+    const finalBrand = showBrand ? (brand.trim() || (isBn ? 'জেনেরিক' : 'Generic')) : (isBn ? 'জেনেরিক' : 'Generic');
 
     const submissionData: Partial<Product> = {
       name: trimmedName,
@@ -326,7 +329,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
       onClose();
     } catch (err: any) {
       console.error('Failed to save product:', err);
-      alert(`Failed to save product: ${err?.message || 'Database error occurred.'}`);
+      alert(isBn ? `পণ্য সংরক্ষণ করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে।'}` : `Failed to save product: ${err?.message || 'Database error occurred.'}`);
     }
   };
 
@@ -354,7 +357,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
             </div>
           </div>
           <button
-            aria-label="Close"
+            aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -398,7 +401,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 {imageUrl ? (
                   <img
                     src={imageUrl}
-                    alt="Product Preview"
+                    alt={isBn ? 'পণ্যের পূর্বরূপ' : 'Product Preview'}
                     className="w-full h-full aspect-square object-cover"
                     onError={(e) => {
                       (e.target as HTMLElement).style.display = 'none';
@@ -441,7 +444,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-all cursor-pointer"
                 >
                   <LinkIcon className="w-4 h-4 text-indigo-500" />
-                  <span>Image / Drive Link</span>
+                  <span>{isBn ? 'ছবি / ড্রাইভ লিংক' : 'Image / Drive Link'}</span>
                 </button>
 
                 {/* 3. My Uploaded Images / Drive (if any personal files exist) */}
@@ -454,7 +457,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-all cursor-pointer"
                 >
                   <HardDrive className="w-4 h-4 text-[#ff5c01]" />
-                  <span>My Image Drive {userDriveImages.length > 0 ? `(${userDriveImages.length})` : ''}</span>
+                  <span>{isBn ? 'আমার ছবির ড্রাইভ' : 'My Image Drive'} {userDriveImages.length > 0 ? `(${userDriveImages.length})` : ''}</span>
                 </button>
               </div>
             </div>
@@ -467,14 +470,14 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     type="url"
                     value={customUrlInput}
                     onChange={(e) => setCustomUrlInput(e.target.value)}
-                    placeholder="Paste image URL or Google Drive link (e.g. https://...)"
+                    placeholder={isBn ? 'ছবির লিংক বা Google Drive লিংক বসান (যেমন: https://...)' : 'Paste image URL or Google Drive link (e.g. https://...)'}
                     className="flex-1 px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100 font-medium"
                   />
                   <button
                     type="submit"
                     className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
                   >
-                    Apply
+                    {isBn ? 'প্রয়োগ করুন' : 'Apply'}
                   </button>
                   <button
                     type="button"
@@ -484,7 +487,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     }}
                     className="px-2.5 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
                   >
-                    Cancel
+                    {isBn ? 'বাতিল করুন' : 'Cancel'}
                   </button>
                 </form>
               </div>
@@ -504,7 +507,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 setName(e.target.value);
                 if (formError) setFormError('');
               }}
-              placeholder="e.g. Organic Honey Jar 500g"
+              placeholder={isBn ? 'যেমন: খাঁটি মধুর জার ৫০০ গ্রাম' : 'e.g. Organic Honey Jar 500g'}
               className="w-full px-4 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100 font-medium placeholder-slate-400"
             />
           </div>
@@ -732,11 +735,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                       {t('skuBarcodeToggle') || 'SKU & Barcode'}
                     </span>
                     <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/60 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                      Optional
+                      {isBn ? 'ঐচ্ছিক' : 'Optional'}
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 dark:text-slate-500 block font-normal">
-                    {showSkuBarcode ? 'Custom SKU code and barcode number' : 'Auto-generated in background if disabled'}
+                    {showSkuBarcode ? (isBn ? 'নিজস্ব SKU কোড ও বারকোড নম্বর' : 'Custom SKU code and barcode number') : (isBn ? 'বন্ধ থাকলে পেছনে স্বয়ংক্রিয়ভাবে তৈরি হবে' : 'Auto-generated in background if disabled')}
                   </span>
                 </div>
               </div>
@@ -770,7 +773,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                       type="button"
                       onClick={() => setSku(generateUniqueSku(products))}
                       className="text-[11px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
-                      title="Auto-generate SKU" aria-label="Auto-generate SKU"
+                      title={isBn ? 'স্বয়ংক্রিয়ভাবে SKU তৈরি করুন' : 'Auto-generate SKU'} aria-label={isBn ? 'স্বয়ংক্রিয়ভাবে SKU তৈরি করুন' : 'Auto-generate SKU'}
                     >
                       <RefreshCw className="w-3 h-3" /> {t('autoSku')}
                     </button>
@@ -794,7 +797,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                       type="button"
                       onClick={() => setBarcode(generateUniqueBarcode(products))}
                       className="text-[11px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
-                      title="Auto-generate Barcode" aria-label="Auto-generate Barcode"
+                      title={isBn ? 'স্বয়ংক্রিয়ভাবে বারকোড তৈরি করুন' : 'Auto-generate Barcode'} aria-label={isBn ? 'স্বয়ংক্রিয়ভাবে বারকোড তৈরি করুন' : 'Auto-generate Barcode'}
                     >
                       <RefreshCw className="w-3 h-3" /> {t('autoBarcode')}
                     </button>
@@ -810,7 +813,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   />
                   {barcodeConflictLive && (
                     <p id="barcode-duplicate-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                      Already used by &quot;{barcodeConflictLive.name}&quot; — barcodes must be unique.
+                      {isBn ? <>ইতিমধ্যে &quot;{barcodeConflictLive.name}&quot; পণ্যে ব্যবহার করা হয়েছে — প্রতিটি বারকোড আলাদা হতে হবে।</> : <>Already used by &quot;{barcodeConflictLive.name}&quot; — barcodes must be unique.</>}
                     </p>
                   )}
                 </div>
@@ -830,13 +833,13 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 onChange={(e) => setUnit(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 font-medium"
               >
-                <option value="Piece">{t('unitPiece')}</option>
-                <option value="KG">{t('unitKg')}</option>
-                <option value="Liter">{t('unitLiter')}</option>
-                <option value="Box">{t('unitBox')}</option>
-                <option value="Packet">{t('unitPacket')}</option>
-                <option value="Jar">{t('unitJar')}</option>
-                <option value="Bag">{t('unitBag')}</option>
+                <option value="Piece">{isBn ? 'পিস' : t('unitPiece')}</option>
+                <option value="KG">{isBn ? 'কেজি' : t('unitKg')}</option>
+                <option value="Liter">{isBn ? 'লিটার' : t('unitLiter')}</option>
+                <option value="Box">{isBn ? 'বক্স' : t('unitBox')}</option>
+                <option value="Packet">{isBn ? 'প্যাকেট' : t('unitPacket')}</option>
+                <option value="Jar">{isBn ? 'জার' : t('unitJar')}</option>
+                <option value="Bag">{isBn ? 'বস্তা' : t('unitBag')}</option>
               </select>
             </div>
 
@@ -896,15 +899,15 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 <HardDrive className="w-5 h-5 text-[#ff5c01]" />
                 <div>
                   <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                    My Uploaded Image Drive
+                    {isBn ? 'আমার আপলোড করা ছবির ড্রাইভ' : 'My Uploaded Image Drive'}
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    Your personal uploaded product images
+                    {isBn ? 'আপনার নিজের আপলোড করা পণ্যের ছবি' : 'Your personal uploaded product images'}
                   </p>
                 </div>
               </div>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 type="button"
                 onClick={() => setIsDriveModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
@@ -929,7 +932,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                       >
                         <img
                           src={img}
-                          alt={`Uploaded ${idx + 1}`}
+                          alt={isBn ? `আপলোড করা ছবি ${idx + 1}` : `Uploaded ${idx + 1}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                       </button>
@@ -945,7 +948,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                           deleteFromUserDrive(img);
                         }}
                         className="absolute top-1 right-1 bg-rose-600/90 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-700 cursor-pointer"
-                        title="Delete from drive" aria-label="Delete from drive"
+                        title={isBn ? 'ড্রাইভ থেকে মুছুন' : 'Delete from drive'} aria-label={isBn ? 'ড্রাইভ থেকে মুছুন' : 'Delete from drive'}
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -957,10 +960,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
               <div className="py-8 text-center space-y-2">
                 <HardDrive className="w-10 h-10 text-slate-300 dark:text-slate-700 mx-auto" />
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                  No uploaded images in your drive yet
+                  {isBn ? 'আপনার ড্রাইভে এখনো কোনো আপলোড করা ছবি নেই' : 'No uploaded images in your drive yet'}
                 </p>
                 <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
-                  When you upload product photos from your device, they will be saved here for quick reuse.
+                  {isBn ? 'ডিভাইস থেকে পণ্যের ছবি আপলোড করলে দ্রুত আবার ব্যবহারের জন্য এখানে সংরক্ষণ করা হবে।' : 'When you upload product photos from your device, they will be saved here for quick reuse.'}
                 </p>
               </div>
             )}
@@ -1001,7 +1004,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 </h3>
               </div>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 type="button"
                 onClick={() => setIsCreateCategoryModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
@@ -1021,7 +1024,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   autoFocus
                   value={newCategoryInput}
                   onChange={(e) => setNewCategoryInput(e.target.value)}
-                  placeholder="e.g. Dairy & Eggs"
+                  placeholder={isBn ? 'যেমন: দুধ ও ডিম' : 'e.g. Dairy & Eggs'}
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>
@@ -1058,7 +1061,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 </h3>
               </div>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 type="button"
                 onClick={() => setIsCreateBrandModalOpen(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
@@ -1078,7 +1081,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   autoFocus
                   value={newBrandInput}
                   onChange={(e) => setNewBrandInput(e.target.value)}
-                  placeholder="e.g. Nestlé, Unilever, Pran"
+                  placeholder={isBn ? 'যেমন: প্রাণ, ইউনিলিভার' : 'e.g. Nestlé, Unilever, Pran'}
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100 font-medium"
                 />
               </div>

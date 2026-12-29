@@ -24,7 +24,8 @@ interface ShareInvoiceModalProps {
 }
 
 export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({ sale, isOpen, onClose }) => {
-  const { settings, user, customers, formatCurrency, isDemoMode } = useApp();
+  const { settings, user, customers, formatCurrency, isDemoMode, language } = useApp();
+  const isBn = language === 'bn';
   const [qrUrl, setQrUrl] = useState('');
   useEffect(() => { if (isOpen && sale) invoiceQrDataUrl(sale, { storeName: '', formatCurrency }, 440).then(setQrUrl).catch(() => {}); }, [isOpen, sale, formatCurrency]);
 
@@ -40,29 +41,31 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({ sale, isOp
   const customerEmail = saleCustomer?.email || '';
 
   const rawBrand = settings.brandName || user?.brandName || '';
-  const storeName = isDemoMode ? (rawBrand || 'Demo Store') : (getCustomerStoreName(rawBrand) || (rawBrand && !/demo/i.test(rawBrand) ? rawBrand : '') || 'Our Store');
+  const storeName = isDemoMode ? (rawBrand || (isBn ? 'ডেমো দোকান' : 'Demo Store')) : (getCustomerStoreName(rawBrand) || (rawBrand && !/demo/i.test(rawBrand) ? rawBrand : '') || (isBn ? 'আমাদের দোকান' : 'Our Store'));
+  const customerDisplay = !sale.customerName || ['Walk-in Customer', 'সাধারণ গ্রাহক', 'Valued Customer'].includes(sale.customerName) ? (isBn ? 'সম্মানিত গ্রাহক' : 'Valued Customer') : sale.customerName;
+  const paymentDisplay = isBn ? ({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod : sale.paymentMethod;
   const storePhone = settings.phone || user?.mobile || '';
 
   // Generate clean text summary for messaging apps
   const invoiceText = `
-🧾 INVOICE FROM ${storeName.toUpperCase()}
+🧾 ${isBn ? 'ইনভয়েস' : 'INVOICE FROM'} ${isBn ? storeName : storeName.toUpperCase()}
 ----------------------------------
-Invoice No: ${sale.invoiceNo}
-Date: ${new Date(sale.date).toLocaleDateString()} ${new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-Customer: ${sale.customerName || 'Valued Customer'}
+${isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}: ${sale.invoiceNo}
+${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleDateString(isBn ? 'bn-BD' : undefined)} ${new Date(sale.date).toLocaleTimeString(isBn ? 'bn-BD' : [], { hour: '2-digit', minute: '2-digit' })}
+${isBn ? 'গ্রাহক' : 'Customer'}: ${customerDisplay}
 
-ITEMS:
+${isBn ? 'পণ্যসমূহ' : 'ITEMS'}:
 ${sale.items.map((item) => `- ${item.productName} x${item.quantity} = ${formatCurrency((item.total || 0))}`).join('\n')}
 
-Subtotal: ${formatCurrency((sale.subtotal || 0))}
-${(sale.discount || 0) > 0 ? `Discount: -${formatCurrency((sale.discount || 0))}\n` : ''}${(sale.tax || 0) > 0 ? `Tax: +${formatCurrency((sale.tax || 0))}\n` : ''}GRAND TOTAL: ${formatCurrency((sale.total || 0))}
-Paid Amount: ${formatCurrency((sale.paidAmount || 0))}
-${(sale.dueAmount || 0) > 0 ? `DUE AMOUNT: ${formatCurrency((sale.dueAmount || 0))} (Partially Paid)\n` : 'STATUS: Fully Paid\n'}Payment Method: ${sale.paymentMethod}
-${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
+${isBn ? 'উপমোট' : 'Subtotal'}: ${formatCurrency((sale.subtotal || 0))}
+${(sale.discount || 0) > 0 ? `${isBn ? 'ছাড়' : 'Discount'}: -${formatCurrency((sale.discount || 0))}\n` : ''}${(sale.tax || 0) > 0 ? `${isBn ? 'কর' : 'Tax'}: +${formatCurrency((sale.tax || 0))}\n` : ''}${isBn ? 'সর্বমোট' : 'GRAND TOTAL'}: ${formatCurrency((sale.total || 0))}
+${isBn ? 'পরিশোধিত পরিমাণ' : 'Paid Amount'}: ${formatCurrency((sale.paidAmount || 0))}
+${(sale.dueAmount || 0) > 0 ? `${isBn ? 'বাকির পরিমাণ' : 'DUE AMOUNT'}: ${formatCurrency((sale.dueAmount || 0))} (${isBn ? 'আংশিক পরিশোধিত' : 'Partially Paid'})\n` : `${isBn ? 'অবস্থা: সম্পূর্ণ পরিশোধিত' : 'STATUS: Fully Paid'}\n`}${isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}: ${paymentDisplay}
+${storePhone ? `${isBn ? 'যোগাযোগ' : 'Contact'}: ${storePhone}\n` : ''}${isBn ? 'আপনার ব্যবসার জন্য ধন্যবাদ!' : 'Thank you for your business!'}
 `.trim();
 
   const currentUrl = publicInvoiceUrl(sale);
-  const shareSummaryWithUrl = `${invoiceText}\n\nView Invoice Online: ${currentUrl}`;
+  const shareSummaryWithUrl = `${invoiceText}\n\n${isBn ? 'অনলাইনে ইনভয়েস দেখুন' : 'View Invoice Online'}: ${currentUrl}`;
 
   const handleCopyText = async () => {
     try {
@@ -78,7 +81,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
   const handleShareImage = async () => {
     try {
       const result = await shareInvoiceImage(sale, { storeName, storePhone, storeAddress: settings.address, formatCurrency, invoiceUrl: currentUrl });
-      setImageMsg(result === 'shared' ? 'Invoice image shared ✓' : 'Invoice image downloaded — WhatsApp-এ attach করে পাঠান');
+      setImageMsg(result === 'shared' ? (isBn ? 'ইনভয়েসের ছবি শেয়ার করা হয়েছে ✓' : 'Invoice image shared ✓') : (isBn ? 'ইনভয়েসের ছবি ডাউনলোড হয়েছে — WhatsApp-এ সংযুক্ত করে পাঠান' : 'Invoice image downloaded — attach it in WhatsApp and send'));
     } catch (err) {
       console.log('Image share dismissed', err);
     }
@@ -88,7 +91,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Invoice ${sale.invoiceNo} - ${storeName}`,
+          title: isBn ? `ইনভয়েস ${sale.invoiceNo} - ${storeName}` : `Invoice ${sale.invoiceNo} - ${storeName}`,
           text: invoiceText,
           url: currentUrl,
         });
@@ -102,7 +105,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
 
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareSummaryWithUrl)}`;
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(currentUrl)}&text=${encodeURIComponent(invoiceText)}`;
-  const emailUrl = `mailto:${customerEmail}?subject=${encodeURIComponent(`Invoice ${sale.invoiceNo} from ${storeName}`)}&body=${encodeURIComponent(shareSummaryWithUrl)}`;
+  const emailUrl = `mailto:${customerEmail}?subject=${encodeURIComponent(isBn ? `${storeName} থেকে ইনভয়েস ${sale.invoiceNo}` : `Invoice ${sale.invoiceNo} from ${storeName}`)}&body=${encodeURIComponent(shareSummaryWithUrl)}`;
   const smsUrl = `sms:${sale.customerPhone || ''}?body=${encodeURIComponent(shareSummaryWithUrl)}`;
 
   return (
@@ -116,16 +119,16 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                Share Invoice
+                {isBn ? 'ইনভয়েস শেয়ার করুন' : 'Share Invoice'}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Invoice {sale.invoiceNo} • {storeName}
+                {isBn ? 'ইনভয়েস' : 'Invoice'} {sale.invoiceNo} • {storeName}
               </p>
             </div>
           </div>
 
           <button
-            aria-label="Close"
+            aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
@@ -137,11 +140,11 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
           {/* Quick Share Buttons Grid */}
           <div>
             <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2.5">
-              Select Platform
+              {isBn ? 'মাধ্যম বেছে নিন' : 'Select Platform'}
             </span>
             <button type="button" onClick={handleShareImage}
               className="w-full mb-2.5 p-3.5 rounded-2xl bg-[#ff5c01] hover:bg-[#e05100] text-white font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer">
-              <Share2 className="w-4 h-4" /> Share Invoice as Image (ছবি হিসেবে পাঠান)
+              <Share2 className="w-4 h-4" /> {isBn ? 'ইনভয়েস ছবি হিসেবে পাঠান' : 'Share Invoice as Image'}
             </button>
             {imageMsg && <p className="text-[11px] font-bold text-emerald-600 mb-2.5 text-center">{imageMsg}</p>}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -181,7 +184,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                   <div className="w-8 h-8 rounded-xl bg-indigo-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                     <Mail className="w-4 h-4" />
                   </div>
-                  <span>Email</span>
+                  <span>{isBn ? 'ইমেইল' : 'Email'}</span>
                 </a>
               )}
 
@@ -193,7 +196,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                 <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <MessageSquare className="w-4 h-4" />
                 </div>
-                <span>SMS Message</span>
+                <span>{isBn ? 'এসএমএস বার্তা' : 'SMS Message'}</span>
               </a>
 
               {/* Native Device Share */}
@@ -206,7 +209,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                   <div className="w-8 h-8 rounded-xl bg-purple-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                     <Smartphone className="w-4 h-4" />
                   </div>
-                  <span>Device Share</span>
+                  <span>{isBn ? 'ডিভাইস থেকে শেয়ার করুন' : 'Device Share'}</span>
                 </button>
               )}
 
@@ -223,7 +226,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${copied ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`}>
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 </div>
-                <span>{copied ? 'Copied!' : 'Copy Receipt'}</span>
+                <span>{copied ? (isBn ? 'কপি হয়েছে!' : 'Copied!') : (isBn ? 'রসিদ কপি করুন' : 'Copy Receipt')}</span>
               </button>
             </div>
           </div>
@@ -240,14 +243,14 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                   ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                   : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
               }`}>
-                {sale.dueAmount > 0 ? `Partially Paid (Due: ${formatCurrency(sale.dueAmount)})` : 'Fully Paid'}
+                {sale.dueAmount > 0 ? (isBn ? `আংশিক পরিশোধিত (বাকি: ${formatCurrency(sale.dueAmount)})` : `Partially Paid (Due: ${formatCurrency(sale.dueAmount)})`) : (isBn ? 'সম্পূর্ণ পরিশোধিত' : 'Fully Paid')}
               </span>
             </div>
 
             <div className="space-y-1 pt-1 text-[11px] text-slate-700 dark:text-slate-300">
-              <p><strong>Invoice:</strong> {sale.invoiceNo}</p>
-              <p><strong>Customer:</strong> {sale.customerName || 'Walk-in Customer'}</p>
-              <p><strong>Items ({sale.items.length}):</strong></p>
+              <p><strong>{isBn ? 'ইনভয়েস:' : 'Invoice:'}</strong> {sale.invoiceNo}</p>
+              <p><strong>{isBn ? 'গ্রাহক:' : 'Customer:'}</strong> {customerDisplay}</p>
+              <p><strong>{isBn ? 'পণ্য' : 'Items'} ({sale.items.length}):</strong></p>
               <div className="pl-2 space-y-0.5 text-slate-600 dark:text-slate-400">
                 {sale.items.map((item, idx) => (
                   <p key={idx}>• {item.productName} x{item.quantity} ({formatCurrency(item.total)})</p>
@@ -257,23 +260,23 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
 
             <div className="pt-2 border-t border-slate-200 dark:border-slate-700 font-sans space-y-1">
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>Grand Total:</span>
+                <span>{isBn ? 'সর্বমোট:' : 'Grand Total:'}</span>
                 <span className="font-bold text-slate-900 dark:text-white">{formatCurrency((sale.total || 0))}</span>
               </div>
               <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                <span>Paid Amount:</span>
+                <span>{isBn ? 'পরিশোধিত পরিমাণ:' : 'Paid Amount:'}</span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency((sale.paidAmount || 0))}</span>
               </div>
               {(sale.dueAmount || 0) > 0 && (
                 <div className="flex justify-between font-bold text-rose-600 dark:text-rose-400">
-                  <span>Due Amount:</span>
+                  <span>{isBn ? 'বাকির পরিমাণ:' : 'Due Amount:'}</span>
                   <span>{formatCurrency((sale.dueAmount || 0))}</span>
                 </div>
               )}
               <div className="text-center pt-2">
-                {qrUrl && <img src={qrUrl} alt="Scan to view invoice online" className="w-24 h-24 mx-auto" />}
-                <p className="text-[11px] font-extrabold text-slate-800 dark:text-slate-100">Scan to view invoice online</p>
-                <p className="text-[10px] text-slate-500">অনলাইনে ইনভয়েস দেখুন • Powered by YearInvo</p>
+                {qrUrl && <img src={qrUrl} alt={isBn ? 'অনলাইনে ইনভয়েস দেখতে স্ক্যান করুন' : 'Scan to view invoice online'} className="w-24 h-24 mx-auto" />}
+                <p className="text-[11px] font-extrabold text-slate-800 dark:text-slate-100">{isBn ? 'অনলাইনে ইনভয়েস দেখতে স্ক্যান করুন' : 'Scan to view invoice online'}</p>
+                <p className="text-[10px] text-slate-500">{isBn ? 'YearInvo দিয়ে তৈরি' : 'Powered by YearInvo'}</p>
               </div>
             </div>
           </div>
@@ -286,7 +289,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 text-xs font-bold transition-all cursor-pointer"
           >
-            Close
+            {isBn ? 'বন্ধ করুন' : 'Close'}
           </button>
         </div>
       </div>

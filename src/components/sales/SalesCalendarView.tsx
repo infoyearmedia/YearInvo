@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 
 export const SalesCalendarView: React.FC = () => {
-  const { sales, settings, formatMoney, formatCurrency, displayCurrency } = useApp();
+  const { sales, settings, formatMoney, formatCurrency, displayCurrency, language } = useApp();
+  const isBn = language === 'bn';
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDaySales, setSelectedDaySales] = useState<{
@@ -37,10 +38,12 @@ export const SalesCalendarView: React.FC = () => {
     setCurrentDate(new Date(year, month + 1, 1));
   };
 
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'
-  ];
+  const monthNames = isBn
+    ? ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর']
+    : [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
 
   // Days in current month calculation
   const calendarData = useMemo(() => {
@@ -120,15 +123,15 @@ export const SalesCalendarView: React.FC = () => {
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5c01] bg-[#ff5c01]/10 px-2 py-0.5 rounded-full flex items-center gap-1">
                 <CalendarIcon className="w-3 h-3" />
-                <span>Sales Schedule & Timeline</span>
+                <span>{isBn ? 'বিক্রয়ের সময়সূচি ও ধারাবাহিকতা' : 'Sales Schedule & Timeline'}</span>
               </span>
             </div>
             <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
               <CalendarIcon className="w-6 h-6 text-[#ff5c01]" />
-              <span>Sales Calendar</span>
+              <span>{isBn ? 'বিক্রয় ক্যালেন্ডার' : 'Sales Calendar'}</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              Inspect daily transaction volume, revenue spikes, and order histories on an interactive monthly calendar.
+              {isBn ? 'মাসিক ক্যালেন্ডারে প্রতিদিনের লেনদেনের পরিমাণ, আয়ের ওঠানামা ও অর্ডারের ইতিহাস দেখুন।' : 'Inspect daily transaction volume, revenue spikes, and order histories on an interactive monthly calendar.'}
             </p>
           </div>
 
@@ -155,15 +158,15 @@ export const SalesCalendarView: React.FC = () => {
         {/* Metrics Row */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-800/80">
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-slate-400">Monthly Revenue</p>
+            <p className="text-[11px] font-semibold text-slate-400">{isBn ? 'মাসিক আয়' : 'Monthly Revenue'}</p>
             <p className="text-xl font-bold text-white mt-0.5">{formatMoney(monthTotalRevenue)}</p>
           </div>
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-emerald-400">Total Invoices Issued</p>
+            <p className="text-[11px] font-semibold text-emerald-400">{isBn ? 'মোট ইনভয়েসের সংখ্যা' : 'Total Invoices Issued'}</p>
             <p className="text-xl font-bold text-emerald-400 mt-0.5">{monthTotalOrders}</p>
           </div>
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-amber-400">Daily Average</p>
+            <p className="text-[11px] font-semibold text-amber-400">{isBn ? 'দৈনিক গড়' : 'Daily Average'}</p>
             <p className="text-xl font-bold text-amber-400 mt-0.5">
               {formatMoney(dailyAverageRevenue)}
             </p>
@@ -175,13 +178,13 @@ export const SalesCalendarView: React.FC = () => {
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
         {/* Day of Week Headers */}
         <div className="grid grid-cols-7 gap-2 mb-2 text-center text-[11px] font-bold uppercase text-slate-400">
-          <div className="py-1 text-rose-400">Sun</div>
-          <div className="py-1">Mon</div>
-          <div className="py-1">Tue</div>
-          <div className="py-1">Wed</div>
-          <div className="py-1">Thu</div>
-          <div className="py-1">Fri</div>
-          <div className="py-1 text-blue-400">Sat</div>
+          <div className="py-1 text-rose-400">{isBn ? 'রবি' : 'Sun'}</div>
+          <div className="py-1">{isBn ? 'সোম' : 'Mon'}</div>
+          <div className="py-1">{isBn ? 'মঙ্গল' : 'Tue'}</div>
+          <div className="py-1">{isBn ? 'বুধ' : 'Wed'}</div>
+          <div className="py-1">{isBn ? 'বৃহস্পতি' : 'Thu'}</div>
+          <div className="py-1">{isBn ? 'শুক্র' : 'Fri'}</div>
+          <div className="py-1 text-blue-400">{isBn ? 'শনি' : 'Sat'}</div>
         </div>
 
         {/* Days Grid */}
@@ -233,7 +236,7 @@ export const SalesCalendarView: React.FC = () => {
                   </span>
                   {hasSales && (
                     <span className="text-[11px] font-semibold text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded-md">
-                      {item.orderCount} orders
+                      {item.orderCount} {isBn ? 'টি অর্ডার' : 'orders'}
                     </span>
                   )}
                 </div>
@@ -245,7 +248,7 @@ export const SalesCalendarView: React.FC = () => {
                     </p>
                   </div>
                 ) : (
-                  <div className="mt-2 text-[11px] text-slate-600 text-right">No sales</div>
+                  <div className="mt-2 text-[11px] text-slate-600 text-right">{isBn ? 'কোনো বিক্রয় নেই' : 'No sales'}</div>
                 )}
               </div>
             );
@@ -261,10 +264,10 @@ export const SalesCalendarView: React.FC = () => {
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <Receipt className="w-5 h-5 text-[#ff5c01]" />
-                  <span>Invoices for {selectedDaySales.dateStr}</span>
+                  <span>{isBn ? `${selectedDaySales.dateStr} তারিখের ইনভয়েস` : `Invoices for ${selectedDaySales.dateStr}`}</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  {selectedDaySales.sales.length} transactions • Total:{' '}
+                  {selectedDaySales.sales.length} {isBn ? 'টি লেনদেন • মোট:' : 'transactions • Total:'}{' '}
                   <span className="text-emerald-400 font-bold">
                     {formatMoney(
                       selectedDaySales.sales.reduce((sum, s) => sum + s.total, 0)
@@ -273,7 +276,7 @@ export const SalesCalendarView: React.FC = () => {
                 </p>
               </div>
               <button
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setSelectedDaySales(null)}
                 className="p-1 text-slate-400 hover:text-white rounded-lg"
               >
@@ -289,14 +292,14 @@ export const SalesCalendarView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-white uppercase">{sale.invoiceNo}</span>
                       <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
-                        {sale.paymentMethod}
+                        {isBn ? ({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod : sale.paymentMethod}
                       </span>
                     </div>
                     <p className="text-xs text-slate-300 mt-0.5">
-                      Customer: {sale.customerName || 'Walk-in Customer'}
+                      {isBn ? 'গ্রাহক:' : 'Customer:'} {!sale.customerName || ['Walk-in Customer', 'সাধারণ গ্রাহক'].includes(sale.customerName) ? (isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer') : sale.customerName}
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      {sale.items?.length || 0} items ({sale.items?.map((i) => i.productName).join(', ')})
+                      {sale.items?.length || 0} {isBn ? 'টি পণ্য' : 'items'} ({sale.items?.map((i) => i.productName).join(', ')})
                     </p>
                   </div>
 
@@ -304,7 +307,7 @@ export const SalesCalendarView: React.FC = () => {
                     <p className="text-sm font-black text-emerald-400">{formatMoney(sale.total)}</p>
                     {sale.dueAmount > 0 && (
                       <p className="text-[11px] text-amber-400">
-                        Due: {formatMoney(sale.dueAmount)}
+                        {isBn ? 'বাকি:' : 'Due:'} {formatMoney(sale.dueAmount)}
                       </p>
                     )}
                   </div>
@@ -317,7 +320,7 @@ export const SalesCalendarView: React.FC = () => {
                 onClick={() => setSelectedDaySales(null)}
                 className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white"
               >
-                Close
+                {isBn ? 'বন্ধ করুন' : 'Close'}
               </button>
             </div>
           </div>

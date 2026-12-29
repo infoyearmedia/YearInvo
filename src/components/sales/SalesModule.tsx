@@ -11,7 +11,8 @@ interface SalesModuleProps {
 }
 
 export const SalesModule: React.FC<SalesModuleProps> = ({ initialSubTab = 'quicksale' }) => {
-  const { user, t, setActiveTab } = useApp();
+  const { user, t, setActiveTab, language } = useApp();
+  const isBn = language === 'bn';
   const [subTab, setSubTab] = useState<'quicksale' | 'pos' | 'history'>(initialSubTab);
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({ initialSubTab = 'quick
             onClick={() => setActiveTab('subscription')}
             className="px-2.5 py-1 rounded-full bg-[#ff5c01]/10 hover:bg-[#ff5c01]/20 text-[#ff5c01] text-[11px] font-extrabold uppercase tracking-wide border border-[#ff5c01]/20 transition-all cursor-pointer flex items-center gap-1"
           >
-            <span>{plan} {t('subscriptionPlan') || 'Plan'}</span>
+            <span>{isBn ? ({ Free: 'ফ্রি', Premium: 'প্রিমিয়াম', Business: 'বিজনেস', Lifetime: 'লাইফটাইম', Pro: 'প্রো' } as Record<string, string>)[plan] || plan : plan} {t('subscriptionPlan') || (isBn ? 'প্ল্যান' : 'Plan')}</span>
           </button>
         </div>
       </div>
@@ -99,7 +100,7 @@ export const SalesModule: React.FC<SalesModuleProps> = ({ initialSubTab = 'quick
         <PremiumFeatureGuard
           featureKey="isPosAllowed"
           featureNameEn="Point of Sale (POS) Register"
-          featureNameBn="পয়েন্ট অব সেল (POS) কাউন্টার"
+          featureNameBn="বিক্রয় কাউন্টার"
           descriptionEn="Full counter POS terminal with barcode scanning, custom discounts, cash register, and receipt printing."
           descriptionBn="বারকোড স্ক্যানিং, কাস্টম ডিসকাউন্ট ও ক্যাশ রসিদ প্রিন্টিংসহ সম্পূর্ণ পিওএস ক্যাশ কাউন্টার।"
           icon={ShoppingCart}

@@ -21,6 +21,7 @@ import {
 
 export const ProductList: React.FC = () => {
   const { user, storeOwnerId, products, categories, brands, deleteProduct, clearAllProducts, setActiveTab, t, language, formatCurrency, importDataJSON, isDemoMode } = useApp();
+  const isBn = language === 'bn';
 
   // Premium-gated destinations (POS / Barcode): show a lock so Free/Pro users
   // are warned before landing on the upgrade screen. Navigation is unchanged.
@@ -79,7 +80,7 @@ export const ProductList: React.FC = () => {
 
   const handleBulkDelete = async () => {
     if (isBulkDeleting || selectedProductIds.length === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedProductIds.length} selected products?`)) return;
+    if (!confirm(isBn ? `আপনি কি নির্বাচিত ${selectedProductIds.length}টি পণ্য মুছে ফেলতে চান?` : `Are you sure you want to delete ${selectedProductIds.length} selected products?`)) return;
     setIsBulkDeleting(true);
     try {
       // Single filter/update — looping deleteProduct(id) loses all but the
@@ -111,7 +112,7 @@ export const ProductList: React.FC = () => {
       const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
       return `"${safe.replace(/"/g, '""')}"`;
     };
-    const headers = 'ID,Name,SKU,Barcode,Category,Brand,BuyingPrice,SellingPrice,Stock,Unit\n';
+    const headers = isBn ? 'আইডি,নাম,SKU,বারকোড,ক্যাটাগরি,ব্র্যান্ড,ক্রয়মূল্য,বিক্রয়মূল্য,স্টক,একক\n' : 'ID,Name,SKU,Barcode,Category,Brand,BuyingPrice,SellingPrice,Stock,Unit\n';
     const rows = filteredProducts
       .map((p) =>
         [
@@ -170,7 +171,7 @@ export const ProductList: React.FC = () => {
             className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-[#E8EEF2] dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all shadow-xs"
           >
             <FileSpreadsheet className="w-4 h-4 text-[#ff5c01]" />
-            <span>{language === 'bn' ? 'CSV এক্সপোর্ট' : 'Export CSV'}</span>
+            <span>{language === 'bn' ? 'CSV রপ্তানি করুন' : 'Export CSV'}</span>
           </button>
           <button
             onClick={() => {
@@ -251,10 +252,10 @@ export const ProductList: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-[#E8EEF2] dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 focus:outline-hidden focus:border-[#ff5c01]"
           >
-            <option value="All">All Statuses</option>
-            <option value="active">Normal Stock</option>
-            <option value="low">Low Stock</option>
-            <option value="out">Out of Stock</option>
+            <option value="All">{isBn ? 'সব অবস্থা' : 'All Statuses'}</option>
+            <option value="active">{isBn ? 'স্বাভাবিক স্টক' : 'Normal Stock'}</option>
+            <option value="low">{isBn ? 'কম স্টক' : 'Low Stock'}</option>
+            <option value="out">{isBn ? 'স্টক শেষ' : 'Out of Stock'}</option>
           </select>
         </div>
       </div>
@@ -263,7 +264,7 @@ export const ProductList: React.FC = () => {
       {selectedProductIds.length > 0 && (
         <div className="p-3 bg-[#ff5c01]/10 dark:bg-[#ff5c01]/15 border border-[#ff5c01]/30 rounded-2xl flex items-center justify-between gap-4 text-xs font-bold">
           <span className="text-[#ff5c01] flex items-center gap-2">
-            <span>Selected {selectedProductIds.length} of {filteredProducts.length} products</span>
+            <span>{isBn ? `${filteredProducts.length}টি পণ্যের মধ্যে ${selectedProductIds.length}টি নির্বাচিত` : `Selected ${selectedProductIds.length} of ${filteredProducts.length} products`}</span>
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -273,7 +274,7 @@ export const ProductList: React.FC = () => {
               className="px-3 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] text-white rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1"
             >
               {!isPosAllowed && <Lock className="w-3.5 h-3.5" />}
-              Sell Selected in POS
+              {isBn ? 'নির্বাচিত পণ্য POS-এ বিক্রি করুন' : 'Sell Selected in POS'}
             </button>
             <button
               onClick={handleBulkDelete}
@@ -281,7 +282,7 @@ export const ProductList: React.FC = () => {
               className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete Selected ({selectedProductIds.length})</span>
+              <span>{isBn ? `নির্বাচিত মুছুন (${selectedProductIds.length})` : `Delete Selected (${selectedProductIds.length})`}</span>
             </button>
           </div>
         </div>
@@ -315,7 +316,7 @@ export const ProductList: React.FC = () => {
             {filteredProducts.length === 0 ? (
               <tr>
                 <td colSpan={9} className="text-center py-12 text-slate-400">
-                  {language === 'bn' ? 'কোনো প্রোডাক্ট পাওয়া যায়নি' : 'No products match your search query or filters.'}
+                  {language === 'bn' ? 'কোনো প্রোডাক্ট পাওয়া যায়নি' : 'No products match your search query or filters.'}
                 </td>
               </tr>
             ) : (
@@ -359,7 +360,7 @@ export const ProductList: React.FC = () => {
                         )}
                         <div>
                           <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs">{p.name}</h4>
-                          <span className="text-[11px] text-slate-400">{p.brand} • {p.unit}</span>
+                          <span className="text-[11px] text-slate-400">{p.brand} • {isBn ? ({ Piece: 'পিস', KG: 'কেজি', Liter: 'লিটার', Box: 'বক্স', Packet: 'প্যাকেট', Jar: 'জার', Bag: 'বস্তা' } as Record<string, string>)[p.unit] || p.unit : p.unit}</span>
                         </div>
                       </div>
                     </td>
@@ -379,7 +380,7 @@ export const ProductList: React.FC = () => {
                     {formatCurrency(p.sellingPrice)}
                   </td>
                   <td className="p-4 text-center font-bold text-slate-800 dark:text-slate-100">
-                    {p.currentStock} {p.unit}
+                    {p.currentStock} {isBn ? ({ Piece: 'পিস', KG: 'কেজি', Liter: 'লিটার', Box: 'বক্স', Packet: 'প্যাকেট', Jar: 'জার', Bag: 'বস্তা' } as Record<string, string>)[p.unit] || p.unit : p.unit}
                   </td>
                   <td className="p-4 text-center">
                     {p.currentStock === 0 ? (
@@ -401,7 +402,7 @@ export const ProductList: React.FC = () => {
                       <button
                         onClick={() => setActiveTab('barcode')}
                         className="p-1.5 rounded-lg text-slate-500 hover:text-[#ff5c01] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                        title="Generate Barcode" aria-label="Generate Barcode"
+                        title={isBn ? 'বারকোড তৈরি করুন' : 'Generate Barcode'} aria-label={isBn ? 'বারকোড তৈরি করুন' : 'Generate Barcode'}
                       >
                         <QrCode className="w-4 h-4" />
                         {!isQrBarcodeAllowed && <Lock className="w-3 h-3 text-amber-500" />}

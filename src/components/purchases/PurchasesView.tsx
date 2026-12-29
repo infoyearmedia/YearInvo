@@ -44,7 +44,11 @@ export const PurchasesView: React.FC = () => {
     t,
     formatCurrency,
     displayCurrencySymbol,
+    formatNumber,
   } = useApp();
+  const isBn = language === 'bn';
+  const payLabel = (m: string): string => isBn ? ({ Cash: 'নগদ', bKash: 'বিকাশ', Nagad: 'নগদ মোবাইল ব্যাংকিং', Rocket: 'রকেট', Bank: 'ব্যাংক', 'Bank Transfer': 'ব্যাংক ট্রান্সফার', Card: 'কার্ড', Mobile: 'মোবাইল ব্যাংকিং', Cheque: 'চেক', Other: 'অন্যান্য' } as Record<string, string>)[m] || m : m;
+  const unitLabel = (u?: string): string => isBn && u === 'pcs' ? 'টি' : u || '';
 
   const symbol = displayCurrencySymbol;
 
@@ -167,7 +171,7 @@ export const PurchasesView: React.FC = () => {
     if (!prod) return;
 
     if (itemQuantity <= 0) {
-      alert('Quantity must be greater than 0');
+      alert(isBn ? 'পরিমাণ ০-এর বেশি হতে হবে' : 'Quantity must be greater than 0');
       return;
     }
 
@@ -211,16 +215,16 @@ export const PurchasesView: React.FC = () => {
   const handleSavePurchase = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPurchaseSupplierId) {
-      alert('Please select a supplier');
+      alert(isBn ? 'অনুগ্রহ করে একজন সরবরাহকারী বাছুন' : 'Please select a supplier');
       return;
     }
     if (newPurchaseItems.length === 0) {
-      alert('Please add at least one product item to the purchase');
+      alert(isBn ? 'অনুগ্রহ করে ক্রয়ে অন্তত একটি পণ্য যোগ করুন' : 'Please add at least one product item to the purchase');
       return;
     }
 
     const targetSupplier = suppliers.find((s) => s.id === newPurchaseSupplierId);
-    const supplierName = targetSupplier ? targetSupplier.name : 'Unknown Supplier';
+    const supplierName = targetSupplier ? targetSupplier.name : isBn ? 'অজানা সরবরাহকারী' : 'Unknown Supplier';
 
     try {
       const purchase = await addPurchase({
@@ -244,7 +248,7 @@ export const PurchasesView: React.FC = () => {
       setSelectedInvoice(purchase);
     } catch (err: any) {
       console.error('Failed to create purchase:', err);
-      alert(`Error saving purchase: ${err?.message || 'Something went wrong'}`);
+      alert(isBn ? `ক্রয় সংরক্ষণে ত্রুটি: ${err?.message || 'কিছু একটা ভুল হয়েছে'}` : `Error saving purchase: ${err?.message || 'Something went wrong'}`);
     }
   };
 
@@ -252,14 +256,14 @@ export const PurchasesView: React.FC = () => {
   const handleQuickAddSupplier = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSupplierName.trim() || !newSupplierMobile.trim()) {
-      alert('Name and Mobile number are required');
+      alert(isBn ? 'নাম ও মোবাইল নম্বর আবশ্যক' : 'Name and Mobile number are required');
       return;
     }
 
     try {
       const created = await addSupplier({
         name: newSupplierName.trim(),
-        company: newSupplierCompany.trim() || 'General Supplier',
+        company: newSupplierCompany.trim() || (isBn ? 'সাধারণ সরবরাহকারী' : 'General Supplier'),
         mobile: newSupplierMobile.trim(),
         address: newSupplierAddress.trim(),
       });
@@ -271,7 +275,7 @@ export const PurchasesView: React.FC = () => {
       setNewSupplierMobile('');
       setNewSupplierAddress('');
     } catch (err: any) {
-      alert('Failed to add supplier');
+      alert(isBn ? 'সরবরাহকারী যোগ করা যায়নি' : 'Failed to add supplier');
     }
   };
 
@@ -294,7 +298,7 @@ export const PurchasesView: React.FC = () => {
         entityId: payDueSupplier.id,
         amountPaid: clampedAmount,
         paymentMethod: payDueMethod,
-        note: payDueNote || `Payment against outstanding purchases`,
+        note: payDueNote || (isBn ? 'বকেয়া ক্রয়ের বিপরীতে পরিশোধ' : 'Payment against outstanding purchases'),
       });
 
       setIsPayDueModalOpen(false);
@@ -302,7 +306,7 @@ export const PurchasesView: React.FC = () => {
       setPayDueAmount(0);
       setPayDueNote('');
     } catch (err: any) {
-      alert('Failed to record supplier payment');
+      alert(isBn ? 'সরবরাহকারীর পরিশোধ লেখা যায়নি' : 'Failed to record supplier payment');
     }
   };
 
@@ -383,16 +387,16 @@ export const PurchasesView: React.FC = () => {
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const rows = [
-      ['Purchase No', 'Date', 'Supplier', 'Items Count', 'Total Amount', 'Paid Amount', 'Due Amount', 'Payment Method', 'Notes'],
+      isBn ? ['ক্রয়ের নম্বর', 'তারিখ', 'সরবরাহকারী', 'পণ্যের সংখ্যা', 'মোট পরিমাণ', 'পরিশোধিত পরিমাণ', 'বাকির পরিমাণ', 'পরিশোধের মাধ্যম', 'নোট'] : ['Purchase No', 'Date', 'Supplier', 'Items Count', 'Total Amount', 'Paid Amount', 'Due Amount', 'Payment Method', 'Notes'],
       ...filteredPurchases.map((p) => [
         p.purchaseNo,
-        new Date(p.date).toLocaleDateString(),
+        new Date(p.date).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB'),
         p.supplierName,
         p.items.length,
         p.totalAmount,
         p.paidAmount,
         p.dueAmount,
-        p.paymentMethod,
+        payLabel(p.paymentMethod),
         p.note || '',
       ]),
     ];
@@ -418,11 +422,11 @@ export const PurchasesView: React.FC = () => {
               <ShoppingBag className="w-5 h-5" />
             </div>
             <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-              {language === 'bn' ? 'সাপ্লায়ার পারচেজ ও ক্রয় হিসাব' : 'Supplier Purchases'}
+              {language === 'bn' ? 'সরবরাহকারীর ক্রয় ও হিসাব' : 'Supplier Purchases'}
             </h2>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Log supplier purchase orders, manage buying prices, print invoices, and track vendor dues & history.
+            {isBn ? 'সরবরাহকারীর ক্রয়ের আদেশ লিখুন, ক্রয়মূল্য পরিচালনা করুন, চালান ছাপুন এবং বিক্রেতার বাকি ও ইতিহাস দেখুন।' : 'Log supplier purchase orders, manage buying prices, print invoices, and track vendor dues & history.'}
           </p>
         </div>
 
@@ -430,17 +434,17 @@ export const PurchasesView: React.FC = () => {
           <button
             onClick={handleExportCSV}
             className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs"
-            title="Download CSV" aria-label="Download CSV"
+            title={isBn ? 'সিএসভি ফাইল নামান' : 'Download CSV'} aria-label={isBn ? 'সিএসভি ফাইল নামান' : 'Download CSV'}
           >
             <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">Export</span>
+            <span className="hidden sm:inline">{isBn ? 'রপ্তানি করুন' : 'Export'}</span>
           </button>
           <button
             onClick={() => setIsCreateModalOpen(true)}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs flex items-center gap-2 shadow-sm transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>{language === 'bn' ? '+ নতুন পারচেজ এন্ট্রি' : '+ New Purchase'}</span>
+            <span>{language === 'bn' ? '+ নতুন ক্রয় লিখুন' : '+ New Purchase'}</span>
           </button>
         </div>
       </div>
@@ -450,7 +454,7 @@ export const PurchasesView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              {language === 'bn' ? 'মোট ক্রয় ভলিউম' : 'Total Purchases'}
+              {language === 'bn' ? 'মোট ক্রয়' : 'Total Purchases'}
             </span>
             <div className="w-6 h-6 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center">
               <ShoppingBag className="w-3.5 h-3.5" />
@@ -459,13 +463,13 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-slate-800 dark:text-slate-100">
             {formatCurrency((totalPurchasesAmount || 0))}
           </p>
-          <span className="text-[11px] text-slate-400 font-semibold">{purchases.length} invoices recorded</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{formatNumber(purchases.length)} {isBn ? 'টি চালান লেখা হয়েছে' : 'invoices recorded'}</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              {language === 'bn' ? 'সাপ্লায়ার পরিশোধিত' : 'Total Paid'}
+              {language === 'bn' ? 'সরবরাহকারীকে পরিশোধিত' : 'Total Paid'}
             </span>
             <div className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
               <CheckCircle className="w-3.5 h-3.5" />
@@ -474,13 +478,13 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-emerald-600 dark:text-emerald-400">
             {formatCurrency((totalPurchasesPaid || 0))}
           </p>
-          <span className="text-[11px] text-slate-400 font-semibold">Cleared vendor payments</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{isBn ? 'বিক্রেতাদের পরিশোধ সম্পন্ন' : 'Cleared vendor payments'}</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              {language === 'bn' ? 'সাপ্লায়ার বাকি বকেয়া' : 'Supplier Due (Payable)'}
+              {language === 'bn' ? 'সরবরাহকারীর বকেয়া বাকি' : 'Supplier Due (Payable)'}
             </span>
             <div className="w-6 h-6 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center">
               <AlertCircle className="w-3.5 h-3.5" />
@@ -489,7 +493,7 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-rose-600 dark:text-rose-400">
             {formatCurrency((totalPurchasesDue || 0))}
           </p>
-          <span className="text-[11px] text-slate-400 font-semibold">Outstanding balance to suppliers</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{isBn ? 'সরবরাহকারীদের কাছে বকেয়া বাকি' : 'Outstanding balance to suppliers'}</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -504,7 +508,7 @@ export const PurchasesView: React.FC = () => {
           <p className="text-xl font-black text-indigo-600 dark:text-indigo-400">
             {formatCurrency((todayPurchasesTotal || 0))}
           </p>
-          <span className="text-[11px] text-slate-400 font-semibold">{todayPurchases.length} invoices today</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{formatNumber(todayPurchases.length)} {isBn ? 'টি চালান আজ' : 'invoices today'}</span>
         </div>
       </div>
 
@@ -517,7 +521,7 @@ export const PurchasesView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={language === 'bn' ? 'ইনভয়েস #, সাপ্লায়ার বা পণ্যের নাম দিয়ে খুঁজুন...' : 'Search invoice #, supplier, or product...'}
+            placeholder={language === 'bn' ? 'চালান নম্বর, সরবরাহকারী বা পণ্যের নাম দিয়ে খুঁজুন...' : 'Search invoice #, supplier, or product...'}
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-medium"
           />
         </div>
@@ -530,7 +534,7 @@ export const PurchasesView: React.FC = () => {
             onChange={(e) => setSupplierFilter(e.target.value)}
             className="px-2.5 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold focus:outline-hidden"
           >
-            <option value="all">All Suppliers</option>
+            <option value="all">{isBn ? 'সব সরবরাহকারী' : 'All Suppliers'}</option>
             {suppliers.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} ({s.company})
@@ -544,9 +548,9 @@ export const PurchasesView: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value as any)}
             className="px-2.5 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold focus:outline-hidden"
           >
-            <option value="all">All Status</option>
-            <option value="paid">Paid in Full</option>
-            <option value="due">Due / Unpaid</option>
+            <option value="all">{isBn ? 'সব অবস্থা' : 'All Status'}</option>
+            <option value="paid">{isBn ? 'সম্পূর্ণ পরিশোধিত' : 'Paid in Full'}</option>
+            <option value="due">{isBn ? 'বাকি / অপরিশোধিত' : 'Due / Unpaid'}</option>
           </select>
 
           {/* Date Filter */}
@@ -555,10 +559,10 @@ export const PurchasesView: React.FC = () => {
             onChange={(e) => setDateFilter(e.target.value as any)}
             className="px-2.5 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold focus:outline-hidden"
           >
-            <option value="all">All Dates</option>
-            <option value="today">Today</option>
-            <option value="week">This Week</option>
-            <option value="month">This Month</option>
+            <option value="all">{isBn ? 'সব তারিখ' : 'All Dates'}</option>
+            <option value="today">{isBn ? 'আজ' : 'Today'}</option>
+            <option value="week">{isBn ? 'এই সপ্তাহ' : 'This Week'}</option>
+            <option value="month">{isBn ? 'এই মাস' : 'This Month'}</option>
           </select>
         </div>
       </div>
@@ -568,14 +572,14 @@ export const PurchasesView: React.FC = () => {
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
             <tr>
-              <th className="p-3.5">Invoice # / Date</th>
-              <th className="p-3.5">Supplier Details</th>
-              <th className="p-3.5">Items Purchased</th>
-              <th className="p-3.5 text-right">Total Amount</th>
-              <th className="p-3.5 text-right">Paid</th>
-              <th className="p-3.5 text-right">Supplier Due</th>
-              <th className="p-3.5 text-center">Status</th>
-              <th className="p-3.5 text-center">Actions</th>
+              <th className="p-3.5">{isBn ? 'চালান নম্বর / তারিখ' : 'Invoice # / Date'}</th>
+              <th className="p-3.5">{isBn ? 'সরবরাহকারীর তথ্য' : 'Supplier Details'}</th>
+              <th className="p-3.5">{isBn ? 'কেনা পণ্য' : 'Items Purchased'}</th>
+              <th className="p-3.5 text-right">{isBn ? 'মোট পরিমাণ' : 'Total Amount'}</th>
+              <th className="p-3.5 text-right">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
+              <th className="p-3.5 text-right">{isBn ? 'সরবরাহকারীর বাকি' : 'Supplier Due'}</th>
+              <th className="p-3.5 text-center">{isBn ? 'অবস্থা' : 'Status'}</th>
+              <th className="p-3.5 text-center">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
@@ -583,8 +587,8 @@ export const PurchasesView: React.FC = () => {
               <tr>
                 <td colSpan={8} className="text-center py-12 text-slate-400">
                   <ShoppingBag className="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-600 opacity-60" />
-                  <p className="font-semibold">No purchase records found.</p>
-                  <p className="text-[11px] text-slate-400 mt-1">Click "+ New Purchase" above to record your first supplier purchase.</p>
+                  <p className="font-semibold">{isBn ? 'কোনো ক্রয়ের রেকর্ড পাওয়া যায়নি।' : 'No purchase records found.'}</p>
+                  <p className="text-[11px] text-slate-400 mt-1">{isBn ? 'প্রথম সরবরাহকারী ক্রয় লিখতে উপরে “+ নতুন ক্রয় লিখুন” বোতামে ক্লিক করুন।' : 'Click "+ New Purchase" above to record your first supplier purchase.'}</p>
                 </td>
               </tr>
             ) : (
@@ -599,7 +603,7 @@ export const PurchasesView: React.FC = () => {
                       </span>
                       <span className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
                         <Calendar className="w-3 h-3" />
-                        {new Date(purchase.date).toLocaleDateString()}
+                        {new Date(purchase.date).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB')}
                       </span>
                     </td>
 
@@ -615,10 +619,10 @@ export const PurchasesView: React.FC = () => {
 
                     <td className="p-3.5">
                       <span className="font-semibold text-slate-800 dark:text-slate-200">
-                        {purchase.items.length} items
+                        {formatNumber(purchase.items.length)} {isBn ? 'টি পণ্য' : 'items'}
                       </span>
                       <span className="text-[11px] text-slate-400 block truncate max-w-xs">
-                        {purchase.items.map((i) => `${i.productName} (${i.quantity})`).join(', ')}
+                        {purchase.items.map((i) => `${i.productName} (${formatNumber(i.quantity)})`).join(', ')}
                       </span>
                     </td>
 
@@ -636,18 +640,18 @@ export const PurchasesView: React.FC = () => {
                           {formatCurrency((purchase.dueAmount || 0))}
                         </span>
                       ) : (
-                        <span className="text-slate-400">0</span>
+                        <span className="text-slate-400">{formatNumber(0)}</span>
                       )}
                     </td>
 
                     <td className="p-3.5 text-center">
                       {purchase.dueAmount > 0 ? (
                         <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400 text-[11px] font-black uppercase">
-                          Due Pending
+                          {isBn ? 'বাকি বকেয়া' : 'Due Pending'}
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 text-[11px] font-black uppercase">
-                          Paid
+                          {isBn ? 'পরিশোধিত' : 'Paid'}
                         </span>
                       )}
                     </td>
@@ -657,17 +661,17 @@ export const PurchasesView: React.FC = () => {
                         <button
                           onClick={() => setSelectedInvoice(purchase)}
                           className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold text-xs hover:bg-blue-100 transition-all flex items-center gap-1"
-                          title="View Invoice" aria-label="View Invoice"
+                          title={isBn ? 'চালান দেখুন' : 'View Invoice'} aria-label={isBn ? 'চালান দেখুন' : 'View Invoice'}
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>Invoice</span>
+                          <span>{isBn ? 'চালান' : 'Invoice'}</span>
                         </button>
 
                         <button
                           onClick={() => setPurchaseToReverse(purchase)}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                          title="Void / return this purchase"
-                          aria-label={`Void or return purchase ${purchase.purchaseNo}`}
+                          title={isBn ? 'এই ক্রয় বাতিল / ফেরত দিন' : 'Void / return this purchase'}
+                          aria-label={isBn ? `ক্রয় ${purchase.purchaseNo} বাতিল বা ফেরত দিন` : `Void or return purchase ${purchase.purchaseNo}`}
                         >
                           <Undo2 className="w-4 h-4" />
                         </button>
@@ -680,9 +684,9 @@ export const PurchasesView: React.FC = () => {
                               setIsPayDueModalOpen(true);
                             }}
                             className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all"
-                            title="Pay Supplier Due" aria-label="Pay Supplier Due"
+                            title={isBn ? 'সরবরাহকারীর বাকি পরিশোধ করুন' : 'Pay Supplier Due'} aria-label={isBn ? 'সরবরাহকারীর বাকি পরিশোধ করুন' : 'Pay Supplier Due'}
                           >
-                            Pay Due
+                            {isBn ? 'বাকি পরিশোধ করুন' : 'Pay Due'}
                           </button>
                         )}
                       </div>
@@ -700,11 +704,11 @@ export const PurchasesView: React.FC = () => {
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
               <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                Void / Return Purchase — {purchaseToReverse.purchaseNo}
+                {isBn ? 'ক্রয় বাতিল / ফেরত' : 'Void / Return Purchase'} — {purchaseToReverse.purchaseNo}
               </h3>
               <button
                 onClick={() => setPurchaseToReverse(null)}
-                aria-label="Close"
+                aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 className="text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -712,19 +716,20 @@ export const PurchasesView: React.FC = () => {
             </div>
             <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4">
               <li>
-                Stock added by this purchase will be removed (
-                {purchaseToReverse.items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)}{' '}
-                units). Items already sold cannot be un-stocked — stock stops at 0.
+                {isBn
+                  ? `এই ক্রয়ে যোগ হওয়া মজুত সরিয়ে নেওয়া হবে (${formatNumber(purchaseToReverse.items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0))} একক)। ইতিমধ্যে বিক্রি হয়ে যাওয়া পণ্যের মজুত ফেরানো যাবে না — মজুত ০-তে থামবে।`
+                  : `Stock added by this purchase will be removed (${purchaseToReverse.items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)} units). Items already sold cannot be un-stocked — stock stops at 0.`}
               </li>
               <li>
-                Refund expected from supplier:{' '}
+                {isBn ? 'সরবরাহকারীর কাছ থেকে প্রত্যাশিত ফেরত:' : 'Refund expected from supplier:'}{' '}
                 <strong>{formatCurrency(purchaseToReverse.paidAmount || 0)}</strong>
                 {(purchaseToReverse.dueAmount || 0) > 0 &&
-                  ` • supplier due cancelled: ${formatCurrency(purchaseToReverse.dueAmount)}`}
+                  isBn ? ` • সরবরাহকারীর বাকি বাতিল হবে: ${formatCurrency(purchaseToReverse.dueAmount)}` : ` • supplier due cancelled: ${formatCurrency(purchaseToReverse.dueAmount)}`}
               </li>
               <li>
-                The purchase record will be removed from all reports. Product buying prices set
-                by this purchase are not restored. This cannot be undone.
+                {isBn
+                  ? 'ক্রয়ের রেকর্ডটি সব প্রতিবেদন থেকে সরিয়ে ফেলা হবে। এই ক্রয়ে নির্ধারিত পণ্যের ক্রয়মূল্য আগের অবস্থায় ফেরানো হবে না। এই কাজটি আর ফেরানো যাবে না।'
+                  : 'The purchase record will be removed from all reports. Product buying prices set by this purchase are not restored. This cannot be undone.'}
               </li>
             </ul>
             <div className="flex justify-end gap-2 pt-2">
@@ -733,7 +738,7 @@ export const PurchasesView: React.FC = () => {
                 onClick={() => setPurchaseToReverse(null)}
                 className="px-3 py-1.5 text-xs font-semibold text-slate-500 cursor-pointer"
               >
-                Cancel
+                {isBn ? 'বাতিল' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -741,7 +746,7 @@ export const PurchasesView: React.FC = () => {
                 onClick={handleReversePurchase}
                 className="px-5 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer"
               >
-                {isReversingPurchase ? 'Reversing...' : 'Yes, Void This Purchase'}
+                {isReversingPurchase ? (isBn ? 'বাতিল করা হচ্ছে...' : 'Reversing...') : isBn ? 'হ্যাঁ, এই ক্রয় বাতিল করুন' : 'Yes, Void This Purchase'}
               </button>
             </div>
           </div>
@@ -760,10 +765,10 @@ export const PurchasesView: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-base font-black text-slate-800 dark:text-slate-100">
-                    Record New Supplier Purchase
+                    {isBn ? 'সরবরাহকারীর নতুন ক্রয় লিখুন' : 'Record New Supplier Purchase'}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Add purchased products to restock inventory and log supplier payment / credit invoice.
+                    {isBn ? 'মজুত বাড়াতে কেনা পণ্য যোগ করুন এবং সরবরাহকারীর পরিশোধ বা বাকির চালান লিখুন।' : 'Add purchased products to restock inventory and log supplier payment / credit invoice.'}
                   </p>
                 </div>
               </div>
@@ -782,7 +787,7 @@ export const PurchasesView: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="font-bold text-slate-700 dark:text-slate-300">
-                      Supplier / Vendor <span className="text-rose-500">*</span>
+                      {isBn ? 'সরবরাহকারী / বিক্রেতা' : 'Supplier / Vendor'} <span className="text-rose-500">*</span>
                     </label>
                     <button
                       type="button"
@@ -790,7 +795,7 @@ export const PurchasesView: React.FC = () => {
                       className="text-blue-600 dark:text-blue-400 font-bold hover:underline inline-flex items-center gap-1"
                     >
                       <UserPlus className="w-3 h-3" />
-                      + Add New Supplier
+                      + {isBn ? 'নতুন সরবরাহকারী যোগ করুন' : 'Add New Supplier'}
                     </button>
                   </div>
                   <select
@@ -799,10 +804,10 @@ export const PurchasesView: React.FC = () => {
                     required
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
                   >
-                    <option value="">-- Select Supplier --</option>
+                    <option value="">{isBn ? '-- সরবরাহকারী বাছুন --' : '-- Select Supplier --'}</option>
                     {suppliers.map((s) => (
                       <option key={s.id} value={s.id}>
-                        {s.name} ({s.company}) {s.dueAmount > 0 ? `[Current Due: ${formatCurrency(s.dueAmount)}]` : ''}
+                        {s.name} ({s.company}) {s.dueAmount > 0 ? isBn ? `[বর্তমান বাকি: ${formatCurrency(s.dueAmount)}]` : `[Current Due: ${formatCurrency(s.dueAmount)}]` : ''}
                       </option>
                     ))}
                   </select>
@@ -810,7 +815,7 @@ export const PurchasesView: React.FC = () => {
 
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                    Purchase Date <span className="text-rose-500">*</span>
+                    {isBn ? 'ক্রয়ের তারিখ' : 'Purchase Date'} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="date"
@@ -825,13 +830,13 @@ export const PurchasesView: React.FC = () => {
               {/* Items Entry Builder */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-3">
                 <span className="font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider text-[11px] block">
-                  Add Products to Purchase Invoice
+                  {isBn ? 'ক্রয়ের চালানে পণ্য যোগ করুন' : 'Add Products to Purchase Invoice'}
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                   {/* Select Product */}
                   <div className="sm:col-span-5">
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Select Product</label>
+                    <label className="text-[11px] font-bold text-slate-500 block mb-1">{isBn ? 'পণ্য বাছুন' : 'Select Product'}</label>
                     <select
                       value={selectedProductToAdd}
                       onChange={(e) => {
@@ -844,10 +849,10 @@ export const PurchasesView: React.FC = () => {
                       }}
                       className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-semibold text-xs"
                     >
-                      <option value="">-- Choose Product --</option>
+                      <option value="">{isBn ? '-- পণ্য বাছুন --' : '-- Choose Product --'}</option>
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} (Cur Stock: {p.currentStock} {p.unit})
+                          {p.name} ({isBn ? 'বর্তমান মজুত' : 'Cur Stock'}: {formatNumber(p.currentStock)} {unitLabel(p.unit)})
                         </option>
                       ))}
                     </select>
@@ -855,27 +860,27 @@ export const PurchasesView: React.FC = () => {
 
                   {/* Buying Price */}
                   <div className="sm:col-span-3">
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Purchase Price ({symbol})</label>
+                    <label className="text-[11px] font-bold text-slate-500 block mb-1">{isBn ? 'ক্রয়মূল্য' : 'Purchase Price'} ({symbol})</label>
                     <input
                       type="number"
                       min="0"
                       step="any"
                       value={itemBuyingPrice}
                       onChange={(e) => setItemBuyingPrice(e.target.value === '' ? '' : Number(e.target.value))}
-                      placeholder="Product buying price"
+                      placeholder={isBn ? 'পণ্যের ক্রয়মূল্য' : 'Product buying price'}
                       className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-xs"
                     />
                   </div>
 
                   {/* Quantity */}
                   <div className="sm:col-span-2">
-                    <label className="text-[11px] font-bold text-slate-500 block mb-1">Quantity</label>
+                    <label className="text-[11px] font-bold text-slate-500 block mb-1">{isBn ? 'পরিমাণ' : 'Quantity'}</label>
                     <input
                       type="number"
                       min="1"
                       value={itemQuantity}
                       onChange={(e) => setItemQuantity(Number(e.target.value))}
-                      placeholder="Qty"
+                      placeholder={isBn ? 'পরিমাণ' : 'Qty'}
                       className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold text-xs text-center"
                     />
                   </div>
@@ -889,7 +894,7 @@ export const PurchasesView: React.FC = () => {
                       className="w-full py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1 transition-all"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      Add Item
+                      {isBn ? 'পণ্য যোগ করুন' : 'Add Item'}
                     </button>
                   </div>
                 </div>
@@ -900,11 +905,11 @@ export const PurchasesView: React.FC = () => {
                     <table className="w-full text-left">
                       <thead className="bg-slate-100 dark:bg-slate-800 text-[11px] uppercase font-bold text-slate-500">
                         <tr>
-                          <th className="p-2.5">Product Name</th>
-                          <th className="p-2.5 text-center">Qty</th>
-                          <th className="p-2.5 text-right">Buying Price</th>
-                          <th className="p-2.5 text-right">Line Total</th>
-                          <th className="p-2.5 text-center">Remove</th>
+                          <th className="p-2.5">{isBn ? 'পণ্যের নাম' : 'Product Name'}</th>
+                          <th className="p-2.5 text-center">{isBn ? 'পরিমাণ' : 'Qty'}</th>
+                          <th className="p-2.5 text-right">{isBn ? 'ক্রয়মূল্য' : 'Buying Price'}</th>
+                          <th className="p-2.5 text-right">{isBn ? 'সারির মোট' : 'Line Total'}</th>
+                          <th className="p-2.5 text-center">{isBn ? 'বাদ দিন' : 'Remove'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -912,7 +917,7 @@ export const PurchasesView: React.FC = () => {
                           <tr key={idx}>
                             <td className="p-2.5 font-bold text-slate-800 dark:text-slate-200">{item.productName}</td>
                             <td className="p-2.5 text-center font-semibold">
-                              {item.quantity} {item.unit}
+                              {formatNumber(item.quantity)} {unitLabel(item.unit)}
                             </td>
                             <td className="p-2.5 text-right font-mono">
                               {formatCurrency((item.buyingPrice || 0))}
@@ -941,26 +946,26 @@ export const PurchasesView: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                    Payment Method
+                    {isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}
                   </label>
                   <select
                     value={newPurchasePaymentMethod}
                     onChange={(e) => setNewPurchasePaymentMethod(e.target.value as any)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold"
                   >
-                    <option value="Cash">Cash Payment</option>
-                    <option value="Bank">Bank Transfer</option>
-                    <option value="Mobile">bKash / Nagad / Mobile</option>
+                    <option value="Cash">{isBn ? 'নগদে পরিশোধ' : 'Cash Payment'}</option>
+                    <option value="Bank">{isBn ? 'ব্যাংক ট্রান্সফার' : 'Bank Transfer'}</option>
+                    <option value="Mobile">{isBn ? 'বিকাশ / নগদ মোবাইল ব্যাংকিং / মোবাইল ব্যাংকিং' : 'bKash / Nagad / Mobile'}</option>
                   </select>
 
                   <div className="mt-3">
                     <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                      Purchase Notes / Reference
+                      {isBn ? 'ক্রয়ের নোট / তথ্যসূত্র' : 'Purchase Notes / Reference'}
                     </label>
                     <textarea
                       value={newPurchaseNote}
                       onChange={(e) => setNewPurchaseNote(e.target.value)}
-                      placeholder="e.g. Challan #9872, Batch restock"
+                      placeholder={isBn ? 'যেমন: চালান নম্বর 9872, নতুন মজুত' : 'e.g. Challan #9872, Batch restock'}
                       rows={2}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-medium"
                     />
@@ -969,7 +974,7 @@ export const PurchasesView: React.FC = () => {
 
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-3">
                   <div className="flex justify-between items-center text-sm font-semibold">
-                    <span className="text-slate-600 dark:text-slate-400">Total Purchase:</span>
+                    <span className="text-slate-600 dark:text-slate-400">{isBn ? 'মোট ক্রয়:' : 'Total Purchase:'}</span>
                     <span className="font-black text-slate-800 dark:text-slate-100 text-base">
                       {formatCurrency((purchaseSubtotal || 0))}
                     </span>
@@ -977,7 +982,7 @@ export const PurchasesView: React.FC = () => {
 
                   <div>
                     <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                      Paid to Supplier ({symbol})
+                      {isBn ? 'সরবরাহকারীকে পরিশোধিত' : 'Paid to Supplier'} ({symbol})
                     </label>
                     <div className="flex items-center gap-2">
                       <input
@@ -995,13 +1000,13 @@ export const PurchasesView: React.FC = () => {
                         onClick={() => setNewPurchasePaidAmount(purchaseSubtotal)}
                         className="px-2.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[11px] font-extrabold shrink-0"
                       >
-                        Full Paid
+                        {isBn ? 'সম্পূর্ণ পরিশোধিত' : 'Full Paid'}
                       </button>
                     </div>
                   </div>
 
                   <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                    <span className="font-bold text-slate-700 dark:text-slate-300">Supplier Due Balance:</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-300">{isBn ? 'সরবরাহকারীর বকেয়া বাকি:' : 'Supplier Due Balance:'}</span>
                     <span className={`font-black text-base ${calculatedDueAmount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600'}`}>
                       {formatCurrency((calculatedDueAmount || 0))}
                     </span>
@@ -1016,7 +1021,7 @@ export const PurchasesView: React.FC = () => {
                   onClick={() => setIsCreateModalOpen(false)}
                   className="px-4 py-2 rounded-xl font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
@@ -1024,7 +1029,7 @@ export const PurchasesView: React.FC = () => {
                   className="px-5 py-2.5 rounded-xl font-black bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white shadow-xs transition-all flex items-center gap-1.5"
                 >
                   <CheckCircle className="w-4 h-4" />
-                  Save Purchase & Restock
+                  {isBn ? 'ক্রয় সংরক্ষণ করে মজুত বাড়ান' : 'Save Purchase & Restock'}
                 </button>
               </div>
             </form>
@@ -1039,9 +1044,9 @@ export const PurchasesView: React.FC = () => {
             <div className="flex items-center justify-between">
               <h4 className="font-black text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-blue-600" />
-                Add New Supplier
+                {isBn ? 'নতুন সরবরাহকারী যোগ করুন' : 'Add New Supplier'}
               </h4>
-              <button onClick={() => setIsAddSupplierModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'} onClick={() => setIsAddSupplierModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 ✕
               </button>
             </div>
@@ -1049,32 +1054,32 @@ export const PurchasesView: React.FC = () => {
             <form onSubmit={handleQuickAddSupplier} className="space-y-3 text-xs">
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  Supplier Name <span className="text-rose-500">*</span>
+                  {isBn ? 'সরবরাহকারীর নাম' : 'Supplier Name'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={newSupplierName}
                   onChange={(e) => setNewSupplierName(e.target.value)}
-                  placeholder="e.g. Rahim Traders"
+                  placeholder={isBn ? 'যেমন: রহিম ট্রেডার্স' : 'e.g. Rahim Traders'}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 />
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Company Name</label>
+                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">{isBn ? 'প্রতিষ্ঠানের নাম' : 'Company Name'}</label>
                 <input
                   type="text"
                   value={newSupplierCompany}
                   onChange={(e) => setNewSupplierCompany(e.target.value)}
-                  placeholder="e.g. ABC Wholesale Ltd."
+                  placeholder={isBn ? 'যেমন: এবিসি পাইকারি লিমিটেড' : 'e.g. ABC Wholesale Ltd.'}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 />
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  Mobile / Contact <span className="text-rose-500">*</span>
+                  {isBn ? 'মোবাইল / যোগাযোগ' : 'Mobile / Contact'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -1087,12 +1092,12 @@ export const PurchasesView: React.FC = () => {
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Address</label>
+                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">{isBn ? 'ঠিকানা' : 'Address'}</label>
                 <input
                   type="text"
                   value={newSupplierAddress}
                   onChange={(e) => setNewSupplierAddress(e.target.value)}
-                  placeholder="e.g. Chawkbazar, Dhaka"
+                  placeholder={isBn ? 'যেমন: চকবাজার, ঢাকা' : 'e.g. Chawkbazar, Dhaka'}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 />
               </div>
@@ -1103,13 +1108,13 @@ export const PurchasesView: React.FC = () => {
                   onClick={() => setIsAddSupplierModalOpen(false)}
                   className="px-3.5 py-1.5 rounded-xl font-bold text-slate-500"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl font-black bg-blue-600 hover:bg-blue-700 text-white shadow-xs"
                 >
-                  Save Supplier
+                  {isBn ? 'সরবরাহকারী সংরক্ষণ করুন' : 'Save Supplier'}
                 </button>
               </div>
             </form>
@@ -1124,9 +1129,9 @@ export const PurchasesView: React.FC = () => {
             <div className="flex items-center justify-between">
               <h4 className="font-black text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-emerald-600" />
-                Pay Supplier Due
+                {isBn ? 'সরবরাহকারীর বাকি পরিশোধ করুন' : 'Pay Supplier Due'}
               </h4>
-              <button onClick={() => setIsPayDueModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'} onClick={() => setIsPayDueModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 ✕
               </button>
             </div>
@@ -1135,14 +1140,14 @@ export const PurchasesView: React.FC = () => {
               <p className="font-black text-slate-800 dark:text-slate-100">{payDueSupplier.name}</p>
               <p className="text-slate-500">{payDueSupplier.company}</p>
               <p className="text-rose-600 dark:text-rose-400 font-extrabold pt-1">
-                Outstanding Due Balance: {formatCurrency((payDueSupplier.dueAmount || 0))}
+                {isBn ? 'বকেয়া বাকির পরিমাণ' : 'Outstanding Due Balance'}: {formatCurrency((payDueSupplier.dueAmount || 0))}
               </p>
             </div>
 
             <form onSubmit={handlePaySupplierDue} className="space-y-3 text-xs">
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  Payment Amount ({symbol}) <span className="text-rose-500">*</span>
+                  {isBn ? 'পরিশোধের পরিমাণ' : 'Payment Amount'} ({symbol}) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -1157,25 +1162,25 @@ export const PurchasesView: React.FC = () => {
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Payment Method</label>
+                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</label>
                 <select
                   value={payDueMethod}
                   onChange={(e) => setPayDueMethod(e.target.value as any)}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 >
-                  <option value="Cash">Cash</option>
-                  <option value="Bank">Bank Transfer</option>
-                  <option value="Mobile">bKash / Nagad / Mobile</option>
+                  <option value="Cash">{isBn ? 'নগদ' : 'Cash'}</option>
+                  <option value="Bank">{isBn ? 'ব্যাংক ট্রান্সফার' : 'Bank Transfer'}</option>
+                  <option value="Mobile">{isBn ? 'বিকাশ / নগদ মোবাইল ব্যাংকিং / মোবাইল ব্যাংকিং' : 'bKash / Nagad / Mobile'}</option>
                 </select>
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Payment Note</label>
+                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">{isBn ? 'পরিশোধের নোট' : 'Payment Note'}</label>
                 <input
                   type="text"
                   value={payDueNote}
                   onChange={(e) => setPayDueNote(e.target.value)}
-                  placeholder="e.g. Paid via Cheque #4421"
+                  placeholder={isBn ? 'যেমন: 4421 নম্বর চেকে পরিশোধিত' : 'e.g. Paid via Cheque #4421'}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 />
               </div>
@@ -1186,13 +1191,13 @@ export const PurchasesView: React.FC = () => {
                   onClick={() => setIsPayDueModalOpen(false)}
                   className="px-3.5 py-1.5 rounded-xl font-bold text-slate-500"
                 >
-                  Cancel
+                  {isBn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
                 >
-                  Record Payment
+                  {isBn ? 'পরিশোধ লিখুন' : 'Record Payment'}
                 </button>
               </div>
             </form>

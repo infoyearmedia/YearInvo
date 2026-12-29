@@ -24,6 +24,13 @@ import {
 
 export const ProfileView: React.FC = () => {
   const { user, updateUser, uploadProfilePhoto, removeProfilePhoto, t, language, setActiveTab } = useApp();
+  const isBn = language === 'bn';
+  const tr = (key: string, bn: string, en: string) => {
+    const v = t(key);
+    return v && v !== key ? v : isBn ? bn : en;
+  };
+  const planLabel = (plan?: string) =>
+    !isBn ? plan || 'Free' : ({ Free: 'ফ্রি', Starter: 'ফ্রি', Pro: 'প্রো', Tier2: 'প্রো', Premium: 'প্রিমিয়াম', Business: 'প্রিমিয়াম', Lifetime: 'আজীবন' } as Record<string, string>)[plan || 'Free'] || plan || 'ফ্রি';
 
   const [formData, setFormData] = useState({
     ownerName: user?.ownerName || (user as any)?.fullName || '',
@@ -75,7 +82,7 @@ export const ProfileView: React.FC = () => {
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (err) {
       console.error('Error uploading photo:', err);
-      alert(language === 'bn' ? 'ছবি আপলোড করতে সমস্যা হয়েছে।' : 'Error uploading photo. Please try again.');
+      alert(language === 'bn' ? 'ছবি আপলোড করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।' : 'Error uploading photo. Please try again.');
     } finally {
       setIsUploadingPhoto(false);
       if (fileInputRef.current) {
@@ -174,12 +181,12 @@ export const ProfileView: React.FC = () => {
               )}
 
               {/* Quick Upload Button Badge */}
-              <button aria-label="Change Photo"
+              <button aria-label={isBn ? 'ছবি পরিবর্তন করুন' : 'Change Photo'}
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploadingPhoto}
                 className="absolute -bottom-1 -right-1 p-2 rounded-xl bg-slate-900/90 text-white hover:bg-[#ff5c01] transition-all shadow-md cursor-pointer border border-white/20"
-                title="Change Photo"
+                title={isBn ? 'ছবি পরিবর্তন করুন' : 'Change Photo'}
               >
                 <Camera className="w-3.5 h-3.5" />
               </button>
@@ -191,7 +198,7 @@ export const ProfileView: React.FC = () => {
                   {displayName}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                  {user?.subscriptionPlan || 'Free'}
+                  {planLabel(user?.subscriptionPlan)}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
@@ -199,7 +206,7 @@ export const ProfileView: React.FC = () => {
               </p>
               {user?.brandName && (
                 <p className="text-[11px] font-bold text-[#ff5c01] uppercase tracking-wide">
-                  Store: {user.brandName}
+                  {isBn ? 'স্টোর:' : 'Store:'} {user.brandName}
                 </p>
               )}
 
@@ -238,14 +245,14 @@ export const ProfileView: React.FC = () => {
               className="px-4 py-2 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer backdrop-blur-xs"
             >
               <Store className="w-4 h-4 text-[#ff5c01]" />
-              <span>{t('storeBranding') || 'Store Branding'}</span>
+              <span>{tr('storeBranding', 'স্টোর ব্র্যান্ডিং', 'Store Branding')}</span>
             </button>
             <button
               onClick={() => setActiveTab('customize-dashboard')}
               className="px-4 py-2 rounded-2xl bg-[#ff5c01]/10 hover:bg-[#ff5c01]/20 text-[#ff5c01] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>{t('customizeDashboard') || 'Customize'}</span>
+              <span>{tr('customizeDashboard', 'ড্যাশবোর্ড কাস্টমাইজ করুন', 'Customize')}</span>
             </button>
           </div>
         </div>
@@ -269,18 +276,18 @@ export const ProfileView: React.FC = () => {
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-[#ff5c01]" />
-              <span>{t('ownerName') || 'Account / Profile Name'} *</span>
+              <span>{tr('ownerName', 'অ্যাকাউন্ট / প্রোফাইলের নাম', 'Account / Profile Name')} *</span>
             </label>
             <input
               type="text"
               required
               value={formData.ownerName}
               onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
-              placeholder="e.g. Tanvir Ahmed"
+              placeholder={isBn ? 'যেমন: তানভীর আহমেদ' : 'e.g. Tanvir Ahmed'}
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01] transition-colors"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              This name will be displayed across the header, invoices, and system greetings.
+              {isBn ? 'এই নামটি হেডার, ইনভয়েস ও সিস্টেমের শুভেচ্ছা বার্তায় দেখা যাবে।' : 'This name will be displayed across the header, invoices, and system greetings.'}
             </p>
           </div>
 
@@ -288,7 +295,7 @@ export const ProfileView: React.FC = () => {
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5 text-slate-400" />
-              <span>{t('emailAddress') || 'Account Email'} (Supabase ID)</span>
+              <span>{tr('emailAddress', 'অ্যাকাউন্টের ইমেইল', 'Account Email')}{isBn ? ' (সুপাবেস আইডি)' : ' (Supabase ID)'}</span>
             </label>
             <input
               type="email"
@@ -297,7 +304,7 @@ export const ProfileView: React.FC = () => {
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-100 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-500 cursor-not-allowed"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              Authentication email is linked to your Supabase security credentials.
+              {isBn ? 'লগইনের ইমেইলটি আপনার সুপাবেস নিরাপত্তা তথ্যের সঙ্গে যুক্ত।' : 'Authentication email is linked to your Supabase security credentials.'}
             </p>
           </div>
 
@@ -305,13 +312,13 @@ export const ProfileView: React.FC = () => {
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Store className="w-3.5 h-3.5 text-[#ff5c01]" />
-              <span>{t('brandName') || 'Store / Business Name'}</span>
+              <span>{tr('brandName', 'স্টোর / ব্যবসার নাম', 'Store / Business Name')}</span>
             </label>
             <input
               type="text"
               value={formData.brandName}
               onChange={(e) => setFormData({ ...formData, brandName: e.target.value })}
-              placeholder="e.g. Metro Super Store"
+              placeholder={isBn ? 'যেমন: মেট্রো সুপার স্টোর' : 'e.g. Metro Super Store'}
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01] transition-colors"
             />
           </div>
@@ -320,13 +327,13 @@ export const ProfileView: React.FC = () => {
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Phone className="w-3.5 h-3.5 text-[#ff5c01]" />
-              <span>{t('mobileNumber') || 'Mobile Number'}</span>
+              <span>{tr('mobileNumber', 'মোবাইল নম্বর', 'Mobile Number')}</span>
             </label>
             <input
               type="text"
               value={formData.mobile}
               onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
-              placeholder="e.g. +880 1XXX XXXXXX"
+              placeholder={isBn ? 'যেমন: +৮৮০ ১XXX XXXXXX' : 'e.g. +880 1XXX XXXXXX'}
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01] transition-colors"
             />
           </div>
@@ -335,22 +342,22 @@ export const ProfileView: React.FC = () => {
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Briefcase className="w-3.5 h-3.5 text-[#ff5c01]" />
-              <span>Business Type</span>
+              <span>{isBn ? 'ব্যবসার ধরন' : 'Business Type'}</span>
             </label>
             <select
               value={formData.businessType}
               onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
             >
-              <option value="General Retail & Grocery">General Retail & Grocery</option>
-              <option value="Supermarket / Departmental">Supermarket / Departmental</option>
-              <option value="Clothing, Fashion & Apparel">Clothing, Fashion & Apparel</option>
-              <option value="Pharmacy & Healthcare">Pharmacy & Healthcare</option>
-              <option value="Electronics & Mobile">Electronics & Mobile</option>
-              <option value="Restaurant / Cafe">Restaurant / Cafe</option>
-              <option value="Hardware & Sanitary">Hardware & Sanitary</option>
-              <option value="Wholesale & Distribution">Wholesale & Distribution</option>
-              <option value="Other Business">Other Business</option>
+              <option value="General Retail & Grocery">{isBn ? 'সাধারণ খুচরা ও মুদি দোকান' : 'General Retail & Grocery'}</option>
+              <option value="Supermarket / Departmental">{isBn ? 'সুপারমার্কেট / ডিপার্টমেন্টাল' : 'Supermarket / Departmental'}</option>
+              <option value="Clothing, Fashion & Apparel">{isBn ? 'পোশাক ও ফ্যাশন' : 'Clothing, Fashion & Apparel'}</option>
+              <option value="Pharmacy & Healthcare">{isBn ? 'ফার্মেসি ও স্বাস্থ্যসেবা' : 'Pharmacy & Healthcare'}</option>
+              <option value="Electronics & Mobile">{isBn ? 'ইলেকট্রনিক্স ও মোবাইল' : 'Electronics & Mobile'}</option>
+              <option value="Restaurant / Cafe">{isBn ? 'রেস্তোরাঁ / ক্যাফে' : 'Restaurant / Cafe'}</option>
+              <option value="Hardware & Sanitary">{isBn ? 'হার্ডওয়্যার ও স্যানিটারি' : 'Hardware & Sanitary'}</option>
+              <option value="Wholesale & Distribution">{isBn ? 'পাইকারি ও বিতরণ' : 'Wholesale & Distribution'}</option>
+              <option value="Other Business">{isBn ? 'অন্য ব্যবসা' : 'Other Business'}</option>
             </select>
           </div>
 
@@ -358,12 +365,12 @@ export const ProfileView: React.FC = () => {
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5 text-[#ff5c01]" />
-              <span>Country</span>
+              <span>{isBn ? 'দেশ' : 'Country'}</span>
             </label>
             <input
               type="text"
-              value={formData.country}
-              onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+              value={isBn && formData.country === 'Bangladesh' ? 'বাংলাদেশ' : formData.country}
+              onChange={(e) => setFormData({ ...formData, country: e.target.value === 'বাংলাদেশ' ? 'Bangladesh' : e.target.value })}
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
             />
           </div>
@@ -372,13 +379,13 @@ export const ProfileView: React.FC = () => {
           <div className="sm:col-span-2">
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-[#ff5c01]" />
-              <span>Store Address</span>
+              <span>{isBn ? 'স্টোরের ঠিকানা' : 'Store Address'}</span>
             </label>
             <input
               type="text"
               value={formData.storeAddress}
               onChange={(e) => setFormData({ ...formData, storeAddress: e.target.value })}
-              placeholder="e.g. House 12, Road 4, Dhanmondi, Dhaka"
+              placeholder={isBn ? 'যেমন: বাসা ১২, রোড ৪, ধানমন্ডি, ঢাকা' : 'e.g. House 12, Road 4, Dhanmondi, Dhaka'}
               className="w-full px-4 py-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
             />
           </div>
@@ -390,7 +397,7 @@ export const ProfileView: React.FC = () => {
             {saveSuccess && (
               <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{t('saved') || 'Profile updated successfully!'}</span>
+                <span>{isBn ? 'প্রোফাইল সফলভাবে হালনাগাদ হয়েছে!' : 'Profile updated successfully!'}</span>
               </span>
             )}
           </div>
@@ -401,7 +408,7 @@ export const ProfileView: React.FC = () => {
             className="px-6 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-2xl shadow-md shadow-[#ff5c01]/20 transition-all flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>{isSaving ? (t('saving') || 'Saving...') : (t('saveChanges') || 'Save Profile')}</span>
+            <span>{isSaving ? tr('saving', 'সংরক্ষণ করা হচ্ছে...', 'Saving...') : tr('saveChanges', 'প্রোফাইল সংরক্ষণ করুন', 'Save Profile')}</span>
           </button>
         </div>
       </form>

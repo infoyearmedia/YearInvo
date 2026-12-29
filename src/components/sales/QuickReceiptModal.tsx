@@ -15,39 +15,42 @@ interface QuickReceiptModalProps {
 }
 
 export const QuickReceiptModal: React.FC<QuickReceiptModalProps> = ({ sale, isOpen, onClose, mode = 'quicksale' }) => {
-  const { settings, user, formatCurrency } = useApp();
+  const { settings, user, formatCurrency, language } = useApp();
+  const isBn = language === 'bn';
   const [isFullReceiptOpen, setIsFullReceiptOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
 
   if (!isOpen || !sale) return null;
 
   const rawBrand = settings.brandName || user?.brandName || '';
-  const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'Our Store';
+  const storeName = getCustomerStoreName(rawBrand) || rawBrand || (isBn ? 'আমাদের দোকান' : 'Our Store');
+  const customerDisplay = !sale.customerName || ['Walk-in Customer', 'সাধারণ গ্রাহক', 'Valued Customer'].includes(sale.customerName) ? (isBn ? 'সম্মানিত গ্রাহক' : 'Valued Customer') : sale.customerName;
+  const paymentDisplay = isBn ? ({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod : sale.paymentMethod;
   const storePhone = settings.phone || user?.mobile || '';
   const currentUrl = publicInvoiceUrl(sale);
 
   const handleShareClick = async () => {
     const invoiceText = `
-🧾 INVOICE FROM ${storeName.toUpperCase()}
+🧾 ${isBn ? 'ইনভয়েস' : 'INVOICE FROM'} ${isBn ? storeName : storeName.toUpperCase()}
 ----------------------------------
-Invoice No: ${sale.invoiceNo}
-Date: ${new Date(sale.date).toLocaleDateString()} ${new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-Customer: ${sale.customerName || 'Valued Customer'}
+${isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}: ${sale.invoiceNo}
+${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleDateString(isBn ? 'bn-BD' : undefined)} ${new Date(sale.date).toLocaleTimeString(isBn ? 'bn-BD' : [], { hour: '2-digit', minute: '2-digit' })}
+${isBn ? 'গ্রাহক' : 'Customer'}: ${customerDisplay}
 
-ITEMS:
+${isBn ? 'পণ্যসমূহ' : 'ITEMS'}:
 ${sale.items.map((item) => `- ${item.productName} x${item.quantity} = ${formatCurrency((item.total || 0))}`).join('\n')}
 
-Subtotal: ${formatCurrency((sale.subtotal || 0))}
-${(sale.discount || 0) > 0 ? `Discount: -${formatCurrency((sale.discount || 0))}\n` : ''}${(sale.tax || 0) > 0 ? `Tax: +${formatCurrency((sale.tax || 0))}\n` : ''}GRAND TOTAL: ${formatCurrency((sale.total || 0))}
-Paid Amount: ${formatCurrency((sale.paidAmount || 0))}
-${(sale.dueAmount || 0) > 0 ? `DUE AMOUNT: ${formatCurrency((sale.dueAmount || 0))} (Partially Paid)\n` : 'STATUS: Fully Paid\n'}Payment Method: ${sale.paymentMethod}
-${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
+${isBn ? 'উপমোট' : 'Subtotal'}: ${formatCurrency((sale.subtotal || 0))}
+${(sale.discount || 0) > 0 ? `${isBn ? 'ছাড়' : 'Discount'}: -${formatCurrency((sale.discount || 0))}\n` : ''}${(sale.tax || 0) > 0 ? `${isBn ? 'কর' : 'Tax'}: +${formatCurrency((sale.tax || 0))}\n` : ''}${isBn ? 'সর্বমোট' : 'GRAND TOTAL'}: ${formatCurrency((sale.total || 0))}
+${isBn ? 'পরিশোধিত পরিমাণ' : 'Paid Amount'}: ${formatCurrency((sale.paidAmount || 0))}
+${(sale.dueAmount || 0) > 0 ? `${isBn ? 'বাকির পরিমাণ' : 'DUE AMOUNT'}: ${formatCurrency((sale.dueAmount || 0))} (${isBn ? 'আংশিক পরিশোধিত' : 'Partially Paid'})\n` : `${isBn ? 'অবস্থা: সম্পূর্ণ পরিশোধিত' : 'STATUS: Fully Paid'}\n`}${isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}: ${paymentDisplay}
+${storePhone ? `${isBn ? 'যোগাযোগ' : 'Contact'}: ${storePhone}\n` : ''}${isBn ? 'আপনার ব্যবসার জন্য ধন্যবাদ!' : 'Thank you for your business!'}
 `.trim();
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Invoice #${sale.invoiceNo} - ${storeName}`,
+          title: isBn ? `ইনভয়েস #${sale.invoiceNo} - ${storeName}` : `Invoice #${sale.invoiceNo} - ${storeName}`,
           text: invoiceText,
           url: currentUrl,
         });
@@ -69,7 +72,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
             <button
               onClick={onClose}
               className="absolute top-3 right-3 p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-              title="Close" aria-label="Close"
+              title={isBn ? 'বন্ধ করুন' : 'Close'} aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
             >
               <X className="w-4 h-4" />
             </button>
@@ -77,10 +80,10 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
               <CheckCircle className="w-7 h-7" />
             </div>
             <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-              {mode === 'pos' ? 'Sale Successful' : 'Order Successful'}
+              {mode === 'pos' ? (isBn ? 'বিক্রয় সফল হয়েছে' : 'Sale Successful') : (isBn ? 'অর্ডার সফল হয়েছে' : 'Order Successful')}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-              {mode === 'pos' ? 'POS Transaction Complete' : 'Quick Sale Transaction Complete'}
+              {mode === 'pos' ? (isBn ? 'POS লেনদেন সম্পন্ন হয়েছে' : 'POS Transaction Complete') : (isBn ? 'দ্রুত বিক্রয়ের লেনদেন সম্পন্ন হয়েছে' : 'Quick Sale Transaction Complete')}
             </p>
           </div>
 
@@ -88,39 +91,39 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
           <div className="p-5 space-y-3.5">
             <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200 dark:border-slate-700/80 space-y-2 text-xs">
               <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">Invoice Number:</span>
+                <span className="text-slate-500 font-medium">{isBn ? 'ইনভয়েস নম্বর:' : 'Invoice Number:'}</span>
                 <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
                   #{sale.invoiceNo}
                 </span>
               </div>
 
               <div className="flex justify-between items-center pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span className="text-slate-500 font-medium">Total Amount:</span>
+                <span className="text-slate-500 font-medium">{isBn ? 'মোট পরিমাণ:' : 'Total Amount:'}</span>
                 <span className="font-black text-slate-900 dark:text-white text-base">
                   {formatCurrency((sale.total || 0))}
                 </span>
               </div>
 
               <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 font-bold">
-                <span>Paid Amount:</span>
+                <span>{isBn ? 'পরিশোধিত পরিমাণ:' : 'Paid Amount:'}</span>
                 <span>{formatCurrency((sale.paidAmount || 0))}</span>
               </div>
 
               {(sale.dueAmount || 0) > 0 && (
                 <div className="flex justify-between items-center text-rose-600 dark:text-rose-400 font-bold">
-                  <span>Due Amount:</span>
+                  <span>{isBn ? 'বাকির পরিমাণ:' : 'Due Amount:'}</span>
                   <span>{formatCurrency((sale.dueAmount || 0))}</span>
                 </div>
               )}
 
               <div className="flex justify-between items-center pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span className="text-slate-500 text-[11px]">Payment Status:</span>
+                <span className="text-slate-500 text-[11px]">{isBn ? 'পরিশোধের অবস্থা:' : 'Payment Status:'}</span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-black ${
                   sale.dueAmount > 0
                     ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
                     : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
                 }`}>
-                  {sale.dueAmount > 0 ? 'PARTIALLY PAID' : 'PAID IN FULL'}
+                  {sale.dueAmount > 0 ? (isBn ? 'আংশিক পরিশোধিত' : 'PARTIALLY PAID') : (isBn ? 'সম্পূর্ণ পরিশোধিত' : 'PAID IN FULL')}
                 </span>
               </div>
             </div>
@@ -134,7 +137,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                   className="py-2.5 px-3 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Eye className="w-3.5 h-3.5 text-[#ff5c01]" />
-                  <span>View Invoice</span>
+                  <span>{isBn ? 'ইনভয়েস দেখুন' : 'View Invoice'}</span>
                 </button>
 
                 <button
@@ -143,7 +146,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                   className="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shadow-indigo-600/20"
                 >
                   <Share2 className="w-3.5 h-3.5" />
-                  <span>Share Invoice</span>
+                  <span>{isBn ? 'ইনভয়েস শেয়ার করুন' : 'Share Invoice'}</span>
                 </button>
               </div>
 
@@ -152,7 +155,7 @@ ${storePhone ? `Contact: ${storePhone}\n` : ''}Thank you for your business!
                 onClick={onClose}
                 className="w-full py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl transition-all cursor-pointer"
               >
-                Close
+                {isBn ? 'বন্ধ করুন' : 'Close'}
               </button>
             </div>
           </div>

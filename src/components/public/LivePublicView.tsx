@@ -34,6 +34,8 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 }) => {
   const { customers, sales, dueCollections, settings, user, language, formatCurrency } = useApp();
   const isBn = language === 'bn';
+  const payLabel = (m?: string) => !isBn ? (m === 'bKash/Mobile' ? 'Mobile Banking' : (m || 'Cash')) : ({ Cash: 'নগদ', 'bKash/Mobile': 'মোবাইল ব্যাংকিং', 'Mobile Banking': 'মোবাইল ব্যাংকিং', Card: 'কার্ড', 'Bank Transfer': 'ব্যাংক স্থানান্তর', Due: 'বাকি', 'Due/Credit': 'বাকি', COD: 'সিওডি' } as Record<string,string>)[m || 'Cash'] || m;
+  const dateLocale = isBn ? 'bn-BD' : undefined;
 
   // Public (logged-out) visitors have empty context data, so fetch the
   // statement via the public RPCs when the requested customer/invoice
@@ -103,7 +105,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
         discount: num(pick(r, 'discount')),
         tax: num(pick(r, 'tax')),
         items: (pick(r, 'items', 'lineItems', 'line_items') || []).map((it: any) => ({
-          productName: pick(it, 'productName', 'product_name', 'name') || 'Item',
+          productName: pick(it, 'productName', 'product_name', 'name') || (isBn ? 'পণ্য' : 'Item'),
           quantity: num(pick(it, 'quantity', 'qty')) || 1,
           sellingPrice: num(pick(it, 'sellingPrice', 'selling_price', 'price', 'unitPrice', 'unit_price')),
           total: num(pick(it, 'total', 'lineTotal', 'line_total', 'amount')),
@@ -123,7 +125,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
             const c = pick(root, 'customer') || root;
             setPublicCustomer({
               id: String(pick(c, 'id', 'customerId', 'customer_id') || dueCustomerId),
-              name: pick(c, 'name', 'customerName', 'customer_name') || 'Customer',
+              name: pick(c, 'name', 'customerName', 'customer_name') || (isBn ? 'গ্রাহক' : 'Customer'),
               phone: pick(c, 'phone', 'mobile') || '',
               address: pick(c, 'address') || '',
               dueAmount: num(pick(c, 'dueAmount', 'due_amount', 'totalDue', 'total_due', 'balance', 'outstanding')),
@@ -162,7 +164,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
   const targetCustomer = contextCustomer || publicCustomer;
 
   const rawBrand = settings.brandName || user?.brandName || publicStore?.brandName || '';
-  const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'YearInvo Retail';
+  const storeName = getCustomerStoreName(rawBrand) || rawBrand || (isBn ? 'YearInvo খুচরা দোকান' : 'YearInvo Retail');
   const storePhone = settings.phone || user?.mobile || publicStore?.phone || '';
   const storeEmail = settings.email || user?.email || publicStore?.email || '';
   const storeAddress = settings.storeAddress || user?.storeAddress || publicStore?.address || '';
@@ -194,7 +196,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 
   const whatsappStoreUrl = storePhone
     ? `https://api.whatsapp.com/send?phone=${storePhone.replace(/[^0-9]/g, '')}&text=${encodeURIComponent(
-        `Hello ${storeName}, I am viewing my live account statement. My current balance is ${formatCurrency(liveDueBalance)}.`
+        isBn ? `আসসালামু আলাইকুম ${storeName}, আমি আমার সরাসরি হিসাব বিবরণী দেখছি। আমার বর্তমান বাকি ${formatCurrency(liveDueBalance)}।` : `Hello ${storeName}, I am viewing my live account statement. My current balance is ${formatCurrency(liveDueBalance)}.`
       )}`
     : '#';
 
@@ -218,7 +220,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
               className="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded-lg text-[11px] transition-colors flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
-              <span>Refresh</span>
+              <span>{isBn ? 'আবার লোড করুন' : 'Refresh'}</span>
             </button>
             {onExitLiveView && (
               <button
@@ -226,7 +228,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                 className="px-2.5 py-1 bg-white text-emerald-800 hover:bg-emerald-50 rounded-lg text-[11px] transition-colors flex items-center gap-1 cursor-pointer font-black"
               >
                 <ArrowLeft className="w-3 h-3" />
-                <span>Store Admin App</span>
+                <span>{isBn ? 'দোকান পরিচালনার অ্যাপ' : 'Store Admin App'}</span>
               </button>
             )}
           </div>
@@ -264,7 +266,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
               className="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-extrabold text-xs shadow-md hover:opacity-90 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>Print Statement</span>
+              <span>{isBn ? 'বিবরণী ছাপুন' : 'Print Statement'}</span>
             </button>
           </div>
         </div>
@@ -280,9 +282,9 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
             ) : !targetCustomer ? (
               <div className="p-8 text-center bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl space-y-2">
                 <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-                <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">Customer Statement Not Found</h3>
+                <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">{isBn ? 'গ্রাহকের বিবরণী পাওয়া যায়নি' : 'Customer Statement Not Found'}</h3>
                 <p className="text-xs text-rose-600 dark:text-rose-400">
-                  The requested live customer ID does not exist or may have been removed. Please check the link or contact {storeName}.
+                  {isBn ? `চাওয়া সরাসরি গ্রাহকের আইডিটি নেই অথবা সরিয়ে ফেলা হয়ে থাকতে পারে। অনুগ্রহ করে লিংকটি যাচাই করুন বা ${storeName}-এর সঙ্গে যোগাযোগ করুন।` : <>The requested live customer ID does not exist or may have been removed. Please check the link or contact {storeName}.</>}
                 </p>
               </div>
             ) : (
@@ -291,18 +293,18 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                 <div className="p-6 rounded-3xl bg-slate-900 dark:bg-slate-800 text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                   <div className="space-y-2">
                     <span className="px-3 py-1 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-[#ff5c01] text-white">
-                      Customer Live Account
+                      {isBn ? 'গ্রাহকের সরাসরি হিসাব' : 'Customer Live Account'}
                     </span>
                     <h2 className="text-2xl font-black">{targetCustomer.name}</h2>
                     <p className="text-xs text-slate-300 font-mono">
-                      Phone: {targetCustomer.phone || 'N/A'} • Address: {targetCustomer.address || 'N/A'}
+                      {isBn ? 'ফোন:' : 'Phone:'} {targetCustomer.phone || (isBn ? 'নেই' : 'N/A')} • {isBn ? 'ঠিকানা:' : 'Address:'} {targetCustomer.address || (isBn ? 'নেই' : 'N/A')}
                     </p>
                   </div>
 
                   {/* Live Outstanding Due Balance Box */}
                   <div className="p-4 sm:p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-right min-w-[220px]">
                     <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">
-                      Live Outstanding Balance
+                      {isBn ? 'সরাসরি বাকির পরিমাণ' : 'Live Outstanding Balance'}
                     </span>
                     <h3 className={`text-3xl font-black mt-1 ${liveDueBalance > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                       {formatCurrency(liveDueBalance)}
@@ -310,11 +312,11 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                     <div className="mt-2 flex items-center justify-end gap-1.5">
                       {liveDueBalance > 0 ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-300 bg-rose-500/20 px-2 py-0.5 rounded-md">
-                          <AlertCircle className="w-3 h-3" /> Due Pending
+                          <AlertCircle className="w-3 h-3" /> {isBn ? 'বাকি আছে' : 'Due Pending'}
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded-md">
-                          <CheckCircle className="w-3 h-3" /> Fully Clear
+                          <CheckCircle className="w-3 h-3" /> {isBn ? 'সম্পূর্ণ পরিশোধিত' : 'Fully Clear'}
                         </span>
                       )}
                     </div>
@@ -331,7 +333,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                       className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition-all flex items-center gap-2 shadow-sm"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>Message {storeName} on WhatsApp</span>
+                      <span>{isBn ? `WhatsApp-এ ${storeName}-কে বার্তা পাঠান` : `Message ${storeName} on WhatsApp`}</span>
                     </a>
                   </div>
                 )}
@@ -340,26 +342,26 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                 <div className="space-y-3">
                   <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                     <FileText className="w-4 h-4 text-[#ff5c01]" />
-                    <span>Live Transaction & Purchases History ({customerSales.length})</span>
+                    <span>{isBn ? 'সরাসরি লেনদেন ও কেনাকাটার ইতিহাস' : 'Live Transaction & Purchases History'} ({customerSales.length})</span>
                   </h3>
 
                   <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase">
                         <tr>
-                          <th className="p-3.5">Invoice No</th>
-                          <th className="p-3.5">Date & Time</th>
-                          <th className="p-3.5 text-right">Total</th>
-                          <th className="p-3.5 text-right">Paid</th>
-                          <th className="p-3.5 text-right">Due Balance</th>
-                          <th className="p-3.5 text-center">Status</th>
+                          <th className="p-3.5">{isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}</th>
+                          <th className="p-3.5">{isBn ? 'তারিখ ও সময়' : 'Date & Time'}</th>
+                          <th className="p-3.5 text-right">{isBn ? 'মোট' : 'Total'}</th>
+                          <th className="p-3.5 text-right">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
+                          <th className="p-3.5 text-right">{isBn ? 'বাকির পরিমাণ' : 'Due Balance'}</th>
+                          <th className="p-3.5 text-center">{isBn ? 'অবস্থা' : 'Status'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
                         {customerSales.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="p-6 text-center text-slate-400">
-                              No purchase records found for this customer.
+                              {isBn ? 'এই গ্রাহকের কোনো কেনাকাটার রেকর্ড পাওয়া যায়নি।' : 'No purchase records found for this customer.'}
                             </td>
                           </tr>
                         ) : (
@@ -367,7 +369,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                             <tr key={s.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                               <td className="p-3.5 font-mono font-bold text-slate-900 dark:text-white">{s.invoiceNo}</td>
                               <td className="p-3.5 text-slate-500 font-mono text-[11px]">
-                                {new Date(s.date).toLocaleString()}
+                                {new Date(s.date).toLocaleString(dateLocale)}
                               </td>
                               <td className="p-3.5 text-right font-bold">{formatCurrency(s.total)}</td>
                               <td className="p-3.5 text-right text-emerald-600 dark:text-emerald-400 font-bold">
@@ -382,7 +384,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                                     ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                                     : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                                 }`}>
-                                  {s.dueAmount > 0 ? 'Due Pending' : 'Paid'}
+                                  {s.dueAmount > 0 ? (isBn ? 'বাকি আছে' : 'Due Pending') : (isBn ? 'পরিশোধিত' : 'Paid')}
                                 </span>
                               </td>
                             </tr>
@@ -398,30 +400,30 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                   <div className="space-y-3">
                     <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                       <TrendingDown className="w-4 h-4 text-emerald-500" />
-                      <span>Payment Collections Received ({customerCollections.length})</span>
+                      <span>{isBn ? 'পাওয়া পেমেন্ট আদায়' : 'Payment Collections Received'} ({customerCollections.length})</span>
                     </h3>
 
                     <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                       <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase">
                           <tr>
-                            <th className="p-3.5">Date</th>
-                            <th className="p-3.5">Method</th>
-                            <th className="p-3.5 text-right">Amount Collected</th>
-                            <th className="p-3.5">Note</th>
+                            <th className="p-3.5">{isBn ? 'তারিখ' : 'Date'}</th>
+                            <th className="p-3.5">{isBn ? 'মাধ্যম' : 'Method'}</th>
+                            <th className="p-3.5 text-right">{isBn ? 'আদায় করা টাকা' : 'Amount Collected'}</th>
+                            <th className="p-3.5">{isBn ? 'নোট' : 'Note'}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
                           {customerCollections.map((col) => (
                             <tr key={col.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                               <td className="p-3.5 font-mono text-slate-500 text-[11px]">
-                                {new Date(col.date).toLocaleString()}
+                                {new Date(col.date).toLocaleString(dateLocale)}
                               </td>
-                              <td className="p-3.5 font-bold text-slate-800 dark:text-slate-200">{col.paymentMethod}</td>
+                              <td className="p-3.5 font-bold text-slate-800 dark:text-slate-200">{payLabel(col.paymentMethod)}</td>
                               <td className="p-3.5 text-right font-black text-emerald-600 dark:text-emerald-400">
                                 + {formatCurrency(col.amountPaid)}
                               </td>
-                              <td className="p-3.5 text-slate-400 text-[11px]">{col.note || 'Due payment collection'}</td>
+                              <td className="p-3.5 text-slate-400 text-[11px]">{col.note || (isBn ? 'বাকির টাকা আদায়' : 'Due payment collection')}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -445,9 +447,9 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
             ) : !targetInvoice ? (
               <div className="p-8 text-center bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl space-y-2">
                 <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-                <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">Invoice #{invoiceNo} Not Found</h3>
+                <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">{isBn ? `ইনভয়েস #${invoiceNo} পাওয়া যায়নি` : `Invoice #${invoiceNo} Not Found`}</h3>
                 <p className="text-xs text-rose-600 dark:text-rose-400">
-                  The requested live invoice number could not be located.
+                  {isBn ? 'চাওয়া সরাসরি ইনভয়েস নম্বরটি খুঁজে পাওয়া যায়নি।' : 'The requested live invoice number could not be located.'}
                 </p>
               </div>
             ) : (
@@ -455,15 +457,15 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                 {/* Receipt Header */}
                 <div className="text-center space-y-1 border-b border-slate-100 dark:border-slate-800 pb-4">
                   <h2 className="text-xl font-black text-slate-900 dark:text-white uppercase">{storeName}</h2>
-                  <p className="text-xs text-slate-500 font-mono">Invoice #{targetInvoice.invoiceNo}</p>
+                  <p className="text-xs text-slate-500 font-mono">{isBn ? 'ইনভয়েস' : 'Invoice'} #{targetInvoice.invoiceNo}</p>
                   <p className="text-[11px] text-slate-400">
-                    {new Date(targetInvoice.date).toLocaleString()}
+                    {new Date(targetInvoice.date).toLocaleString(dateLocale)}
                   </p>
                 </div>
 
                 {/* Items List */}
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Order Items</h4>
+                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'অর্ডারের পণ্য' : 'Order Items'}</h4>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800">
                     {targetInvoice.items.map((item, idx) => (
                       <div key={idx} className="py-2.5 flex justify-between items-center text-xs">
@@ -484,40 +486,40 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                 {/* Calculations */}
                 <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-1.5 text-xs font-medium">
                   <div className="flex justify-between text-slate-500">
-                    <span>Subtotal</span>
+                    <span>{isBn ? 'উপমোট' : 'Subtotal'}</span>
                     <span>{formatCurrency(targetInvoice.subtotal)}</span>
                   </div>
                   {targetInvoice.discount > 0 && (
                     <div className="flex justify-between text-emerald-600">
-                      <span>Discount</span>
+                      <span>{isBn ? 'ছাড়' : 'Discount'}</span>
                       <span>- {formatCurrency(targetInvoice.discount)}</span>
                     </div>
                   )}
                   {targetInvoice.tax > 0 && (
                     <div className="flex justify-between text-slate-500">
-                      <span>Tax</span>
+                      <span>{isBn ? 'কর' : 'Tax'}</span>
                       <span>+ {formatCurrency(targetInvoice.tax)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-sm font-black text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-700">
-                    <span>Grand Total</span>
+                    <span>{isBn ? 'সর্বমোট' : 'Grand Total'}</span>
                     <span>{formatCurrency(targetInvoice.total)}</span>
                   </div>
                   <div className="flex justify-between text-emerald-600 font-bold">
-                    <span>Paid Amount</span>
+                    <span>{isBn ? 'পরিশোধিত টাকা' : 'Paid Amount'}</span>
                     <span>{formatCurrency(targetInvoice.paidAmount)}</span>
                   </div>
                   <div className={`flex justify-between font-black text-sm pt-1 ${targetInvoice.dueAmount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                    <span>{isBn ? 'বাকি (Due)' : 'Remaining Due'}</span>
+                    <span>{isBn ? 'বাকি' : 'Remaining Due'}</span>
                     <span>{formatCurrency(targetInvoice.dueAmount)}</span>
                   </div>
                   <div className="flex justify-between text-slate-600 dark:text-slate-300 font-bold">
                     <span>{isBn ? 'পেমেন্ট মাধ্যম' : 'Payment Method'}</span>
-                    <span>{targetInvoice.paymentMethod === 'bKash/Mobile' ? 'Mobile Banking' : (targetInvoice.paymentMethod || 'Cash')}</span>
+                    <span>{payLabel(targetInvoice.paymentMethod)}</span>
                   </div>
                   <div className="flex justify-between text-slate-600 dark:text-slate-300 font-bold">
                     <span>{isBn ? 'পেমেন্ট অবস্থা' : 'Payment Status'}</span>
-                    <span>{targetInvoice.dueAmount > 0 ? (targetInvoice.paidAmount > 0 ? 'Partially Paid' : 'Due') : 'Fully Paid'}</span>
+                    <span>{targetInvoice.dueAmount > 0 ? (targetInvoice.paidAmount > 0 ? (isBn ? 'আংশিক পরিশোধিত' : 'Partially Paid') : (isBn ? 'বাকি' : 'Due')) : (isBn ? 'সম্পূর্ণ পরিশোধিত' : 'Fully Paid')}</span>
                   </div>
                 </div>
 
@@ -529,7 +531,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                       : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
                   }`}>
                     <ShieldCheck className="w-4 h-4" />
-                    {targetInvoice.dueAmount > 0 ? 'Partial Payment (Due Outstanding)' : 'Verified Fully Paid'}
+                    {targetInvoice.dueAmount > 0 ? (isBn ? 'আংশিক পেমেন্ট (বাকি আছে)' : 'Partial Payment (Due Outstanding)') : (isBn ? 'যাচাইকৃত সম্পূর্ণ পরিশোধিত' : 'Verified Fully Paid')}
                   </span>
                 </div>
               </div>
@@ -539,7 +541,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 
         {/* Footer */}
         <div className="p-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-800 text-center text-[11px] text-slate-400 font-medium">
-          Powered by <strong className="text-slate-700 dark:text-slate-300">YearInvo</strong> by Year Media • Verified Live Statement Portal
+          {isBn ? <>Year Media-র <strong className="text-slate-700 dark:text-slate-300">YearInvo</strong> দ্বারা পরিচালিত • যাচাইকৃত সরাসরি বিবরণীর পোর্টাল</> : <>Powered by <strong className="text-slate-700 dark:text-slate-300">YearInvo</strong> by Year Media • Verified Live Statement Portal</>}
         </div>
       </div>
     </div>
