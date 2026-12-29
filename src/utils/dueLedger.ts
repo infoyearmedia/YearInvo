@@ -16,6 +16,10 @@ export interface DueLedgerEntry {
   /** Sale total / paid-at-sale, for context on sale entries. */
   saleTotal?: number;
   salePaid?: number;
+  /** Optional product recorded on a manual due entry (no stock change). */
+  productName?: string;
+  productQty?: number;
+  productUnitPrice?: number;
 }
 
 export interface DueLedger {
@@ -80,6 +84,9 @@ export function buildCustomerDueLedger(
         date: rec.date,
         amount: added,
         note: rec.note,
+        productName: rec.productName,
+        productQty: rec.productQty,
+        productUnitPrice: rec.productUnitPrice,
       });
     } else {
       const paid = round2(rec.amountPaid);

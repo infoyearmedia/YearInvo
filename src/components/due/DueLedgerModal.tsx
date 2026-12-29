@@ -51,7 +51,7 @@ export const DueLedgerModal: React.FC<Props> = ({ customer, onClose, onCollect, 
       .map(
         (e) => `<tr>
           <td>${escapeHtml(fmtDate(e.date))}</td>
-          <td>${escapeHtml(entryLabel(e))}${e.note ? `<br><small>${escapeHtml(e.note)}</small>` : ''}</td>
+          <td>${escapeHtml(entryLabel(e))}${e.productName ? `<br><small>📦 ${escapeHtml(e.productName)}${e.productQty ? ` × ${escapeHtml(e.productQty)}` : ''}</small>` : ''}${e.note ? `<br><small>${escapeHtml(e.note)}</small>` : ''}</td>
           <td style="text-align:right;color:${e.amount > 0 ? '#dc2626' : '#059669'}">${e.amount > 0 ? '+' : '-'}${escapeHtml(formatCurrency(Math.abs(e.amount)))}</td>
           <td style="text-align:right;font-weight:bold">${escapeHtml(formatCurrency(e.balance))}</td>
         </tr>`
@@ -141,6 +141,11 @@ export const DueLedgerModal: React.FC<Props> = ({ customer, onClose, onCollect, 
                       {e.kind === 'sale' && e.saleTotal !== undefined && (
                         <span className="block text-[11px] text-slate-400">
                           মোট {formatCurrency(e.saleTotal)} · নগদ দিয়েছে {formatCurrency(e.salePaid || 0)}
+                        </span>
+                      )}
+                      {e.productName && (
+                        <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          📦 {e.productName}{e.productQty ? ` × ${e.productQty}` : ''}{e.productUnitPrice ? ` (${formatCurrency(e.productUnitPrice)})` : ''}
                         </span>
                       )}
                       {e.note && <span className="block text-[11px] text-slate-400 italic">{e.note}</span>}

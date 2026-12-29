@@ -5,7 +5,7 @@
  * Navigations are network-first so users can never get trapped on a
  * stale version; the cached shell is only an offline fallback.
  */
-const CACHE_VERSION = 'yearinvo-v10';
+const CACHE_VERSION = 'yearinvo-v11';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
   '/',

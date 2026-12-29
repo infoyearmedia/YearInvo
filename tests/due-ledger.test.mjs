@@ -32,3 +32,16 @@ test('legacy due without entries shows difference', () => {
   assert.equal(l.entries.length, 0);
   assert.equal(l.difference, 900);
 });
+
+test('opening due carries product + note into ledger', () => {
+  const cols = [
+    { id: 'd9', type: 'customer', entityId: 'c1', entityName: 'Rahim', kind: 'opening', originalAmount: 1500, amountPaid: 0, previousDue: 0, remainingDue: 1500, date: '2026-12-10', paymentMethod: 'Opening Due', note: 'ঈদের আগে দেবে', productId: 'p1', productName: 'চাল ২৫ কেজি', productQty: 2, productUnitPrice: 750 },
+  ];
+  const l = buildCustomerDueLedger({ ...cust, dueAmount: 1500 }, [], cols);
+  assert.equal(l.entries.length, 1);
+  assert.equal(l.entries[0].productName, 'চাল ২৫ কেজি');
+  assert.equal(l.entries[0].productQty, 2);
+  assert.equal(l.entries[0].productUnitPrice, 750);
+  assert.equal(l.entries[0].note, 'ঈদের আগে দেবে');
+  assert.equal(l.entries[0].amount, 1500);
+});

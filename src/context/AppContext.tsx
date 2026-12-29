@@ -424,7 +424,7 @@ interface AppContextType {
   // Due Collection
   collectDue: (data: { type: 'customer' | 'supplier'; entityId: string; amountPaid: number; paymentMethod: string; note?: string }) => Promise<DueCollection | undefined>;
   // Add due without a sale (old khata / opening balance).
-  addOpeningDue: (data: { customerId?: string; newCustomerName?: string; newCustomerPhone?: string; amount: number; date?: string; note?: string }) => Promise<DueCollection | undefined>;
+  addOpeningDue: (data: { customerId?: string; newCustomerName?: string; newCustomerPhone?: string; amount: number; date?: string; note?: string; productId?: string; productName?: string; productQty?: number; productUnitPrice?: number }) => Promise<DueCollection | undefined>;
 
   // Notifications
   markNotificationRead: (id: string) => void;
@@ -5409,6 +5409,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     amount: number;
     date?: string;
     note?: string;
+    productId?: string;
+    productName?: string;
+    productQty?: number;
+    productUnitPrice?: number;
   }): Promise<DueCollection | undefined> => {
     requirePermission('customerDue', 'adding due');
     const amount = roundMoney(Math.max(0, Number(data.amount) || 0));
@@ -5449,6 +5453,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       date: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
       paymentMethod: 'Opening Due',
       note: data.note || 'আগের বাকি (Opening due)',
+      // Optional product reference only — stock is NOT deducted for a
+      // manual/old due entry.
+      productId: data.productId || undefined,
+      productName: data.productName || undefined,
+      productQty: data.productQty && data.productQty > 0 ? data.productQty : undefined,
+      productUnitPrice:
+        data.productUnitPrice && data.productUnitPrice > 0 ? roundMoney(data.productUnitPrice) : undefined,
       collectedBy: user ? user.ownerName : 'Admin',
     };
     const nextDueCollections = [record, ...dueCollections];
@@ -5466,7 +5477,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDueCollections(nextDueCollections);
     scopedSet('biz_customers', JSON.stringify(nextCustomers));
     scopedSet('biz_due_collections', JSON.stringify(nextDueCollections));
-    logActivity('Added Opening Due', 'বাকি যোগ করা হয়েছে', `${target.name}: ${formatCurrency(amount)}`);
+    logActivity('Added Opening Due', 'বাকি যোগ করা হয়েছে', `${target.name}: ${formatCurrency(amount)}${data.productName ? ` (${data.productName}${data.productQty ? ` × ${data.productQty}` : ''})` : ''}`);
     return record;
   };
 

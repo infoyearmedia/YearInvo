@@ -955,6 +955,12 @@ export interface DueCollection {
   // amountPaid is 0 and originalAmount holds the added amount, so it
   // never counts as collected cash or sales income.
   kind?: 'collection' | 'opening';
+  // Optional product reference on a manual/opening due entry. Record
+  // only — selecting a product here never deducts stock.
+  productId?: string;
+  productName?: string;
+  productQty?: number;
+  productUnitPrice?: number;
 }
 
 export interface StockAdjustment {

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ShareDueModal } from './ShareDueModal';
 import { DueLedgerModal } from './DueLedgerModal';
-import { Customer } from '../../types';
+import { Customer, Product } from '../../types';
 import {
   CreditCard,
   Users,
@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 
 export const DueManagement: React.FC = () => {
-  const { customers, suppliers, dueCollections, collectDue, addOpeningDue, t, formatCurrency, displayCurrencySymbol } = useApp();
+  const { customers, suppliers, products, dueCollections, collectDue, addOpeningDue, t, formatCurrency, displayCurrencySymbol } = useApp();
   const symbol = displayCurrencySymbol;
 
   const [activeTab, setActiveTab] = useState<'customers' | 'suppliers' | 'history'>('customers');
@@ -46,6 +46,12 @@ export const DueManagement: React.FC = () => {
   const [addDueAmount, setAddDueAmount] = useState<number>(0);
   const [addDueDate, setAddDueDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [addDueNote, setAddDueNote] = useState('আগের বাকি');
+  // Optional product reference for a manual due entry (record only,
+  // stock is never deducted).
+  const [addDueProduct, setAddDueProduct] = useState<Product | null>(null);
+  const [addDueProductSearch, setAddDueProductSearch] = useState('');
+  const [addDueProductQty, setAddDueProductQty] = useState<number>(1);
+  const [showProductList, setShowProductList] = useState(false);
   const [payAmount, setPayAmount] = useState<number>(0);
   const [payMethod, setPayMethod] = useState<string>('Cash');
   const [note, setNote] = useState<string>('');
@@ -77,6 +83,30 @@ export const DueManagement: React.FC = () => {
   const payAmountClamped = Math.min(Math.max(0, Number(payAmount) || 0), liveCurrentDue);
   const isOverpayment = (Number(payAmount) || 0) > liveCurrentDue;
 
+  const filteredDueProducts = (products || [])
+    .filter((pr) => {
+      const q = addDueProductSearch.trim().toLowerCase();
+      if (!q) return true;
+      return [pr.name, pr.sku, pr.barcode, pr.category, pr.brand]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    })
+    .slice(0, 30);
+
+  const selectDueProduct = (pr: Product) => {
+    setAddDueProduct(pr);
+    setAddDueProductSearch(pr.name);
+    setShowProductList(false);
+    const qty = addDueProductQty > 0 ? addDueProductQty : 1;
+    setAddDueAmount(Math.round((Number(pr.sellingPrice) || 0) * qty * 100) / 100);
+  };
+
+  const clearDueProduct = () => {
+    setAddDueProduct(null);
+    setAddDueProductSearch('');
+    setAddDueProductQty(1);
+  };
+
   const handleAddDue = async (e: React.FormEvent) => {
     e.preventDefault();
     if (addDueAmount <= 0) return;
@@ -88,9 +118,14 @@ export const DueManagement: React.FC = () => {
       amount: addDueAmount,
       date: addDueDate,
       note: addDueNote,
+      productId: addDueProduct?.id,
+      productName: addDueProduct?.name,
+      productQty: addDueProduct && addDueProductQty > 0 ? addDueProductQty : undefined,
+      productUnitPrice: addDueProduct ? Number(addDueProduct.sellingPrice) || undefined : undefined,
     });
     setShowAddDue(false);
     setAddDueAmount(0); setAddDueName(''); setAddDuePhone('');
+    clearDueProduct(); setAddDueNote('আগের বাকি');
   };
 
   const handleConfirmCollection = async (e: React.FormEvent) => {
@@ -595,6 +630,7 @@ export const DueManagement: React.FC = () => {
                         {formatCurrency((rec.remainingDue || 0))}
                       </td>
                       <td className="p-3.5 text-slate-400 italic max-w-xs">
+                        {rec.productName && <span className="block not-italic font-semibold text-slate-600 dark:text-slate-300">📦 {rec.productName}{rec.productQty ? ` × ${rec.productQty}` : ''}</span>}
                         <span className="truncate block">{rec.note || '-'}</span>
                         {historyIssue(rec) && (
                           <span
@@ -855,12 +891,48 @@ export const DueManagement: React.FC = () => {
                   <input value={addDuePhone} onChange={(e) => setAddDuePhone(e.target.value)} placeholder="01XXXXXXXXX" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
                 </>
               )}
+              <div className="relative">
+                <label className="block text-xs font-bold mb-1">প্রোডাক্ট / Product <span className="font-semibold text-slate-400">(ঐচ্ছিক / Optional)</span></label>
+                <div className="flex gap-2">
+                  <input
+                    value={addDueProductSearch}
+                    onChange={(e) => { setAddDueProductSearch(e.target.value); setShowProductList(true); if (addDueProduct && e.target.value !== addDueProduct.name) setAddDueProduct(null); }}
+                    onFocus={() => setShowProductList(true)}
+                    placeholder="প্রোডাক্ট খুঁজুন / Search product..."
+                    className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
+                  />
+                  {addDueProduct && (
+                    <button type="button" onClick={clearDueProduct} className="px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/50 rounded-xl cursor-pointer">বাদ দিন</button>
+                  )}
+                </div>
+                {showProductList && !addDueProduct && (
+                  <div className="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl">
+                    {filteredDueProducts.length === 0 ? (
+                      <p className="px-3 py-2 text-xs text-slate-400">কোনো প্রোডাক্ট পাওয়া যায়নি / No product found</p>
+                    ) : filteredDueProducts.map((pr) => (
+                      <button key={pr.id} type="button" onClick={() => selectDueProduct(pr)} className="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex justify-between gap-2">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">{pr.name}{pr.sku ? <span className="text-slate-400 font-normal"> ({pr.sku})</span> : null}</span>
+                        <span className="text-slate-500 whitespace-nowrap">{formatCurrency(pr.sellingPrice || 0)}{pr.unit ? ` / ${pr.unit}` : ''}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {addDueProduct && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <label className="text-xs font-bold">পরিমাণ / Qty</label>
+                    <input type="number" min="0" step="any" value={addDueProductQty || ''} onChange={(e) => { const q = Number(e.target.value); setAddDueProductQty(q); if (q > 0) setAddDueAmount(Math.round((Number(addDueProduct.sellingPrice) || 0) * q * 100) / 100); }} className="w-24 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+                    <span className="text-[11px] text-slate-500">{addDueProduct.unit || ''} × {formatCurrency(addDueProduct.sellingPrice || 0)}</span>
+                  </div>
+                )}
+                <p className="mt-1 text-[11px] text-slate-400">প্রোডাক্ট দিলে টাকার পরিমাণ নিজে বসবে, চাইলে বদলানো যাবে। এটা শুধু খাতার রেকর্ড — স্টক কমবে না।</p>
+              </div>
               <div><label className="block text-xs font-bold mb-1">বাকির পরিমাণ / Amount ({symbol}) *</label>
               <input required type="number" min="1" step="any" value={addDueAmount || ''} onChange={(e) => setAddDueAmount(Number(e.target.value))} placeholder="0" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
               <div><label className="block text-xs font-bold mb-1">তারিখ / Date</label>
               <input type="date" value={addDueDate} onChange={(e) => setAddDueDate(e.target.value)} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
-              <div><label className="block text-xs font-bold mb-1">নোট / Note</label>
-              <input value={addDueNote} onChange={(e) => setAddDueNote(e.target.value)} placeholder="আগের বাকি" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
+              <div><label className="block text-xs font-bold mb-1">ছোট নোট / Short Note <span className="font-semibold text-slate-400">(ঐচ্ছিক / Optional)</span></label>
+              <input value={addDueNote} onChange={(e) => setAddDueNote(e.target.value)} maxLength={120} placeholder="যেমন: আগের বাকি, ঈদের আগে দেবে..." className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
+              <p className="mt-1 text-[11px] text-slate-400">নোটটা কাস্টমারের বাকি খাতায় এই এন্ট্রির নিচে দেখাবে।</p></div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowAddDue(false)} className="px-3 py-1.5 text-xs font-semibold text-slate-500">Cancel</button>
                 <button type="submit" disabled={addDueAmount <= 0} className="px-5 py-2 bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer">বাকি যোগ করুন ({formatCurrency(addDueAmount || 0)})</button>
