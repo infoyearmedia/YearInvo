@@ -18,25 +18,40 @@ export const ShareDueModal: React.FC<ShareDueModalProps> = ({ customer, isOpen, 
   if (!isOpen || !customer) return null;
 
   const rawBrand = settings.brandName || user?.brandName || '';
-  const storeName = getCustomerStoreName(rawBrand) || rawBrand || 'Our Store';
+  const storeName = getCustomerStoreName(rawBrand) || rawBrand || (language === 'bn' ? 'আমাদের দোকান' : 'Our Store');
   const storePhone = settings.phone || user?.mobile || '';
   const isBn = language === 'bn';
 
   const liveShareUrl = `${YEARINVO_URL}/?dueCustomerId=${customer.id}`;
 
-  const dueStatementText = `
+  const dueStatementText = (isBn
+    ? `
+📢 দোকানের বাকির হিসাব - ${storeName}
+----------------------------------
+গ্রাহক: ${customer.name}
+মোবাইল: ${customer.phone || 'দেওয়া নেই'}
+মোট বকেয়া বাকি: ${formatCurrency(customer.dueAmount || 0)}
+
+🔗 সরাসরি হালনাগাদ হিসাব ও ইতিহাস দেখুন:
+${liveShareUrl}
+
+অনুগ্রহ করে সুবিধামতো সময়ে টাকাটা পরিশোধ করুন।
+${storePhone ? `দোকানে যোগাযোগ: ${storePhone}\n` : ''}ধন্যবাদ!
+`
+    : `
 📢 LIVE STORE DUE STATEMENT - ${storeName.toUpperCase()}
 ----------------------------------
 Customer: ${customer.name}
 Phone: ${customer.phone || 'N/A'}
-Total Outstanding Due: ${formatCurrency((customer.dueAmount || 0))}
+Total Outstanding Due: ${formatCurrency(customer.dueAmount || 0)}
 
 🔗 View Live Real-Time Statement & History:
 ${liveShareUrl}
 
 Please arrange payment at your earliest convenience.
 ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
-`.trim();
+`
+  ).trim();
 
   const handleCopyText = async () => {
     try {
@@ -52,7 +67,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Due Statement - ${customer.name}`,
+          title: isBn ? `বাকির হিসাব - ${customer.name}` : `Due Statement - ${customer.name}`,
           text: dueStatementText,
         });
       } catch (err) {
@@ -69,7 +84,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
   const customerEmail = resolvedCustomer?.email || customer.email || '';
 
   const whatsappUrl = `https://api.whatsapp.com/send?phone=${customer.phone ? customer.phone.replace(/[^0-9]/g, '') : ''}&text=${encodeURIComponent(dueStatementText)}`;
-  const emailUrl = `mailto:${customerEmail}?subject=${encodeURIComponent(`Due Payment Statement from ${storeName}`)}&body=${encodeURIComponent(dueStatementText)}`;
+  const emailUrl = `mailto:${customerEmail}?subject=${encodeURIComponent(isBn ? `${storeName} থেকে বাকি পরিশোধের হিসাব` : `Due Payment Statement from ${storeName}`)}&body=${encodeURIComponent(dueStatementText)}`;
   const smsUrl = `sms:${customer.phone || ''}?body=${encodeURIComponent(dueStatementText)}`;
 
   return (
@@ -83,7 +98,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                {isBn ? 'বাকির হিসাব শেয়ার করুন' : 'Share Customer Due Statement'}
+                {isBn ? 'বাকির হিসাব শেয়ার করুন' : 'Share Customer Due Statement'}
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                 {customer.name} • {formatCurrency((customer.dueAmount || 0))} {isBn ? 'বাকি' : 'Due'}
@@ -92,7 +107,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
           </div>
 
           <button
-            aria-label="Close"
+            aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
@@ -126,7 +141,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
                 <div className="w-8 h-8 rounded-xl bg-indigo-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Mail className="w-4 h-4" />
                 </div>
-                <span>Email</span>
+                <span>{isBn ? 'ইমেইল' : 'Email'}</span>
               </a>
             )}
 
@@ -138,7 +153,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
               <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <MessageSquare className="w-4 h-4" />
               </div>
-              <span>SMS Message</span>
+              <span>{isBn ? 'এসএমএস বার্তা' : 'SMS Message'}</span>
             </a>
 
             {/* Native Device Share */}
@@ -151,7 +166,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
                 <div className="w-8 h-8 rounded-xl bg-purple-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                   <Smartphone className="w-4 h-4" />
                 </div>
-                <span>Device Share</span>
+                <span>{isBn ? 'ডিভাইস থেকে শেয়ার' : 'Device Share'}</span>
               </button>
             )}
 
@@ -168,7 +183,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
               <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${copied ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`}>
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </div>
-              <span>{copied ? 'Copied!' : 'Copy Statement'}</span>
+              <span>{copied ? (isBn ? 'কপি হয়েছে!' : 'Copied!') : isBn ? 'হিসাব কপি করুন' : 'Copy Statement'}</span>
             </button>
           </div>
 
@@ -177,9 +192,9 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
             <div className="flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-300">
               <span className="flex items-center gap-1.5">
                 <Globe className="w-4 h-4 text-emerald-600" />
-                <span>{isBn ? '🔴 লাইভ স্টেটমেন্ট লিঙ্ক (Live Updating Link)' : '🔴 Live Statement Link'}</span>
+                <span>{isBn ? '🔴 সরাসরি হালনাগাদ হিসাবের লিঙ্ক' : '🔴 Live Statement Link'}</span>
               </span>
-              <span className="text-[11px] font-normal opacity-80">{isBn ? 'কাস্টমার রিয়েল-টাইম ব্যালেন্স দেখতে পাবে' : 'Auto-updates on balance changes'}</span>
+              <span className="text-[11px] font-normal opacity-80">{isBn ? 'গ্রাহক সরাসরি হালনাগাদ বাকি দেখতে পাবেন' : 'Auto-updates on balance changes'}</span>
             </div>
             <div className="p-2 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-900 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate select-all">
               {liveShareUrl}
@@ -192,7 +207,7 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
                 className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all flex items-center gap-1.5 shadow-xs"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>{isBn ? 'লাইভ লিঙ্ক টেস্ট করুন' : 'Test Live Link'}</span>
+                <span>{isBn ? 'লিঙ্কটি পরীক্ষা করুন' : 'Test Live Link'}</span>
               </a>
             </div>
           </div>
@@ -205,16 +220,16 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
                 <span>{storeName}</span>
               </div>
               <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20">
-                Current Due: {formatCurrency((customer.dueAmount || 0))}
+                {isBn ? 'বর্তমান বাকি' : 'Current Due'}: {formatCurrency((customer.dueAmount || 0))}
               </span>
             </div>
 
             <div className="space-y-1 pt-1 text-[11px] text-slate-700 dark:text-slate-300">
-              <p><strong>Customer:</strong> {customer.name}</p>
-              <p><strong>Phone:</strong> {customer.phone || 'N/A'}</p>
-              <p><strong>Outstanding Balance:</strong> {formatCurrency((customer.dueAmount || 0))}</p>
+              <p><strong>{isBn ? 'গ্রাহক:' : 'Customer:'}</strong> {customer.name}</p>
+              <p><strong>{isBn ? 'মোবাইল:' : 'Phone:'}</strong> {customer.phone || (isBn ? 'দেওয়া নেই' : 'N/A')}</p>
+              <p><strong>{isBn ? 'বকেয়া বাকি:' : 'Outstanding Balance:'}</strong> {formatCurrency((customer.dueAmount || 0))}</p>
               <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-sans font-bold pt-1">
-                ✓ Customers opening the link see live real-time updates as you record payments or new sales.
+                {isBn ? '✓ লিঙ্ক খুললে গ্রাহক পরিশোধ বা নতুন বিক্রির সঙ্গে সঙ্গে হালনাগাদ হিসাব দেখতে পাবেন।' : '✓ Customers opening the link see live real-time updates as you record payments or new sales.'}
               </p>
             </div>
           </div>

@@ -104,7 +104,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                   onClick={onOpenSignup}
                   className="px-6 py-3.5 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-500/30 flex items-center gap-2 cursor-pointer"
                 >
-                  <span>Start Free</span>
+                  <span>{isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}</span>
                 </motion.button>
 
                 <motion.button

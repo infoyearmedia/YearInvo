@@ -18,12 +18,12 @@ export const RetailInventoryAnimation: React.FC = () => {
   // live exchange rates as the pricing section (not just the symbol).
   const money = (bdtAmount: number) =>
     `${displayCurrencySymbol}${convertMoney(bdtAmount, 'BDT').toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-  const brandName = getDisplayBrandName(settings.brandName) || 'Store';
+  const brandName = getDisplayBrandName(settings.brandName) || (isBn ? 'দোকান' : 'Store');
 
   const items = [
-    { name: 'Cotton Polo Shirt', sku: 'POLO-01', price: 850 },
-    { name: 'Wireless Earbuds', sku: 'EAR-99', price: 1650 },
-    { name: 'Denim Slim Jeans', sku: 'JNS-42', price: 1450 },
+    { name: isBn ? 'কটন পোলো শার্ট' : 'Cotton Polo Shirt', sku: 'POLO-01', price: 850 },
+    { name: isBn ? 'ওয়্যারলেস ইয়ারবাডস' : 'Wireless Earbuds', sku: 'EAR-99', price: 1650 },
+    { name: isBn ? 'ডেনিম স্লিম জিন্স' : 'Denim Slim Jeans', sku: 'JNS-42', price: 1450 },
   ];
 
   return (
@@ -137,8 +137,8 @@ export const RetailInventoryAnimation: React.FC = () => {
           {isBn ? 'থার্মাল রসিদ' : 'Thermal Receipt'}
         </p>
         <div className="py-1.5 space-y-1 text-[11px] font-medium">
-          <div className="flex justify-between"><span>Polo Shirt</span><span>{money(850)}</span></div>
-          <div className="flex justify-between"><span>Earbuds</span><span>{money(1650)}</span></div>
+          <div className="flex justify-between"><span>{isBn ? 'পোলো শার্ট' : 'Polo Shirt'}</span><span>{money(850)}</span></div>
+          <div className="flex justify-between"><span>{isBn ? 'ইয়ারবাডস' : 'Earbuds'}</span><span>{money(1650)}</span></div>
           <div className="flex justify-between border-t border-dashed border-slate-300 pt-1 font-bold">
             <span>{isBn ? 'মোট' : 'Total'}</span><span>{money(2500)}</span>
           </div>

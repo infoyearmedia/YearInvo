@@ -39,7 +39,7 @@ export const LandingFeatures: React.FC = () => {
         : 'Scan barcodes with handheld scanners, apply custom line-item discounts, and print thermal invoices.',
       icon: ShoppingCart,
       tile: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400',
-      badge: 'POS Ready',
+      badge: isBn ? 'POS প্রস্তুত' : 'POS Ready',
       wide: false,
     },
     {
@@ -70,7 +70,7 @@ export const LandingFeatures: React.FC = () => {
         : 'Generate Code128 barcode labels with store name and price. Print on thermal sticker rolls.',
       icon: QrCode,
       tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
-      badge: 'Thermal Print',
+      badge: isBn ? 'থার্মাল প্রিন্ট' : 'Thermal Print',
       wide: false,
     },
     {
@@ -85,9 +85,9 @@ export const LandingFeatures: React.FC = () => {
     },
     {
       id: 'customers',
-      title: isBn ? 'কাস্টমার ডিরেক্টরি ও বাকী খাতা' : 'Customer Directory & Due Khata',
+      title: isBn ? 'কাস্টমার ডিরেক্টরি ও বাকি খাতা' : 'Customer Directory & Due Khata',
       desc: isBn
-        ? 'গ্রাহকদের বাকীর হিসাব নির্ভুল রাখুন। বকেয়া পরিশোধ এবং ডিজিটাল রসিদ পাঠানোর সুবিধা।'
+        ? 'গ্রাহকদের বাকির হিসাব নির্ভুল রাখুন। বকেয়া পরিশোধ এবং ডিজিটাল রসিদ পাঠানোর সুবিধা।'
         : 'Track customer ledger, pending due balance, partial payment logs, and transaction history.',
       icon: Users,
       tile: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400',
@@ -170,14 +170,14 @@ export const LandingFeatures: React.FC = () => {
                 )}
                 {feat.id === 'pos' && (
                   <div className="flex flex-wrap gap-1.5">
-                    {['Scan', 'Bill', 'Print'].map((s) => (
+                    {(isBn ? ['স্ক্যান', 'বিল', 'প্রিন্ট'] : ['Scan', 'Bill', 'Print']).map((s) => (
                       <span key={s} className="px-2 py-1 rounded-md bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 text-[11px] font-bold">{s}</span>
                     ))}
                   </div>
                 )}
                 {feat.id === 'stock' && (
                   <div className="space-y-1.5">
-                    <div className="flex justify-between text-[11px] font-bold"><span className="text-slate-500">{isBn ? 'ইয়ারবাডস' : 'Earbuds'}</span><span className="text-amber-600">3 {isBn ? 'টি বাকি' : 'left'}</span></div>
+                    <div className="flex justify-between text-[11px] font-bold"><span className="text-slate-500">{isBn ? 'ইয়ারবাডস' : 'Earbuds'}</span><span className="text-amber-600">{isBn ? '৩টি বাকি' : '3 left'}</span></div>
                     <div className="w-full bg-slate-200 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden"><div className="bg-amber-500 h-full w-[12%]" /></div>
                   </div>
                 )}
@@ -201,7 +201,7 @@ export const LandingFeatures: React.FC = () => {
                 )}
                 {feat.id === 'product' && (
                   <div className="flex flex-wrap gap-1.5">
-                    {['SKU', 'Size', 'Color', 'Brand'].map((s) => (
+                    {(isBn ? ['SKU', 'সাইজ', 'রং', 'ব্র্যান্ড'] : ['SKU', 'Size', 'Color', 'Brand']).map((s) => (
                       <span key={s} className="px-2 py-1 rounded-md bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 text-[11px] font-bold">{s}</span>
                     ))}
                   </div>

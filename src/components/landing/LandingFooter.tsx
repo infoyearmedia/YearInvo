@@ -58,7 +58,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
 
             <div className="flex items-center gap-2 text-[11px] font-extrabold text-slate-400">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Supabase Cloud Encrypted</span>
+              <span>{isBn ? 'সুপাবেস ক্লাউডে সুরক্ষিত' : 'Supabase Cloud Encrypted'}</span>
             </div>
           </div>
 
@@ -83,7 +83,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={(e) => { e.preventDefault(); onNavigateSection('features'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'ফিচার সমূহ' : 'Features'}
+                  {isBn ? 'ফিচারসমূহ' : 'Features'}
                 </a>
               </li>
               <li>
@@ -127,7 +127,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   href="/privacy.html"
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'প্রাইভেসী পলিসি (Privacy Policy)' : 'Privacy Policy'}
+                  {isBn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'}
                 </a>
               </li>
               <li>
@@ -135,7 +135,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   href="/terms.html"
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'ব্যবহারের শর্তাবলী (Terms & Conditions)' : 'Terms & Conditions'}
+                  {isBn ? 'ব্যবহারের শর্তাবলী' : 'Terms & Conditions'}
                 </a>
               </li>
               <li>
@@ -143,7 +143,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={onOpenLogin}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  Login
+                  {isBn ? 'লগইন' : 'Login'}
                 </button>
               </li>
               <li>
@@ -151,7 +151,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={onOpenSignup}
                   className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold transition-colors cursor-pointer"
                 >
-                  Start Free
+                  {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
                 </button>
               </li>
             </ul>
@@ -170,7 +170,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                 </a>
               </p>
               <p className="text-slate-500 pt-1">
-                Dhaka, Bangladesh • <a href="https://yearmedia.xyz" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Year Media</a>
+                {isBn ? 'ঢাকা, বাংলাদেশ' : 'Dhaka, Bangladesh'} • <a href="https://yearmedia.xyz" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Year Media</a>
               </p>
             </div>
           </div>
@@ -180,13 +180,13 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         {/* Bottom Copyright Notice */}
         <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400">
           <p>
-            © {new Date().getFullYear()} {siteBrandName} {siteSubBrandName}. All rights reserved.
+            © {new Date().getFullYear()} {siteBrandName} {siteSubBrandName}. {isBn ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
           </p>
 
           <p className="flex items-center gap-1">
-            <span>Crafted with</span>
+            <span>{isBn ? 'যত্নে তৈরি' : 'Crafted with'}</span>
             <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
-            <span>for Retail Businesses</span>
+            <span>{isBn ? 'খুচরা ব্যবসার জন্য' : 'for Retail Businesses'}</span>
           </p>
         </div>
 
@@ -204,38 +204,44 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </button>
 
             <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              {legalModal === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}
+              {legalModal === 'privacy' ? (isBn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy') : (isBn ? 'ব্যবহারের শর্তাবলী' : 'Terms & Conditions')}
             </h3>
 
             {legalModal === 'privacy' ? (
               <div className="space-y-3 text-xs leading-relaxed font-normal">
-                <p>
-                  At YearInvo by Year Media, we respect your privacy and are committed to protecting your business data, product inventories, and sales ledger.
-                </p>
-                <p>
-                  <strong>1. Data Collection:</strong> We collect business profile information, user account credentials, product listings, and sales transaction logs solely to provide software functionality.
-                </p>
-                <p>
-                  <strong>2. Security:</strong> Your data is stored securely using Supabase cloud database rules and encrypted connections.
-                </p>
-                <p>
-                  <strong>3. Data Ownership:</strong> You retain complete ownership of all customer data, inventory listings, and sales records entered into YearInvo.
-                </p>
+                {isBn ? (
+                  <>
+                    <p>Year Media-এর YearInvo-তে আমরা আপনার গোপনীয়তাকে সম্মান করি এবং আপনার ব্যবসার তথ্য, প্রোডাক্টের স্টক ও বিক্রির হিসাব সুরক্ষিত রাখতে প্রতিশ্রুতিবদ্ধ।</p>
+                    <p><strong>১. তথ্য সংগ্রহ:</strong> শুধু সফটওয়্যারের সেবা দেওয়ার জন্য আমরা ব্যবসার প্রোফাইলের তথ্য, ব্যবহারকারীর অ্যাকাউন্টের তথ্য, প্রোডাক্টের তালিকা ও বিক্রির লেনদেনের রেকর্ড সংগ্রহ করি।</p>
+                    <p><strong>২. নিরাপত্তা:</strong> আপনার তথ্য সুপাবেস ক্লাউড ডাটাবেসের নিয়ম ও সুরক্ষিত সংযোগের মাধ্যমে নিরাপদে সংরক্ষিত থাকে।</p>
+                    <p><strong>৩. তথ্যের মালিকানা:</strong> YearInvo-তে দেওয়া সব গ্রাহকের তথ্য, স্টকের তালিকা ও বিক্রির রেকর্ডের সম্পূর্ণ মালিকানা আপনারই থাকে।</p>
+                  </>
+                ) : (
+                  <>
+                    <p>At YearInvo by Year Media, we respect your privacy and are committed to protecting your business data, product inventories, and sales ledger.</p>
+                    <p><strong>1. Data Collection:</strong> We collect business profile information, user account credentials, product listings, and sales transaction logs solely to provide software functionality.</p>
+                    <p><strong>2. Security:</strong> Your data is stored securely using Supabase cloud database rules and encrypted connections.</p>
+                    <p><strong>3. Data Ownership:</strong> You retain complete ownership of all customer data, inventory listings, and sales records entered into YearInvo.</p>
+                  </>
+                )}
               </div>
             ) : (
               <div className="space-y-3 text-xs leading-relaxed font-normal">
-                <p>
-                  Welcome to YearInvo by Year Media. By using our SaaS POS &amp; Inventory platform, you agree to these terms:
-                </p>
-                <p>
-                  <strong>1. Fair Usage:</strong> The Free plan includes a 30-day trial with catalog limits. Pro and Premium subscriptions grant extended catalog limits and email support.
-                </p>
-                <p>
-                  <strong>2. Service Availability:</strong> We aim to keep the service available for your daily business, but software updates and cloud maintenance may cause occasional downtime.
-                </p>
-                <p>
-                  <strong>3. Compliance:</strong> Merchants are responsible for ensuring invoice compliance and accurate product pricing.
-                </p>
+                {isBn ? (
+                  <>
+                    <p>Year Media-এর YearInvo-তে স্বাগতম। আমাদের ক্লাউড POS ও ইনভেন্টরি প্ল্যাটফর্ম ব্যবহার করলে আপনি এই শর্তাবলীতে সম্মত হচ্ছেন:</p>
+                    <p><strong>১. ন্যায্য ব্যবহার:</strong> ফ্রি প্ল্যানে ক্যাটালগের সীমাসহ ৩০ দিনের ট্রায়াল থাকে। Pro ও Premium সাবস্ক্রিপশনে বাড়তি ক্যাটালগ সুবিধা ও ইমেইল সাপোর্ট পাওয়া যায়।</p>
+                    <p><strong>২. সেবার প্রাপ্যতা:</strong> আপনার দৈনন্দিন ব্যবসার জন্য সেবাটি চালু রাখতে আমরা চেষ্টা করি, তবে সফটওয়্যার হালনাগাদ ও ক্লাউড রক্ষণাবেক্ষণের কারণে মাঝে মাঝে সেবা বন্ধ থাকতে পারে।</p>
+                    <p><strong>৩. নিয়ম মেনে চলা:</strong> ইনভয়েসের নিয়ম মেনে চলা ও প্রোডাক্টের সঠিক দাম দেওয়ার দায়িত্ব ব্যবসায়ীর নিজের।</p>
+                  </>
+                ) : (
+                  <>
+                    <p>Welcome to YearInvo by Year Media. By using our SaaS POS &amp; Inventory platform, you agree to these terms:</p>
+                    <p><strong>1. Fair Usage:</strong> The Free plan includes a 30-day trial with catalog limits. Pro and Premium subscriptions grant extended catalog limits and email support.</p>
+                    <p><strong>2. Service Availability:</strong> We aim to keep the service available for your daily business, but software updates and cloud maintenance may cause occasional downtime.</p>
+                    <p><strong>3. Compliance:</strong> Merchants are responsible for ensuring invoice compliance and accurate product pricing.</p>
+                  </>
+                )}
               </div>
             )}
           </div>

@@ -126,7 +126,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         : 'Scan barcodes with handheld hardware scanners and print thermal invoices instantly.',
       icon: ShoppingCart,
       gradient: 'from-sky-500 to-blue-600',
-      badge: 'POS Ready',
+      badge: isBn ? 'POS প্রস্তুত' : 'POS Ready',
     },
     {
       id: 'product',
@@ -154,7 +154,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         : 'Generate Code128 barcodes with store name & price for thermal sticker rolls.',
       icon: QrCode,
       gradient: 'from-purple-500 to-pink-600',
-      badge: 'Thermal Print',
+      badge: isBn ? 'থার্মাল প্রিন্ট' : 'Thermal Print',
     },
     {
       id: 'reports',
@@ -167,7 +167,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     },
     {
       id: 'customers',
-      title: isBn ? 'কাস্টমার ডিরেক্টরি ও বাকী খাতা' : 'Customer Due Khata Ledger',
+      title: isBn ? 'কাস্টমার ডিরেক্টরি ও বাকি খাতা' : 'Customer Due Khata Ledger',
       desc: isBn
         ? 'গ্রাহকদের বকেয়ার হিসাব ও ডিজিটাল পেমেন্ট ট্র্যাকিং।'
         : 'Track customer ledger, pending due balance, and partial payment history.',
@@ -182,14 +182,14 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         : 'Optimized touch interface designed for mobile phones on the go.',
       icon: Smartphone,
       gradient: 'from-violet-500 to-indigo-500',
-      badge: 'Mobile Optimized',
+      badge: isBn ? 'মোবাইলের জন্য উপযোগী' : 'Mobile Optimized',
     },
   ];
 
   const getPlanPricing = (planId: string) => {
     if (planId === 'free') {
       return {
-        amount: isBDT ? '৳০' : `${symbol}0`,
+        amount: isBDT ? (isBn ? '৳০' : '৳0') : `${symbol}0`,
         note: isBn ? '৩০ দিনের জন্য ফ্রি' : 'Free for 30 Days',
         subtext: isBn ? 'ফ্রি ট্রায়াল' : '30-Day Free Trial',
       };
@@ -241,16 +241,16 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
   const pricingPlans = [
     {
       id: 'free',
-      name: 'Free',
+      name: isBn ? 'ফ্রি' : 'Free',
       badge: isBn ? '৩০ দিন ফ্রি' : '30-Day Free Trial',
       desc: isBn ? 'ছোট ব্যবসার জন্য ৩০ দিনের ফ্রি ট্রায়াল' : 'Perfect for small retail shops with 30-day free trial',
       features: [
         isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'সর্বোচ্চ ৫টি প্রোডাক্ট' : 'Up to 5 Products',
-        isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
+        isBn ? 'কাস্টমার বাকি খাতা' : 'Customer Due Ledger',
         isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
       ],
-      buttonText: 'Start Free',
+      buttonText: isBn ? 'ফ্রি শুরু করুন' : 'Start Free',
       popular: false,
     },
     {
@@ -261,11 +261,11 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       features: [
         isBn ? '১টি দোকান' : '1 Store',
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Products & Variants',
-        isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
+        isBn ? 'কাস্টমার বাকি খাতা' : 'Customer Due Ledger',
         isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
         isBn ? 'থার্মাল মেমো ইনভয়েস প্রিন্ট' : 'Thermal Invoice Printing',
-        isBn ? 'কাস্টমার ও সাপ্লায়ার বাকী খাতা' : 'Customer & Supplier Ledger',
-        isBn ? 'স্টক ও মেয়ার্দ উত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
+        isBn ? 'কাস্টমার ও সাপ্লায়ার বাকি খাতা' : 'Customer & Supplier Ledger',
+        isBn ? 'স্টক ও মেয়াদোত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
       ],
       buttonText: isBn ? 'প্রো প্ল্যানে যোগ দিন' : 'Get Started Pro',
       popular: true,
@@ -279,12 +279,12 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? 'সম্পূর্ণ POS কাউন্টার ও টিম রোল' : 'Full POS Counter & Team Roles',
         isBn ? 'আনলিমিটেড প্রোডাক্ট ও ভ্যারিয়েন্ট' : 'Unlimited Products & Variants',
         isBn ? 'স্ট্যান্ডার্ড POS ক্যাশ কাউন্টার' : 'Standard POS Checkout Terminal',
-        isBn ? 'কাস্টমার বাকী খাতা' : 'Customer Due Ledger',
+        isBn ? 'কাস্টমার বাকি খাতা' : 'Customer Due Ledger',
         isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
         isBn ? 'হাই-স্পীড বারকোড স্টিকার প্রিন্ট' : 'High-Speed Barcode Label Printing',
         isBn ? 'থার্মাল মেমো ইনভয়েস প্রিন্ট' : 'Thermal Invoice Printing',
-        isBn ? 'কাস্টমার ও সাপ্লায়ার বাকী খাতা' : 'Customer & Supplier Ledger',
-        isBn ? 'স্টক ও মেয়ার্দ উত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
+        isBn ? 'কাস্টমার ও সাপ্লায়ার বাকি খাতা' : 'Customer & Supplier Ledger',
+        isBn ? 'স্টক ও মেয়াদোত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার রোলস' : 'Multi-Staff Manager Roles',
         isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Profit & Sales Predictor (coming soon)',
         isBn ? 'কাস্টম লোগো ও ইনভয়েস ব্র্যান্ডিং' : 'Custom Logo & Invoice Branding',
@@ -300,7 +300,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     {
       q: isBn ? 'YearInvo কি ফোনে ভালো কাজ করে?' : 'Does YearInvo work on smartphones?',
       a: isBn
-        ? 'হ্যাঁ! এটি ১০০% মোবাইল ফ্রেন্ডলি। আপনিযেকোনো অ্যানড্রয়েড বা আইফোনের ব্রাউজার থেকে অ্যাপের মতো চালাতে পারবেন।'
+        ? 'হ্যাঁ! এটি ১০০% মোবাইল ফ্রেন্ডলি। আপনি যেকোনো অ্যানড্রয়েড বা আইফোনের ব্রাউজার থেকে অ্যাপের মতো চালাতে পারবেন।'
         : 'Yes! YearInvo is fully optimized for mobile devices with a touch-friendly interface for one-handed operation.',
     },
     {
@@ -324,13 +324,13 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
     {
       q: isBn ? 'পরে কি প্ল্যান পরিবর্তন করা যাবে?' : 'Can I change my plan later?',
       a: isBn
-        ? 'হ্যাঁ, যেকোনো সময় আপনার স্টোর ড্যাশবোর্ড থেকে Free থেকে Pro বা Premium প্ল্যানে উন্নীত হতে পারবেন।'
+        ? 'হ্যাঁ, যেকোনো সময় আপনার স্টোর ড্যাশবোর্ড থেকে ফ্রি থেকে Pro বা Premium প্ল্যানে উন্নীত হতে পারবেন।'
         : 'Yes, you can upgrade or change your plan at any time directly from your store dashboard.',
     },
     {
       q: isBn ? 'কোন কোন পেমেন্ট মাধ্যম সমর্থিত?' : 'Which payment methods are supported?',
       a: isBn
-        ? 'বাংলাদেশে বিকাশ, নগদ বা রকেটে — তিনটিই 01915181309 নম্বরে — ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
+        ? 'বাংলাদেশে বিকাশ, নগদ বা রকেটে — তিনটিই 01915181309 নম্বরে — ম্যানুয়াল পেমেন্ট করে লেনদেন আইডি জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
         : 'In Bangladesh you can pay manually via bKash, Nagad or Rocket — all on 01915181309 — and submit your Transaction ID; we verify it and activate your plan. Bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
     },
   ];
@@ -376,7 +376,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <button
             onClick={() => setShowNotificationToast(!showNotificationToast)}
             className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 relative active:scale-90 transition-transform cursor-pointer"
-            title="Notifications" aria-label="Notifications"
+            title={isBn ? 'নোটিফিকেশন' : 'Notifications'} aria-label={isBn ? 'নোটিফিকেশন' : 'Notifications'}
           >
             <Bell className="w-4 h-4" />
           </button>
@@ -385,7 +385,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <button
             onClick={onOpenLogin}
             className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 flex items-center justify-center font-bold active:scale-90 transition-transform cursor-pointer"
-            title="Login to Store" aria-label="Login to Store"
+            title={isBn ? 'স্টোরে লগইন করুন' : 'Login to Store'} aria-label={isBn ? 'স্টোরে লগইন করুন' : 'Login to Store'}
           >
             <User className="w-4 h-4" />
           </button>
@@ -394,7 +394,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <button
             onClick={() => setDrawerOpen(true)}
             className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center active:scale-90 transition-transform shadow-md shadow-indigo-600/30 cursor-pointer"
-            title="Open Menu" aria-label="Open Menu"
+            title={isBn ? 'মেনু খুলুন' : 'Open Menu'} aria-label={isBn ? 'মেনু খুলুন' : 'Open Menu'}
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -492,7 +492,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
                   {[
                     { id: 'home', label: isBn ? 'হোম' : 'Home', icon: Home },
-                    { id: 'features', label: isBn ? 'ফিচার সমূহ' : 'Features', icon: Zap },
+                    { id: 'features', label: isBn ? 'ফিচারসমূহ' : 'Features', icon: Zap },
                     { id: 'pricing', label: isBn ? 'সাবস্ক্রিপশন প্ল্যান' : 'Subscription', icon: DollarSign },
                     { id: 'about', label: isBn ? 'আমাদের কথা' : 'About', icon: Building2 },
                     { id: 'support', label: isBn ? 'সাপোর্ট ও সাহায্য' : 'Support', icon: HelpCircle },
@@ -529,7 +529,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
                     <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-bold">
                       <Globe className="w-4 h-4 text-indigo-500" />
-                      <span>{isBn ? 'ভাষা (Language)' : 'Language'}</span>
+                      <span>{isBn ? 'ভাষা' : 'Language'}</span>
                     </div>
                     <select
                       value={language}
@@ -548,7 +548,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
                     <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-bold">
                       <DollarSign className="w-4 h-4 text-emerald-500" />
-                      <span>{isBn ? 'মুদ্রা (Currency)' : 'Currency'}</span>
+                      <span>{isBn ? 'মুদ্রা' : 'Currency'}</span>
                     </div>
                     <select
                       value={settings.currency || '৳'}
@@ -575,14 +575,14 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                       ) : (
                         <Sun className="w-4 h-4 text-amber-400" />
                       )}
-                      <span>{theme === 'light' ? 'Light Theme' : 'Dark Theme'}</span>
+                      <span>{theme === 'light' ? (isBn ? 'হালকা থিম' : 'Light Theme') : (isBn ? 'গাঢ় থিম' : 'Dark Theme')}</span>
                     </div>
 
                     <button
                       onClick={toggleTheme}
                       className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-black uppercase cursor-pointer"
                     >
-                      {theme === 'light' ? 'Switch Dark' : 'Switch Light'}
+                      {theme === 'light' ? (isBn ? 'গাঢ় করুন' : 'Switch Dark') : (isBn ? 'হালকা করুন' : 'Switch Light')}
                     </button>
                   </div>
 
@@ -599,7 +599,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   }}
                   className="w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 text-slate-900 dark:text-white font-bold text-xs border border-slate-200 dark:border-slate-800 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>Login</span>
+                  <span>{isBn ? 'লগইন' : 'Login'}</span>
                 </button>
 
                 <button
@@ -609,7 +609,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   }}
                   className="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-black text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <span>Start Free</span>
+                  <span>{isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}</span>
                 </button>
               </div>
 
@@ -637,19 +637,19 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
           <div className="flex items-center justify-between text-[11px] font-bold pb-2 border-b border-slate-100 dark:border-slate-800">
             <span className="flex items-center gap-1.5 text-slate-900 dark:text-white">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block" />
-              Live POS Cash Terminal
+              {isBn ? 'লাইভ POS ক্যাশ কাউন্টার' : 'Live POS Cash Terminal'}
             </span>
             <span className="text-indigo-600 dark:text-indigo-400 font-extrabold">{money(2450)}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-[11px] font-extrabold">
             <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-              <span className="text-slate-400 uppercase text-[8px] block">Today Sales</span>
+              <span className="text-slate-400 uppercase text-[8px] block">{isBn ? 'আজকের বিক্রি' : 'Today Sales'}</span>
               <span className="text-slate-900 dark:text-white text-xs">{money(48500)}</span>
             </div>
 
             <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-              <span className="text-slate-400 uppercase text-[8px] block">Net Profit</span>
+              <span className="text-slate-400 uppercase text-[8px] block">{isBn ? 'নিট লাভ' : 'Net Profit'}</span>
               <span className="text-indigo-600 dark:text-indigo-400 text-xs">{money(9350)}</span>
             </div>
           </div>
@@ -689,7 +689,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
             onClick={onOpenSignup}
             className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer"
           >
-            <span>Start Free</span>
+            <span>{isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}</span>
           </motion.button>
 
           <motion.button
@@ -857,7 +857,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            Free
+            {isBn ? 'ফ্রি' : 'Free'}
           </button>
           <button
             onClick={() => setSelectedPlanTab('pro')}
@@ -921,7 +921,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
               {/* Checklist */}
               <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[11px] font-black uppercase text-slate-400">Included Features:</p>
+                <p className="text-[11px] font-black uppercase text-slate-400">{isBn ? 'প্ল্যানের সুবিধাসমূহ:' : 'Included Features:'}</p>
                 {plan.features.map((feat, i) => (
                   <div key={i} className="flex items-center gap-2 text-xs font-medium text-slate-800 dark:text-slate-200">
                     <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
@@ -956,7 +956,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
             {isBn ? 'পরিচিতি' : 'ABOUT US'}
           </span>
           <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-            YearInvo by Year Media
+            {isBn ? 'Year Media-এর YearInvo' : 'YearInvo by Year Media'}
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
             {isBn
@@ -968,14 +968,14 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
             <Lock className="w-4 h-4 text-indigo-500" />
-            <h4 className="font-bold text-slate-900 dark:text-white">Cloud Encrypted</h4>
-            <p className="text-[11px] text-slate-400">Supabase Powered</p>
+            <h4 className="font-bold text-slate-900 dark:text-white">{isBn ? 'ক্লাউডে সুরক্ষিত' : 'Cloud Encrypted'}</h4>
+            <p className="text-[11px] text-slate-400">{isBn ? 'সুপাবেস দ্বারা পরিচালিত' : 'Supabase Powered'}</p>
           </div>
 
           <div className="bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-1">
             <Award className="w-4 h-4 text-amber-500" />
-            <h4 className="font-bold text-slate-900 dark:text-white">Zero Hardware</h4>
-            <p className="text-[11px] text-slate-400">Runs on any Phone</p>
+            <h4 className="font-bold text-slate-900 dark:text-white">{isBn ? 'আলাদা যন্ত্র লাগে না' : 'Zero Hardware'}</h4>
+            <p className="text-[11px] text-slate-400">{isBn ? 'যেকোনো ফোনে চলে' : 'Runs on any Phone'}</p>
           </div>
         </div>
       </section>
@@ -1058,13 +1058,13 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         </div>
 
         <p className="text-[11px] leading-relaxed">
-          {siteBrandName} {siteSubBrandName} • Smart POS &amp; Inventory Software
+          {siteBrandName} {siteSubBrandName} • {isBn ? 'স্মার্ট POS ও ইনভেন্টরি সফটওয়্যার' : 'Smart POS & Inventory Software'}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-          <button onClick={onOpenLogin} className="hover:underline cursor-pointer">Login</button>
+          <button onClick={onOpenLogin} className="hover:underline cursor-pointer">{isBn ? 'লগইন' : 'Login'}</button>
           <span>•</span>
-          <button onClick={onOpenSignup} className="hover:underline cursor-pointer">Start Free</button>
+          <button onClick={onOpenSignup} className="hover:underline cursor-pointer">{isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}</button>
           <span>•</span>
           <button onClick={() => setLegalModal('privacy')} className="hover:underline cursor-pointer">
             {isBn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'}
@@ -1074,11 +1074,11 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
             {isBn ? 'শর্তাবলী' : 'Terms'}
           </button>
           <span>•</span>
-          <button onClick={() => scrollToSection('contact')} className="hover:underline cursor-pointer">Contact</button>
+          <button onClick={() => scrollToSection('contact')} className="hover:underline cursor-pointer">{isBn ? 'যোগাযোগ' : 'Contact'}</button>
         </div>
 
         <p className="text-[11px] text-slate-400 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
-          © {new Date().getFullYear()} {siteBrandName}. All rights reserved.
+          © {new Date().getFullYear()} {siteBrandName}. {isBn ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
         </p>
       </footer>
 
@@ -1094,38 +1094,44 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
             </button>
 
             <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              {legalModal === 'privacy' ? 'Privacy Policy' : 'Terms & Conditions'}
+              {legalModal === 'privacy' ? (isBn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy') : (isBn ? 'ব্যবহারের শর্তাবলী' : 'Terms & Conditions')}
             </h3>
 
             {legalModal === 'privacy' ? (
               <div className="space-y-3 text-xs leading-relaxed font-normal">
-                <p>
-                  At YearInvo by Year Media, we respect your privacy and are committed to protecting your business data, product inventories, and sales ledger.
-                </p>
-                <p>
-                  <strong>1. Data Collection:</strong> We collect business profile information, user account credentials, product listings, and sales transaction logs solely to provide software functionality.
-                </p>
-                <p>
-                  <strong>2. Security:</strong> Your data is stored securely using Supabase cloud database rules and encrypted connections.
-                </p>
-                <p>
-                  <strong>3. Data Ownership:</strong> You retain complete ownership of all customer data, inventory listings, and sales records entered into YearInvo.
-                </p>
+                {isBn ? (
+                  <>
+                    <p>Year Media-এর YearInvo-তে আমরা আপনার গোপনীয়তাকে সম্মান করি এবং আপনার ব্যবসার তথ্য, প্রোডাক্টের স্টক ও বিক্রির হিসাব সুরক্ষিত রাখতে প্রতিশ্রুতিবদ্ধ।</p>
+                    <p><strong>১. তথ্য সংগ্রহ:</strong> শুধু সফটওয়্যারের সেবা দেওয়ার জন্য আমরা ব্যবসার প্রোফাইলের তথ্য, ব্যবহারকারীর অ্যাকাউন্টের তথ্য, প্রোডাক্টের তালিকা ও বিক্রির লেনদেনের রেকর্ড সংগ্রহ করি।</p>
+                    <p><strong>২. নিরাপত্তা:</strong> আপনার তথ্য সুপাবেস ক্লাউড ডাটাবেসের নিয়ম ও সুরক্ষিত সংযোগের মাধ্যমে নিরাপদে সংরক্ষিত থাকে।</p>
+                    <p><strong>৩. তথ্যের মালিকানা:</strong> YearInvo-তে দেওয়া সব গ্রাহকের তথ্য, স্টকের তালিকা ও বিক্রির রেকর্ডের সম্পূর্ণ মালিকানা আপনারই থাকে।</p>
+                  </>
+                ) : (
+                  <>
+                    <p>At YearInvo by Year Media, we respect your privacy and are committed to protecting your business data, product inventories, and sales ledger.</p>
+                    <p><strong>1. Data Collection:</strong> We collect business profile information, user account credentials, product listings, and sales transaction logs solely to provide software functionality.</p>
+                    <p><strong>2. Security:</strong> Your data is stored securely using Supabase cloud database rules and encrypted connections.</p>
+                    <p><strong>3. Data Ownership:</strong> You retain complete ownership of all customer data, inventory listings, and sales records entered into YearInvo.</p>
+                  </>
+                )}
               </div>
             ) : (
               <div className="space-y-3 text-xs leading-relaxed font-normal">
-                <p>
-                  Welcome to YearInvo by Year Media. By using our SaaS POS &amp; Inventory platform, you agree to these terms:
-                </p>
-                <p>
-                  <strong>1. Fair Usage:</strong> The Free plan includes a 30-day trial with catalog limits. Pro and Premium subscriptions grant extended catalog limits and email support.
-                </p>
-                <p>
-                  <strong>2. Service Availability:</strong> We aim to keep the service available for your daily business, but software updates and cloud maintenance may cause occasional downtime.
-                </p>
-                <p>
-                  <strong>3. Compliance:</strong> Merchants are responsible for ensuring invoice compliance and accurate product pricing.
-                </p>
+                {isBn ? (
+                  <>
+                    <p>Year Media-এর YearInvo-তে স্বাগতম। আমাদের ক্লাউড POS ও ইনভেন্টরি প্ল্যাটফর্ম ব্যবহার করলে আপনি এই শর্তাবলীতে সম্মত হচ্ছেন:</p>
+                    <p><strong>১. ন্যায্য ব্যবহার:</strong> ফ্রি প্ল্যানে ক্যাটালগের সীমাসহ ৩০ দিনের ট্রায়াল থাকে। Pro ও Premium সাবস্ক্রিপশনে বাড়তি ক্যাটালগ সুবিধা ও ইমেইল সাপোর্ট পাওয়া যায়।</p>
+                    <p><strong>২. সেবার প্রাপ্যতা:</strong> আপনার দৈনন্দিন ব্যবসার জন্য সেবাটি চালু রাখতে আমরা চেষ্টা করি, তবে সফটওয়্যার হালনাগাদ ও ক্লাউড রক্ষণাবেক্ষণের কারণে মাঝে মাঝে সেবা বন্ধ থাকতে পারে।</p>
+                    <p><strong>৩. নিয়ম মেনে চলা:</strong> ইনভয়েসের নিয়ম মেনে চলা ও প্রোডাক্টের সঠিক দাম দেওয়ার দায়িত্ব ব্যবসায়ীর নিজের।</p>
+                  </>
+                ) : (
+                  <>
+                    <p>Welcome to YearInvo by Year Media. By using our SaaS POS &amp; Inventory platform, you agree to these terms:</p>
+                    <p><strong>1. Fair Usage:</strong> The Free plan includes a 30-day trial with catalog limits. Pro and Premium subscriptions grant extended catalog limits and email support.</p>
+                    <p><strong>2. Service Availability:</strong> We aim to keep the service available for your daily business, but software updates and cloud maintenance may cause occasional downtime.</p>
+                    <p><strong>3. Compliance:</strong> Merchants are responsible for ensuring invoice compliance and accurate product pricing.</p>
+                  </>
+                )}
               </div>
             )}
           </div>

@@ -30,7 +30,8 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
   onOpenLogin,
   onOpenSignup,
 }) => {
-  const { settings, updateSettings, theme, toggleTheme, t } = useApp();
+  const { settings, updateSettings, theme, toggleTheme, t, language } = useApp();
+  const isBn = language === 'bn';
   const { siteBrandName, siteSubBrandName, siteLogoUrl } = usePlatformBranding();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -104,7 +105,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               value={settings.currency || '৳'}
               onChange={(e) => updateSettings({ currency: e.target.value })}
               className="bg-white/10 text-slate-100 text-[11px] sm:text-xs font-extrabold py-1.5 px-2 rounded-xl border border-white/15 focus:outline-none focus:border-indigo-400 cursor-pointer shadow-2xs [&>option]:text-slate-900"
-              title="Select Store Currency" aria-label="Select Store Currency"
+              title={isBn ? 'দোকানের মুদ্রা বেছে নিন' : 'Select Store Currency'} aria-label={isBn ? 'দোকানের মুদ্রা বেছে নিন' : 'Select Store Currency'}
             >
               <option value="৳">৳ BDT</option>
               <option value="$">$ USD</option>
@@ -140,14 +141,14 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={onOpenLogin}
               className="px-3.5 py-1.5 text-xs font-bold text-slate-200 hover:text-white transition-all cursor-pointer"
             >
-              Login
+              {isBn ? 'লগইন' : 'Login'}
             </button>
 
             <button
               onClick={onOpenSignup}
               className="px-4 py-1.5 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/25 transition-all cursor-pointer"
             >
-              Start Free
+              {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
             </button>
           </div>
 
@@ -155,7 +156,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-1.5 rounded-xl text-slate-200 hover:bg-white/10 lg:hidden cursor-pointer"
-            title="Toggle Menu" aria-label="Toggle Menu"
+            title={isBn ? 'মেনু খুলুন বা বন্ধ করুন' : 'Toggle Menu'} aria-label={isBn ? 'মেনু খুলুন বা বন্ধ করুন' : 'Toggle Menu'}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5 text-indigo-300" />}
           </button>
@@ -189,7 +190,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               }}
               className="flex-1 py-2 text-xs font-bold text-white bg-white/10 border border-white/15 rounded-xl text-center"
             >
-              Login
+              {isBn ? 'লগইন' : 'Login'}
             </button>
             <button
               onClick={() => {
@@ -198,7 +199,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               }}
               className="flex-1 py-2 text-xs font-black text-white bg-indigo-600 rounded-xl text-center shadow-md shadow-indigo-600/20"
             >
-              Start Free
+              {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
             </button>
           </div>
         </div>

@@ -39,7 +39,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
       icon: Printer,
     },
     {
-      title: isBn ? 'বাকী খাতা ও পেমেন্ট' : 'Customer Dues & Ledger',
+      title: isBn ? 'বাকি খাতা ও পেমেন্ট' : 'Customer Dues & Ledger',
       desc: isBn ? 'বকেয়া হিসাব ট্র্যাকিং ও কাস্টমার লেজার দেখার নিয়ম।' : 'Tracking customer due balances and partial payments.',
       icon: CreditCard,
     },
@@ -49,7 +49,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'YearInvo সফটওয়্যার কি সম্পূর্ণ ফ্রি ব্যবহার করা যায়?' : 'Is YearInvo really free to try?',
       a: isBn
-        ? 'হ্যাঁ! আমাদের Free plan ৩০ দিনের জন্য সম্পূর্ণ ফ্রি। আপনি ৫টি প্রোডাক্ট পর্যন্ত কোনো ফি ছাড়াই ট্রায়াল দিতে পারবেন।'
+        ? 'হ্যাঁ! আমাদের ফ্রি প্ল্যান ৩০ দিনের জন্য সম্পূর্ণ ফ্রি। আপনি ৫টি প্রোডাক্ট পর্যন্ত কোনো ফি ছাড়াই ট্রায়াল দিতে পারবেন।'
         : 'Yes! Our Free plan includes a 30-day free trial with no credit card required. You can manage up to 5 products during trial.',
     },
     {
@@ -67,7 +67,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'আমি কি পরে প্ল্যান পরিবর্তন করতে পারবো?' : 'Can I upgrade or change my plan anytime?',
       a: isBn
-        ? 'হ্যাঁ, আপনি যেকোনো সময় আপনার স্টোর ড্যাশবোর্ড থেকে Free থেকে Pro বা Premium প্ল্যানে উন্নীত হতে পারবেন।'
+        ? 'হ্যাঁ, আপনি যেকোনো সময় আপনার স্টোর ড্যাশবোর্ড থেকে ফ্রি থেকে Pro বা Premium প্ল্যানে উন্নীত হতে পারবেন।'
         : 'Yes, you can upgrade, downgrade, or request plan switches at any time directly from your store dashboard.',
     },
     {
@@ -85,7 +85,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'কোন কোন পেমেন্ট মাধ্যম সমর্থিত?' : 'Which payment methods are supported?',
       a: isBn
-        ? 'বাংলাদেশে বিকাশ, নগদ বা রকেটে — তিনটিই 01915181309 নম্বরে — ম্যানুয়াল পেমেন্ট করে Transaction ID জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
+        ? 'বাংলাদেশে বিকাশ, নগদ বা রকেটে — তিনটিই 01915181309 নম্বরে — ম্যানুয়াল পেমেন্ট করে লেনদেন আইডি জমা দিন; যাচাইয়ের পর প্ল্যান চালু হবে। ব্যাংক ও আন্তর্জাতিক কার্ড চেকআউট শীঘ্রই আসছে — সাহায্যের জন্য yearinvo@gmail.com এ ইমেইল করুন।'
         : 'In Bangladesh you can pay manually via bKash, Nagad or Rocket — all on 01915181309 — and submit your Transaction ID; we verify it and activate your plan. Bank transfer and international card checkout are coming soon — email yearinvo@gmail.com for help.',
     },
     {
@@ -109,7 +109,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'থার্মাল রসিদ কীভাবে প্রিন্ট করব?' : 'How do I print a thermal receipt?',
       a: isBn
-        ? 'POS থেকে বিল সম্পন্ন করে Thermal Print বোতামে চাপ দিন। আপনার থার্মাল প্রিন্টারটি ফোন বা পিসির সাথে কানেক্ট থাকতে হবে।'
+        ? 'POS থেকে বিল সম্পন্ন করে থার্মাল প্রিন্ট বোতামে চাপ দিন। আপনার থার্মাল প্রিন্টারটি ফোন বা পিসির সাথে কানেক্ট থাকতে হবে।'
         : 'Finish the bill in POS and tap Thermal Print. Your thermal printer just needs to be connected to your phone or PC.',
     },
     {
@@ -180,7 +180,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
         >
           <div className="text-center sm:text-left space-y-1">
             <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              {isBn ? 'সাধারণ জিজ্ঞাসাসমূহ (FAQ)' : 'Frequently Asked Questions'}
+              {isBn ? 'সাধারণ জিজ্ঞাসাসমূহ' : 'Frequently Asked Questions'}
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-400">
               {isBn ? 'YearInvo সম্পর্কে ব্যবসায়ীদের জনপ্রিয় সাধারণ প্রশ্ন ও উত্তর।' : 'Quick answers to common questions about YearInvo features.'}
@@ -239,7 +239,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
           >
             <div className="space-y-2">
               <span className="px-2.5 py-1 rounded-md bg-purple-500/10 text-purple-700 dark:text-purple-300 text-[11px] font-black uppercase tracking-wider">
-                DIRECT HELP DESK
+                {isBn ? 'সরাসরি সাহায্য কেন্দ্র' : 'DIRECT HELP DESK'}
               </span>
               <h3 className="text-xl font-black text-slate-900 dark:text-white">
                 {isBn ? 'সাপোর্ট টিমের সাথে কথা বলুন' : 'Get in Touch with Our Team'}
@@ -258,7 +258,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-bold text-slate-400 uppercase">Email Support</p>
+                  <p className="text-[11px] font-bold text-slate-400 uppercase">{isBn ? 'ইমেইল সাপোর্ট' : 'Email Support'}</p>
                   <p className="text-xs font-bold text-slate-900 dark:text-white">yearinvo@gmail.com</p>
                   <p className="text-[11px] text-slate-500">yearinvo@gmail.com</p>
                 </div>
@@ -274,12 +274,12 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
                     <Mail className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white">Email Us</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Write to yearinvo@gmail.com — we reply by email.</p>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">{isBn ? 'ইমেইল করুন' : 'Email Us'}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{isBn ? 'yearinvo@gmail.com ঠিকানায় লিখুন — আমরা ইমেইলেই উত্তর দিই।' : 'Write to yearinvo@gmail.com — we reply by email.'}</p>
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[11px] font-black uppercase tracking-wider shrink-0">
-                  Email
+                  {isBn ? 'ইমেইল' : 'Email'}
                 </span>
               </a>
             </div>
@@ -345,7 +345,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
               onClick={() => onOpenSignup('free')}
               className="px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-900 font-bold rounded-xl text-sm transition-all shadow-lg cursor-pointer"
             >
-              Start Free
+              {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.03 }}

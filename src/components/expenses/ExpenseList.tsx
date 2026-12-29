@@ -5,7 +5,10 @@ import { ConfirmModal } from '../common/ConfirmModal';
 import { Receipt, Plus, Search, Calendar, FileText, ArrowDown, CreditCard, Banknote, Pencil, Trash2 } from 'lucide-react';
 
 export const ExpenseList: React.FC = () => {
-  const { expenses, addExpense, updateExpense, deleteExpense, metrics, settings, t, formatCurrency, displayCurrencySymbol } = useApp();
+  const { expenses, addExpense, updateExpense, deleteExpense, metrics, settings, t, formatCurrency, displayCurrencySymbol, language } = useApp();
+  const isBn = language === 'bn';
+  const catLabel = (c: string): string => isBn ? ({ Rent: 'ভাড়া', Electricity: 'বিদ্যুৎ', Salary: 'বেতন', Internet: 'ইন্টারনেট', Transport: 'পরিবহন', Marketing: 'বিপণন', Packaging: 'মোড়ক', 'Office Expense': 'অফিসের খরচ', Miscellaneous: 'বিবিধ' } as Record<string, string>)[c] || c : c;
+  const payLabel = (m: string): string => isBn ? ({ Cash: 'নগদ', Bank: 'ব্যাংক', Mobile: 'মোবাইল ব্যাংকিং', bKash: 'বিকাশ', Nagad: 'নগদ মোবাইল ব্যাংকিং', Rocket: 'রকেট', Card: 'কার্ড', 'Bank Transfer': 'ব্যাংক ট্রান্সফার', Cheque: 'চেক', Other: 'অন্যান্য' } as Record<string, string>)[m] || m : m;
   const symbol = displayCurrencySymbol;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -100,7 +103,7 @@ export const ExpenseList: React.FC = () => {
             {t('navExpenses')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Log shop rent, staff salary, electricity bills, internet, and daily office expenditures.
+            {isBn ? 'দোকান ভাড়া, কর্মীদের বেতন, বিদ্যুৎ বিল, ইন্টারনেট ও দৈনন্দিন অফিস খরচ লিখুন।' : 'Log shop rent, staff salary, electricity bills, internet, and daily office expenditures.'}
           </p>
         </div>
 
@@ -109,7 +112,7 @@ export const ExpenseList: React.FC = () => {
           className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md shadow-rose-600/30 transition-all"
         >
           <Plus className="w-4 h-4" />
-          <span>Record New Expense</span>
+          <span>{isBn ? 'নতুন খরচ লিখুন' : 'Record New Expense'}</span>
         </button>
       </div>
 
@@ -122,7 +125,7 @@ export const ExpenseList: React.FC = () => {
           </h3>
         </div>
         <div className="text-right">
-          <span className="text-xs font-semibold text-slate-500 uppercase">Filtered Total</span>
+          <span className="text-xs font-semibold text-slate-500 uppercase">{isBn ? 'ছাঁকনি অনুযায়ী মোট' : 'Filtered Total'}</span>
           <p className="text-lg font-bold text-slate-800 dark:text-slate-100 mt-1">
             {formatCurrency(totalExpenseFiltered)}
           </p>
@@ -137,7 +140,7 @@ export const ExpenseList: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search expense by title or note..."
+            placeholder={isBn ? 'শিরোনাম বা নোট দিয়ে খরচ খুঁজুন...' : 'Search expense by title or note...'}
             className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden text-slate-800 dark:text-slate-100"
           />
         </div>
@@ -147,9 +150,9 @@ export const ExpenseList: React.FC = () => {
           onChange={(e) => setSelectedCategory(e.target.value)}
           className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 w-full md:w-auto"
         >
-          <option value="All">All Categories</option>
+          <option value="All">{isBn ? 'সব ধরনের খরচ' : 'All Categories'}</option>
           {categoriesList.map((cat) => (
-            <option key={cat} value={cat}>{cat}</option>
+            <option key={cat} value={cat}>{catLabel(cat)}</option>
           ))}
         </select>
       </div>
@@ -159,12 +162,12 @@ export const ExpenseList: React.FC = () => {
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-500 font-bold uppercase">
             <tr>
-              <th className="p-4">Date</th>
-              <th className="p-4">Title / Reason</th>
-              <th className="p-4">Category</th>
-              <th className="p-4">Payment Method</th>
-              <th className="p-4 text-right">Amount</th>
-              <th className="p-4 text-right">Actions</th>
+              <th className="p-4">{isBn ? 'তারিখ' : 'Date'}</th>
+              <th className="p-4">{isBn ? 'শিরোনাম / কারণ' : 'Title / Reason'}</th>
+              <th className="p-4">{isBn ? 'খরচের ধরন' : 'Category'}</th>
+              <th className="p-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
+              <th className="p-4 text-right">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+              <th className="p-4 text-right">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
@@ -177,27 +180,27 @@ export const ExpenseList: React.FC = () => {
                 </td>
                 <td className="p-4">
                   <span className="px-2.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 font-bold text-[11px]">
-                    {exp.category}
+                    {catLabel(exp.category)}
                   </span>
                 </td>
-                <td className="p-4 text-slate-600 dark:text-slate-400">{exp.paymentMethod}</td>
+                <td className="p-4 text-slate-600 dark:text-slate-400">{payLabel(exp.paymentMethod)}</td>
                 <td className="p-4 text-right font-black text-rose-600 dark:text-rose-400">
                   − {formatCurrency(exp.amount)}
                 </td>
                 <td className="p-4 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <button aria-label="Edit expense"
+                    <button aria-label={isBn ? 'খরচ বদলান' : 'Edit expense'}
                       type="button"
                       onClick={() => openEditModal(exp)}
-                      title="Edit expense"
+                      title={isBn ? 'খরচ বদলান' : 'Edit expense'}
                       className="text-slate-400 hover:text-indigo-600 transition-colors p-1.5 cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
-                    <button aria-label="Delete expense"
+                    <button aria-label={isBn ? 'খরচ মুছুন' : 'Delete expense'}
                       type="button"
                       onClick={() => setExpenseToDelete(exp)}
-                      title="Delete expense"
+                      title={isBn ? 'খরচ মুছুন' : 'Delete expense'}
                       className="text-slate-400 hover:text-rose-500 transition-colors p-1.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -214,14 +217,14 @@ export const ExpenseList: React.FC = () => {
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
-            <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">{editingExpense ? 'Edit Expense' : 'Record New Business Expense'}</h3>
+            <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">{editingExpense ? (isBn ? 'খরচ বদলান' : 'Edit Expense') : isBn ? 'নতুন ব্যবসায়িক খরচ লিখুন' : 'Record New Business Expense'}</h3>
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Expense Title *</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'খরচের শিরোনাম *' : 'Expense Title *'}</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Shop July Rent Payment"
+                  placeholder={isBn ? 'যেমন: দোকানের জুলাই মাসের ভাড়া পরিশোধ' : 'e.g. Shop July Rent Payment'}
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
@@ -230,20 +233,20 @@ export const ExpenseList: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'খরচের ধরন' : 'Category'}</label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
                     className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
                   >
                     {categoriesList.map((cat) => (
-                      <option key={cat} value={cat}>{cat}</option>
+                      <option key={cat} value={cat}>{catLabel(cat)}</option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Amount ({symbol}) *</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'পরিমাণ' : 'Amount'} ({symbol}) *</label>
                   <input
                     type="number"
                     min="1"
@@ -257,7 +260,7 @@ export const ExpenseList: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Date</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'তারিখ' : 'Date'}</label>
                   <input
                     type="date"
                     value={formData.date}
@@ -267,24 +270,24 @@ export const ExpenseList: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Payment Method</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</label>
                   <select
                     value={formData.paymentMethod}
                     onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value as any })}
                     className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
                   >
-                    <option value="Cash">Cash</option>
-                    <option value="Bank">Bank</option>
-                    <option value="Mobile">Mobile Banking</option>
+                    <option value="Cash">{isBn ? 'নগদ' : 'Cash'}</option>
+                    <option value="Bank">{isBn ? 'ব্যাংক' : 'Bank'}</option>
+                    <option value="Mobile">{isBn ? 'মোবাইল ব্যাংকিং' : 'Mobile Banking'}</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Note (Optional)</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'নোট (ঐচ্ছিক)' : 'Note (Optional)'}</label>
                 <input
                   type="text"
-                  placeholder="Receipt number or notes..."
+                  placeholder={isBn ? 'রসিদ নম্বর বা নোট...' : 'Receipt number or notes...'}
                   value={formData.note}
                   onChange={(e) => setFormData({ ...formData, note: e.target.value })}
                   className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
@@ -314,10 +317,10 @@ export const ExpenseList: React.FC = () => {
       {/* Delete Expense Confirmation Modal */}
       <ConfirmModal
         isOpen={Boolean(expenseToDelete)}
-        title="Delete Expense"
-        message={`Are you sure you want to delete expense "${expenseToDelete?.title}"? This action cannot be undone.`}
-        confirmText="Delete Expense"
-        cancelText="Cancel"
+        title={isBn ? 'খরচ মুছুন' : 'Delete Expense'}
+        message={isBn ? `আপনি কি সত্যিই “${expenseToDelete?.title}” খরচটি মুছে ফেলতে চান? এই কাজটি আর ফেরানো যাবে না।` : `Are you sure you want to delete expense "${expenseToDelete?.title}"? This action cannot be undone.`}
+        confirmText={isBn ? 'খরচ মুছুন' : 'Delete Expense'}
+        cancelText={isBn ? 'বাতিল' : 'Cancel'}
         onConfirm={() => {
           if (expenseToDelete) {
             deleteExpense(expenseToDelete.id);

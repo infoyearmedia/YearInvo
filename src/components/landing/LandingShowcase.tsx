@@ -264,7 +264,7 @@ export const LandingShowcase: React.FC = () => {
                   {row.mock === 'pos' && (
                     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-sm">
                       <div className="flex justify-between text-xs font-bold"><span className="text-slate-900 dark:text-white">{isBn ? 'আজকের বিল' : "Today's Bill"}</span><span className="text-emerald-600">✓ {isBn ? 'পরিশোধিত' : 'PAID'}</span></div>
-                      {[['Polo Shirt', 850], ['Earbuds', 1650], ['Jeans', 1450]].map(([name, price]) => (
+                      {[[isBn ? 'পোলো শার্ট' : 'Polo Shirt', 850], [isBn ? 'ইয়ারবাডস' : 'Earbuds', 1650], [isBn ? 'জিন্স' : 'Jeans', 1450]].map(([name, price]) => (
                         <div key={name as string} className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
                           <span>{name as string}</span><span className="font-bold text-slate-900 dark:text-white">{money(price as number)}</span>
                         </div>
