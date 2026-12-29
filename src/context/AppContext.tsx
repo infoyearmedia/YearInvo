@@ -4571,7 +4571,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       dueAmount,
       changeAmount,
       paymentMethod: saleData.paymentMethod,
-      cashierName: user ? user.ownerName || user.fullName || 'Cashier' : 'Cashier',
+      // Record the actual seller: team member name (matched by email)
+      // when a staff account sells, otherwise the logged-in user.
+      cashierName: (() => {
+        const member = user?.email
+          ? teamMembers.find((m) => m.email?.trim().toLowerCase() === user.email.trim().toLowerCase())
+          : undefined;
+        if (member?.name?.trim()) return member.name.trim();
+        const own = (user?.fullName || user?.ownerName || '').trim();
+        if (own && own !== 'Store Owner' && own !== 'Admin Owner') return own;
+        return user?.email ? user.email.split('@')[0] : 'Cashier';
+      })(),
       date: new Date().toISOString(),
       note: saleData.note || '',
       // Honest sync state (audit 21): PENDING until the queue

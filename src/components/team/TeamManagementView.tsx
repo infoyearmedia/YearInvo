@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   TeamMember,
@@ -204,6 +204,8 @@ export const TeamManagementView: React.FC = () => {
     teamMembers: contextTeamMembers,
     saveTeamMembers: contextSaveTeamMembers,
     devices,
+    sales,
+    formatCurrency,
     approveDevice,
     revokeDevice,
     deleteDevice,
@@ -789,6 +791,36 @@ export const TeamManagementView: React.FC = () => {
   const acceptedInvitesCount = invitations.filter((i) => i.status === 'accepted').length;
   const disabledCount = teamMembers.filter((m) => m.status === 'Disabled').length;
 
+  // Per-member sales summary: match sale.cashierName to member name
+  // (case-insensitive). Unmatched names (incl. owner/generic) get own rows.
+  const memberSales = useMemo(() => {
+    const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const now = new Date(); const todayKey = key(now); const monthKey = todayKey.slice(0,7);
+    type Row = { label: string; sub: string; todayAmt:number; todayCnt:number; monthAmt:number; monthCnt:number; allAmt:number; allCnt:number };
+    const blank = (label:string, sub:string):Row => ({label,sub,todayAmt:0,todayCnt:0,monthAmt:0,monthCnt:0,allAmt:0,allCnt:0});
+    const rows: Row[] = teamMembers.map(m => blank(m.name, `${m.role} • ${m.email}`));
+    const byName = new Map<string, number>(teamMembers.map((m,i)=>[m.name.trim().toLowerCase(), i] as [string, number]));
+    const extra = new Map<string, Row>();
+    for (const sale of sales || []) {
+      const amt = Number(sale.total) || 0;
+      const d = new Date(sale.date); const dk = isNaN(d.getTime()) ? '' : key(d);
+      const cname = (sale.cashierName || '').trim();
+      const idx = byName.get(cname.toLowerCase());
+      let row: Row;
+      if (idx !== undefined) row = rows[idx];
+      else {
+        const generic = !cname || ['staff','cashier','store owner','admin owner'].includes(cname.toLowerCase());
+        const label = generic ? 'মালিক / অন্যান্য (Owner / Other)' : cname;
+        if (!extra.has(label)) extra.set(label, blank(label, generic ? 'নাম মেলেনি এমন বিক্রি' : 'টিম তালিকায় নেই'));
+        row = extra.get(label)!;
+      }
+      row.allAmt += amt; row.allCnt += 1;
+      if (dk === todayKey) { row.todayAmt += amt; row.todayCnt += 1; }
+      if (dk.slice(0,7) === monthKey) { row.monthAmt += amt; row.monthCnt += 1; }
+    }
+    return [...rows, ...extra.values()].sort((a,b)=>b.allAmt-a.allAmt);
+  }, [teamMembers, sales]);
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -893,6 +925,28 @@ export const TeamManagementView: React.FC = () => {
             <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">Disabled Staff</p>
             <p className="text-xl font-bold text-rose-600 dark:text-rose-400 mt-0.5">{disabledCount}</p>
           </div>
+        </div>
+      </div>
+
+      {/* Sales by Team Member */}
+      <div className="glass-card rounded-3xl p-5 sm:p-6">
+        <h2 className="text-base font-black text-slate-900 dark:text-white">কে কত বিক্রি করেছে <span className="text-slate-400 font-bold text-sm">/ Sales by Team Member</span></h2>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">প্রতিটি ইনভয়েসে বিক্রেতার নাম অনুযায়ী হিসাব — আজ, এই মাস ও মোট।</p>
+        <div className="mt-4 space-y-2">
+          {memberSales.length === 0 && <p className="text-xs text-slate-400">এখনো কোনো টিম মেম্বার নেই।</p>}
+          {memberSales.map((r) => (
+            <div key={r.label + r.sub} className="glass-panel rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="min-w-0 sm:w-56 shrink-0">
+                <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{r.label}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{r.sub}</p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 flex-1 text-center">
+                <div><p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">আজ (Today)</p><p className="text-sm font-black text-emerald-500">{formatCurrency(r.todayAmt)}</p><p className="text-[10px] text-slate-400">{r.todayCnt} ইনভয়েস</p></div>
+                <div><p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">এই মাস (This Month)</p><p className="text-sm font-black text-sky-500">{formatCurrency(r.monthAmt)}</p><p className="text-[10px] text-slate-400">{r.monthCnt} ইনভয়েস</p></div>
+                <div><p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">মোট (All Time)</p><p className="text-sm font-black text-[#ff5c01]">{formatCurrency(r.allAmt)}</p><p className="text-[10px] text-slate-400">{r.allCnt} ইনভয়েস</p></div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
