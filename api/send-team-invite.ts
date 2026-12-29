@@ -146,7 +146,7 @@ export default async function handler(req: any, res: any) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'YearInvo <yearinvo@yearmedia.xyz>',
+        from: 'YearInvo <support@yearinvo.store>',
         to: [to],
         subject: `${storeName} — টিমে যোগ দেওয়ার আমন্ত্রণ / Team Invitation`,
         html,
