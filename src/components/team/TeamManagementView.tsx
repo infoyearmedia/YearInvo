@@ -13,6 +13,7 @@ import {
   listTeamMembers,
   removeTeamMember,
   revokeInvitation,
+  sendTeamInviteEmail,
   updateTeamMemberStatus,
   type InvitationListItem,
 } from '../../services/teamInvitations';
@@ -198,6 +199,7 @@ const PERMISSION_GROUPS: {
 export const TeamManagementView: React.FC = () => {
   const {
     user,
+    settings,
     storeOwnerId,
     teamMembers: contextTeamMembers,
     saveTeamMembers: contextSaveTeamMembers,
@@ -231,7 +233,7 @@ export const TeamManagementView: React.FC = () => {
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
-  // Invitations state (Supabase-native; no email is sent — the owner shares a link)
+  // Invitations state (Supabase-native; email via /api/send-team-invite, link as fallback)
   const [invitations, setInvitations] = useState<InvitationListItem[]>([]);
   const [inviteTokens, setInviteTokens] = useState<Record<string, string>>({});
   const [lastInviteLink, setLastInviteLink] = useState<{ email: string; link: string } | null>(null);
@@ -546,7 +548,7 @@ export const TeamManagementView: React.FC = () => {
       return;
     }
 
-    // New Invitation Flow -> Supabase row + shareable link (no email is sent).
+    // New Invitation Flow -> Supabase row + invite email + shareable link fallback.
     setIsSending(true);
     setLastInviteLink(null);
 
@@ -592,7 +594,20 @@ export const TeamManagementView: React.FC = () => {
       const inviteLink = buildInvitationLink(invitation.token);
       setLastInviteLink({ email: cleanEmail, link: inviteLink });
 
-      setFormSuccess(`Invitation created for ${cleanEmail}. Share the link below with them — no email is sent automatically.`);
+      const emailResult = await sendTeamInviteEmail({
+        to: cleanEmail,
+        storeName: settings?.brandName || user?.brandName || 'YearInvo Store',
+        inviterName: ownerName,
+        role: formRole,
+        token: invitation.token,
+      });
+      setFormSuccess(
+        emailResult.sent
+          ? `Invitation email sent to ${cleanEmail}. ইমেইল পাঠানো হয়েছে — চাইলে নিচের লিংকটাও শেয়ার করতে পারেন।`
+          : emailResult.reason === 'email_not_configured'
+            ? `Invitation created for ${cleanEmail}. Email sending is not configured yet, so share the link below with them. ইমেইল সেটআপ হয়নি — নিচের লিংকটি শেয়ার করুন।`
+            : `Invitation created for ${cleanEmail}, but the email could not be sent. Share the link below with them. ইমেইল পাঠানো যায়নি — নিচের লিংকটি শেয়ার করুন।`
+      );
 
       // Refresh invitations list and local team members
       await fetchInvitations();
@@ -628,9 +643,8 @@ export const TeamManagementView: React.FC = () => {
     }
   };
 
-  // "Resend" = show the invitation link again so the owner can share it.
-  // No email is sent — email delivery was part of the dead /api flow.
-  const handleResendInvite = async (invitationId: string, email: string) => {
+  // "Resend" = email the invitation again (link shown/copied as fallback).
+  const handleResendInvite = async (invitationId: string, email: string, role?: string) => {
     const token = inviteTokens[invitationId];
     if (!token) {
       setActionNotice({ type: 'error', message: 'No invitation link found for this invitation. Create a new invitation instead.' });
@@ -640,10 +654,25 @@ export const TeamManagementView: React.FC = () => {
     const link = buildInvitationLink(token);
     setLastInviteLink({ email, link });
     try {
-      await navigator.clipboard.writeText(link);
-      setActionNotice({ type: 'success', message: `Invitation link for ${email} copied — share it with them (no email is sent).` });
-    } catch {
-      setActionNotice({ type: 'success', message: `Invitation link for ${email} is shown below — copy and share it (no email is sent).` });
+      const emailResult = await sendTeamInviteEmail({
+        to: email,
+        storeName: settings?.brandName || user?.brandName || 'YearInvo Store',
+        inviterName: user?.name || 'Store Owner',
+        role: role || 'Team Member',
+        token,
+      });
+      if (emailResult.sent) {
+        setActionNotice({ type: 'success', message: `Invitation email re-sent to ${email}. ইমেইল আবার পাঠানো হয়েছে।` });
+      } else {
+        let copied = false;
+        try { await navigator.clipboard.writeText(link); copied = true; } catch {}
+        setActionNotice({
+          type: 'success',
+          message: emailResult.reason === 'email_not_configured'
+            ? `Email sending is not configured yet. Invitation link for ${email} ${copied ? 'copied' : 'is shown below'} — share it with them. ইমেইল সেটআপ হয়নি — লিংকটি শেয়ার করুন।`
+            : `Email could not be sent. Invitation link for ${email} ${copied ? 'copied' : 'is shown below'} — share it with them. ইমেইল পাঠানো যায়নি — লিংকটি শেয়ার করুন।`,
+        });
+      }
     } finally {
       setResendingId(null);
     }
@@ -776,7 +805,7 @@ export const TeamManagementView: React.FC = () => {
               <span>Team Management</span>
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
-              Invite cashiers, managers, and staff with a single-use invitation link. Share the link yourself — no email is sent automatically.
+              Invite cashiers, managers, and staff — an invitation email is sent automatically, and you can also share the single-use link yourself.
             </p>
           </div>
 
@@ -842,7 +871,7 @@ export const TeamManagementView: React.FC = () => {
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-[11px] text-sky-300/70 mt-1">Share this link with the staff member yourself — no email is sent automatically.</p>
+            <p className="text-[11px] text-sky-300/70 mt-1">You can also share this link with the staff member yourself.</p>
           </div>
         )}
 
@@ -1270,10 +1299,10 @@ export const TeamManagementView: React.FC = () => {
                           <div className="flex items-center justify-end gap-1.5">
                             {(isPending || isExpired) && (
                               <button
-                                onClick={() => handleResendInvite(inv.id, inv.invitedEmail)}
+                                onClick={() => handleResendInvite(inv.id, inv.invitedEmail, inv.role)}
                                 disabled={resendingId === inv.id}
                                 className="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                aria-label="Show / copy the invitation link again (no email is sent)" title="Show / copy the invitation link again (no email is sent)"
+                                aria-label="Resend the invitation email" title="Resend the invitation email"
                               >
                                 {resendingId === inv.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -1354,7 +1383,7 @@ export const TeamManagementView: React.FC = () => {
                 <p className="text-xs text-slate-400 mt-0.5">
                   {editingMember
                     ? 'Update custom permission flags for this staff member.'
-                    : 'A single-use invitation link will be created — share it with your staff member yourself; no email is sent.'}
+                    : 'An invitation email will be sent, and a single-use link will also be created so you can share it yourself.'}
                 </p>
               </div>
               <button aria-label="Close"

@@ -4,10 +4,10 @@ import type { TeamInvitation, TeamMember, TeamPermissions, TeamRole } from '../t
 /**
  * Supabase-native team invitations.
  *
- * Replaces the dead /api/team/* flow (server.ts is never deployed — the
- * Vercel build is static, so every /api fetch returned index.html).
- * No email is sent by this service: the owner shares the invitation link
- * (built by buildInvitationLink) with the staff member manually.
+ * Replaces the dead /api/team/* flow (server.ts is never deployed).
+ * Invitation email goes through the Vercel function
+ * /api/send-team-invite (Resend); the shareable link
+ * (buildInvitationLink) always remains as a fallback.
  *
  * Table: public.team_invitations
  *   id TEXT PK, owner_id TEXT -> users(id), email TEXT, role TEXT,
@@ -82,6 +82,51 @@ export const buildInvitationLink = (token: string): string => {
       ? window.location.origin
       : 'https://yearinvo.store';
   return `${origin}/?token=${encodeURIComponent(token)}`;
+};
+
+export interface SendInviteEmailResult {
+  sent: boolean;
+  /** 'email_not_configured' when RESEND_API_KEY is missing on the server. */
+  reason?: string;
+}
+
+/**
+ * Ask the serverless endpoint to email the invitation. Never throws:
+ * the caller falls back to sharing the link when sent=false.
+ * The emailed link always points at yearinvo.store (the API rejects
+ * any other origin), even when the app runs on the desktop/localhost.
+ */
+export const sendTeamInviteEmail = async (params: {
+  to: string;
+  storeName: string;
+  inviterName: string;
+  role: string;
+  token: string;
+}): Promise<SendInviteEmailResult> => {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const accessToken = data.session?.access_token;
+    if (!accessToken) return { sent: false, reason: 'not_signed_in' };
+    const res = await fetch('/api/send-team-invite', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        to: params.to,
+        storeName: params.storeName,
+        inviterName: params.inviterName,
+        role: params.role,
+        inviteLink: `https://yearinvo.store/?token=${encodeURIComponent(params.token)}`,
+      }),
+    });
+    if (res.ok) return { sent: true };
+    const body = await res.json().catch(() => ({} as any));
+    return { sent: false, reason: body?.error || `http_${res.status}` };
+  } catch {
+    return { sent: false, reason: 'network_error' };
+  }
 };
 
 const emailLocalPart = (email: string): string => {
