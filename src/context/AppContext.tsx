@@ -2693,15 +2693,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } catch (e) {}
 
       if (!authData.session || !sbUser) {
-        // Email confirmation is on: do NOT enter the app
-        // without a real session (audit 17).
+        // Email confirmation required: Supabase created the account
+        // but returned no session. Do NOT enter the app without a
+        // real session (audit 17/H2) — tell the user in Bangla to
+        // confirm from their inbox, then sign in. Signup fields ride
+        // in auth metadata and are persisted on first login.
         setUser(null);
         setIsEmailVerified(false);
         return {
           success: true,
           requiresEmailVerification: true,
           message:
-            'Account created. Please check your email and confirm your account, then sign in.',
+            'ইমেইলে কনফার্মেশন লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স (স্প্যাম ফোল্ডারসহ) চেক করে লিংকে ক্লিক করে অ্যাকাউন্টটি নিশ্চিত করুন, তারপর লগইন করুন।',
         };
       }
 
@@ -4490,20 +4493,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const todayStr = localDateString(new Date(), settings.timeZone || user?.timeZone);
-    const expiredItem = cart.find(
-      (item) => item.product.expiryDate && item.product.expiryDate <= todayStr
+    // Revalidate against CURRENT stock/expiry from the live products
+    // state, never the cart's stale snapshot (audit H8): another sale
+    // or device may have taken the last units after this cart was
+    // built. Duplicate cart lines for one product are aggregated.
+    // Oversell is BLOCKED with a Bangla warning — never clamped.
+    const currentById = new Map<string, Product>(
+      products.map((prod): [string, Product] => [prod.id, prod])
     );
-    if (expiredItem) {
-      alert(`Expired Product (${expiredItem.product.name}). Sale is not allowed.`);
-      throw new Error('This product has expired and cannot be sold.');
-    }
-    const overStockItem = cart.find(
-      (item) => (Number(item.quantity) || 0) > (Number(item.product.currentStock) || 0)
-    );
-    if (overStockItem) {
-      const msg = `Not enough stock for ${overStockItem.product.name} (available ${overStockItem.product.currentStock}).`;
-      alert(msg);
-      throw new Error(msg);
+    const cartQtyById = new Map<string, number>();
+    cart.forEach((item) => {
+      cartQtyById.set(
+        item.product.id,
+        (cartQtyById.get(item.product.id) || 0) + (Number(item.quantity) || 0)
+      );
+    });
+    for (const item of cart) {
+      const current = currentById.get(item.product.id);
+      const expiryDate = current?.expiryDate ?? item.product.expiryDate;
+      if (expiryDate && expiryDate <= todayStr) {
+        const name = current?.name || item.product.name;
+        alert(`মেয়াদোত্তীর্ণ পণ্য (${name}) বিক্রি করা যাবে না।`);
+        throw new Error('This product has expired and cannot be sold.');
+      }
+      const wanted = cartQtyById.get(item.product.id) || 0;
+      const available = current ? Number(current.currentStock) || 0 : 0;
+      if (wanted > available) {
+        const name = current?.name || item.product.name;
+        const msg = `স্টক যথেষ্ট নয়: "${name}"-এর বর্তমান স্টক ${available}টি, কিন্তু কার্টে ${wanted}টি আছে। পরিমাণ কমিয়ে আবার চেষ্টা করুন। বিক্রি বন্ধ করা হয়েছে।`;
+        alert(msg);
+        throw new Error(msg);
+      }
     }
 
     // Line totals honour per-item custom price and discount
@@ -4591,9 +4611,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const changedProducts: Product[] = [];
     const nextProducts = products.map((prod) => {
-      const cartMatch = cart.find((c) => c.product.id === prod.id);
-      if (!cartMatch) return prod;
-      const newStock = Math.max(0, (Number(prod.currentStock) || 0) - (Number(cartMatch.quantity) || 1));
+      const soldQty = cartQtyById.get(prod.id);
+      if (!soldQty) return prod;
+      // Validated above against current stock, so this never goes
+      // negative; no Math.max clamp hiding an oversell (audit H8).
+      const newStock = (Number(prod.currentStock) || 0) - soldQty;
       let newStatus: Product['status'] = 'active';
       if (newStock === 0) newStatus = 'out_of_stock';
       else if (newStock <= (Number(prod.minStockAlert) || 5)) newStatus = 'low';
@@ -6341,36 +6363,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     return map;
   };
-  /** Apply a stock delta (+restore / -deduct) to both catalogs
-   * and persist. Returns false when a deduction exceeds stock. */
-  const applyOnlineStockDelta = async (
-    items: OnlineOrderItem[],
-    sign: 1 | -1,
+  /** Apply signed stock deltas (productId -> +restore / -deduct) to
+   * both catalogs in ONE state update and ONE persist call, computed
+   * from a single snapshot (audit H7: per-item calls closed over
+   * stale products/onlineProducts, so all but the last delta were
+   * lost, and a mid-loop failure double-deducted on retry).
+   * Returns false — applying nothing — when any deduction exceeds
+   * current stock. */
+  const applyOnlineStockDeltaMap = async (
+    deltaByProduct: Map<string, number>,
     currentUserId: string
   ): Promise<boolean> => {
-    const qtyByProduct = aggregateOrderQty(items);
-    if (sign === -1) {
-      for (const [productId, qty] of qtyByProduct) {
-        const online = onlineProducts.find((prod) => prod.id === productId);
-        const pos = products.find((prod) => prod.id === productId);
-        // POS currentStock is the single shared stock truth.
-        const available = pos
-          ? Number(pos.currentStock) || 0
-          : online
-            ? Number(online.stock) || 0
-            : null;
-        if (available !== null && qty > available) return false;
-      }
+    const deltas = new Map(
+      [...deltaByProduct].filter(([, delta]) => delta !== 0)
+    );
+    if (deltas.size === 0) return true;
+    for (const [productId, delta] of deltas) {
+      if (delta >= 0) continue;
+      const online = onlineProducts.find((prod) => prod.id === productId);
+      const pos = products.find((prod) => prod.id === productId);
+      // POS currentStock is the single shared stock truth.
+      const available = pos
+        ? Number(pos.currentStock) || 0
+        : online
+          ? Number(online.stock) || 0
+          : null;
+      if (available !== null && -delta > available) return false;
     }
     const updatedOnlineProducts = onlineProducts.map((prod) => {
-      const qty = qtyByProduct.get(prod.id);
-      if (!qty) return prod;
-      return { ...prod, stock: Math.max(0, (Number(prod.stock) || 0) + sign * qty) };
+      const delta = deltas.get(prod.id);
+      if (!delta) return prod;
+      return { ...prod, stock: Math.max(0, (Number(prod.stock) || 0) + delta) };
     });
     const updatedProducts = products.map((prod) => {
-      const qty = qtyByProduct.get(prod.id);
-      if (!qty) return prod;
-      const newStock = Math.max(0, (Number(prod.currentStock) || 0) + sign * qty);
+      const delta = deltas.get(prod.id);
+      if (!delta) return prod;
+      const newStock = Math.max(0, (Number(prod.currentStock) || 0) + delta);
       return {
         ...prod,
         currentStock: newStock,
@@ -6397,6 +6425,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
     return true;
+  };
+  /** Whole-order stock move: aggregate item quantities, then one
+   * aggregate delta call (create / cancel / reactivate / delete). */
+  const applyOnlineStockDelta = async (
+    items: OnlineOrderItem[],
+    sign: 1 | -1,
+    currentUserId: string
+  ): Promise<boolean> => {
+    const deltaByProduct = new Map<string, number>();
+    aggregateOrderQty(items).forEach((qty, productId) => {
+      deltaByProduct.set(productId, sign * qty);
+    });
+    return applyOnlineStockDeltaMap(deltaByProduct, currentUserId);
   };
   /** Customer order stats follow order lifecycle (+1 / -1). */
   const adjustOnlineCustomerStats = async (order: OnlineOrder, sign: 1 | -1) => {
@@ -6644,34 +6685,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const wasInactive = existing.status === 'Cancelled' || existing.status === 'Returned';
     const isInactive = merged.status === 'Cancelled' || merged.status === 'Returned';
     if (updates.items !== undefined && !wasInactive && !isInactive) {
+      // Aggregate EVERY item's stock delta first, then apply them in
+      // ONE call / ONE persist (audit H7). Quantity up = deduct more
+      // (negative stock delta), quantity down / item removed =
+      // restore (positive). Validation happens for all items before
+      // anything is applied, so a failure changes no stock at all
+      // and a retry cannot double-deduct.
       const before = aggregateOrderQty(existing.items || []);
       const after = aggregateOrderQty(merged.items || []);
-      const deltaItems: OnlineOrderItem[] = [];
-      const ids = new Set([...before.keys(), ...after.keys()]);
-      ids.forEach((productId) => {
-        const delta = (after.get(productId) || 0) - (before.get(productId) || 0);
-        if (delta !== 0) {
-          deltaItems.push({
-            productId,
-            productName: '',
-            buyingPrice: 0,
-            sellingPrice: 0,
-            quantity: Math.abs(delta),
-            total: 0,
-          } as OnlineOrderItem);
-          // sign handled below per item via two passes
-          (deltaItems[deltaItems.length - 1] as any)._sign = delta > 0 ? -1 : 1;
-        }
+      const deltaByProduct = new Map<string, number>();
+      new Set([...before.keys(), ...after.keys()]).forEach((productId) => {
+        const qtyDelta = (after.get(productId) || 0) - (before.get(productId) || 0);
+        if (qtyDelta !== 0) deltaByProduct.set(productId, -qtyDelta);
       });
-      for (const item of deltaItems) {
-        const sign = (item as any)._sign as 1 | -1;
-        delete (item as any)._sign;
-        const ok = await applyOnlineStockDelta([item], sign, currentUserId);
-        if (!ok) {
-          const msg = 'Not enough stock for the updated online order items.';
-          alert(msg);
-          throw new Error(msg);
-        }
+      const ok = await applyOnlineStockDeltaMap(deltaByProduct, currentUserId);
+      if (!ok) {
+        const msg = 'Not enough stock for the updated online order items.';
+        alert(msg);
+        throw new Error(msg);
       }
     }
 

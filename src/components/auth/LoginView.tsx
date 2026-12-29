@@ -81,6 +81,8 @@ export const LoginView: React.FC = () => {
   };
 
   const [error, setError] = useState('');
+  // Non-error notice (e.g. email-confirmation link sent after signup).
+  const [notice, setNotice] = useState('');
 
   // Email OTP code login state (Supabase built-in OTP)
   const [otpMode, setOtpMode] = useState(false);
@@ -208,6 +210,15 @@ export const LoginView: React.FC = () => {
 
     if (!res.success) {
       setError(res.message || 'Failed to create account.');
+    } else if (res.requiresEmailVerification) {
+      // Email confirmation is on: account created but no session yet.
+      // Show the Bangla confirmation notice and move to the login
+      // form so the user knows to confirm from their inbox first.
+      setNotice(
+        res.message ||
+          'ইমেইলে কনফার্মেশন লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স চেক করে লিংকে ক্লিক করে অ্যাকাউন্টটি নিশ্চিত করুন, তারপর লগইন করুন।'
+      );
+      setMode('login');
     }
   };
 
@@ -260,6 +271,12 @@ export const LoginView: React.FC = () => {
                 {error && (
                   <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium">
                     {error}
+                  </div>
+                )}
+
+                {notice && (
+                  <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                    {notice}
                   </div>
                 )}
 

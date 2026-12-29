@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { SUPPORTED_LANGUAGE_CURRENCY_PAIRS } from '../../config/languageCurrency';
 import { Settings, Save, Shield, Download, Upload, Store, DollarSign, Receipt, Users, Trash2, ShoppingBag, Truck, Lock, Crown, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { SettingsQuickNav } from './SettingsQuickNav';
+import { TwoFactorSettings } from './TwoFactorSettings';
 import { isOnlineBusinessEligible, defaultOnlineBusinessSettings } from '../../types';
 import { OnlineUpgradeModal } from '../online/OnlineUpgradeModal';
 
@@ -616,6 +617,10 @@ export const SettingsView: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Optional 2FA (Supabase MFA TOTP) — outside the settings form
+          so its code field never submits store settings. */}
+      <TwoFactorSettings isBn={isBn} userEmail={user?.email} />
 
       {/* Online Business Upgrade Modal */}
       {showUpgradeModal && (

@@ -14,8 +14,13 @@
  * Compatible across Web, Desktop (Electron/PWA), and Mobile (PWA/Capacitor/WebView).
  */
 
+import { mergeQueuedCollectionOp, mergeTombstones, Tombstone } from './syncMerge';
+
+export type { Tombstone };
+
 const DB_NAME = 'YearInvo_OfflineDB';
-const DB_VERSION = 4;
+// v5 adds the 'tombstones' store (audit H5/H6 deletion markers).
+const DB_VERSION = 5;
 
 export interface SyncQueueItem {
   opId: string;
@@ -48,6 +53,10 @@ export interface SyncQueueItem {
     | 'DELETE_ONLINE_PRODUCT'
     | 'COLLECTION_SAVE';
   localTimestamp: string;
+  /** Monotonic FIFO sort key: localTimestamp + per-session
+   *  sequence, so ops enqueued in the same millisecond still
+   *  replay in enqueue order (audit H6). */
+  sortKey?: string;
   payload: any;
   syncStatus: 'PENDING_SYNC' | 'SYNCING' | 'SYNCED' | 'FAILED';
   retryCount: number;
@@ -115,6 +124,7 @@ class OfflineDatabase {
             'onlineSettings',
             'syncQueue',
             'syncMetadata',
+            'tombstones',
           ];
 
           for (const storeName of storeNames) {
@@ -126,6 +136,9 @@ class OfflineDatabase {
                 qStore.createIndex('localTimestamp', 'localTimestamp', { unique: false });
               } else if (storeName === 'syncMetadata') {
                 db.createObjectStore('syncMetadata', { keyPath: 'userId' });
+              } else if (storeName === 'tombstones') {
+                const tStore = db.createObjectStore('tombstones', { keyPath: 'storeKey' });
+                tStore.createIndex('userId', 'userId', { unique: false });
               } else {
                 const store = db.createObjectStore(storeName, { keyPath: 'storeKey' });
                 store.createIndex('userId', 'userId', { unique: false });
@@ -256,30 +269,87 @@ class OfflineDatabase {
 
 
   /**
-   * Enqueue a whole-collection save, replacing any pending op for
-   * the same user+collection+kind: only the latest snapshot needs
-   * to sync. knownIds (ids known to exist in the cloud, used for
-   * delete-diff) are UNIONED across replaced ops so an offline
-   * deletion is never lost when a later snapshot replaces an
-   * earlier queued one.
+   * Enqueue a collection/record save (audit H4).
+   *
+   * Record batches (kind 'records', e.g. one purchase) are
+   * NEVER deduped: each batch is its own FIFO op, so two
+   * offline purchases cannot replace each other and silently
+   * lose the first. Whole-collection snapshots (kind
+   * 'collection') coalesce with pending snapshots of the same
+   * collection by UNIONING records per id (see syncMerge), so
+   * no record from an earlier queued snapshot is dropped, and
+   * knownIds/deletedIds/tombstones union so an offline
+   * deletion is never lost either. The merged op takes the
+   * new op's place at the end of the queue (FIFO).
    */
   async replaceCollectionOperation(item: SyncQueueItem): Promise<void> {
     const pending = await this.getPendingOperations(item.userId);
-    const same = pending.filter(
-      (op) =>
-        op.operationType === 'COLLECTION_SAVE' &&
-        op.payload?.collectionKey === item.payload?.collectionKey &&
-        op.payload?.kind === item.payload?.kind
-    );
-    if (same.length) {
-      const known = new Set<string>(item.payload?.knownIds || []);
-      for (const op of same) {
-        (op.payload?.knownIds || []).forEach((id: string) => known.add(String(id)));
-        await this.removeOperation(op.opId);
-      }
-      item.payload = { ...item.payload, knownIds: [...known] };
+    const { removeOpIds, opToEnqueue } = mergeQueuedCollectionOp(pending, item);
+    for (const opId of removeOpIds) {
+      await this.removeOperation(opId);
     }
-    await this.enqueueOperation(item);
+    await this.enqueueOperation(opToEnqueue);
+  }
+
+  /**
+   * Record deletion tombstones locally (audit H5/H6). Written
+   * at deletion time, before/regardless of cloud sync, so a
+   * queued CREATE_SALE retry on this device can never
+   * resurrect a voided sale. Cloud copies live in
+   * store_records '__tombstones' (see supabaseDbService).
+   */
+  async putTombstones(userId: string, tombstones: Tombstone[]): Promise<void> {
+    if (!userId || !tombstones.length) return;
+    const merged = mergeTombstones([await this.getTombstones(userId), tombstones]);
+    try {
+      const db = await this.openDB();
+      await new Promise<void>((resolve) => {
+        try {
+          const tx = db.transaction('tombstones', 'readwrite');
+          const store = tx.objectStore('tombstones');
+          const req = store.put({
+            storeKey: `${userId}_tombstones`,
+            userId,
+            items: merged,
+            updatedAt: new Date().toISOString(),
+          });
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    } catch (err) {
+      try {
+        localStorage.setItem(`biz_tombstones_${userId}`, JSON.stringify(merged));
+      } catch (e) {}
+    }
+  }
+
+  async getTombstones(userId: string): Promise<Tombstone[]> {
+    if (!userId) return [];
+    try {
+      const db = await this.openDB();
+      const items = await new Promise<Tombstone[] | null>((resolve) => {
+        try {
+          const tx = db.transaction('tombstones', 'readonly');
+          const store = tx.objectStore('tombstones');
+          const req = store.get(`${userId}_tombstones`);
+          req.onsuccess = () =>
+            resolve(Array.isArray(req.result?.items) ? req.result.items : null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+      if (items) return items;
+    } catch (err) {}
+    try {
+      const fallback = localStorage.getItem(`biz_tombstones_${userId}`);
+      return fallback ? JSON.parse(fallback) : [];
+    } catch (e) {
+      return [];
+    }
   }
 
   /**
@@ -298,7 +368,11 @@ class OfflineDatabase {
             const allItems: SyncQueueItem[] = req.result || [];
             const userPending = allItems
               .filter((item) => item.userId === userId && (item.syncStatus === 'PENDING_SYNC' || item.syncStatus === 'FAILED' || item.syncStatus === 'SYNCING'))
-              .sort((a, b) => new Date(a.localTimestamp).getTime() - new Date(b.localTimestamp).getTime());
+              .sort((a, b) =>
+                String(a.sortKey || a.localTimestamp).localeCompare(
+                  String(b.sortKey || b.localTimestamp)
+                )
+              );
             resolve(userPending);
           };
           req.onerror = () => resolve([]);
@@ -309,7 +383,20 @@ class OfflineDatabase {
     } catch (err) {
       try {
         const saved = localStorage.getItem(`biz_sync_queue_${userId}`);
-        return saved ? JSON.parse(saved) : [];
+        const list: SyncQueueItem[] = saved ? JSON.parse(saved) : [];
+        return list
+          .filter(
+            (item) =>
+              item.userId === userId &&
+              (item.syncStatus === 'PENDING_SYNC' ||
+                item.syncStatus === 'FAILED' ||
+                item.syncStatus === 'SYNCING')
+          )
+          .sort((a, b) =>
+            String(a.sortKey || a.localTimestamp).localeCompare(
+              String(b.sortKey || b.localTimestamp)
+            )
+          );
       } catch (e) {
         return [];
       }

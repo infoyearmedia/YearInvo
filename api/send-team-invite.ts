@@ -36,6 +36,65 @@ const escapeHtml = (value: string): string =>
 const clean = (value: unknown, max = 200): string =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 
+/**
+ * Per-user rate limit (audit Medium 6): a logged-in user must not be
+ * able to spray YearInvo-branded mail at arbitrary addresses.
+ * Caps: 10 invites per user per hour, 30 per user per day, and no
+ * more than 3 invites to the same recipient per user per day.
+ *
+ * Serverless caveat: this is in-memory state on a single function
+ * instance. Vercel may run several instances and recycles them, so
+ * the effective cap is per-instance and resets on cold start — a
+ * basic abuse brake, not a hard guarantee. A durable limit needs a
+ * shared store (e.g. a Supabase table / Upstash) checked here.
+ */
+const RATE_LIMITS = [
+  { windowMs: 60 * 60 * 1000, max: 10 }, // per user per hour
+  { windowMs: 24 * 60 * 60 * 1000, max: 30 }, // per user per day
+];
+const RECIPIENT_DAILY_MAX = 3;
+const sendLog = new Map<string, number[]>(); // userId -> send timestamps
+const recipientLog = new Map<string, number[]>(); // `${userId}:${to}` -> timestamps
+
+function prune(map: Map<string, number[]>, key: string, cutoff: number): number[] {
+  const kept = (map.get(key) || []).filter((t) => t > cutoff);
+  if (kept.length) map.set(key, kept);
+  else map.delete(key);
+  return kept;
+}
+
+/** Returns seconds to wait, or 0 when the send is allowed. Records
+ * nothing — call recordInviteSend only after a successful send, so
+ * failed sends do not burn the quota. */
+function inviteRateLimitRetryAfter(userId: string, to: string): number {
+  const now = Date.now();
+  const dayAgo = now - 24 * 60 * 60 * 1000;
+  const userSends = prune(sendLog, userId, dayAgo);
+  for (const { windowMs, max } of RATE_LIMITS) {
+    const inWindow = userSends.filter((t) => t > now - windowMs);
+    if (inWindow.length >= max) {
+      return Math.max(1, Math.ceil((inWindow[0] + windowMs - now) / 1000));
+    }
+  }
+  const recipientSends = prune(recipientLog, `${userId}:${to}`, dayAgo);
+  if (recipientSends.length >= RECIPIENT_DAILY_MAX) {
+    return Math.max(1, Math.ceil((recipientSends[0] + 24 * 60 * 60 * 1000 - now) / 1000));
+  }
+  // Opportunistic cleanup so the maps cannot grow without bound.
+  if (sendLog.size > 1000) {
+    for (const key of [...sendLog.keys()]) prune(sendLog, key, dayAgo);
+    for (const key of [...recipientLog.keys()]) prune(recipientLog, key, dayAgo);
+  }
+  return 0;
+}
+
+function recordInviteSend(userId: string, to: string): void {
+  const now = Date.now();
+  sendLog.set(userId, [...(sendLog.get(userId) || []), now]);
+  const key = `${userId}:${to}`;
+  recipientLog.set(key, [...(recipientLog.get(key) || []), now]);
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -85,6 +144,12 @@ export default async function handler(req: any, res: any) {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) {
     return res.status(501).json({ error: 'email_not_configured' });
+  }
+
+  const retryAfter = inviteRateLimitRetryAfter(String(caller.id), to);
+  if (retryAfter > 0) {
+    res.setHeader('Retry-After', String(retryAfter));
+    return res.status(429).json({ error: 'rate_limited', retryAfterSeconds: retryAfter });
   }
 
   const safeStore = escapeHtml(storeName);
@@ -159,6 +224,7 @@ export default async function handler(req: any, res: any) {
       return res.status(502).json({ error: 'email_send_failed' });
     }
     const sent = await sendRes.json().catch(() => ({}));
+    recordInviteSend(String(caller.id), to);
     return res.status(200).json({ ok: true, id: sent?.id || null });
   } catch (err) {
     console.error('[send-team-invite] send failed', err);

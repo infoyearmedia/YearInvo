@@ -529,9 +529,46 @@ export const PayrollView: React.FC = () => {
   );
   const remainingDue = Math.max(0, calculatedNetSalary - previouslyPaid - payingNowClamped);
 
+  // Double-payment guard (audit Medium 8): another payment record for
+  // the same employee + period, excluding the record being edited.
+  const duplicatePeriodPayments = selectedEmployeeForPay
+    ? payrollPayments.filter(
+        (pay) =>
+          pay.employeeId === selectedEmployeeForPay.id &&
+          pay.period === payPeriod &&
+          pay.id !== existingPaymentRecord?.id
+      )
+    : [];
+  const duplicatePeriodPaidTotal = duplicatePeriodPayments.reduce(
+    (sum, pay) => sum + (Number(pay.paidAmount) || 0),
+    0
+  );
+
   const handleProcessPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEmployeeForPay || isProcessingPayment) return;
+    if (duplicatePeriodPayments.length > 0) {
+      const isBn = language === 'bn';
+      if ((selectedEmployeeForPay.salaryType || 'Monthly') === 'Monthly') {
+        // One salary record per employee per month: a second record is
+        // almost always an accidental double payment. Top-ups belong
+        // on the existing record (edit it — it tracks remaining due).
+        alert(
+          isBn
+            ? `সতর্কতা: ${selectedEmployeeForPay.fullName}-এর ${payPeriod} মাসের বেতন ইতিমধ্যে দেওয়া হয়েছে (${formatMoney(duplicatePeriodPaidTotal)})। একই মাসে দ্বিতীয়বার বেতন দেওয়া বন্ধ করা হয়েছে। বাকি টাকা দিতে হলে আগের পেমেন্টটি এডিট করুন।`
+            : `Blocked: ${selectedEmployeeForPay.fullName} already has a salary payment for ${payPeriod} (${formatMoney(duplicatePeriodPaidTotal)} paid). A second monthly payment would double-pay them. Edit the existing payment instead to pay any remaining amount.`
+        );
+        return;
+      }
+      // Weekly/daily/hourly staff may legitimately be paid more than
+      // once in a month — warn and require explicit confirmation.
+      const proceed = confirm(
+        isBn
+          ? `সতর্কতা: ${selectedEmployeeForPay.fullName}-এর ${payPeriod} মাসে ইতিমধ্যে ${duplicatePeriodPayments.length}টি পেমেন্ট আছে (মোট ${formatMoney(duplicatePeriodPaidTotal)})। এটি কি সত্যিই আলাদা আরেকটি পেমেন্ট?`
+          : `Warning: ${selectedEmployeeForPay.fullName} already has ${duplicatePeriodPayments.length} payment(s) in ${payPeriod} totalling ${formatMoney(duplicatePeriodPaidTotal)}. Is this really a separate additional payment?`
+      );
+      if (!proceed) return;
+    }
     setIsProcessingPayment(true);
     try {
 
@@ -1708,6 +1745,16 @@ export const PayrollView: React.FC = () => {
 
             <form onSubmit={handleProcessPayment}>
               <div className="p-6 max-h-[65vh] overflow-y-auto custom-scrollbar space-y-4">
+                {duplicatePeriodPayments.length > 0 && (
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs font-medium flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      {language === 'bn'
+                        ? `এই কর্মচারীর ${payPeriod} মাসের পেমেন্ট ইতিমধ্যে আছে (মোট দেওয়া ${formatMoney(duplicatePeriodPaidTotal)})।${(selectedEmployeeForPay.salaryType || 'Monthly') === 'Monthly' ? ' মাসিক বেতন একই মাসে দ্বিতীয়বার দেওয়া যাবে না — আগের পেমেন্টটি এডিট করুন।' : ' সেভ করার আগে নিশ্চিত করা হবে।'}`
+                        : `This employee already has a payment for ${payPeriod} (${formatMoney(duplicatePeriodPaidTotal)} paid).${(selectedEmployeeForPay.salaryType || 'Monthly') === 'Monthly' ? ' A second monthly payment is blocked — edit the existing payment instead.' : ' You will be asked to confirm before saving.'}`}
+                    </span>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">

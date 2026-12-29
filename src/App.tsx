@@ -8,6 +8,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { MobileNav } from './components/layout/MobileNav';
 
 import { BusinessTypeSetupModal } from './components/common/BusinessTypeSetupModal';
+import { MfaGate } from './components/auth/MfaGate';
 import { PremiumFeatureGuard } from './components/common/PremiumFeatureGuard';
 import { ShoppingCart, BookOpen, QrCode, ShieldCheck, ShieldAlert, Banknote, RefreshCw, Award, Activity } from 'lucide-react';
 
@@ -74,7 +75,7 @@ const MainLayout: React.FC = () => {
     authChecked?: boolean;
     currentUser?: ReturnType<typeof useApp>['user'];
   };
-  const { activeTab, setActiveTab, theme, settings, isDemoMode, exitDemoMode, accountBlocked, clearAccountBlocked, passwordRecoveryRequired } = ctx;
+  const { activeTab, setActiveTab, theme, settings, isDemoMode, exitDemoMode, accountBlocked, clearAccountBlocked, passwordRecoveryRequired, language, logout } = ctx;
   // Auth gate (audit 18): once the context reports authChecked/currentUser,
   // trust only the server-verified user; until then fall back to `user`.
   const user = ctx.currentUser ?? ctx.user;
@@ -477,7 +478,11 @@ const MainLayout: React.FC = () => {
     }
   };
 
+  // 2FA step-up: a signed-in user with a verified TOTP factor must
+  // prove it (aal1 -> aal2) before the app shows, whichever sign-in
+  // method they used. Optional for everyone; demo mode skips it.
   return (
+    <MfaGate enabled={!isDemoMode} userId={user.id} isBn={language === 'bn'} onSignOut={logout}>
     <div className={`h-screen overflow-hidden font-sans ${theme === 'dark' ? 'dark bg-[#0b0f19] text-slate-200' : 'bg-[#e9e7e0] text-slate-900'} bg-grid-pattern antialiased flex flex-col relative`}>
       {/* Subtle Ambient Radial Highlights */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[350px] bg-gradient-to-b from-orange-500/5 via-amber-500/3 to-transparent blur-3xl rounded-full" />
@@ -563,6 +568,7 @@ const MainLayout: React.FC = () => {
       {/* Mobile Bottom Navigation */}
       <MobileNav onOpenSidebar={() => setIsSidebarOpen(true)} />
     </div>
+    </MfaGate>
   );
 };
 

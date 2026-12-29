@@ -1,4 +1,5 @@
 import { supabase, PLATFORM_OWNER_EMAIL, isPlatformOwnerEmail } from '../lib/supabase';
+import { Tombstone } from './syncMerge';
 import {
   Product,
   Sale,
@@ -207,6 +208,68 @@ export async function listSupabaseRowIds(
 
 const meta = (row: any): Record<string, any> =>
   row?.metadata && typeof row.metadata === 'object' ? row.metadata : {};
+
+/**
+ * Per-record update timestamp (audit H5). The sync layer stamps
+ * `updatedAt` at edit/queue time; savers must persist THAT time
+ * (not save/replay time) so a stale snapshot or queued retry
+ * never looks newer than edits made after it. Records without
+ * a valid stamp (legacy data) fall back to now on write, and
+ * getters expose the row's updated_at so merges can compare.
+ */
+const recordUpdatedAt = (record: any): string => {
+  const value = record?.updatedAt;
+  const ms = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : new Date().toISOString();
+};
+
+const attachUpdatedAt = (item: any, row: any): any => {
+  const ts = row?.updated_at || meta(row).updatedAt;
+  if (item && typeof item === 'object' && ts && !item.updatedAt) item.updatedAt = ts;
+  return item;
+};
+
+/**
+ * Cloud updated_at (ms) for one mapped-table row, or null when
+ * the row does not exist. Throws on real errors so callers can
+ * classify permission / missing-table / network failures.
+ * Used to stop a queued CREATE_SALE / CREATE_PURCHASE retry
+ * from overwriting a newer cloud copy (audit H6).
+ */
+export async function fetchMappedRecordTs(
+  table: string,
+  ownerId: string,
+  recordId: string
+): Promise<number | null> {
+  let { data, error }: { data: any; error: any } = await supabase
+    .from(table)
+    .select('updated_at, metadata')
+    .eq('id', recordId)
+    .eq('user_id', ownerId)
+    .maybeSingle();
+  if (error && isMissingColumnError(error)) {
+    // Pre-migration table without metadata: retry with just
+    // updated_at; if even that is missing, report ts 0 so the
+    // caller proceeds with the write as before.
+    const retry = await supabase
+      .from(table)
+      .select('updated_at')
+      .eq('id', recordId)
+      .eq('user_id', ownerId)
+      .maybeSingle();
+    if (retry.error && isMissingColumnError(retry.error)) return 0;
+    data = retry.data;
+    error = retry.error;
+  }
+  if (error) {
+    throw Object.assign(new Error(error.message || `Could not read ${table}`), {
+      code: error.code,
+    });
+  }
+  if (!data) return null;
+  const ms = Date.parse(data.updated_at || meta(data).updatedAt || '');
+  return Number.isFinite(ms) && ms > 0 ? ms : 0;
+}
 
 // ==================== USER & SETTINGS ====================
 
@@ -525,7 +588,7 @@ export async function getSupabaseCategories(userId: string): Promise<Category[]>
     name: row.name,
     description: row.description || meta(row).description || '',
     productCount: Number(row.product_count ?? meta(row).productCount) || 0,
-  }));
+  })).map((item: any, idx: number) => attachUpdatedAt(item, data[idx]));
 }
 
 export async function saveSupabaseCategory(userId: string, category: Category): Promise<boolean> {
@@ -533,8 +596,8 @@ export async function saveSupabaseCategory(userId: string, category: Category): 
     id: category.id,
     user_id: userId,
     name: category.name,
-    metadata: { description: category.description || '', productCount: category.productCount || 0 },
-    updated_at: new Date().toISOString(),
+    metadata: { updatedAt: recordUpdatedAt(category), description: category.description || '', productCount: category.productCount || 0 },
+    updated_at: recordUpdatedAt(category),
   });
 }
 
@@ -584,7 +647,7 @@ export async function getSupabaseProducts(userId: string): Promise<Product[]> {
       status,
       createdAt: row.created_at || new Date().toISOString(),
     };
-  });
+  }).map((item: any, idx: number) => attachUpdatedAt(item, data[idx]));
 }
 
 export async function saveSupabaseProduct(userId: string, product: Product): Promise<boolean> {
@@ -604,12 +667,12 @@ export async function saveSupabaseProduct(userId: string, product: Product): Pro
     min_stock: product.minStockAlert ?? (product as any).minStock ?? 5,
     image_url: product.imageUrl || '',
     notes: product.description || (product as any).notes || '',
-    metadata: {
+    metadata: { updatedAt: recordUpdatedAt(product),
       brand: product.brand || '',
       expiryDate: product.expiryDate || null,
       status: product.status || 'active',
     },
-    updated_at: new Date().toISOString(),
+    updated_at: recordUpdatedAt(product),
   });
 }
 
@@ -697,7 +760,7 @@ export async function getSupabaseSales(userId: string): Promise<Sale[]> {
       syncStatus: 'SYNCED' as const,
       opId: meta(row).opId,
     };
-  });
+  }).map((item: any, idx: number) => attachUpdatedAt(item, data[idx]));
 }
 
 export async function saveSupabaseSale(userId: string, sale: Sale): Promise<boolean> {
@@ -721,13 +784,13 @@ export async function saveSupabaseSale(userId: string, sale: Sale): Promise<bool
     cashier_name: sale.cashierName || 'Staff',
     notes: sale.note || '',
     created_at: sale.date || new Date().toISOString(),
-    metadata: {
+    metadata: { updatedAt: recordUpdatedAt(sale),
       changeAmount: sale.changeAmount || 0,
       paymentMethod: sale.paymentMethod || 'Cash',
       date: sale.date || null,
       opId: sale.opId || null,
     },
-    updated_at: new Date().toISOString(),
+    updated_at: recordUpdatedAt(sale),
   });
 }
 
@@ -769,7 +832,7 @@ export async function getSupabaseCustomers(userId: string): Promise<Customer[]> 
       orderCount: Number(m.orderCount) || 0,
       createdAt: row.created_at || new Date().toISOString(),
     };
-  });
+  }).map((item: any, idx: number) => attachUpdatedAt(item, data[idx]));
 }
 
 export async function saveSupabaseCustomer(userId: string, customer: Customer): Promise<boolean> {
@@ -783,7 +846,7 @@ export async function saveSupabaseCustomer(userId: string, customer: Customer): 
     total_purchases: customer.totalSpent ?? (customer as any).totalPurchases ?? 0,
     total_due: customer.dueAmount ?? (customer as any).totalDue ?? 0,
     loyalty_points: customer.loyaltyPoints || 0,
-    metadata: {
+    metadata: { updatedAt: recordUpdatedAt(customer),
       lifetimePurchasesCount: customer.lifetimePurchasesCount || 0,
       loyaltyPoints: customer.loyaltyPoints || 0,
       totalPointsEarned: customer.totalPointsEarned || 0,
@@ -794,7 +857,7 @@ export async function saveSupabaseCustomer(userId: string, customer: Customer): 
       lastPurchaseDate: customer.lastPurchaseDate || null,
       orderCount: customer.orderCount || 0,
     },
-    updated_at: new Date().toISOString(),
+    updated_at: recordUpdatedAt(customer),
   });
 }
 
@@ -825,7 +888,7 @@ export async function getSupabaseSuppliers(userId: string): Promise<Supplier[]> 
     dueAmount: Number(row.total_due) || 0,
     totalPurchasesCount: Number(meta(row).totalPurchasesCount ?? row.total_supplied) || 0,
     createdAt: row.created_at || new Date().toISOString(),
-  }));
+  })).map((item: any, idx: number) => attachUpdatedAt(item, data[idx]));
 }
 
 export async function saveSupabaseSupplier(userId: string, supplier: Supplier): Promise<boolean> {
@@ -839,8 +902,8 @@ export async function saveSupabaseSupplier(userId: string, supplier: Supplier): 
     address: supplier.address || '',
     total_due: supplier.dueAmount || 0,
     total_supplied: supplier.totalPurchasesCount || 0,
-    metadata: { totalPurchasesCount: supplier.totalPurchasesCount || 0 },
-    updated_at: new Date().toISOString(),
+    metadata: { updatedAt: recordUpdatedAt(supplier), totalPurchasesCount: supplier.totalPurchasesCount || 0 },
+    updated_at: recordUpdatedAt(supplier),
   });
 }
 
@@ -876,7 +939,7 @@ export async function getSupabaseExpenses(userId: string): Promise<Expense[]> {
       attachmentName: m.attachmentName,
       expenseReferenceId: m.expenseReferenceId,
     } as Expense;
-  });
+  }).map((item: any, idx: number) => attachUpdatedAt(item, data[idx]));
 }
 
 export async function saveSupabaseExpense(userId: string, expense: Expense): Promise<boolean> {
@@ -889,7 +952,7 @@ export async function saveSupabaseExpense(userId: string, expense: Expense): Pro
     payment_method: expense.paymentMethod || 'cash',
     date: expense.date || new Date().toISOString(),
     note: expense.note || expense.description || '',
-    metadata: {
+    metadata: { updatedAt: recordUpdatedAt(expense),
       currency: expense.currency || null,
       paymentMethod: expense.paymentMethod || 'Cash',
       date: expense.date || null,
@@ -897,7 +960,7 @@ export async function saveSupabaseExpense(userId: string, expense: Expense): Pro
       attachmentName: expense.attachmentName || null,
       expenseReferenceId: expense.expenseReferenceId || null,
     },
-    updated_at: new Date().toISOString(),
+    updated_at: recordUpdatedAt(expense),
   });
 }
 
@@ -931,7 +994,7 @@ export async function getSupabasePurchases(userId: string): Promise<Purchase[]> 
     date: meta(row).date || row.created_at || new Date().toISOString(),
     note: row.note || meta(row).note || '',
     opId: meta(row).opId,
-  } as Purchase));
+  } as Purchase)).map((item: any, idx: number) => attachUpdatedAt(item, data[idx]));
 }
 
 export async function saveSupabasePurchase(userId: string, purchase: Purchase): Promise<boolean> {
@@ -948,13 +1011,13 @@ export async function saveSupabasePurchase(userId: string, purchase: Purchase): 
     payment_method: purchase.paymentMethod || 'cash',
     note: purchase.note || '',
     created_at: purchase.date || new Date().toISOString(),
-    metadata: {
+    metadata: { updatedAt: recordUpdatedAt(purchase),
       note: purchase.note || '',
       paymentMethod: purchase.paymentMethod || 'Cash',
       date: purchase.date || null,
       opId: (purchase as any).opId || null,
     },
-    updated_at: new Date().toISOString(),
+    updated_at: recordUpdatedAt(purchase),
   });
 }
 
@@ -1020,7 +1083,7 @@ export async function getSupabaseOnlineOrders(userId: string): Promise<OnlineOrd
       returnCourierCost: m.returnCourierCost,
       totalReturnLoss: m.totalReturnLoss,
       createdAt: row.created_at || new Date().toISOString(),
-      updatedAt: row.updated_at || new Date().toISOString(),
+      updatedAt: row.updated_at || m.updatedAt || row.created_at || '',
       confirmedAt: m.confirmedAt,
       packagedAt: m.packagedAt,
       shippedAt: m.shippedAt,
@@ -1058,8 +1121,8 @@ export async function saveSupabaseOnlineOrder(userId: string, order: OnlineOrder
     tracking_code: order.trackingNumber || '',
     courier_name: order.courierName || '',
     notes: order.notes || '',
-    metadata: rest,
-    updated_at: new Date().toISOString(),
+    metadata: { ...rest, updatedAt: recordUpdatedAt(order) },
+    updated_at: recordUpdatedAt(order),
   });
 }
 
@@ -1090,7 +1153,7 @@ export async function fetchStoreCollection(
     () =>
       supabase
         .from('store_records')
-        .select('record_id, data')
+        .select('record_id, data, updated_at')
         .eq('owner_id', ownerId)
         .eq('collection', collection)
         .order('record_id', { ascending: true }),
@@ -1098,7 +1161,11 @@ export async function fetchStoreCollection(
   );
   const items = rows
     .filter((r: any) => r.record_id !== '__meta' && r.record_id !== '__singleton')
-    .map((r: any) => r.data);
+    .map((r: any) =>
+      r.data && typeof r.data === 'object' && !r.data.updatedAt && r.updated_at
+        ? { ...r.data, updatedAt: r.updated_at }
+        : r.data
+    );
   const singletonRow = rows.find((r: any) => r.record_id === '__singleton');
   return {
     items,
@@ -1128,7 +1195,7 @@ export async function saveStoreCollection(
       collection,
       record_id: String(item.id),
       data: item,
-      updated_at: now,
+      updated_at: recordUpdatedAt(item),
     }));
   rows.push({
     owner_id: ownerId,
@@ -1180,7 +1247,7 @@ export async function saveSingleStoreRecord(
     collection,
     record_id: String(record.id),
     data: record,
-    updated_at: new Date().toISOString(),
+    updated_at: recordUpdatedAt(record),
   });
   if (error) {
     if (isMissingTableError(error)) throw error;
@@ -1189,6 +1256,66 @@ export async function saveSingleStoreRecord(
     return false;
   }
   return true;
+}
+
+/** Delete specific store_records rows (no __meta rewrite). */
+export async function deleteStoreRecords(
+  ownerId: string,
+  collection: string,
+  recordIds: string[]
+): Promise<boolean> {
+  for (let i = 0; i < recordIds.length; i += 200) {
+    const { error } = await supabase
+      .from('store_records')
+      .delete()
+      .eq('owner_id', ownerId)
+      .eq('collection', collection)
+      .in('record_id', recordIds.slice(i, i + 200));
+    if (error) {
+      if (isMissingTableError(error)) throw error;
+      throwIfPermissionDenied(error);
+      console.warn(`[Supabase DB] Error deleting store_records/${collection}:`, error.message);
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Deletion tombstones in the cloud (audit H5/H6), stored as
+ * store_records collection '__tombstones', one row per deleted
+ * record. Owner/platform pass RLS; team members may be refused
+ * by store_record_access (unknown collection) — callers treat
+ * tombstone persistence as best-effort and always keep the
+ * local copy in IndexedDB as well.
+ */
+export async function fetchCloudTombstones(ownerId: string): Promise<Tombstone[]> {
+  const result = await fetchStoreCollection(ownerId, '__tombstones');
+  return (result.items || [])
+    .filter((t: any) => t && t.collection && t.recordId !== undefined && t.deletedAt)
+    .map((t: any) => ({
+      collection: String(t.collection),
+      recordId: String(t.recordId),
+      deletedAt: String(t.deletedAt),
+    }));
+}
+
+export async function saveCloudTombstones(
+  ownerId: string,
+  tombstones: Tombstone[]
+): Promise<boolean> {
+  let ok = true;
+  for (const t of tombstones) {
+    const saved = await saveSingleStoreRecord(ownerId, '__tombstones', {
+      id: `${t.collection}:${t.recordId}`,
+      collection: t.collection,
+      recordId: String(t.recordId),
+      deletedAt: t.deletedAt,
+      updatedAt: t.deletedAt,
+    });
+    if (!saved) ok = false;
+  }
+  return ok;
 }
 
 export async function saveStoreSingleton(

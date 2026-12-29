@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Supplier, Purchase, DueCollection } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { PurchaseInvoiceModal } from '../purchases/PurchaseInvoiceModal';
+import { esc } from '../../utils/receipt';
 import {
   X,
   Truck,
@@ -212,7 +213,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Supplier Statement - ${supplier.name}</title>
+          <title>Supplier Statement - ${esc(supplier.name)}</title>
           <meta charset="utf-8" />
           <style>
             @page { size: A4; margin: 15mm; }
@@ -241,29 +242,29 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
         <body>
           <div class="header">
             <div>
-              <div class="brand-name">${settings.businessName || 'Business Suite'}</div>
-              <div class="brand-sub">${settings.address || ''} | ${settings.phone || ''}</div>
+              <div class="brand-name">${esc(settings.businessName || 'Business Suite')}</div>
+              <div class="brand-sub">${esc(settings.address || '')} | ${esc(settings.phone || '')}</div>
             </div>
             <div>
               <div class="title">SUPPLIER STATEMENT</div>
-              <div style="font-size: 12px; color: #64748b; text-align: right;">Generated: ${new Date().toLocaleDateString()}</div>
+              <div style="font-size: 12px; color: #64748b; text-align: right;">Generated: ${esc(new Date().toLocaleDateString())}</div>
             </div>
           </div>
 
           <div class="info-grid">
             <div class="info-box">
               <h4>Supplier Details</h4>
-              <div><strong>Name:</strong> ${supplier.name}</div>
-              <div><strong>Company:</strong> ${supplier.company || 'N/A'}</div>
-              <div><strong>Phone:</strong> ${supplier.mobile}</div>
-              <div><strong>Address:</strong> ${supplier.address || 'N/A'}</div>
+              <div><strong>Name:</strong> ${esc(supplier.name)}</div>
+              <div><strong>Company:</strong> ${esc(supplier.company || 'N/A')}</div>
+              <div><strong>Phone:</strong> ${esc(supplier.mobile)}</div>
+              <div><strong>Address:</strong> ${esc(supplier.address || 'N/A')}</div>
             </div>
             <div class="info-box">
               <h4>Account Summary</h4>
-              <div><strong>Total Purchases:</strong> ${formatCurrency(totalPurchaseAmount || 0)}</div>
-              <div><strong>Total Paid:</strong> ${formatCurrency(totalPaid || 0)}</div>
-              <div><strong>Outstanding Balance:</strong> <span class="due-badge">${formatCurrency(outstandingPayable || 0)}</span></div>
-              <div><strong>Total Invoices:</strong> ${supplierPurchases.length}</div>
+              <div><strong>Total Purchases:</strong> ${esc(formatCurrency(totalPurchaseAmount || 0))}</div>
+              <div><strong>Total Paid:</strong> ${esc(formatCurrency(totalPaid || 0))}</div>
+              <div><strong>Outstanding Balance:</strong> <span class="due-badge">${esc(formatCurrency(outstandingPayable || 0))}</span></div>
+              <div><strong>Total Invoices:</strong> ${esc(supplierPurchases.length)}</div>
             </div>
           </div>
 
@@ -282,19 +283,19 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
             <tbody>
               ${ledgerEntries.map((row) => `
                 <tr>
-                  <td>${new Date(row.date).toLocaleDateString()}</td>
-                  <td><strong>${row.reference}</strong></td>
-                  <td>${row.description}</td>
-                  <td class="text-right">${(row.debit || 0) > 0 ? `${formatCurrency(row.debit || 0)}` : '-'}</td>
-                  <td class="text-right">${(row.credit || 0) > 0 ? `${formatCurrency(row.credit || 0)}` : '-'}</td>
-                  <td class="text-right" style="font-weight: bold;">${formatCurrency(row.balanceAfter || 0)}</td>
+                  <td>${esc(new Date(row.date).toLocaleDateString())}</td>
+                  <td><strong>${esc(row.reference)}</strong></td>
+                  <td>${esc(row.description)}</td>
+                  <td class="text-right">${(row.debit || 0) > 0 ? `${esc(formatCurrency(row.debit || 0))}` : '-'}</td>
+                  <td class="text-right">${(row.credit || 0) > 0 ? `${esc(formatCurrency(row.credit || 0))}` : '-'}</td>
+                  <td class="text-right" style="font-weight: bold;">${esc(formatCurrency(row.balanceAfter || 0))}</td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
 
           <div class="footer">
-            Thank you for your business partnership! | ${settings.businessName || 'YearInvo'}
+            Thank you for your business partnership! | ${esc(settings.businessName || 'YearInvo')}
           </div>
         </body>
       </html>

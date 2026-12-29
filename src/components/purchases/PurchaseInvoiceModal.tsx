@@ -1,6 +1,7 @@
 import React from 'react';
 import { Purchase } from '../../types';
 import { useApp } from '../../context/AppContext';
+import { esc } from '../../utils/receipt';
 import { X, Printer, Download, Share2, Building2, Phone, Calendar, ShoppingBag, CheckCircle, AlertCircle } from 'lucide-react';
 
 interface PurchaseInvoiceModalProps {
@@ -24,7 +25,7 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Purchase Invoice - ${purchase.purchaseNo}</title>
+          <title>Purchase Invoice - ${esc(purchase.purchaseNo)}</title>
           <meta charset="utf-8" />
           <style>
             @page { size: A4; margin: 15mm; }
@@ -54,29 +55,29 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
         <body>
           <div class="header">
             <div>
-              <div class="brand-name">${settings.businessName || 'Business Suite'}</div>
-              <div class="brand-sub">${settings.address || 'Inventory & Store Management'} | ${settings.phone || ''}</div>
+              <div class="brand-name">${esc(settings.businessName || 'Business Suite')}</div>
+              <div class="brand-sub">${esc(settings.address || 'Inventory & Store Management')} | ${esc(settings.phone || '')}</div>
             </div>
             <div>
               <div class="invoice-title">PURCHASE INVOICE</div>
-              <div class="invoice-no">Invoice #: ${purchase.purchaseNo}</div>
-              <div class="brand-sub">Date: ${new Date(purchase.date).toLocaleDateString()}</div>
+              <div class="invoice-no">Invoice #: ${esc(purchase.purchaseNo)}</div>
+              <div class="brand-sub">Date: ${esc(new Date(purchase.date).toLocaleDateString())}</div>
             </div>
           </div>
 
           <div class="info-grid">
             <div class="info-box">
               <h4>Supplier Information</h4>
-              <div><strong>Name:</strong> ${purchase.supplierName}</div>
-              ${supplier?.company ? `<div><strong>Company:</strong> ${supplier.company}</div>` : ''}
-              ${supplier?.mobile ? `<div><strong>Phone:</strong> ${supplier.mobile}</div>` : ''}
-              ${supplier?.address ? `<div><strong>Address:</strong> ${supplier.address}</div>` : ''}
+              <div><strong>Name:</strong> ${esc(purchase.supplierName)}</div>
+              ${supplier?.company ? `<div><strong>Company:</strong> ${esc(supplier.company)}</div>` : ''}
+              ${supplier?.mobile ? `<div><strong>Phone:</strong> ${esc(supplier.mobile)}</div>` : ''}
+              ${supplier?.address ? `<div><strong>Address:</strong> ${esc(supplier.address)}</div>` : ''}
             </div>
             <div class="info-box">
               <h4>Purchase Details</h4>
-              <div><strong>Payment Method:</strong> ${purchase.paymentMethod}</div>
-              <div><strong>Status:</strong> ${purchase.dueAmount > 0 ? 'PARTIALLY PAID / DUE' : 'PAID IN FULL'}</div>
-              ${purchase.note ? `<div><strong>Note:</strong> ${purchase.note}</div>` : ''}
+              <div><strong>Payment Method:</strong> ${esc(purchase.paymentMethod)}</div>
+              <div><strong>Status:</strong> ${esc(purchase.dueAmount > 0 ? 'PARTIALLY PAID / DUE' : 'PAID IN FULL')}</div>
+              ${purchase.note ? `<div><strong>Note:</strong> ${esc(purchase.note)}</div>` : ''}
             </div>
           </div>
 
@@ -96,10 +97,10 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
                   (item, idx) => `
                 <tr>
                   <td class="text-center">${idx + 1}</td>
-                  <td><strong>${item.productName}</strong></td>
-                  <td class="text-center">${item.quantity} ${item.unit || 'pcs'}</td>
-                  <td class="text-right">${formatCurrency(item.buyingPrice || 0)}</td>
-                  <td class="text-right"><strong>${formatCurrency(item.total || 0)}</strong></td>
+                  <td><strong>${esc(item.productName)}</strong></td>
+                  <td class="text-center">${esc(item.quantity)} ${esc(item.unit || 'pcs')}</td>
+                  <td class="text-right">${esc(formatCurrency(item.buyingPrice || 0))}</td>
+                  <td class="text-right"><strong>${esc(formatCurrency(item.total || 0))}</strong></td>
                 </tr>
               `
                 )
@@ -110,20 +111,20 @@ export const PurchaseInvoiceModal: React.FC<PurchaseInvoiceModalProps> = ({ purc
           <div class="totals">
             <div class="totals-row">
               <span>Subtotal:</span>
-              <span>${formatCurrency(purchase.totalAmount || 0)}</span>
+              <span>${esc(formatCurrency(purchase.totalAmount || 0))}</span>
             </div>
             <div class="totals-row">
               <span>Paid Amount:</span>
-              <span>${formatCurrency(purchase.paidAmount || 0)}</span>
+              <span>${esc(formatCurrency(purchase.paidAmount || 0))}</span>
             </div>
             <div class="totals-row grand">
               <span>Supplier Due Balance:</span>
-              <span>${formatCurrency(purchase.dueAmount || 0)}</span>
+              <span>${esc(formatCurrency(purchase.dueAmount || 0))}</span>
             </div>
           </div>
 
           <div class="footer">
-            <p>Generated by ${settings.businessName || 'Business System'} • Purchase verification copy</p>
+            <p>Generated by ${esc(settings.businessName || 'Business System')} • Purchase verification copy</p>
           </div>
         </body>
       </html>

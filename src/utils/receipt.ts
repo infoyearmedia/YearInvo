@@ -9,7 +9,9 @@ import QRCode from 'qrcode';
 
 export type ThermalWidth = 80 | 58;
 
-const esc = (v: unknown) =>
+/** Escape user-controlled text before interpolating into print-window
+ * HTML (stored-XSS guard for print templates; audit Medium 1). */
+export const esc = (v: unknown) =>
   String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export interface ReceiptMeta {

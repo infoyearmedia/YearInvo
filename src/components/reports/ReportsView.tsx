@@ -26,6 +26,7 @@ export const ReportsView: React.FC = () => {
   const {
     metrics,
     sales,
+    onlineOrders,
     expenses,
     purchases,
     dueCollections,
@@ -99,33 +100,75 @@ export const ReportsView: React.FC = () => {
       : sales.filter((s) => dateKey(s.date) > todayStr).length +
         expenses.filter((e) => dateKey(e.date) > todayStr).length;
 
-  // 1. Sales: subtotal - discounts + tax = revenue (total)
+  // 1. Revenue (audit Medium 8): POS sales EXCLUDING tax (tax collected
+  // is money held for the government, not income) PLUS online orders.
+  // Cancelled/returned online orders earn nothing and are excluded.
   const totalSubtotal = filteredSales.reduce((acc, s) => acc + (Number(s.subtotal) || 0), 0);
   const totalDiscounts = filteredSales.reduce((acc, s) => acc + (Number(s.discount) || 0), 0);
   const totalTax = filteredSales.reduce((acc, s) => acc + (Number(s.tax) || 0), 0);
-  const totalSales = filteredSales.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+  const posRevenueExTax = filteredSales.reduce(
+    (acc, s) => acc + (Number(s.total) || 0) - (Number(s.tax) || 0),
+    0
+  );
   const totalReturns = returnedSales.reduce(
     (acc, s) => acc + (Number((s as any).returnedAmount) || Number(s.total) || 0),
     0
   );
 
-  // 2. Cost of Goods Sold (COGS / Buying Price of Sold Inventory)
-  const costOfGoodsSold = filteredSales.reduce((acc, s) => {
-    return (
-      acc +
-      s.items.reduce(
-        (sum, item) => sum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 1),
-        0
-      )
+  const filteredOnlineOrders = (onlineOrders || []).filter(
+    (o) =>
+      inPeriod(o.createdAt) && o.status !== 'Cancelled' && o.status !== 'Returned'
+  );
+  // Goods revenue after discount; any discount beyond the goods
+  // subtotal eats into the delivery charge collected instead.
+  const onlineGoodsRevenue = filteredOnlineOrders.reduce(
+    (acc, o) => acc + Math.max(0, (Number(o.subtotal) || 0) - (Number(o.discount) || 0)),
+    0
+  );
+  const onlineDeliveryCollected = filteredOnlineOrders.reduce((acc, o) => {
+    if (o.deliveryPayer !== 'Customer') return acc;
+    const discountBeyondGoods = Math.max(
+      0,
+      (Number(o.discount) || 0) - (Number(o.subtotal) || 0)
     );
+    return acc + Math.max(0, (Number(o.deliveryCharge) || 0) - discountBeyondGoods);
   }, 0);
+  const onlineCourierCost = filteredOnlineOrders.reduce(
+    (acc, o) => acc + Math.max(0, Number(o.courierCost ?? o.deliveryCharge) || 0),
+    0
+  );
+  const totalSales = posRevenueExTax + onlineGoodsRevenue + onlineDeliveryCollected;
+
+  // 2. Cost of Goods Sold (POS + online items, at buying price)
+  const costOfGoodsSold =
+    filteredSales.reduce(
+      (acc, s) =>
+        acc +
+        s.items.reduce(
+          (sum, item) => sum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 1),
+          0
+        ),
+      0
+    ) +
+    filteredOnlineOrders.reduce(
+      (acc, o) =>
+        acc +
+        (o.items || []).reduce(
+          (sum, item) => sum + (Number(item.buyingPrice) || 0) * (Number(item.quantity) || 1),
+          0
+        ),
+      0
+    );
 
   // 3. Gross Profit = Total Sales - Cost of Goods Sold
   const grossProfit = totalSales - costOfGoodsSold;
   const grossMarginPercent = totalSales > 0 ? ((grossProfit / totalSales) * 100).toFixed(1) : '0';
 
-  // 4. Total Operating Expenses
-  const totalExpenses = filteredExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+  // 4. Total Operating Expenses (incl. courier cost paid on online
+  // orders — the delivery charge collected from customers is in
+  // revenue above, so its cost must be counted here).
+  const totalExpenses =
+    filteredExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0) + onlineCourierCost;
 
   // 5. Net Profit & Net Loss
   const netResult = grossProfit - totalExpenses;
@@ -193,15 +236,18 @@ export const ReportsView: React.FC = () => {
       ['Currency (all amounts are raw numbers in this currency)', storeBaseCurrency || settings.baseCurrency || settings.currency || ''],
       ['', ''],
       ['--- CORE PROFIT & LOSS METRICS ---', ''],
-      ['Sales Subtotal (before discount/tax)', raw(totalSubtotal)],
-      ['Less: Discounts Given', raw(totalDiscounts)],
-      ['Plus: Tax Collected', raw(totalTax)],
-      ['1. Total Sales (after discount, incl. tax)', raw(totalSales)],
+      ['POS Sales Subtotal (before discount/tax)', raw(totalSubtotal)],
+      ['Less: POS Discounts Given', raw(totalDiscounts)],
+      ['Tax Collected (excluded from income - payable, not revenue)', raw(totalTax)],
+      [`Online Orders Revenue - goods after discount (${filteredOnlineOrders.length} orders)`, raw(onlineGoodsRevenue)],
+      ['Delivery Charges Collected From Online Customers', raw(onlineDeliveryCollected)],
+      ['1. Total Sales (after discount, excl. tax, incl. online orders)', raw(totalSales)],
       ['Returns / Voided Sales Excluded From Revenue', raw(totalReturns)],
       ['2. Cost of Goods Sold (COGS)', raw(costOfGoodsSold)],
       ['3. Gross Profit (Sales - COGS)', raw(grossProfit)],
       ['Gross Profit Margin (%)', grossMarginPercent],
-      ['4. Total Operating Expenses', raw(totalExpenses)],
+      ['Online Courier Cost (included in operating expenses below)', raw(onlineCourierCost)],
+      ['4. Total Operating Expenses (incl. online courier cost)', raw(totalExpenses)],
       ['', ''],
       ['--- NET FINANCIAL OUTCOME ---', ''],
       ['Status', isLoss ? 'NET LOSS' : isProfit ? 'NET PROFIT' : 'BREAK-EVEN'],
@@ -434,7 +480,8 @@ export const ReportsView: React.FC = () => {
                 {formatVal(totalSales)}
               </span>
               <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
-                {filteredSales.length} {isBn ? 'টি চালান' : 'invoices'}
+                {filteredSales.length} {isBn ? 'টি চালান' : 'invoices'} + {filteredOnlineOrders.length}{' '}
+                {isBn ? 'টি অনলাইন অর্ডার (ট্যাক্স বাদে)' : 'online orders (excl. tax)'}
               </span>
             </div>
 
@@ -667,7 +714,7 @@ export const ReportsView: React.FC = () => {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
-                        {isBn ? 'বিক্রয় সাবটোটাল (ডিসকাউন্ট/ট্যাক্সের আগে)' : 'Sales Subtotal (before discount/tax)'}
+                        {isBn ? 'POS বিক্রয় সাবটোটাল (ডিসকাউন্ট/ট্যাক্সের আগে)' : 'POS Sales Subtotal (before discount/tax)'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono"></td>
                       <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
@@ -676,7 +723,7 @@ export const ReportsView: React.FC = () => {
                     </tr>
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
-                        {isBn ? 'বাদ: দেওয়া ডিসকাউন্ট' : 'Less: Discounts Given'}
+                        {isBn ? 'বাদ: POS-এ দেওয়া ডিসকাউন্ট' : 'Less: POS Discounts Given'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(-)</td>
                       <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
@@ -685,9 +732,9 @@ export const ReportsView: React.FC = () => {
                     </tr>
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
-                        {isBn ? 'যোগ: আদায়কৃত ট্যাক্স' : 'Plus: Tax Collected'}
+                        {isBn ? 'আদায়কৃত ট্যাক্স (আয় নয় — সরকারকে দেওয়ার টাকা, হিসাবে ধরা হয়নি)' : 'Tax Collected (not income — payable, excluded)'}
                       </td>
-                      <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(+)</td>
+                      <td className="p-3 sm:p-4 text-center text-slate-400 font-mono"></td>
                       <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
                         {formatVal(totalTax)}
                       </td>
@@ -705,10 +752,34 @@ export const ReportsView: React.FC = () => {
                         </td>
                       </tr>
                     )}
+                    {filteredOnlineOrders.length > 0 && (
+                      <>
+                        <tr className="bg-white dark:bg-slate-900">
+                          <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
+                            {isBn
+                              ? `যোগ: অনলাইন অর্ডারের আয় (${filteredOnlineOrders.length}টি অর্ডার, ডিসকাউন্টের পর)`
+                              : `Plus: Online Orders Revenue (${filteredOnlineOrders.length} orders, after discount)`}
+                          </td>
+                          <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(+)</td>
+                          <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
+                            {formatVal(onlineGoodsRevenue)}
+                          </td>
+                        </tr>
+                        <tr className="bg-white dark:bg-slate-900">
+                          <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
+                            {isBn ? 'যোগ: অনলাইন কাস্টমার থেকে নেওয়া ডেলিভারি চার্জ' : 'Plus: Delivery Charges Collected (online)'}
+                          </td>
+                          <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(+)</td>
+                          <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
+                            {formatVal(onlineDeliveryCollected)}
+                          </td>
+                        </tr>
+                      </>
+                    )}
                     {/* Revenue */}
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 font-bold text-slate-800 dark:text-slate-200">
-                        {isBn ? '১. মোট বিক্রয় (ডিসকাউন্টের পর, ট্যাক্সসহ)' : '1. Total Sales (after discount, incl. tax)'}
+                        {isBn ? '১. মোট বিক্রয় (ডিসকাউন্টের পর, ট্যাক্স বাদে, অনলাইন অর্ডারসহ)' : '1. Total Sales (after discount, excl. tax, incl. online orders)'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(+)</td>
                       <td className="p-3 sm:p-4 text-right font-black text-blue-600 dark:text-blue-400">
@@ -741,7 +812,7 @@ export const ReportsView: React.FC = () => {
                     {/* Operating Expenses */}
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
-                        {isBn ? '৪. মোট অপারেটিং খরচ (Operating Expenses)' : '4. Less: Operating Expenses'}
+                        {isBn ? '৪. মোট অপারেটিং খরচ (অনলাইন কুরিয়ার খরচসহ)' : '4. Less: Operating Expenses (incl. online courier cost)'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(-)</td>
                       <td className="p-3 sm:p-4 text-right font-bold text-amber-600 dark:text-amber-400">

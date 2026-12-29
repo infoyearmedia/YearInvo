@@ -2,6 +2,7 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { getPlanLimits, normalizePlanName } from '../../config/pricing';
 import { isTeamStockAdmin } from '../../utils/brand';
+import { effectiveNow } from '../../utils/clockGuard';
 import {
   Crown,
   Lock,
@@ -129,13 +130,21 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
   // 'Premium'). Lifetime never expires. Suspended/blocked/deleted
   // accounts get no premium access either.
   const canonicalPlan = normalizePlanName(user?.subscriptionPlan);
-  const expiryRaw = user?.planExpiresAt || user?.expiryDate || user?.subscriptionExpiresAt;
-  const expiryTime = expiryRaw ? new Date(expiryRaw).getTime() : NaN;
+  // Judge expiry by effectiveNow() (clock-rollback proof, audit H9),
+  // never raw Date.now(), and check ALL expiry fields — they are
+  // written together, so any one being past means expired.
+  const expiryNow = effectiveNow(user?.storeOwnerId || user?.id || 'device');
+  const anyExpiryPast = [user?.planExpiresAt, user?.expiryDate, user?.subscriptionExpiresAt].some(
+    (raw) => {
+      if (!raw) return false;
+      const t = new Date(raw).getTime();
+      return !Number.isNaN(t) && t < expiryNow;
+    }
+  );
   const isExpired =
     canonicalPlan !== 'Lifetime' &&
     canonicalPlan !== 'Free' &&
-    (user?.subscriptionStatus === 'expired' ||
-      (!Number.isNaN(expiryTime) && expiryTime < Date.now()));
+    (user?.subscriptionStatus === 'expired' || anyExpiryPast);
   const isAccountDisabled =
     user?.subscriptionStatus === 'suspended' ||
     user?.subscriptionStatus === 'blocked' ||

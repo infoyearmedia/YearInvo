@@ -1,3 +1,5 @@
+import { effectiveNow } from '../utils/clockGuard';
+
 export type Language = 'en' | 'bn' | 'hi' | 'ar' | 'es' | 'fr' | 'ur';
 export type ThemeMode = 'light' | 'dark';
 export type UserRole = 'Owner' | 'Manager' | 'Staff' | 'Accountant' | 'PlatformOwner' | 'Cashier' | 'Inventory Manager' | 'Custom Role';
@@ -1160,27 +1162,35 @@ export const isOnlineBusinessEligible = (
     user.role === 'PlatformOwner';
   if (isSuperAdmin) return { eligible: true };
 
-  const plan = user.subscriptionPlan || 'Free';
-  // Pro, Premium, Lifetime, Business, Tier2 are eligible
-  const eligiblePlans = ['Pro', 'Premium', 'Lifetime', 'Business', 'Tier2'];
-  const isPlanEligible = eligiblePlans.includes(plan);
-
-  if (!isPlanEligible || plan === 'Free' || plan === 'Starter') {
+  // Normalize legacy plan names (Business -> Premium, Tier2 -> Pro,
+  // Starter -> Free) so eligibility matches every other gate.
+  const plan = normalizePlanName(user.subscriptionPlan);
+  if (plan === 'Free') {
     return { eligible: false, reason: 'free' };
   }
 
-  // Check expiration if applicable (Lifetime has no expiry)
-  if (plan !== 'Lifetime' && user.expiryDate) {
-    const expiryTime = new Date(user.expiryDate).getTime();
-    if (!isNaN(expiryTime) && expiryTime < Date.now()) {
-      return { eligible: false, reason: 'expired' };
+  // Expiry (Lifetime has none): check ALL expiry fields, judged by
+  // effectiveNow() so rolling the device clock back cannot keep an
+  // expired plan eligible (audit H9). The three fields are written
+  // together on approval/renewal, so any one of them being past
+  // means the plan has expired.
+  if (plan !== 'Lifetime') {
+    const now = effectiveNow(user.storeOwnerId || user.id || 'device');
+    const expiryFields = [user.planExpiresAt, user.expiryDate, user.subscriptionExpiresAt];
+    for (const raw of expiryFields) {
+      if (!raw) continue;
+      const expiryTime = new Date(raw).getTime();
+      if (!isNaN(expiryTime) && expiryTime < now) {
+        return { eligible: false, reason: 'expired' };
+      }
     }
   }
 
   if (
     user.subscriptionStatus === 'expired' ||
     user.subscriptionStatus === 'suspended' ||
-    user.subscriptionStatus === 'blocked'
+    user.subscriptionStatus === 'blocked' ||
+    user.subscriptionStatus === 'deleted'
   ) {
     return { eligible: false, reason: 'expired' };
   }
