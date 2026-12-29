@@ -98,6 +98,14 @@
   ],
   "rewrites": [
     {
+      "source": "/icons/:name",
+      "destination": "/api/icon?name=:name"
+    },
+    {
+      "source": "/logo.png",
+      "destination": "/api/icon?name=logo.png"
+    },
+    {
       "source": "/((?!api/|privacy\\.html|terms\\.html|assets/|fonts/|icons/|images/|manifest\\.webmanifest|sw\\.js|precache-manifest\\.json|robots\\.txt|sitemap\\.xml|favicon\\.|logo\\.).*)",
       "destination": "/index.html"
     }

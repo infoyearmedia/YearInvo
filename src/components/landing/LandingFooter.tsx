@@ -123,20 +123,20 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </h4>
             <ul className="space-y-2">
               <li>
-                <button
-                  onClick={() => setLegalModal('privacy')}
+                <a
+                  href="/privacy.html"
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   {isBn ? 'প্রাইভেসী পলিসি (Privacy Policy)' : 'Privacy Policy'}
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => setLegalModal('terms')}
+                <a
+                  href="/terms.html"
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   {isBn ? 'ব্যবহারের শর্তাবলী (Terms & Conditions)' : 'Terms & Conditions'}
-                </button>
+                </a>
               </li>
               <li>
                 <button

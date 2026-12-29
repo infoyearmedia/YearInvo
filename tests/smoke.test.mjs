@@ -66,7 +66,9 @@ test('vercel security headers and cache', () => {
   assert.ok(get('Permissions-Policy'));
   assert.match(get('Cache-Control'), /immutable/);
   // SPA rewrite must not swallow static files
-  const src = v.rewrites[0].source;
+  const src = v.rewrites.find((r) => r.destination === '/index.html').source;
+  assert.ok(v.rewrites.some((r) => r.source === '/icons/:name' && r.destination.includes('/api/icon')));
+  assert.ok(v.rewrites.some((r) => r.source === '/logo.png' && r.destination.includes('/api/icon')));
   for (const seg of ['assets/', 'manifest', 'sw', 'robots', 'sitemap']) assert.ok(src.includes(seg), seg);
 });
 
@@ -147,7 +149,7 @@ test('barcode protections: label copies <= stock, double-scan guard (2026-12-27)
 test('offline-first: precache all chunks + queue all collection saves (2026-12-28)', () => {
   const sw = read('public/sw.js');
   assert.match(sw, /precache-manifest\.json/);
-  assert.match(sw, /yearinvo-v6/);
+  assert.match(sw, /yearinvo-v7/);
   const vite = read('vite.config.ts');
   assert.match(vite, /precache-manifest\.json/);
   const queue = read('src/services/syncQueueService.ts');
@@ -353,7 +355,7 @@ test('modal fits viewport + Hind Siliguri everywhere (2026-12-28)', () => {
     assert.equal(Buffer.from(m[1], 'base64').subarray(0, 4).toString(), 'wOF2');
   }
   assert.doesNotMatch(read('index.html'), /family=Hind\+Siliguri/);
-  assert.match(read('public/sw.js'), /yearinvo-v6/);
+  assert.match(read('public/sw.js'), /yearinvo-v7/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
 
