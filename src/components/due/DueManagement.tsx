@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ShareDueModal } from './ShareDueModal';
+import { DueLedgerModal } from './DueLedgerModal';
 import { Customer } from '../../types';
 import {
   CreditCard,
@@ -19,6 +20,7 @@ import {
   FileText,
   Clock,
   Share2,
+  BookOpen,
 } from 'lucide-react';
 
 export const DueManagement: React.FC = () => {
@@ -57,6 +59,7 @@ export const DueManagement: React.FC = () => {
 
   // Modal for Share Due Statement
   const [selectedCustomerForShare, setSelectedCustomerForShare] = useState<Customer | null>(null);
+  const [ledgerCustomer, setLedgerCustomer] = useState<Customer | null>(null);
 
   // Always read the CURRENT due from live data — the value captured when
   // the modal opened can be stale (another sale/collection since then).
@@ -314,7 +317,7 @@ export const DueManagement: React.FC = () => {
                     return (
                       <tr key={c.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                         <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">
-                          <div>{c.name}</div>
+                          <button onClick={() => setLedgerCustomer(c)} className="hover:text-[#ff5c01] hover:underline cursor-pointer text-left" title="বাকি খাতা দেখুন / View due ledger">{c.name}</button>
                           {c.address && <div className="text-[11px] text-slate-400 font-normal">{c.address}</div>}
                         </td>
                         <td className="p-3.5 text-slate-500 font-medium">{c.phone}</td>
@@ -324,7 +327,7 @@ export const DueManagement: React.FC = () => {
                         {/* Clickable Collection History Amount */}
                         <td className="p-3.5 text-right">
                           <button
-                            onClick={() => setHistoryEntity({ id: c.id, name: c.name, type: 'customer' })}
+                            onClick={() => setLedgerCustomer(c)}
                             className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 font-bold text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-all inline-flex items-center gap-1 cursor-pointer"
                             title="Click to view full payment history logs" aria-label="Click to view full payment history logs"
                           >
@@ -358,6 +361,13 @@ export const DueManagement: React.FC = () => {
                               Collect Due
                             </button>
                             <button
+                              onClick={() => setLedgerCustomer(c)}
+                              className="px-2.5 py-1.5 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 text-blue-600 dark:text-blue-400 font-bold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1"
+                              title="বাকি খাতা / Due Ledger" aria-label="বাকি খাতা / Due Ledger"
+                            >
+                              <BookOpen className="w-4 h-4" /> খাতা
+                            </button>
+                            <button
                               onClick={() => setSelectedCustomerForShare(c)}
                               className="p-1.5 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-400 rounded-lg transition-colors cursor-pointer"
                               title="Share Customer Due Statement" aria-label="Share Customer Due Statement"
@@ -365,7 +375,7 @@ export const DueManagement: React.FC = () => {
                               <Share2 className="w-4 h-4" />
                             </button>
                             <button
-                              onClick={() => setHistoryEntity({ id: c.id, name: c.name, type: 'customer' })}
+                              onClick={() => setLedgerCustomer(c)}
                               className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 rounded-lg transition-colors cursor-pointer"
                               title="View Collection History" aria-label="View Collection History"
                             >
@@ -859,6 +869,13 @@ export const DueManagement: React.FC = () => {
           </div>
         </div>
       )}
+
+      <DueLedgerModal
+        customer={ledgerCustomer}
+        onClose={() => setLedgerCustomer(null)}
+        onCollect={(c) => { setLedgerCustomer(null); setSelectedEntityForPay({ id: c.id, name: c.name, type: 'customer', currentDue: c.dueAmount || 0 }); setPayAmount(c.dueAmount || 0); }}
+        onShare={(c) => { setLedgerCustomer(null); setSelectedCustomerForShare(c); }}
+      />
 
       {/* Share Customer Due Modal */}
       <ShareDueModal

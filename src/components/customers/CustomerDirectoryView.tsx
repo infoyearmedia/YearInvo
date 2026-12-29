@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Customer } from '../../types';
-import { Users, Plus, Search, Phone, MapPin, DollarSign, Edit, Trash2, AlertTriangle, X } from 'lucide-react';
+import { Users, Plus, Search, Phone, MapPin, DollarSign, Edit, Trash2, AlertTriangle, X, BookOpen } from 'lucide-react';
+import { DueLedgerModal } from '../due/DueLedgerModal';
+import { ShareDueModal } from '../due/ShareDueModal';
 
 export const CustomerDirectoryView: React.FC = () => {
   const { customers, addCustomer, updateCustomer, deleteCustomer, settings, t, formatCurrency } = useApp();
@@ -10,6 +12,8 @@ export const CustomerDirectoryView: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [custToDelete, setCustToDelete] = useState<Customer | null>(null);
+  const [ledgerCustomer, setLedgerCustomer] = useState<Customer | null>(null);
+  const [shareCustomer, setShareCustomer] = useState<Customer | null>(null);
 
   const [formData, setFormData] = useState({ name: '', phone: '', email: '', address: '' });
 
@@ -104,7 +108,7 @@ export const CustomerDirectoryView: React.FC = () => {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
               {filteredCustomers.map((cust) => (
                 <tr key={cust.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                  <td className="p-4 font-bold text-slate-800 dark:text-slate-100">{cust.name}</td>
+                  <td className="p-4 font-bold text-slate-800 dark:text-slate-100"><button onClick={() => setLedgerCustomer(cust)} className="hover:text-[#ff5c01] hover:underline cursor-pointer text-left" title="বাকি খাতা দেখুন / View due ledger">{cust.name}</button></td>
                   <td className="p-4 text-slate-500 dark:text-slate-400 font-mono">{cust.phone || 'N/A'}</td>
                   <td className="p-4 text-slate-500 dark:text-slate-400">{cust.address || 'N/A'}</td>
                   <td className="p-4 text-right font-black text-slate-800 dark:text-slate-100">
@@ -115,6 +119,13 @@ export const CustomerDirectoryView: React.FC = () => {
                   </td>
                   <td className="p-4 text-center">
                     <div className="flex items-center justify-center gap-1.5">
+                      <button aria-label="বাকি খাতা / Due Ledger"
+                        onClick={() => setLedgerCustomer(cust)}
+                        className="px-2.5 py-1.5 rounded-lg text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 transition-colors cursor-pointer inline-flex items-center gap-1 font-bold"
+                        title="বাকি খাতা / Due Ledger"
+                      >
+                        <BookOpen className="w-4 h-4" /> খাতা
+                      </button>
                       <button aria-label="Edit Customer"
                         onClick={() => {
                           setEditingCustomer(cust);
@@ -141,6 +152,9 @@ export const CustomerDirectoryView: React.FC = () => {
           </table>
         )}
       </div>
+
+      <DueLedgerModal customer={ledgerCustomer} onClose={() => setLedgerCustomer(null)} onShare={(c) => { setLedgerCustomer(null); setShareCustomer(c); }} />
+      <ShareDueModal customer={shareCustomer} isOpen={Boolean(shareCustomer)} onClose={() => setShareCustomer(null)} />
 
       {/* Add / Edit Customer Modal */}
       {isModalOpen && (
