@@ -951,6 +951,10 @@ export interface DueCollection {
   note?: string;
   status?: 'PAID' | 'PARTIAL' | 'PENDING' | 'OVERDUE';
   collectedBy?: string;
+  // 'opening' = due added without a sale (old khata/opening balance);
+  // amountPaid is 0 and originalAmount holds the added amount, so it
+  // never counts as collected cash or sales income.
+  kind?: 'collection' | 'opening';
 }
 
 export interface StockAdjustment {

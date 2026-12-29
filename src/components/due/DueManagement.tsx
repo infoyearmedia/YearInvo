@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 export const DueManagement: React.FC = () => {
-  const { customers, suppliers, dueCollections, collectDue, t, formatCurrency, displayCurrencySymbol } = useApp();
+  const { customers, suppliers, dueCollections, collectDue, addOpeningDue, t, formatCurrency, displayCurrencySymbol } = useApp();
   const symbol = displayCurrencySymbol;
 
   const [activeTab, setActiveTab] = useState<'customers' | 'suppliers' | 'history'>('customers');
@@ -37,6 +37,13 @@ export const DueManagement: React.FC = () => {
     currentDue: number;
   } | null>(null);
 
+  const [showAddDue, setShowAddDue] = useState(false);
+  const [addDueCustomerId, setAddDueCustomerId] = useState<string>('__new__');
+  const [addDueName, setAddDueName] = useState('');
+  const [addDuePhone, setAddDuePhone] = useState('');
+  const [addDueAmount, setAddDueAmount] = useState<number>(0);
+  const [addDueDate, setAddDueDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [addDueNote, setAddDueNote] = useState('আগের বাকি');
   const [payAmount, setPayAmount] = useState<number>(0);
   const [payMethod, setPayMethod] = useState<string>('Cash');
   const [note, setNote] = useState<string>('');
@@ -67,6 +74,22 @@ export const DueManagement: React.FC = () => {
   const payAmountClamped = Math.min(Math.max(0, Number(payAmount) || 0), liveCurrentDue);
   const isOverpayment = (Number(payAmount) || 0) > liveCurrentDue;
 
+  const handleAddDue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (addDueAmount <= 0) return;
+    if (addDueCustomerId === '__new__' && !addDueName.trim()) return;
+    await addOpeningDue({
+      customerId: addDueCustomerId === '__new__' ? undefined : addDueCustomerId,
+      newCustomerName: addDueName,
+      newCustomerPhone: addDuePhone,
+      amount: addDueAmount,
+      date: addDueDate,
+      note: addDueNote,
+    });
+    setShowAddDue(false);
+    setAddDueAmount(0); setAddDueName(''); setAddDuePhone('');
+  };
+
   const handleConfirmCollection = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEntityForPay || payAmountClamped <= 0) return;
@@ -91,6 +114,7 @@ export const DueManagement: React.FC = () => {
   // due that existed before it, or remainingDue does not equal
   // previousDue - amountPaid (legacy overpayments look like this).
   const historyIssue = (rec: (typeof dueCollections)[number]): string | null => {
+    if (rec.kind === 'opening') return null;
     if (rec.previousDue === undefined || rec.previousDue === null) return null;
     if ((Number(rec.amountPaid) || 0) > (Number(rec.previousDue) || 0) + 0.005) {
       return 'Overpayment recorded: amount paid exceeds the due before this payment.';
@@ -152,6 +176,9 @@ export const DueManagement: React.FC = () => {
           </p>
         </div>
 
+        <button onClick={() => setShowAddDue(true)} className="px-4 py-2 bg-[#ff5c01] hover:bg-[#e05100] text-white font-bold text-xs rounded-xl shadow-md cursor-pointer flex items-center gap-1.5">
+          <PlusCircle className="w-4 h-4" /> বাকি যোগ করুন / Add Due
+        </button>
         {/* Tab Switcher */}
         <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
           <button
@@ -546,13 +573,13 @@ export const DueManagement: React.FC = () => {
                               : 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
                           }`}
                         >
-                          {rec.type === 'customer' ? 'Customer Received' : 'Supplier Paid'}
+                          {rec.kind === 'opening' ? 'বাকি যোগ / Due Added' : rec.type === 'customer' ? 'Customer Received' : 'Supplier Paid'}
                         </span>
                       </td>
                       <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">{rec.entityName}</td>
                       <td className="p-3.5 font-semibold text-slate-600 dark:text-slate-300">{rec.paymentMethod}</td>
                       <td className="p-3.5 text-right font-black text-emerald-600 dark:text-emerald-400 text-sm">
-                        {formatCurrency((rec.amountPaid || 0))}
+                        {rec.kind === 'opening' ? '+' + formatCurrency((rec.originalAmount || 0)) : formatCurrency((rec.amountPaid || 0))}
                       </td>
                       <td className="p-3.5 text-right font-bold text-slate-500">
                         {formatCurrency((rec.remainingDue || 0))}
@@ -787,6 +814,46 @@ export const DueManagement: React.FC = () => {
                 >
                   Confirm Payment ({formatCurrency(payAmountClamped)})
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+
+      {showAddDue && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl max-h-[92dvh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">বাকি যোগ করুন / Add Due (সেল ছাড়া)</h3>
+              <button aria-label="Close" onClick={() => setShowAddDue(false)} className="p-1 rounded-xl text-slate-400 cursor-pointer"><X className="w-5 h-5" /></button>
+            </div>
+            <p className="text-[11px] text-slate-500">খাতার আগের বাকি যোগ করুন। এটা সেল/আয় হিসেবে যোগ হবে না, শুধু বাকি বাড়বে।</p>
+            <form onSubmit={handleAddDue} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">কাস্টমার / Customer</label>
+                <select value={addDueCustomerId} onChange={(e) => setAddDueCustomerId(e.target.value)} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
+                  <option value="__new__">+ নতুন কাস্টমার / New Customer</option>
+                  {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}{c.phone ? ` (${c.phone})` : ''} — বাকি {formatCurrency(c.dueAmount || 0)}</option>))}
+                </select>
+              </div>
+              {addDueCustomerId === '__new__' && (
+                <>
+                  <div><label className="block text-xs font-bold mb-1">নাম / Name *</label>
+                  <input required value={addDueName} onChange={(e) => setAddDueName(e.target.value)} placeholder="কাস্টমারের নাম" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
+                  <div><label className="block text-xs font-bold mb-1">মোবাইল / Phone</label>
+                  <input value={addDuePhone} onChange={(e) => setAddDuePhone(e.target.value)} placeholder="01XXXXXXXXX" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
+                </>
+              )}
+              <div><label className="block text-xs font-bold mb-1">বাকির পরিমাণ / Amount ({symbol}) *</label>
+              <input required type="number" min="1" step="any" value={addDueAmount || ''} onChange={(e) => setAddDueAmount(Number(e.target.value))} placeholder="0" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
+              <div><label className="block text-xs font-bold mb-1">তারিখ / Date</label>
+              <input type="date" value={addDueDate} onChange={(e) => setAddDueDate(e.target.value)} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
+              <div><label className="block text-xs font-bold mb-1">নোট / Note</label>
+              <input value={addDueNote} onChange={(e) => setAddDueNote(e.target.value)} placeholder="আগের বাকি" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setShowAddDue(false)} className="px-3 py-1.5 text-xs font-semibold text-slate-500">Cancel</button>
+                <button type="submit" disabled={addDueAmount <= 0} className="px-5 py-2 bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer">বাকি যোগ করুন ({formatCurrency(addDueAmount || 0)})</button>
               </div>
             </form>
           </div>

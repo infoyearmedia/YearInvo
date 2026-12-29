@@ -423,6 +423,8 @@ interface AppContextType {
 
   // Due Collection
   collectDue: (data: { type: 'customer' | 'supplier'; entityId: string; amountPaid: number; paymentMethod: string; note?: string }) => Promise<DueCollection | undefined>;
+  // Add due without a sale (old khata / opening balance).
+  addOpeningDue: (data: { customerId?: string; newCustomerName?: string; newCustomerPhone?: string; amount: number; date?: string; note?: string }) => Promise<DueCollection | undefined>;
 
   // Notifications
   markNotificationRead: (id: string) => void;
@@ -5393,6 +5395,81 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Due Collection — the entity aggregate AND the underlying
   // sale/purchase records move together (oldest open record
   // first), otherwise invoice due and customer due diverge.
+
+  // Opening / khata due: increases a customer's due balance WITHOUT a
+  // sale or invoice (e.g. old due carried from a paper khata). The
+  // record has kind 'opening' and amountPaid 0, so reports/P&L never
+  // count it as income or collected cash; collectDue works on the
+  // increased balance normally (allocation to open sales simply finds
+  // none for the opening part).
+  const addOpeningDue = async (data: {
+    customerId?: string;
+    newCustomerName?: string;
+    newCustomerPhone?: string;
+    amount: number;
+    date?: string;
+    note?: string;
+  }): Promise<DueCollection | undefined> => {
+    requirePermission('customerDue', 'adding due');
+    const amount = roundMoney(Math.max(0, Number(data.amount) || 0));
+    if (amount <= 0) return undefined;
+    const uid = isDemoMode ? undefined : getStoreId();
+
+    let target = data.customerId ? customers.find((c) => c.id === data.customerId) : undefined;
+    let nextCustomers: Customer[];
+    if (target) {
+      nextCustomers = customers.map((c) =>
+        c.id === target!.id ? { ...c, dueAmount: roundMoney((Number(c.dueAmount) || 0) + amount) } : c
+      );
+    } else {
+      const name = (data.newCustomerName || '').trim();
+      if (!name) return undefined;
+      target = {
+        id: newRecordId('cust'),
+        name,
+        phone: (data.newCustomerPhone || '').trim(),
+        dueAmount: amount,
+        totalSpent: 0,
+        lifetimePurchasesCount: 0,
+        createdAt: new Date().toISOString().split('T')[0],
+      };
+      nextCustomers = [target, ...customers];
+    }
+
+    const record: DueCollection = {
+      id: newRecordId('due-rec'),
+      type: 'customer',
+      entityId: target.id,
+      entityName: target.name,
+      kind: 'opening',
+      originalAmount: amount,
+      amountPaid: 0,
+      previousDue: data.customerId ? roundMoney(Number(target.dueAmount) || 0) : 0,
+      remainingDue: roundMoney((data.customerId ? Number(target.dueAmount) || 0 : 0) + amount),
+      date: data.date ? new Date(data.date).toISOString() : new Date().toISOString(),
+      paymentMethod: 'Opening Due',
+      note: data.note || 'আগের বাকি (Opening due)',
+      collectedBy: user ? user.ownerName : 'Admin',
+    };
+    const nextDueCollections = [record, ...dueCollections];
+    if (uid) {
+      await persistBatch(
+        uid,
+        {
+          customers: { items: nextCustomers },
+          dueCollections: { items: nextDueCollections },
+        },
+        'Saving opening due'
+      );
+    }
+    setCustomers(nextCustomers);
+    setDueCollections(nextDueCollections);
+    scopedSet('biz_customers', JSON.stringify(nextCustomers));
+    scopedSet('biz_due_collections', JSON.stringify(nextDueCollections));
+    logActivity('Added Opening Due', 'বাকি যোগ করা হয়েছে', `${target.name}: ${formatCurrency(amount)}`);
+    return record;
+  };
+
   const collectDue = async (data: {
     type: 'customer' | 'supplier';
     entityId: string;
@@ -7327,6 +7404,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateCapitalWithdrawal,
         deleteCapitalWithdrawal,
         collectDue,
+        addOpeningDue,
         markNotificationRead,
         markAllNotificationsRead,
         exportDataJSON,
