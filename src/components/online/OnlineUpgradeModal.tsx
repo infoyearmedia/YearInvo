@@ -13,7 +13,8 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
   onClose,
   reason = 'free',
 }) => {
-  const { setActiveTab } = useApp();
+  const { setActiveTab, language } = useApp();
+  const isBn = language === 'bn';
 
   if (!isOpen) return null;
 
@@ -32,7 +33,7 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
       >
         {/* Accent Header Banner */}
         <div className="relative p-6 text-white bg-gradient-to-br from-indigo-600 via-blue-600 to-sky-600">
-          <button aria-label="Close"
+          <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="absolute top-4 right-4 p-1.5 text-white/80 hover:text-white rounded-full bg-black/10 hover:bg-black/20 transition-colors"
           >
@@ -45,24 +46,24 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
             </div>
             <div>
               <span className="text-xs font-semibold tracking-wider uppercase text-sky-200">
-                Exclusive Pro & Premium Feature
+                {isBn ? 'শুধু প্রো ও প্রিমিয়াম প্ল্যানের সুবিধা' : 'Exclusive Pro & Premium Feature'}
               </span>
               <h3 className="text-xl font-bold">
-                {isExpired ? 'Subscription Expired' : 'Unlock Online Business Mode'}
+                {isExpired ? (isBn ? 'সাবস্ক্রিপশনের মেয়াদ শেষ' : 'Subscription Expired') : (isBn ? 'অনলাইন সেবা চালু করুন' : 'Unlock Online Business Mode')}
               </h3>
             </div>
           </div>
           <p className="text-sm text-sky-100 mt-1 leading-relaxed">
             {isExpired
-              ? 'Your Pro/Premium subscription has expired. Renew today to re-activate your online storefront, orders, courier tracking, and COD management.'
-              : 'Online Business Mode empowers your retail store to accept online orders, manage couriers, track COD receivables, and control delivery charges.'}
+              ? (isBn ? 'আপনার প্রো/প্রিমিয়াম সাবস্ক্রিপশনের মেয়াদ শেষ হয়েছে। অনলাইন দোকান, অর্ডার, কুরিয়ার ট্র্যাকিং ও সিওডি ব্যবস্থাপনা আবার চালু করতে আজই রিনিউ করুন।' : 'Your Pro/Premium subscription has expired. Renew today to re-activate your online storefront, orders, courier tracking, and COD management.')
+              : (isBn ? 'অনলাইন সেবা চালু করলে আপনার খুচরা দোকান অনলাইন অর্ডার নিতে, কুরিয়ার পরিচালনা করতে, সিওডির পাওনা হিসাব রাখতে ও ডেলিভারি চার্জ নিয়ন্ত্রণ করতে পারবে।' : 'Online Business Mode empowers your retail store to accept online orders, manage couriers, track COD receivables, and control delivery charges.')}
           </p>
         </div>
 
         {/* Feature Highlights */}
         <div className="p-6 space-y-4">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            What's included with Online Business:
+            {isBn ? 'অনলাইন সেবায় যা যা আছে:' : "What's included with Online Business:"}
           </h4>
 
           <div className="grid grid-cols-1 gap-3">
@@ -72,10 +73,10 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
               </div>
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Full Order Lifecycle & Pipeline
+                  {isBn ? 'অর্ডারের পুরো যাত্রা ও ধাপ' : 'Full Order Lifecycle & Pipeline'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Track orders from Pending → Confirmed → Processing → Shipped → Delivered.
+                  {isBn ? 'অপেক্ষমাণ → নিশ্চিত → প্রক্রিয়াকরণ → পাঠানো হয়েছে → ডেলিভারি সম্পন্ন — সব ধাপে অর্ডার দেখুন।' : 'Track orders from Pending → Confirmed → Processing → Shipped → Delivered.'}
                 </p>
               </div>
             </div>
@@ -86,10 +87,10 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
               </div>
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Flexible Delivery & Charge Rules
+                  {isBn ? 'নমনীয় ডেলিভারি ও চার্জের নিয়ম' : 'Flexible Delivery & Charge Rules'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Configure Inside/Outside City charges and choose whether Customer or Owner pays delivery.
+                  {isBn ? 'শহরের ভেতরে/বাইরে চার্জ সাজান এবং ডেলিভারির খরচ গ্রাহক দেবেন নাকি মালিক দেবেন তা বেছে নিন।' : 'Configure Inside/Outside City charges and choose whether Customer or Owner pays delivery.'}
                 </p>
               </div>
             </div>
@@ -100,10 +101,10 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
               </div>
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  Courier Tracking & COD Collection
+                  {isBn ? 'কুরিয়ার ট্র্যাকিং ও সিওডি আদায়' : 'Courier Tracking & COD Collection'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Manage Pathao, Steadfast, RedX courier assignments and track cash-on-delivery payouts.
+                  {isBn ? 'Pathao, Steadfast, RedX কুরিয়ারে পার্সেল দেওয়ার কাজ পরিচালনা করুন এবং ক্যাশ অন ডেলিভারির টাকা পাওয়ার হিসাব রাখুন।' : 'Manage Pathao, Steadfast, RedX courier assignments and track cash-on-delivery payouts.'}
                 </p>
               </div>
             </div>
@@ -115,14 +116,14 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
               onClick={onClose}
               className="px-4 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
             >
-              Maybe Later
+              {isBn ? 'পরে করব' : 'Maybe Later'}
             </button>
             <button
               type="button"
               onClick={handleGoToUpgrade}
               className="inline-flex items-center space-x-2 px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-lg shadow-indigo-600/30 transition-all hover:scale-[1.02]"
             >
-              <span>{isExpired ? 'Renew Subscription' : 'Upgrade to Pro / Premium'}</span>
+              <span>{isExpired ? (isBn ? 'সাবস্ক্রিপশন রিনিউ করুন' : 'Renew Subscription') : (isBn ? 'প্রো / প্রিমিয়ামে আপগ্রেড করুন' : 'Upgrade to Pro / Premium')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

@@ -125,7 +125,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
                 name: t('navOwnerPanel') || 'Owner Panel',
                 icon: Crown,
                 color: 'bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400',
-                badge: 'OWNER',
+                badge: language === 'bn' ? 'মালিক' : 'OWNER',
               },
             ],
           },
@@ -191,7 +191,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
     ...(perm.sales
       ? [
           {
-            title: language === 'bn' ? 'অনলাইন সেবা (Online Business)' : 'Online Business',
+            title: language === 'bn' ? 'অনলাইন সেবা' : 'Online Business',
             items: settings.onlineBusiness?.enabled ? [
               {
                 id: 'online-dashboard',
@@ -339,7 +339,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               {
                 id: 'personal-ledger',
                 name: t('navPersonalLedger') || 'Personal Ledger',
-                desc: 'ব্যক্তিগত খাতা (স্বাধীন ঋণ ও দেনা-পাওনা)',
+                desc: language === 'bn' ? 'ব্যক্তিগত খাতা (স্বাধীন ঋণ ও দেনা-পাওনা)' : 'Personal ledger (separate loans and dues)',
                 icon: BookOpen,
                 color: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
               },
@@ -464,7 +464,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 1. Home */}
         <button
           onClick={() => handleSelectTab('dashboard')}
-          aria-label={'Home'}
+          aria-label={t('navHome') || 'Home'}
           aria-current={activeTab === 'dashboard' ? 'page' : undefined}
           disabled={!perm.dashboard}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
@@ -480,7 +480,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 2. Products */}
         <button
           onClick={() => handleSelectTab('products')}
-          aria-label={'Products'}
+          aria-label={t('navProducts') || 'Products'}
           aria-current={activeTab === 'products' ? 'page' : undefined}
           disabled={!perm.products}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
@@ -497,7 +497,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         <div className="flex flex-col items-center justify-center w-full relative">
           <button
             onClick={() => handleSelectTab('quicksale')}
-          aria-label={'Quick Sale'}
+          aria-label={t('navQuickSale') || 'Quick Sale'}
           aria-current={activeTab === 'quicksale' ? 'page' : undefined}
           disabled={!perm.quickSale}
             className={`flex flex-col items-center justify-center -mt-6 w-12 h-12 rounded-2xl transition-all cursor-pointer ring-4 ring-white dark:ring-[#0c0c0e] shadow-lg ${
@@ -521,7 +521,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 4. Reports */}
         <button
           onClick={() => handleSelectTab('reports')}
-          aria-label={'Reports'}
+          aria-label={t('navProfit') || 'Reports'}
           aria-current={activeTab === 'reports' ? 'page' : undefined}
           disabled={!perm.reports}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
@@ -537,7 +537,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
         {/* 5. Menu */}
         <button
           onClick={() => setShowAllMenuSheet(true)}
-          aria-label="Open menu"
+          aria-label={language === 'bn' ? 'মেনু খুলুন' : 'Open menu'}
           aria-expanded={showAllMenuSheet}
           className={`flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all w-full cursor-pointer ${
             showAllMenuSheet
@@ -571,11 +571,11 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
                     {t('navMenu') || 'Menu'}
                   </h3>
                   <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    Explore Features & Functions
+                    {language === 'bn' ? 'ফিচার ও সুবিধাগুলো দেখুন' : 'Explore Features & Functions'}
                   </p>
                 </div>
               </div>
-              <button aria-label="Close"
+              <button aria-label={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setShowAllMenuSheet(false)}
                 className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
               >
@@ -736,7 +736,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
 
             {/* Bottom Close Button */}
             <div className="pt-2">
-              <button aria-label="Close"
+              <button aria-label={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setShowAllMenuSheet(false)}
                 className="w-full py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs uppercase tracking-wider hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >

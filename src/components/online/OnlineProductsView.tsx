@@ -32,7 +32,11 @@ export const OnlineProductsView: React.FC = () => {
     formatCurrency,
     formatDate,
     t,
+    language,
   } = useApp();
+  const isBn = language === 'bn';
+  const catLabel = (c?: string) => isBn && c === 'General' ? 'সাধারণ' : c;
+  const unitLabel = (u?: string) => !isBn ? (u || 'pcs') : ({ Piece: 'টি', piece: 'টি', pcs: 'টি', pc: 'টি', Kg: 'কেজি', kg: 'কেজি', Gram: 'গ্রাম', Liter: 'লিটার', Box: 'বাক্স', Packet: 'প্যাকেট', Dozen: 'ডজন' } as Record<string,string>)[u || 'pcs'] || u;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -240,7 +244,7 @@ export const OnlineProductsView: React.FC = () => {
             <span>{t('onlineProductCatalog') || 'Online Product Catalog'}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {'সব প্রোডাক্ট এখানে দেখা যাবে — দোকানের প্রোডাক্টও অনলাইন অর্ডারে ব্যবহার করা যাবে, স্টক একটাই। All products show here; shop products can be sold online too, with one shared stock.'}
+            {isBn ? 'সব প্রোডাক্ট এখানে দেখা যাবে — দোকানের প্রোডাক্টও অনলাইন অর্ডারে ব্যবহার করা যাবে, স্টক একটাই।' : 'All products show here; shop products can be sold online too, with one shared stock.'}
           </p>
         </div>
 
@@ -259,7 +263,7 @@ export const OnlineProductsView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between">
           <div>
             <div className="text-xs font-semibold text-slate-500 uppercase">{t('onlineProducts') || 'Online Products'}</div>
-            <div className="text-xl font-black text-slate-900 dark:text-white mt-1">{allProducts.length} items</div>
+            <div className="text-xl font-black text-slate-900 dark:text-white mt-1">{isBn ? `${allProducts.length}টি পণ্য` : `${allProducts.length} items`}</div>
           </div>
           <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600">
             <Package className="w-5 h-5" />
@@ -270,7 +274,7 @@ export const OnlineProductsView: React.FC = () => {
           <div>
             <div className="text-xs font-semibold text-slate-500 uppercase">{t('stockAvailable') || 'Total Online Stock'}</div>
             <div className="text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-              {allProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} units
+              {allProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} {isBn ? 'একক' : 'units'}
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600">
@@ -282,7 +286,7 @@ export const OnlineProductsView: React.FC = () => {
           <div>
             <div className="text-xs font-semibold text-slate-500 uppercase">{t('lowStock') || 'Low Stock Alerts'}</div>
             <div className="text-xl font-black text-amber-600 dark:text-amber-400 mt-1">
-              {allProducts.filter((p) => p.stock <= (p.minStockAlert || 3)).length} items
+              {isBn ? `${allProducts.filter((p) => p.stock <= (p.minStockAlert || 3)).length}টি পণ্য` : `${allProducts.filter((p) => p.stock <= (p.minStockAlert || 3)).length} items`}
             </div>
           </div>
           <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950 text-amber-600">
@@ -299,7 +303,7 @@ export const OnlineProductsView: React.FC = () => {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder={t('searchProduct') || 'Search online products by name, SKU, category...'}
+            placeholder={isBn ? 'নাম, এসকেইউ বা বিভাগ দিয়ে অনলাইন পণ্য খুঁজুন...' : 'Search online products by name, SKU, category...'}
             className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
@@ -310,9 +314,9 @@ export const OnlineProductsView: React.FC = () => {
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
-            <option value="All">{t('all') || 'All Categories'}</option>
+            <option value="All">{isBn ? 'সব বিভাগ' : 'All Categories'}</option>
             {categoryOptions.map((name) => (
-              <option key={name} value={name}>{name}</option>
+              <option key={name} value={name}>{catLabel(name)}</option>
             ))}
           </select>
 
@@ -321,9 +325,9 @@ export const OnlineProductsView: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value as any)}
             className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
-            <option value="All">{t('all') || 'All Statuses'}</option>
-            <option value="active">{t('inStock') || 'Active'}</option>
-            <option value="inactive">{t('outOfStock') || 'Inactive'}</option>
+            <option value="All">{isBn ? 'সব অবস্থা' : 'All Statuses'}</option>
+            <option value="active">{isBn ? 'সক্রিয়' : 'Active'}</option>
+            <option value="inactive">{isBn ? 'নিষ্ক্রিয়' : 'Inactive'}</option>
           </select>
         </div>
       </div>
@@ -334,10 +338,10 @@ export const OnlineProductsView: React.FC = () => {
           <div className="p-12 text-center space-y-3">
             <Package className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto" />
             <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300">
-              No online products found
+              {isBn ? 'কোনো অনলাইন পণ্য পাওয়া যায়নি' : 'No online products found'}
             </h4>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              দোকানের প্রোডাক্ট যোগ করলেই তা এখানে দেখাবে। Add products in Products, or add an online-only product here.
+              {isBn ? 'দোকানের প্রোডাক্ট যোগ করলেই তা এখানে দেখাবে।' : 'Add products in Products, or add an online-only product here.'}
             </p>
             <button
               onClick={handleOpenAddModal}
@@ -352,12 +356,12 @@ export const OnlineProductsView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
-                  <th className="px-4 py-3">Product</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">দোকানের দাম / অনলাইন দাম</th>
-                  <th className="px-4 py-3">স্টক / Stock</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{isBn ? 'পণ্য' : 'Product'}</th>
+                  <th className="px-4 py-3">{isBn ? 'বিভাগ' : 'Category'}</th>
+                  <th className="px-4 py-3">{isBn ? 'দোকানের দাম / অনলাইন দাম' : 'Shop Price / Online Price'}</th>
+                  <th className="px-4 py-3">{isBn ? 'মজুত' : 'Stock'}</th>
+                  <th className="px-4 py-3">{isBn ? 'অবস্থা' : 'Status'}</th>
+                  <th className="px-4 py-3 text-right">{isBn ? 'কাজ' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -379,39 +383,39 @@ export const OnlineProductsView: React.FC = () => {
                           </div>
                         ) : (
                           <div className="w-11 h-11 shrink-0 aspect-square rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-850 flex items-center justify-center text-slate-700 dark:text-slate-200 font-black text-xs uppercase shadow-2xs border border-slate-200 dark:border-slate-700">
-                            {prod.name ? prod.name.trim().slice(0, 2).toUpperCase() : 'PR'}
+                            {prod.name ? prod.name.trim().slice(0, 2).toUpperCase() : (isBn ? 'পণ্য' : 'PR')}
                           </div>
                         )}
                         <div>
                           <div className="font-bold text-slate-900 dark:text-white">{prod.name}</div>
                           <div className="mt-1">
                             <span className={`px-1.5 py-0.5 text-[11px] font-bold rounded ${prod.source === 'online' ? 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'}`}>
-                              {prod.source === 'online' ? 'শুধু অনলাইন / Online only' : 'দোকান + অনলাইন / Shop + Online'}
+                              {prod.source === 'online' ? (isBn ? 'শুধু অনলাইন' : 'Online only') : (isBn ? 'দোকান + অনলাইন' : 'Shop + Online')}
                             </span>
                           </div>
                           <div className="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
-                            {prod.sku && <span>SKU: {prod.sku}</span>}
-                            {prod.barcode && <span>• Barcode: {prod.barcode}</span>}
+                            {prod.sku && <span>{isBn ? 'এসকেইউ' : 'SKU'}: {prod.sku}</span>}
+                            {prod.barcode && <span>• {isBn ? 'বারকোড' : 'Barcode'}: {prod.barcode}</span>}
                           </div>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="px-2 py-0.5 text-[11px] font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-                        {prod.category || 'General'}
+                        {catLabel(prod.category || 'General')}
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
                       {prod.shopPrice !== undefined && (
-                        <div className="text-[11px] text-slate-500">দোকানের দাম: {formatCurrency(prod.shopPrice)}</div>
+                        <div className="text-[11px] text-slate-500">{isBn ? 'দোকানের দাম:' : 'Shop price:'} {formatCurrency(prod.shopPrice)}</div>
                       )}
                       <div className="font-black text-slate-900 dark:text-white">
-                        অনলাইন দাম: {formatCurrency(prod.onlinePrice !== undefined ? prod.onlinePrice : prod.sellingPrice)}
-                        {prod.source === 'pos' && <span className="ml-1 text-[11px] font-semibold text-slate-400">(দোকানের দামই চলছে)</span>}
+                        {isBn ? 'অনলাইন দাম:' : 'Online price:'} {formatCurrency(prod.onlinePrice !== undefined ? prod.onlinePrice : prod.sellingPrice)}
+                        {prod.source === 'pos' && <span className="ml-1 text-[11px] font-semibold text-slate-400">{isBn ? '(দোকানের দামই চলছে)' : '(using shop price)'}</span>}
                       </div>
                       {prod.buyingPrice > 0 && (
                         <div className="text-[11px] text-slate-400">
-                          Cost: {formatCurrency(prod.buyingPrice)}
+                          {isBn ? 'কেনা দাম:' : 'Cost:'} {formatCurrency(prod.buyingPrice)}
                         </div>
                       )}
                     </td>
@@ -424,11 +428,11 @@ export const OnlineProductsView: React.FC = () => {
                               : 'text-slate-900 dark:text-white'
                           }`}
                         >
-                          {prod.stock} {prod.unit || 'pcs'}
+                          {prod.stock} {unitLabel(prod.unit)}
                         </span>
                         {prod.stock <= (prod.minStockAlert || 3) && (
                           <span className="px-1.5 py-0.5 text-[11px] font-bold rounded bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
-                            Low
+                            {isBn ? 'কম' : 'Low'}
                           </span>
                         )}
                       </div>
@@ -441,30 +445,30 @@ export const OnlineProductsView: React.FC = () => {
                             : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
-                        {prod.status === 'active' ? 'Active' : 'Inactive'}
+                        {prod.status === 'active' ? (isBn ? 'সক্রিয়' : 'Active') : (isBn ? 'নিষ্ক্রিয়' : 'Inactive')}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       {prod.source === 'pos' ? (
                         <button type="button" onClick={() => { setPriceEditProduct(prod); setOnlinePriceInput(prod.shopPrice ?? prod.sellingPrice); }}
                           className="px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-300 rounded-lg">
-                          অনলাইন দাম বসান
+                          {isBn ? 'অনলাইন দাম বসান' : 'Set Online Price'}
                         </button>
                       ) : (
                       <div className="inline-flex items-center gap-1.5">
-                        <button aria-label="Edit"
+                        <button aria-label={isBn ? 'সম্পাদনা করুন' : 'Edit'}
                           type="button"
                           onClick={() => handleOpenEditModal(prod)}
                           className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950 rounded-lg transition-colors"
-                          title="Edit"
+                          title={isBn ? 'সম্পাদনা করুন' : 'Edit'}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button aria-label="Delete"
+                        <button aria-label={isBn ? 'মুছুন' : 'Delete'}
                           type="button"
                           onClick={() => setDeleteConfirmId(prod.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg transition-colors"
-                          title="Delete"
+                          title={isBn ? 'মুছুন' : 'Delete'}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -488,7 +492,7 @@ export const OnlineProductsView: React.FC = () => {
                 <Package className="w-5 h-5 text-indigo-600" />
                 <span>{editingProduct ? t('editOnlineProduct') || 'Edit Online Product' : t('addOnlineProduct') || 'Add Online Product'}</span>
               </h3>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
@@ -500,14 +504,14 @@ export const OnlineProductsView: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Product Name *
+                  {isBn ? 'পণ্যের নাম *' : 'Product Name *'}
                 </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Premium Cotton Shirt"
+                  placeholder={isBn ? 'যেমন প্রিমিয়াম সুতি শার্ট' : 'e.g. Premium Cotton Shirt'}
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                 />
               </div>
@@ -515,19 +519,19 @@ export const OnlineProductsView: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    SKU Code
+                    {isBn ? 'এসকেইউ কোড' : 'SKU Code'}
                   </label>
                   <input
                     type="text"
                     value={sku}
                     onChange={(e) => setSku(e.target.value)}
-                    placeholder="e.g. ONL-1001"
+                    placeholder={isBn ? 'যেমন ONL-1001' : 'e.g. ONL-1001'}
                     className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Category
+                    {isBn ? 'বিভাগ' : 'Category'}
                   </label>
                   <select
                     value={category}
@@ -535,9 +539,9 @@ export const OnlineProductsView: React.FC = () => {
                     className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                   >
                     {categories.map((c) => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
+                      <option key={c.id} value={c.name}>{catLabel(c.name)}</option>
                     ))}
-                    <option value="General">General</option>
+                    <option value="General">{isBn ? 'সাধারণ' : 'General'}</option>
                   </select>
                 </div>
               </div>
@@ -545,7 +549,7 @@ export const OnlineProductsView: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Online Selling Price *
+                    {isBn ? 'অনলাইনে বিক্রির দাম *' : 'Online Selling Price *'}
                   </label>
                   <input
                     type="number"
@@ -560,7 +564,7 @@ export const OnlineProductsView: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Buying / Cost Price
+                    {isBn ? 'কেনা দাম' : 'Buying / Cost Price'}
                   </label>
                   <input
                     type="number"
@@ -577,7 +581,7 @@ export const OnlineProductsView: React.FC = () => {
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Online Stock *
+                    {isBn ? 'অনলাইন মজুত *' : 'Online Stock *'}
                   </label>
                   <input
                     type="number"
@@ -591,7 +595,7 @@ export const OnlineProductsView: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Min Stock Alert
+                    {isBn ? 'সর্বনিম্ন মজুতের সতর্কবার্তা' : 'Min Stock Alert'}
                   </label>
                   <input
                     type="number"
@@ -604,13 +608,13 @@ export const OnlineProductsView: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Unit
+                    {isBn ? 'একক' : 'Unit'}
                   </label>
                   <input
                     type="text"
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
-                    placeholder="Piece"
+                    placeholder={isBn ? 'টি' : 'Piece'}
                     className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                   />
                 </div>
@@ -618,14 +622,14 @@ export const OnlineProductsView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Product Image
+                  {isBn ? 'পণ্যের ছবি' : 'Product Image'}
                 </label>
                 <div className="flex items-center gap-3">
                   {imageUrl ? (
                     <div className="w-14 h-14 shrink-0 aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 shadow-2xs">
                       <img
                         src={imageUrl}
-                        alt="Preview"
+                        alt={isBn ? 'আগাম দেখা' : 'Preview'}
                         referrerPolicy="no-referrer"
                         className="w-full h-full aspect-square object-cover"
                       />
@@ -646,7 +650,7 @@ export const OnlineProductsView: React.FC = () => {
                       type="url"
                       value={imageUrl.startsWith('data:') ? '' : imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder="Or paste image URL"
+                      placeholder={isBn ? 'অথবা ছবির ঠিকানা বসান' : 'Or paste image URL'}
                       className="w-full px-3 py-1.5 text-[11px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none"
                     />
                   </div>
@@ -655,13 +659,13 @@ export const OnlineProductsView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Description / Features
+                  {isBn ? 'বিবরণ / বৈশিষ্ট্য' : 'Description / Features'}
                 </label>
                 <textarea
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Online product specifications, warranty, or delivery notes..."
+                  placeholder={isBn ? 'অনলাইন পণ্যের বিবরণ, গ্যারান্টি বা ডেলিভারির নোট...' : 'Online product specifications, warranty, or delivery notes...'}
                   className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                 />
               </div>
@@ -690,19 +694,18 @@ export const OnlineProductsView: React.FC = () => {
       {priceEditProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
           <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full max-h-[92dvh] overflow-y-auto p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">অনলাইন দাম বসান / Set Online Price</h3>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">{isBn ? 'অনলাইন দাম বসান' : 'Set Online Price'}</h3>
             <p className="text-xs text-slate-500">
-              {priceEditProduct.name} — দোকানের দাম {formatCurrency(priceEditProduct.shopPrice ?? priceEditProduct.sellingPrice)} বদলাবে না।
-              অনলাইন অর্ডারে এই দামটাই আসবে। Shop price stays unchanged; online orders will use this price.
+              {isBn ? `${priceEditProduct.name} — দোকানের দাম ${formatCurrency(priceEditProduct.shopPrice ?? priceEditProduct.sellingPrice)} বদলাবে না। অনলাইন অর্ডারে এই দামটাই আসবে।` : `${priceEditProduct.name} — Shop price ${formatCurrency(priceEditProduct.shopPrice ?? priceEditProduct.sellingPrice)} stays unchanged; online orders will use this price.`}
             </p>
             <input type="number" min="0" step="any" value={onlinePriceInput} autoFocus
               onChange={(e) => setOnlinePriceInput(e.target.value === '' ? '' : Number(e.target.value))}
               className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
             <div className="flex items-center justify-end gap-2.5">
               <button type="button" onClick={() => setPriceEditProduct(null)}
-                className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">বাতিল / Cancel</button>
+                className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">{isBn ? 'বাতিল' : 'Cancel'}</button>
               <button type="button" onClick={handleSaveOnlinePrice}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow">সেভ করুন / Save</button>
+                className="px-5 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow">{isBn ? 'সংরক্ষণ করুন' : 'Save'}</button>
             </div>
           </div>
         </div>
@@ -719,7 +722,7 @@ export const OnlineProductsView: React.FC = () => {
               {t('deleteOnlineProduct') || 'Delete Online Product'}
             </h3>
             <p className="text-xs text-slate-500">
-              Are you sure you want to remove this product from your online catalog? Existing orders will not be affected.
+              {isBn ? 'আপনি কি নিশ্চিত যে এই পণ্যটি অনলাইন তালিকা থেকে সরাতে চান? আগের অর্ডারে এর প্রভাব পড়বে না।' : 'Are you sure you want to remove this product from your online catalog? Existing orders will not be affected.'}
             </p>
             <div className="flex items-center justify-center gap-3 pt-2">
               <button

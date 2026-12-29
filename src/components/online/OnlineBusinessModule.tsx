@@ -90,25 +90,25 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
         if (result.reason === 'free' || result.reason === 'expired') {
           setShowUpgradeModal(true);
         } else {
-          setEnableError(result.error || (isBn ? 'চালু করা যায়নি। আবার চেষ্টা করুন।' : 'Could not enable. Please try again.'));
+          setEnableError(isBn ? 'চালু করা যায়নি। আবার চেষ্টা করুন।' : (result.error || 'Could not enable. Please try again.'));
         }
       }
     };
     const features = isBn
-      ? ['অনলাইন অর্ডার নেওয়া ও ম্যানেজ করা', 'পার্সেল / কুরিয়ার ডেলিভারি ট্র্যাকিং', 'ক্যাশ অন ডেলিভারি (COD) হিসাব', 'ডেলিভারি চার্জ ও অনলাইন কাস্টমার ম্যানেজমেন্ট']
+      ? ['অনলাইন অর্ডার নেওয়া ও ম্যানেজ করা', 'পার্সেল / কুরিয়ার ডেলিভারি ট্র্যাকিং', 'ক্যাশ অন ডেলিভারি (সিওডি) হিসাব', 'ডেলিভারি চার্জ ও অনলাইন কাস্টমার ম্যানেজমেন্ট']
       : ['Take and manage online orders', 'Parcel / courier delivery tracking', 'Cash on Delivery (COD) receivables', 'Delivery charges and online customer management'];
     return (
       <div className="max-w-xl mx-auto text-center space-y-4 py-12 px-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
         <ShoppingBag className="w-10 h-10 mx-auto text-indigo-600 dark:text-indigo-400" />
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-          {isBn ? 'অনলাইন সেবা (Online Business)' : 'Online Business (অনলাইন সেবা)'}
+          {isBn ? 'অনলাইন সেবা' : 'Online Business'}
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {expired
             ? (isBn ? 'আপনার সাবস্ক্রিপশনের মেয়াদ শেষ, তাই অনলাইন সেবা বন্ধ আছে। রিনিউ করলেই আবার চালু হবে, আগের অর্ডার ও ডাটা মুছে যায়নি।' : 'Your subscription has expired, so Online Business is locked until you renew. Your existing orders and data are not deleted.')
             : !eligibility.eligible
-            ? (isBn ? `যাদের অনলাইনে দোকান আছে, তাদের জন্য এই সেবা। এটি Pro / Premium প্ল্যানে পাওয়া যায় (আপনার বর্তমান প্ল্যান: ${user?.subscriptionPlan || 'Free'})।` : `For shops that sell online. This service is included in Pro / Premium plans (your current plan: ${user?.subscriptionPlan || 'Free'}).`)
-            : (isBn ? 'যাদের অনলাইনে দোকান আছে, তাদের জন্য এই সেবা। আপনার প্ল্যানে এটি আছে, শুধু চালু করলেই অনলাইন অর্ডার, ডেলিভারি ও COD টুল খুলে যাবে।' : 'For shops that sell online. Your plan includes it — switch it on to open online orders, delivery and COD tools.')}
+            ? (isBn ? `যাদের অনলাইনে দোকান আছে, তাদের জন্য এই সেবা। এটি প্রো / প্রিমিয়াম প্ল্যানে পাওয়া যায় (আপনার বর্তমান প্ল্যান: ${({ Pro: 'প্রো', Premium: 'প্রিমিয়াম', Free: 'ফ্রি', Lifetime: 'লাইফটাইম' } as Record<string,string>)[user?.subscriptionPlan || 'Free'] || user?.subscriptionPlan})।` : `For shops that sell online. This service is included in Pro / Premium plans (your current plan: ${user?.subscriptionPlan || 'Free'}).`)
+            : (isBn ? 'যাদের অনলাইনে দোকান আছে, তাদের জন্য এই সেবা। আপনার প্ল্যানে এটি আছে, শুধু চালু করলেই অনলাইন অর্ডার, ডেলিভারি ও সিওডি সুবিধা খুলে যাবে।' : 'For shops that sell online. Your plan includes it — switch it on to open online orders, delivery and COD tools.')}
         </p>
         <ul className="text-left text-sm text-slate-600 dark:text-slate-300 space-y-1.5 max-w-sm mx-auto">
           {features.map((f) => (
@@ -133,7 +133,7 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
               : expired
               ? (isBn ? 'সাবস্ক্রিপশন রিনিউ করুন' : 'Renew Subscription')
               : !eligibility.eligible
-              ? (isBn ? 'Pro / Premium-এ আপগ্রেড করুন' : 'Upgrade to Pro / Premium')
+              ? (isBn ? 'প্রো / প্রিমিয়ামে আপগ্রেড করুন' : 'Upgrade to Pro / Premium')
               : (isBn ? 'অনলাইন সেবা চালু করুন' : 'Enable Online Business')}
           </button>
           <button
@@ -160,7 +160,7 @@ export const OnlineBusinessModule: React.FC<OnlineBusinessModuleProps> = ({
     { id: 'status', label: t('orderStatus') || 'Order Status', icon: Truck },
     { id: 'customers', label: t('onlineCustomers') || 'Online Customers', icon: Users },
     { id: 'delivery', label: t('deliveryAndRates') || 'Delivery & Rates', icon: Settings },
-    { id: 'cod', label: t('codManagement') || 'COD Management', icon: DollarSign },
+    { id: 'cod', label: isBn ? 'সিওডি ব্যবস্থাপনা' : (t('codManagement') || 'COD Management'), icon: DollarSign },
     { id: 'reports', label: t('onlineReports') || 'Online Reports', icon: BarChart3 },
   ];
 

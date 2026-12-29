@@ -98,7 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             label: t('modTeamManagement') || 'Team Management',
             icon: ShieldCheck,
             locked: isTeamLocked,
-            badge: isTeamLocked ? 'PREMIUM' : undefined,
+            badge: isTeamLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined,
           },
         ]
       : []),
@@ -109,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             label: t('modPayroll') || 'Employee Payroll',
             icon: Banknote,
             locked: isPayrollLocked,
-            badge: isPayrollLocked ? 'PREMIUM' : undefined,
+            badge: isPayrollLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined,
           },
         ]
       : []),
@@ -120,7 +120,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             label: t('modAuditLog') || 'Audit Log',
             icon: Activity,
             locked: isAuditLogLocked,
-            badge: isAuditLogLocked ? 'PREMIUM' : undefined,
+            badge: isAuditLogLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined,
           },
         ]
       : []),
@@ -181,7 +181,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: t('navPos') || 'POS & Sell', 
       icon: ShoppingCart, 
       locked: isPosLocked,
-      badge: isPosLocked ? 'PREMIUM' : undefined 
+      badge: isPosLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined 
     }] : []),
     ...(dashboardPreferences?.products !== false && perm.products ? [{ id: 'products', label: t('navProducts') || 'Products', icon: Package }] : []),
     ...(dashboardPreferences?.products !== false && dashboardPreferences?.categories !== false && perm.categories ? [{ id: 'categories', label: t('navCategories') || 'Categories', icon: Tags }] : []),
@@ -191,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: t('modSmartReorder') || 'Smart Reorder', 
       icon: RefreshCw,
       locked: isSmartReorderLocked,
-      badge: isSmartReorderLocked ? 'PREMIUM' : undefined
+      badge: isSmartReorderLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined
     }] : []),
     ...(dashboardPreferences?.salesHistory !== false && perm.salesHistory ? [{ id: 'saleshistory', label: t('navSales') || 'Sales History', icon: History }] : []),
     ...(dashboardPreferences?.salesCalendar !== false && perm.salesHistory ? [{ id: 'sales-calendar', label: t('modSalesCalendar') || 'Sales Calendar', icon: Calendar }] : []),
@@ -202,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: t('modCustomerLoyalty') || 'Customer Loyalty', 
       icon: Award,
       locked: isLoyaltyLocked,
-      badge: isLoyaltyLocked ? 'PREMIUM' : undefined
+      badge: isLoyaltyLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined
     }] : []),
     ...(dashboardPreferences?.suppliers !== false && perm.suppliers ? [{ id: 'suppliers', label: t('navSuppliers') || 'Suppliers', icon: Truck }] : []),
     ...(dashboardPreferences?.dueManagement !== false && perm.customerDue ? [{ id: 'due', label: t('navDue') || 'Due Management', icon: CreditCard }] : []),
@@ -211,7 +211,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: t('navPersonalLedger') || (language === 'bn' ? 'ব্যক্তিগত খাতা' : 'Personal Ledger'), 
       icon: BookOpen,
       locked: isPersonalLedgerLocked,
-      badge: isPersonalLedgerLocked ? 'PREMIUM' : undefined
+      badge: isPersonalLedgerLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined
     }] : []),
     ...(dashboardPreferences?.expenses !== false && perm.expenses ? [{ id: 'expenses', label: t('navExpenses') || 'Expenses', icon: Receipt }] : []),
     ...(dashboardPreferences?.capitalInvestment !== false && perm.capitalInvestment ? [{ id: 'capital-investment', label: t('navCapitalInvestment') || 'Capital & Investment', icon: Coins }] : []),
@@ -226,14 +226,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: t('navBarcode') || 'Barcode & QR Code', 
       icon: QrCode,
       locked: isBarcodeLocked,
-      badge: isBarcodeLocked ? 'PREMIUM' : undefined,
+      badge: isBarcodeLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined,
     }] : []),
     ...(dashboardPreferences?.aiAssistant !== false ? [{ 
       id: 'ai', 
       label: t('navAiInsights') || 'AI Business Assistant', 
       icon: Lightbulb,
       locked: isAiLocked,
-      badge: isAiLocked ? 'PREMIUM' : undefined,
+      badge: isAiLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined,
     }] : []),
     ...(perm.storeBranding && dashboardPreferences?.storeSettings !== false ? [{ id: 'branding', label: t('branding') || 'Store Branding', icon: Store }] : []),
     ...(perm.settings && dashboardPreferences?.storeSettings !== false ? [{ id: 'settings', label: t('navSettings') || t('settings') || 'Settings', icon: Settings }] : []),
@@ -273,17 +273,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <MainWebsiteLogo
                 size={32}
                 customUrl={settings.logoUrl}
-                siteName={settings.brandName || user?.brandName || 'My Store'}
+                siteName={settings.brandName || user?.brandName || (language === 'bn' ? 'আমার দোকান' : 'My Store')}
               />
             </div>
             <div>
               <span className="font-black text-base tracking-tight text-white block leading-tight">
-                {settings.brandName || user?.brandName || 'My Store'}
+                {settings.brandName || user?.brandName || (language === 'bn' ? 'আমার দোকান' : 'My Store')}
               </span>
             </div>
           </div>
 
-          <button aria-label="Close"
+          <button aria-label={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
@@ -292,7 +292,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Menu Navigation Items */}
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-3 space-y-1 overflow-y-auto custom-scrollbar">
+        <nav aria-label={language === 'bn' ? 'প্রধান মেনু' : 'Main navigation'} className="flex-1 px-3 py-3 space-y-1 overflow-y-auto custom-scrollbar">
           {/* Primary items */}
           {primaryMenuItems.map((item) => {
             const Icon = item.icon;
@@ -360,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 pl-1">
                   <span className="text-[9px] px-1.5 py-0.5 rounded-md font-bold bg-indigo-500 text-white uppercase tracking-wider">
-                    {isOnlineModeEnabled ? 'ONLINE' : 'OFF'}
+                    {isOnlineModeEnabled ? (language === 'bn' ? 'চালু' : 'ONLINE') : (language === 'bn' ? 'বন্ধ' : 'OFF')}
                   </span>
                   {!isOnlineModeEnabled ? (
                     <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white transition-transform" />
@@ -513,7 +513,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               <Crown className="w-3 h-3 text-[#ff5c01]" />
             </p>
             <p className="text-xs font-semibold text-white">
-              {user?.subscriptionPlan || 'Free Plan'}
+              {language === 'bn' && (!user?.subscriptionPlan || user.subscriptionPlan === 'Free') ? 'ফ্রি প্ল্যান' : user?.subscriptionPlan || 'Free Plan'}
             </p>
           </button>
         </div>

@@ -17,7 +17,7 @@ export function usePlatformBranding(): {
   siteSubBrandName: string;
   siteLogoUrl: string | undefined;
 } {
-  const { settings } = useApp();
+  const { settings, language } = useApp();
   const [branding, setBranding] = useState<PlatformBrandingSettings | null>(null);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function usePlatformBranding(): {
     siteBrandName: branding?.siteBrandName || settings.siteBrandName || 'YearInvo',
     siteSubBrandName:
       branding?.siteSubBrandName ??
-      (settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : 'by Year Media'),
+      (settings.siteSubBrandName !== undefined ? settings.siteSubBrandName : language === 'bn' ? 'Year Media-এর তৈরি' : 'by Year Media'),
     siteLogoUrl: branding?.siteLogoUrl || settings.siteLogoUrl,
   };
 }

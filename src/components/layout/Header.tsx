@@ -180,8 +180,19 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
   const [showMobileThreeDotModal, setShowMobileThreeDotModal] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const isBn = language === 'bn';
+  const planLabel = (plan?: string) =>
+    isBn && (!plan || plan === 'Free') ? 'ফ্রি' : plan || 'Free';
+  const roleLabel = (role?: string) => {
+    if (!isBn) return role || 'Owner';
+    const roles: Record<string, string> = {
+      Owner: 'মালিক', Manager: 'ম্যানেজার', Staff: 'স্টাফ',
+      Accountant: 'হিসাবরক্ষক', PlatformOwner: 'প্ল্যাটফর্ম মালিক',
+    };
+    return (role && roles[role]) || role || 'মালিক';
+  };
   const unreadCount = notifications.filter((n) => !n.read).length;
-  const storeDisplayName = settings.brandName || user?.brandName || 'My Store';
+  const storeDisplayName = settings.brandName || user?.brandName || (isBn ? 'আমার দোকান' : 'My Store');
   const userDisplayName = getUserDisplayName(user);
   const userAvatar = user?.photoUrl || user?.avatarUrl || user?.profilePhotoUrl;
 
@@ -243,7 +254,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
         <div
           className="flex items-center gap-2 select-none cursor-pointer group min-w-0"
           onClick={() => setActiveTab('dashboard')}
-          aria-label="Go to Dashboard" title="Go to Dashboard"
+          aria-label={isBn ? 'ড্যাশবোর্ডে যান' : 'Go to Dashboard'} title={isBn ? 'ড্যাশবোর্ডে যান' : 'Go to Dashboard'}
         >
           {/* Main Store Logo Badge */}
           <div className="relative p-1 bg-[#0f172a] rounded-2xl border border-slate-900/10 dark:border-white/15 shadow-md shadow-slate-900/15 flex items-center justify-center shadow-xs group-hover:border-[#ff5c01] transition-colors shrink-0">
@@ -260,12 +271,12 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 {storeDisplayName}
               </h1>
               <span className="hidden sm:inline-block text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01] border border-[#ff5c01]/20 uppercase shrink-0">
-                {user?.subscriptionPlan || 'Free'}
+                {planLabel(user?.subscriptionPlan)}
               </span>
             </div>
             {/* Permanent Platform Branding */}
             <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400 leading-none truncate mt-0.5">
-              Powered by <span className="font-bold text-[#ff5c01]">YearInvo</span>
+              {isBn ? 'পরিচালনায়' : 'Powered by'} <span className="font-bold text-[#ff5c01]">YearInvo</span>
             </span>
           </div>
         </div>
@@ -306,7 +317,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               value={settings.currency || '৳'}
               onChange={(e) => handleCurrencyChange(e.target.value)}
               className="w-auto bg-[#fbf9f4] dark:bg-[#121829] hover:bg-white dark:hover:bg-[#182035] text-slate-800 dark:text-white text-xs font-bold py-1.5 px-2.5 rounded-xl border border-[#d9d4c7] dark:border-white/15 focus:outline-none focus:border-[#ff5c01] cursor-pointer shadow-xs truncate"
-              aria-label="Select Store Currency" title="Select Store Currency"
+              aria-label={isBn ? 'দোকানের মুদ্রা বেছে নিন' : 'Select Store Currency'} title={isBn ? 'দোকানের মুদ্রা বেছে নিন' : 'Select Store Currency'}
             >
               {SUPPORTED_LANGUAGE_CURRENCY_PAIRS.map((pair) => (
                 <option key={pair.currency} value={pair.currency} className="bg-white dark:bg-[#0a0e1a] text-slate-900 dark:text-white">
@@ -411,7 +422,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                             <div className="flex items-center gap-1.5">
                               {priorityBadge}
                               {!n.read && (
-                                <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" aria-label="Unread" title="Unread" />
+                                <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" aria-label={isBn ? 'অপঠিত' : 'Unread'} title={isBn ? 'অপঠিত' : 'Unread'} />
                               )}
                             </div>
                           </div>
@@ -447,11 +458,11 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               setShowUserMenu(!showUserMenu);
             }}
             className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity cursor-pointer p-0.5 group"
-            aria-label="Profile & Settings" title="Profile & Settings"
+            aria-label={isBn ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings'} title={isBn ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings'}
           >
             <div className="text-right hidden md:block">
               <p className="text-xs font-semibold leading-tight text-slate-900 dark:text-white group-hover:text-[#ff5c01] transition-colors">{userDisplayName}</p>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-widest font-semibold">{user?.role || 'Owner'}</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-widest font-semibold">{roleLabel(user?.role)}</p>
             </div>
             {userAvatar ? (
               <img
@@ -478,7 +489,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                     <div className="flex items-center gap-2">
                       <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{userDisplayName}</p>
                       <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-400 font-bold border border-amber-500/20 uppercase shrink-0">
-                        {user?.subscriptionPlan || 'Free'}
+                        {planLabel(user?.subscriptionPlan)}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
@@ -486,7 +497,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 </div>
                 {storeDisplayName && (
                   <p className="text-[10px] font-extrabold text-[#ff5c01] mt-1.5 truncate uppercase">
-                    Store: {storeDisplayName}
+                    {isBn ? 'দোকান:' : 'Store:'} {storeDisplayName}
                   </p>
                 )}
               </div>
@@ -598,7 +609,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             setShowMobileThreeDotModal(false);
           }}
           className="p-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl active:scale-95 cursor-pointer shrink-0"
-          aria-label="Account Profile" title="Account Profile"
+          aria-label={isBn ? 'অ্যাকাউন্ট প্রোফাইল' : 'Account Profile'} title={isBn ? 'অ্যাকাউন্ট প্রোফাইল' : 'Account Profile'}
         >
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#ff5c01] to-amber-500 text-white border border-slate-200 dark:border-white/20 flex items-center justify-center shadow-xs shrink-0">
             <User className="w-4 h-4 text-white" />
@@ -613,7 +624,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             setShowMobileAccountModal(false);
           }}
           className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95 cursor-pointer shrink-0"
-          aria-label="Settings & Preferences" title="Settings & Preferences"
+          aria-label={isBn ? 'সেটিংস ও পছন্দ' : 'Settings & Preferences'} title={isBn ? 'সেটিংস ও পছন্দ' : 'Settings & Preferences'}
         >
           <MoreVertical className="w-5 h-5" />
         </button>
@@ -657,7 +668,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                     {t('markAllRead')}
                   </button>
                 )}
-                <button aria-label="Close"
+                <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                   type="button"
                   onClick={() => setShowNotifications(false)}
                   className="p-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white"
@@ -705,7 +716,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                           <div className="flex items-center gap-1.5">
                             {priorityBadge}
                             {!n.read && (
-                              <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" aria-label="Unread" title="Unread" />
+                              <span className="w-2 h-2 rounded-full bg-[#ff5c01] shrink-0" aria-label={isBn ? 'অপঠিত' : 'Unread'} title={isBn ? 'অপঠিত' : 'Unread'} />
                             )}
                           </div>
                         </div>
@@ -749,13 +760,13 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
                 <User className="w-4 h-4 text-[#ff5c01]" />
-                <span>Account Profile</span>
+                <span>{isBn ? 'অ্যাকাউন্ট প্রোফাইল' : 'Account Profile'}</span>
               </span>
               <button
                 type="button"
                 onClick={() => setShowMobileAccountModal(false)}
                 className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                aria-label="Close Account Menu" title="Close Account Menu"
+                aria-label={isBn ? 'অ্যাকাউন্ট মেনু বন্ধ করুন' : 'Close Account Menu'} title={isBn ? 'অ্যাকাউন্ট মেনু বন্ধ করুন' : 'Close Account Menu'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -780,13 +791,13 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                     {userDisplayName}
                   </h3>
                   <span className="text-[8px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-extrabold border border-amber-500/30 uppercase shrink-0">
-                    {user?.subscriptionPlan || 'Free'}
+                    {planLabel(user?.subscriptionPlan)}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{user?.email || ''}</p>
                 {storeDisplayName && (
                   <p className="text-[10px] font-bold text-[#ff5c01] uppercase tracking-wide truncate">
-                    Store: {storeDisplayName}
+                    {isBn ? 'দোকান:' : 'Store:'} {storeDisplayName}
                   </p>
                 )}
               </div>
@@ -809,7 +820,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   </div>
                   <div className="text-left truncate">
                     <span className="block font-bold text-slate-900 dark:text-white text-xs truncate">{t('profile') || 'Profile'}</span>
-                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">View and edit personal info</span>
+                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">{isBn ? 'ব্যক্তিগত তথ্য দেখুন ও বদলান' : 'View and edit personal info'}</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -830,7 +841,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   </div>
                   <div className="text-left truncate">
                     <span className="block font-bold text-slate-900 dark:text-white text-xs truncate">{t('storeBranding') || 'Store Branding'}</span>
-                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">Customize logo & store details</span>
+                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">{isBn ? 'লোগো ও দোকানের তথ্য সাজান' : 'Customize logo & store details'}</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -851,7 +862,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   </div>
                   <div className="text-left truncate">
                     <span className="block font-bold text-slate-900 dark:text-white text-xs truncate">{t('settings') || 'Settings'}</span>
-                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">Preferences, invoice & tax rules</span>
+                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">{isBn ? 'পছন্দ, ইনভয়েস ও করের নিয়ম' : 'Preferences, invoice & tax rules'}</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -872,7 +883,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   </div>
                   <div className="text-left truncate">
                     <span className="block font-bold text-slate-900 dark:text-white text-xs truncate">{t('customizeDashboard') || 'Customize Dashboard'}</span>
-                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">Toggle dashboard modules</span>
+                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">{isBn ? 'ড্যাশবোর্ডের মডিউল চালু বা বন্ধ করুন' : 'Toggle dashboard modules'}</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -913,13 +924,13 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
                 <MoreVertical className="w-4 h-4 text-[#ff5c01]" />
-                <span>Settings & Preferences</span>
+                <span>{isBn ? 'সেটিংস ও পছন্দ' : 'Settings & Preferences'}</span>
               </span>
               <button
                 type="button"
                 onClick={() => setShowMobileThreeDotModal(false)}
                 className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                aria-label="Close Menu" title="Close Menu"
+                aria-label={isBn ? 'মেনু বন্ধ করুন' : 'Close Menu'} title={isBn ? 'মেনু বন্ধ করুন' : 'Close Menu'}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -929,7 +940,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="space-y-2">
               <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
                 <Globe className="w-3.5 h-3.5 text-[#ff5c01]" />
-                <span>Language</span>
+                <span>{isBn ? 'ভাষা' : 'Language'}</span>
               </label>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
@@ -968,7 +979,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
                 <Coins className="w-3.5 h-3.5 text-[#ff5c01]" />
-                <span>Currency</span>
+                <span>{isBn ? 'মুদ্রা' : 'Currency'}</span>
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 {SUPPORTED_LANGUAGE_CURRENCY_PAIRS.map((pair) => {
@@ -995,7 +1006,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
                 <Palette className="w-3.5 h-3.5 text-[#ff5c01]" />
-                <span>Appearance</span>
+                <span>{isBn ? 'চেহারা' : 'Appearance'}</span>
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 <button
@@ -1008,7 +1019,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   }`}
                 >
                   <Sun className="w-3.5 h-3.5 shrink-0" />
-                  <span>Light</span>
+                  <span>{isBn ? 'হালকা' : 'Light'}</span>
                 </button>
 
                 <button
@@ -1021,7 +1032,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   }`}
                 >
                   <Moon className="w-3.5 h-3.5 shrink-0" />
-                  <span>Dark</span>
+                  <span>{isBn ? 'গাঢ়' : 'Dark'}</span>
                 </button>
 
                 <button
@@ -1030,7 +1041,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   className="py-2 px-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 border transition-all bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 cursor-pointer"
                 >
                   <Monitor className="w-3.5 h-3.5 shrink-0" />
-                  <span>System</span>
+                  <span>{isBn ? 'সিস্টেম' : 'System'}</span>
                 </button>
               </div>
             </div>

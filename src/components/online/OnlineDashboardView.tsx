@@ -37,7 +37,10 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
     formatCurrency,
     formatDate,
     t,
+    language,
   } = useApp();
+  const isBn = language === 'bn';
+  const statusLabel = (st: string) => !isBn ? st : ({ Pending: 'অপেক্ষমাণ', Confirmed: 'নিশ্চিত', Processing: 'প্রক্রিয়াকরণ চলছে', Shipped: 'পাঠানো হয়েছে', Delivered: 'ডেলিভারি সম্পন্ন', Cancelled: 'বাতিল', Returned: 'ফেরত' } as Record<string,string>)[st] || st;
 
   const metrics = useMemo(() => {
     let totalGrossSales = 0;
@@ -197,10 +200,10 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
             <ShoppingBag className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-            <span>Online Business Financial Dashboard</span>
+            <span>{isBn ? 'অনলাইন সেবার আর্থিক ড্যাশবোর্ড' : 'Online Business Financial Dashboard'}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Sales, order pipeline status, courier expenses, COD reconciliation, and net profit calculations from your saved orders.
+            {isBn ? 'আপনার সংরক্ষিত অর্ডার থেকে বিক্রি, অর্ডারের ধাপের অবস্থা, কুরিয়ার খরচ, সিওডির হিসাব মেলানো ও নিট লাভের হিসাব।' : 'Sales, order pipeline status, courier expenses, COD reconciliation, and net profit calculations from your saved orders.'}
           </p>
         </div>
 
@@ -211,7 +214,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Create / Manage Orders</span>
+            <span>{isBn ? 'অর্ডার তৈরি / পরিচালনা করুন' : 'Create / Manage Orders'}</span>
           </button>
         </div>
       </div>
@@ -220,14 +223,14 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            Order Status Pipeline
+            {isBn ? 'অর্ডারের অবস্থার ধাপ' : 'Order Status Pipeline'}
           </span>
           <button
             type="button"
             onClick={() => onNavigateToTab && onNavigateToTab('status')}
             className="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1"
           >
-            <span>Live Pipeline Board</span>
+            <span>{isBn ? 'সরাসরি ধাপের বোর্ড' : 'Live Pipeline Board'}</span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -236,7 +239,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
           {[
             {
               id: 'All',
-              label: 'Total Orders',
+              label: isBn ? 'মোট অর্ডার' : 'Total Orders',
               count: metrics.statusCounts.All,
               color: 'text-slate-900 dark:text-white',
               bg: 'bg-slate-100 dark:bg-slate-800',
@@ -244,7 +247,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             },
             {
               id: 'Pending',
-              label: 'Pending',
+              label: isBn ? 'অপেক্ষমাণ' : 'Pending',
               count: metrics.statusCounts.Pending,
               color: 'text-amber-600 dark:text-amber-400',
               bg: 'bg-amber-50 dark:bg-amber-950/40',
@@ -252,7 +255,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             },
             {
               id: 'Confirmed',
-              label: 'Confirmed',
+              label: isBn ? 'নিশ্চিত' : 'Confirmed',
               count: metrics.statusCounts.Confirmed,
               color: 'text-blue-600 dark:text-blue-400',
               bg: 'bg-blue-50 dark:bg-blue-950/40',
@@ -260,7 +263,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             },
             {
               id: 'Processing',
-              label: 'Processing',
+              label: isBn ? 'প্রক্রিয়াকরণ চলছে' : 'Processing',
               count: metrics.statusCounts.Processing,
               color: 'text-indigo-600 dark:text-indigo-400',
               bg: 'bg-indigo-50 dark:bg-indigo-950/40',
@@ -268,7 +271,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             },
             {
               id: 'Shipped',
-              label: 'Shipped',
+              label: isBn ? 'পাঠানো হয়েছে' : 'Shipped',
               count: metrics.statusCounts.Shipped,
               color: 'text-purple-600 dark:text-purple-400',
               bg: 'bg-purple-50 dark:bg-purple-950/40',
@@ -276,7 +279,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             },
             {
               id: 'Delivered',
-              label: 'Delivered',
+              label: isBn ? 'ডেলিভারি সম্পন্ন' : 'Delivered',
               count: metrics.statusCounts.Delivered,
               color: 'text-emerald-600 dark:text-emerald-400',
               bg: 'bg-emerald-50 dark:bg-emerald-950/40',
@@ -284,7 +287,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             },
             {
               id: 'Cancelled',
-              label: 'Cancelled',
+              label: isBn ? 'বাতিল' : 'Cancelled',
               count: metrics.statusCounts.Cancelled,
               color: 'text-rose-600 dark:text-rose-400',
               bg: 'bg-rose-50 dark:bg-rose-950/40',
@@ -292,7 +295,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             },
             {
               id: 'Returned',
-              label: 'Returned',
+              label: isBn ? 'ফেরত' : 'Returned',
               count: metrics.statusCounts.Returned,
               color: 'text-slate-600 dark:text-slate-400',
               bg: 'bg-slate-50 dark:bg-slate-800/60',
@@ -322,7 +325,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Total Online Sales
+              {isBn ? 'মোট অনলাইন বিক্রি' : 'Total Online Sales'}
             </span>
             <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400">
               <TrendingUp className="w-4 h-4" />
@@ -332,8 +335,8 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             {formatCurrency(metrics.totalGrossSales)}
           </div>
           <div className="text-xs text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-            <span>Delivered: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(metrics.deliveredRevenue)}</strong></span>
-            <span className="text-indigo-600 font-bold">{metrics.statusCounts.Delivered} done</span>
+            <span>{isBn ? 'ডেলিভারি হয়েছে:' : 'Delivered:'} <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(metrics.deliveredRevenue)}</strong></span>
+            <span className="text-indigo-600 font-bold">{isBn ? `${metrics.statusCounts.Delivered}টি সম্পন্ন` : `${metrics.statusCounts.Delivered} done`}</span>
           </div>
         </div>
 
@@ -341,7 +344,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Pending Pipeline Value
+              {isBn ? 'অপেক্ষমাণ অর্ডারের মূল্য' : 'Pending Pipeline Value'}
             </span>
             <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
               <Clock className="w-4 h-4" />
@@ -351,12 +354,12 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             {formatCurrency(metrics.pendingPipelineValue)}
           </div>
           <div className="text-xs text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-            <span>In Processing/Transit</span>
+            <span>{isBn ? 'প্রক্রিয়াকরণ/পথে আছে' : 'In Processing/Transit'}</span>
             <button
               onClick={() => onNavigateToTab && onNavigateToTab('status')}
               className="text-xs font-semibold text-indigo-600 hover:underline"
             >
-              Track Pipeline →
+              {isBn ? 'ধাপ দেখুন →' : 'Track Pipeline →'}
             </button>
           </div>
         </div>
@@ -365,7 +368,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              COD Receivables
+              {isBn ? 'সিওডির পাওনা' : 'COD Receivables'}
             </span>
             <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
               <DollarSign className="w-4 h-4" />
@@ -375,12 +378,12 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             {formatCurrency(metrics.collectedCodAmount)}
           </div>
           <div className="text-xs text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-            <span>Pending: <strong>{formatCurrency(metrics.pendingCodAmount)}</strong></span>
+            <span>{isBn ? 'বাকি:' : 'Pending:'} <strong>{formatCurrency(metrics.pendingCodAmount)}</strong></span>
             <button
               onClick={() => onNavigateToTab && onNavigateToTab('cod')}
               className="text-xs font-semibold text-indigo-600 hover:underline"
             >
-              COD Desk →
+              {isBn ? 'সিওডির হিসাব →' : 'COD Desk →'}
             </button>
           </div>
         </div>
@@ -389,7 +392,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Net Online Profit
+              {isBn ? 'অনলাইনের নিট লাভ' : 'Net Online Profit'}
             </span>
             <div
               className={`p-2 rounded-xl ${
@@ -411,8 +414,8 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             {formatCurrency(metrics.netProfit)}
           </div>
           <div className="text-xs text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-            <span>Margin: <strong>{metrics.profitMargin.toFixed(1)}%</strong></span>
-            <span className="text-[11px] text-slate-400">After all costs</span>
+            <span>{isBn ? 'লাভের হার:' : 'Margin:'} <strong>{metrics.profitMargin.toFixed(1)}%</strong></span>
+            <span className="text-[11px] text-slate-400">{isBn ? 'সব খরচের পর' : 'After all costs'}</span>
           </div>
         </div>
       </div>
@@ -426,17 +429,17 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Online Profit & Loss Equation Breakdown
+                {isBn ? 'অনলাইন লাভ-ক্ষতির হিসাবের বিবরণ' : 'Online Profit & Loss Equation Breakdown'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Formula: Revenue (Delivered) − Product Cost − Courier Shipping Cost − Cancellation Losses − Discounts = Net Profit
+                {isBn ? 'সূত্র: আয় (ডেলিভারি সম্পন্ন) − পণ্যের খরচ − কুরিয়ার ডেলিভারি খরচ − বাতিলের ক্ষতি − ছাড় = নিট লাভ' : 'Formula: Revenue (Delivered) − Product Cost − Courier Shipping Cost − Cancellation Losses − Discounts = Net Profit'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              Return Rate: {metrics.returnRate.toFixed(1)}%
+              {isBn ? 'ফেরতের হার:' : 'Return Rate:'} {metrics.returnRate.toFixed(1)}%
             </span>
           </div>
         </div>
@@ -447,13 +450,13 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
           <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 space-y-1">
             <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
               <ArrowUpRight className="w-3.5 h-3.5" />
-              <span>Delivered Revenue</span>
+              <span>{isBn ? 'ডেলিভারি সম্পন্ন অর্ডারের আয়' : 'Delivered Revenue'}</span>
             </span>
             <div className="text-base font-extrabold text-emerald-700 dark:text-emerald-400">
               +{formatCurrency(metrics.deliveredRevenue)}
             </div>
             <p className="text-[11px] text-emerald-600 dark:text-emerald-500">
-              {metrics.statusCounts.Delivered} successful orders
+              {isBn ? `${metrics.statusCounts.Delivered}টি সফল অর্ডার` : `${metrics.statusCounts.Delivered} successful orders`}
             </p>
           </div>
 
@@ -461,13 +464,13 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
           <div className="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 space-y-1">
             <span className="text-[11px] font-semibold text-rose-800 dark:text-rose-300 flex items-center gap-1">
               <ArrowDownRight className="w-3.5 h-3.5" />
-              <span>Delivered Product Cost</span>
+              <span>{isBn ? 'ডেলিভারি সম্পন্ন পণ্যের খরচ' : 'Delivered Product Cost'}</span>
             </span>
             <div className="text-base font-extrabold text-rose-700 dark:text-rose-400">
               -{formatCurrency(metrics.deliveredProductCost)}
             </div>
             <p className="text-[11px] text-rose-600 dark:text-rose-500">
-              Base wholesale purchase cost
+              {isBn ? 'পাইকারি কেনা দাম' : 'Base wholesale purchase cost'}
             </p>
           </div>
 
@@ -475,13 +478,13 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
           <div className="p-3.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 space-y-1">
             <span className="text-[11px] font-semibold text-purple-800 dark:text-purple-300 flex items-center gap-1">
               <Truck className="w-3.5 h-3.5" />
-              <span>Owner Free Delivery</span>
+              <span>{isBn ? 'মালিকের ফ্রি ডেলিভারি' : 'Owner Free Delivery'}</span>
             </span>
             <div className="text-base font-extrabold text-purple-700 dark:text-purple-400">
               -{formatCurrency(metrics.ownerFreeShippingPaid)}
             </div>
             <p className="text-[11px] text-purple-600 dark:text-purple-500">
-              Store free shipping promotions
+              {isBn ? 'দোকানের ফ্রি ডেলিভারির অফার' : 'Store free shipping promotions'}
             </p>
           </div>
 
@@ -489,13 +492,13 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
           <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-1">
             <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1">
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Cancellation / Courier Loss</span>
+              <span>{isBn ? 'বাতিল / কুরিয়ার ক্ষতি' : 'Cancellation / Courier Loss'}</span>
             </span>
             <div className="text-base font-extrabold text-amber-700 dark:text-amber-400">
               -{formatCurrency(metrics.cancellationLoss)}
             </div>
             <p className="text-[11px] text-amber-600 dark:text-amber-500">
-              Lost courier fees on cancels/returns
+              {isBn ? 'বাতিল/ফেরতে নষ্ট হওয়া কুরিয়ার খরচ' : 'Lost courier fees on cancels/returns'}
             </p>
           </div>
 
@@ -515,7 +518,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
               }`}
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Net Online Profit</span>
+              <span>{isBn ? 'অনলাইনের নিট লাভ' : 'Net Online Profit'}</span>
             </span>
             <div
               className={`text-base font-black ${
@@ -527,7 +530,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
               {formatCurrency(metrics.netProfit)}
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {metrics.profitMargin.toFixed(1)}% net margin
+              {metrics.profitMargin.toFixed(1)}% {isBn ? 'নিট লাভের হার' : 'net margin'}
             </p>
           </div>
         </div>
@@ -540,21 +543,21 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Package className="w-4 h-4 text-indigo-600" />
-              <span>Recent Online Orders</span>
+              <span>{isBn ? 'সাম্প্রতিক অনলাইন অর্ডার' : 'Recent Online Orders'}</span>
             </h3>
             <button
               type="button"
               onClick={() => onNavigateToTab && onNavigateToTab('orders')}
               className="text-xs font-semibold text-indigo-600 hover:underline inline-flex items-center gap-1"
             >
-              <span>View All ({onlineOrders.length})</span>
+              <span>{isBn ? `সব দেখুন (${onlineOrders.length})` : `View All (${onlineOrders.length})`}</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {recentOrders.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-              No online orders recorded yet. Click "Create / Manage Orders" above to get started.
+              {isBn ? 'এখনো কোনো অনলাইন অর্ডার রেকর্ড করা হয়নি। শুরু করতে ওপরে "অর্ডার তৈরি / পরিচালনা করুন"-এ ক্লিক করুন।' : 'No online orders recorded yet. Click "Create / Manage Orders" above to get started.'}
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -573,7 +576,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                       </span>
                     </div>
                     <div className="text-slate-400 text-[11px] mt-0.5">
-                      {order.customerPhone} • {order.items.length} items •{' '}
+                      {order.customerPhone} • {isBn ? `${order.items.length}টি পণ্য` : `${order.items.length} items`} •{' '}
                       {formatDate(order.createdAt)}
                     </div>
                   </div>
@@ -595,7 +598,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                           : 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
                       }`}
                     >
-                      {order.status}
+                      {statusLabel(order.status)}
                     </span>
                   </div>
                 </div>
@@ -608,12 +611,12 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Truck className="w-4 h-4 text-purple-600" />
-            <span>Courier Partner Performance</span>
+            <span>{isBn ? 'কুরিয়ার অংশীদারের কার্যকারিতা' : 'Courier Partner Performance'}</span>
           </h3>
 
           {Object.keys(metrics.courierStats).length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
-              No courier shipments logged.
+              {isBn ? 'কোনো কুরিয়ার পার্সেলের রেকর্ড নেই।' : 'No courier shipments logged.'}
             </div>
           ) : (
             <div className="space-y-3">
@@ -623,9 +626,9 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                 return (
                   <div key={courier} className="space-y-1 text-xs">
                     <div className="flex justify-between font-semibold">
-                      <span className="text-slate-800 dark:text-slate-200">{courier}</span>
+                      <span className="text-slate-800 dark:text-slate-200">{isBn && (courier === 'In-House' || courier === 'In-House Courier') ? 'নিজস্ব কুরিয়ার' : courier}</span>
                       <span className="text-indigo-600 dark:text-indigo-400">
-                        {stat.count} parcels ({pct.toFixed(0)}%)
+                        {isBn ? `${stat.count}টি পার্সেল (${pct.toFixed(0)}%)` : `${stat.count} parcels (${pct.toFixed(0)}%)`}
                       </span>
                     </div>
                     <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -635,8 +638,8 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                       />
                     </div>
                     <div className="flex justify-between text-[11px] text-slate-400">
-                      <span>Order Value: {formatCurrency(stat.revenue)}</span>
-                      <span>Est. Courier Fee: {formatCurrency(stat.cost)}</span>
+                      <span>{isBn ? 'অর্ডারের মূল্য:' : 'Order Value:'} {formatCurrency(stat.revenue)}</span>
+                      <span>{isBn ? 'আনুমানিক কুরিয়ার খরচ:' : 'Est. Courier Fee:'} {formatCurrency(stat.cost)}</span>
                     </div>
                   </div>
                 );
@@ -647,7 +650,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
           {/* Quick Shortcuts */}
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
             <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Quick Shortcuts
+              {isBn ? 'দ্রুত যাওয়ার পথ' : 'Quick Shortcuts'}
             </h4>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -656,7 +659,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                 className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Users className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Customers</span>
+                <span>{isBn ? 'গ্রাহক' : 'Customers'}</span>
               </button>
               <button
                 type="button"
@@ -664,7 +667,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                 className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Reports</span>
+                <span>{isBn ? 'প্রতিবেদন' : 'Reports'}</span>
               </button>
             </div>
           </div>
