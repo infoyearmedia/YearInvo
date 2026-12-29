@@ -42,6 +42,8 @@ export const CapitalInvestmentView: React.FC = () => {
 
   const symbol = settings.currency || '৳';
   const isBn = language === 'bn';
+  const payLabel = (m: string): string => isBn ? ({ Cash: 'নগদ', bKash: 'বিকাশ', Nagad: 'নগদ মোবাইল ব্যাংকিং', Rocket: 'রকেট', Bank: 'ব্যাংক', 'Bank Transfer': 'ব্যাংক ট্রান্সফার', Card: 'কার্ড', Mobile: 'মোবাইল ব্যাংকিং', Cheque: 'চেক', Other: 'অন্যান্য' } as Record<string, string>)[m] || m : m;
+  const nameLabel = (n: string): string => isBn ? ({ Owner: 'মালিক', 'Owner Withdrawal': 'মালিকের উত্তোলন' } as Record<string, string>)[n] || n : ({ 'মালিক': 'Owner', 'মালিকের উত্তোলন': 'Owner Withdrawal' } as Record<string, string>)[n] || n;
 
   // Active View Tab
   const [activeSubTab, setActiveSubTab] = useState<'investments' | 'withdrawals'>('investments');
@@ -85,7 +87,7 @@ export const CapitalInvestmentView: React.FC = () => {
 
   // Filtered lists
   const filteredInvestments = investments.filter((inv) => {
-    const invName = inv.investorName || inv.investor || 'Owner';
+    const invName = inv.investorName || inv.investor || (isBn ? 'মালিক' : 'Owner');
     const matchesSearch =
       invName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (inv.note && inv.note.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -97,7 +99,7 @@ export const CapitalInvestmentView: React.FC = () => {
   });
 
   const filteredWithdrawals = capitalWithdrawals.filter((w) => {
-    const withReason = w.reason || w.withdrawnBy || 'Owner Withdrawal';
+    const withReason = w.reason || w.withdrawnBy || (isBn ? 'মালিকের উত্তোলন' : 'Owner Withdrawal');
     const matchesSearch =
       withReason.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (w.note && w.note.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -125,7 +127,7 @@ export const CapitalInvestmentView: React.FC = () => {
     setInvestmentForm({
       amount: inv.amount.toString(),
       date: inv.date,
-      investor: inv.investorName || inv.investor || 'Owner',
+      investor: inv.investorName || inv.investor || (isBn ? 'মালিক' : 'Owner'),
       paymentMethod: inv.paymentMethod,
       note: inv.note || '',
     });
@@ -137,7 +139,7 @@ export const CapitalInvestmentView: React.FC = () => {
     e.preventDefault();
     const numAmount = parseFloat(investmentForm.amount);
     if (isNaN(numAmount) || numAmount <= 0) return;
-    const invName = investmentForm.investor.trim() || 'Owner';
+    const invName = investmentForm.investor.trim() || (isBn ? 'মালিক' : 'Owner');
 
     if (editingInvestment) {
       updateInvestment({
@@ -180,7 +182,7 @@ export const CapitalInvestmentView: React.FC = () => {
     setWithdrawalForm({
       amount: w.amount.toString(),
       date: w.date,
-      reason: w.reason || w.withdrawnBy || 'Owner Withdrawal',
+      reason: w.reason || w.withdrawnBy || (isBn ? 'মালিকের উত্তোলন' : 'Owner Withdrawal'),
       paymentMethod: w.paymentMethod || 'Cash',
       note: w.note || '',
     });
@@ -192,7 +194,7 @@ export const CapitalInvestmentView: React.FC = () => {
     e.preventDefault();
     const numAmount = parseFloat(withdrawalForm.amount);
     if (isNaN(numAmount) || numAmount <= 0) return;
-    const wReason = withdrawalForm.reason.trim() || 'Owner Withdrawal';
+    const wReason = withdrawalForm.reason.trim() || (isBn ? 'মালিকের উত্তোলন' : 'Owner Withdrawal');
 
     if (editingWithdrawal) {
       updateCapitalWithdrawal({
@@ -220,13 +222,13 @@ export const CapitalInvestmentView: React.FC = () => {
   };
 
   const handleDeleteInvestment = (id: string) => {
-    if (window.confirm(isBn ? 'আপনি কি এই বিনিয়োগ রেকর্ড মুছে ফেলতে চান?' : 'Are you sure you want to delete this investment record?')) {
+    if (window.confirm(isBn ? 'আপনি কি এই বিনিয়োগের রেকর্ডটি মুছে ফেলতে চান?' : 'Are you sure you want to delete this investment record?')) {
       deleteInvestment(id);
     }
   };
 
   const handleDeleteWithdrawal = (id: string) => {
-    if (window.confirm(isBn ? 'আপনি কি এই মূলধন উত্তোলন রেকর্ড মুছে ফেলতে চান?' : 'Are you sure you want to delete this withdrawal record?')) {
+    if (window.confirm(isBn ? 'আপনি কি এই মূলধন উত্তোলনের রেকর্ডটি মুছে ফেলতে চান?' : 'Are you sure you want to delete this withdrawal record?')) {
       deleteCapitalWithdrawal(id);
     }
   };
@@ -240,11 +242,11 @@ export const CapitalInvestmentView: React.FC = () => {
             <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <Coins className="w-6 h-6" />
             </div>
-            <span>{isBn ? 'মূলধন ও বিনিয়োগ (Capital & Investment)' : 'Capital & Investment'}</span>
+            <span>{isBn ? 'মূলধন ও বিনিয়োগ' : 'Capital & Investment'}</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             {isBn
-              ? 'ব্যবসা মালিকের নিজস্ব মূলধন ও বিনিয়োগ ট্র্যাকার। এটি বিক্রয় (Sales) বা লাভ-ক্ষতির (Profit/Loss) সাথে মিশ্রিত হয় না।'
+              ? 'ব্যবসার মালিকের নিজস্ব মূলধন ও বিনিয়োগের হিসাব। এটি বিক্রি বা লাভ-ক্ষতির সঙ্গে মেশানো হয় না।'
               : 'Track money invested into the business by owners and investors separately from daily sales and revenue.'}
           </p>
         </div>
@@ -277,7 +279,7 @@ export const CapitalInvestmentView: React.FC = () => {
               <ArrowUpRight className="w-5 h-5" />
             </div>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-              {isBn ? 'মোট ইনভেস্টমেন্ট' : 'Total Inflow'}
+              {isBn ? 'মোট বিনিয়োগ' : 'Total Inflow'}
             </span>
           </div>
           <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
@@ -287,7 +289,7 @@ export const CapitalInvestmentView: React.FC = () => {
             {formatCurrency(totalInvested)}
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-            {investmentCount} {isBn ? 'টি বিনিয়োগ রেকর্ড' : 'total investment entries'}
+            {formatNumber(investmentCount)} {isBn ? 'টি বিনিয়োগের রেকর্ড' : 'total investment entries'}
           </p>
         </div>
 
@@ -302,7 +304,7 @@ export const CapitalInvestmentView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
-            {isBn ? 'বর্তমান মূলধন (Current Capital)' : 'Current Capital'}
+            {isBn ? 'বর্তমান মূলধন' : 'Current Capital'}
           </p>
           <p className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-1 truncate">
             {formatCurrency(currentCapital)}
@@ -329,7 +331,7 @@ export const CapitalInvestmentView: React.FC = () => {
             {formatCurrency(totalWithdrawn)}
           </p>
           <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-            {withdrawalCount} {isBn ? 'টি উত্তোলন রেকর্ড' : 'total withdrawal entries'}
+            {formatNumber(withdrawalCount)} {isBn ? 'টি উত্তোলনের রেকর্ড' : 'total withdrawal entries'}
           </p>
         </div>
 
@@ -360,10 +362,10 @@ export const CapitalInvestmentView: React.FC = () => {
         <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
         <div className="text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
           <span className="font-bold">
-            {isBn ? 'অ্যাকাউন্টিং নিয়মাবলী:' : 'Accounting Rules:'}{' '}
+            {isBn ? 'হিসাবের নিয়মাবলি:' : 'Accounting Rules:'}{' '}
           </span>
           {isBn
-            ? 'বিনিয়োগ করা অর্থ সেলস, রেভিনিউ, লাভ বা খরচ হিসেবে গণ্য হয় না। যখন এই মূলধন পণ্য ক্রয় বা পরিচালন খরচে ব্যবহৃত হয়, তখন সেগুলি স্বাভাবিকভাবে পারচেজ ও এক্সপেন্সে নথিভুক্ত হবে।'
+            ? 'বিনিয়োগ করা অর্থ বিক্রি, আয়, লাভ বা খরচ হিসেবে গণ্য হয় না। এই মূলধন পণ্য ক্রয় বা পরিচালন খরচে ব্যবহৃত হলে সেগুলো স্বাভাবিকভাবে ক্রয় ও খরচে নথিভুক্ত হবে।'
             : 'Invested capital is tracked separately from revenue and profit. When investment money is spent on purchasing stock or business operations, those transactions will appear normally under Purchases and Expenses.'}
         </div>
       </div>
@@ -380,9 +382,9 @@ export const CapitalInvestmentView: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <span>{isBn ? 'বিনিয়োগ হিস্ট্রি' : 'Investment History'}</span>
+            <span>{isBn ? 'বিনিয়োগের ইতিহাস' : 'Investment History'}</span>
             <span className="ml-1.5 px-1.5 py-0.2 text-[11px] rounded-full bg-emerald-500/15 text-emerald-600 font-extrabold">
-              {investments.length}
+              {formatNumber(investments.length)}
             </span>
           </button>
 
@@ -394,9 +396,9 @@ export const CapitalInvestmentView: React.FC = () => {
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <span>{isBn ? 'মূলধন উত্তোলন হিস্ট্রি' : 'Withdrawal History'}</span>
+            <span>{isBn ? 'মূলধন উত্তোলনের ইতিহাস' : 'Withdrawal History'}</span>
             <span className="ml-1.5 px-1.5 py-0.2 text-[11px] rounded-full bg-rose-500/15 text-rose-600 font-extrabold">
-              {capitalWithdrawals.length}
+              {formatNumber(capitalWithdrawals.length)}
             </span>
           </button>
         </div>
@@ -407,7 +409,7 @@ export const CapitalInvestmentView: React.FC = () => {
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
             <input
               type="text"
-              placeholder={isBn ? 'সার্চ করুন (নাম, নোট, পেমেন্ট)...' : 'Search by source, note, amount...'}
+              placeholder={isBn ? 'খুঁজুন (নাম, নোট, পরিশোধের মাধ্যম)...' : 'Search by source, note, amount...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
@@ -419,10 +421,10 @@ export const CapitalInvestmentView: React.FC = () => {
             onChange={(e) => setSelectedPaymentMethod(e.target.value)}
             className="w-full sm:w-40 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
           >
-            <option value="All">{isBn ? 'সকল পেমেন্ট মেথড' : 'All Payment Methods'}</option>
+            <option value="All">{isBn ? 'সব পরিশোধের মাধ্যম' : 'All Payment Methods'}</option>
             {paymentMethods.map((m) => (
               <option key={m} value={m}>
-                {m}
+                {payLabel(m)}
               </option>
             ))}
           </select>
@@ -437,11 +439,11 @@ export const CapitalInvestmentView: React.FC = () => {
               <thead>
                 <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/40 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   <th className="py-3 px-4">{isBn ? 'তারিখ' : 'Date'}</th>
-                  <th className="py-3 px-4">{isBn ? 'বিনিয়োগকারী / সোর্স' : 'Investor / Source'}</th>
-                  <th className="py-3 px-4">{isBn ? 'পেমেন্ট মেথড' : 'Payment Method'}</th>
+                  <th className="py-3 px-4">{isBn ? 'বিনিয়োগকারী / উৎস' : 'Investor / Source'}</th>
+                  <th className="py-3 px-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
                   <th className="py-3 px-4">{isBn ? 'পরিমাণ' : 'Amount'}</th>
-                  <th className="py-3 px-4">{isBn ? 'নোট / বিবরণ' : 'Description / Note'}</th>
-                  <th className="py-3 px-4 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                  <th className="py-3 px-4">{isBn ? 'বিবরণ / মন্তব্য' : 'Description / Note'}</th>
+                  <th className="py-3 px-4 text-right">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
@@ -461,13 +463,13 @@ export const CapitalInvestmentView: React.FC = () => {
                         <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-black text-xs">
                           {inv.investor ? inv.investor.charAt(0).toUpperCase() : 'O'}
                         </div>
-                        <span>{inv.investor || 'Owner'}</span>
+                        <span>{nameLabel(inv.investor || (isBn ? 'মালিক' : 'Owner'))}</span>
                       </div>
                     </td>
                     <td className="py-3 px-4">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">
                         <CreditCard className="w-3 h-3 text-slate-400" />
-                        <span>{inv.paymentMethod || 'Cash'}</span>
+                        <span>{payLabel(inv.paymentMethod || 'Cash')}</span>
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -479,22 +481,22 @@ export const CapitalInvestmentView: React.FC = () => {
                       {inv.note ? (
                         <span>{inv.note}</span>
                       ) : (
-                        <span className="text-slate-400 italic">{isBn ? 'কোন নোট নেই' : 'No notes'}</span>
+                        <span className="text-slate-400 italic">{isBn ? 'কোনো মন্তব্য নেই' : 'No notes'}</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button aria-label="Edit"
+                        <button aria-label={isBn ? 'বদলান' : 'Edit'}
                           onClick={() => handleOpenEditInvestment(inv)}
                           className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-500/10 rounded-lg transition-colors cursor-pointer"
-                          title="Edit"
+                          title={isBn ? 'বদলান' : 'Edit'}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button aria-label="Delete"
+                        <button aria-label={isBn ? 'মুছুন' : 'Delete'}
                           onClick={() => handleDeleteInvestment(inv.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-                          title="Delete"
+                          title={isBn ? 'মুছুন' : 'Delete'}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -508,11 +510,11 @@ export const CapitalInvestmentView: React.FC = () => {
                     <td colSpan={6} className="py-10 text-center text-slate-400">
                       <Coins className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
                       <p className="font-bold text-sm text-slate-700 dark:text-slate-300">
-                        {isBn ? 'কোনো বিনিয়োগ রেকর্ড পাওয়া যায়নি' : 'No investment records found'}
+                        {isBn ? 'কোনো বিনিয়োগের রেকর্ড পাওয়া যায়নি' : 'No investment records found'}
                       </p>
                       <p className="text-xs text-slate-400 mt-1">
                         {isBn
-                          ? 'নতুন বিনিয়োগ যুক্ত করতে "নতুন বিনিয়োগ যোগ" বাটনে ক্লিক করুন।'
+                          ? 'নতুন বিনিয়োগ যোগ করতে “নতুন বিনিয়োগ যোগ” বোতামে ক্লিক করুন।'
                           : 'Click "Add Investment" above to record your first business capital.'}
                       </p>
                     </td>
@@ -530,10 +532,10 @@ export const CapitalInvestmentView: React.FC = () => {
                 <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-800/40 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   <th className="py-3 px-4">{isBn ? 'তারিখ' : 'Date'}</th>
                   <th className="py-3 px-4">{isBn ? 'উত্তোলনের কারণ' : 'Reason / Purpose'}</th>
-                  <th className="py-3 px-4">{isBn ? 'পেমেন্ট মেথড' : 'Payment Method'}</th>
+                  <th className="py-3 px-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
                   <th className="py-3 px-4">{isBn ? 'পরিমাণ' : 'Amount'}</th>
-                  <th className="py-3 px-4">{isBn ? 'নোট / বিবরণ' : 'Description / Note'}</th>
-                  <th className="py-3 px-4 text-right">{isBn ? 'অ্যাকশন' : 'Actions'}</th>
+                  <th className="py-3 px-4">{isBn ? 'বিবরণ / মন্তব্য' : 'Description / Note'}</th>
+                  <th className="py-3 px-4 text-right">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
@@ -553,13 +555,13 @@ export const CapitalInvestmentView: React.FC = () => {
                         <div className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center font-black text-xs">
                           <ArrowDownLeft className="w-4 h-4" />
                         </div>
-                        <span>{w.reason || 'Owner Withdrawal'}</span>
+                        <span>{nameLabel(w.reason || (isBn ? 'মালিকের উত্তোলন' : 'Owner Withdrawal'))}</span>
                       </div>
                     </td>
                     <td className="py-3 px-4">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">
                         <CreditCard className="w-3 h-3 text-slate-400" />
-                        <span>{w.paymentMethod || 'Cash'}</span>
+                        <span>{payLabel(w.paymentMethod || 'Cash')}</span>
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -571,22 +573,22 @@ export const CapitalInvestmentView: React.FC = () => {
                       {w.note ? (
                         <span>{w.note}</span>
                       ) : (
-                        <span className="text-slate-400 italic">{isBn ? 'কোন নোট নেই' : 'No notes'}</span>
+                        <span className="text-slate-400 italic">{isBn ? 'কোনো মন্তব্য নেই' : 'No notes'}</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button aria-label="Edit"
+                        <button aria-label={isBn ? 'বদলান' : 'Edit'}
                           onClick={() => handleOpenEditWithdrawal(w)}
                           className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-500/10 rounded-lg transition-colors cursor-pointer"
-                          title="Edit"
+                          title={isBn ? 'বদলান' : 'Edit'}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
-                        <button aria-label="Delete"
+                        <button aria-label={isBn ? 'মুছুন' : 'Delete'}
                           onClick={() => handleDeleteWithdrawal(w.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer"
-                          title="Delete"
+                          title={isBn ? 'মুছুন' : 'Delete'}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -600,11 +602,11 @@ export const CapitalInvestmentView: React.FC = () => {
                     <td colSpan={6} className="py-10 text-center text-slate-400">
                       <ArrowDownLeft className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-2" />
                       <p className="font-bold text-sm text-slate-700 dark:text-slate-300">
-                        {isBn ? 'কোনো মূলধন উত্তোলন রেকর্ড নেই' : 'No withdrawal records found'}
+                        {isBn ? 'কোনো মূলধন উত্তোলনের রেকর্ড নেই' : 'No withdrawal records found'}
                       </p>
                       <p className="text-xs text-slate-400 mt-1">
                         {isBn
-                          ? 'মালিক কর্তৃক মূলধন উত্তোলন লিপিবদ্ধ করতে "মূলধন উত্তোলন" বাটনে ক্লিক করুন।'
+                          ? 'মালিকের মূলধন উত্তোলন লিখতে “মূলধন উত্তোলন” বোতামে ক্লিক করুন।'
                           : 'Click "Withdraw Capital" above if money is withdrawn from business capital.'}
                       </p>
                     </td>
@@ -630,7 +632,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     {editingInvestment
                       ? isBn
-                        ? 'বিনিয়োগ সম্পাদনা'
+                        ? 'বিনিয়োগ বদলান'
                         : 'Edit Investment'
                       : isBn
                       ? 'নতুন বিনিয়োগ যোগ করুন'
@@ -641,7 +643,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsAddInvestmentModalOpen(false)}
                 className="p-1 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
@@ -665,7 +667,7 @@ export const CapitalInvestmentView: React.FC = () => {
                     required
                     step="any"
                     min="1"
-                    placeholder="e.g. 50000"
+                    placeholder={isBn ? 'যেমন: 50000' : 'e.g. 50000'}
                     value={investmentForm.amount}
                     onChange={(e) => setInvestmentForm({ ...investmentForm, amount: e.target.value })}
                     className="w-full pl-8 pr-3 py-2.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -676,14 +678,14 @@ export const CapitalInvestmentView: React.FC = () => {
               {/* Investor / Source */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {isBn ? 'বিনিয়োগকারী / উৎস (Investor / Source) *' : 'Investor / Source *'}
+                  {isBn ? 'বিনিয়োগকারী / উৎস *' : 'Investor / Source *'}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-2.5 w-4 h-4 text-slate-400" />
                   <input
                     type="text"
                     required
-                    placeholder={isBn ? 'মালিকের নাম বা সোর্স (যেমন: Ariful Islam)' : 'Owner / Investor name (e.g. Self, Partner)'}
+                    placeholder={isBn ? 'মালিকের নাম বা উৎস (যেমন: আরিফুল ইসলাম)' : 'Owner / Investor name (e.g. Self, Partner)'}
                     value={investmentForm.investor}
                     onChange={(e) => setInvestmentForm({ ...investmentForm, investor: e.target.value })}
                     className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -708,7 +710,7 @@ export const CapitalInvestmentView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {isBn ? 'পেমেন্ট মেথড' : 'Payment Method'}
+                    {isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}
                   </label>
                   <select
                     value={investmentForm.paymentMethod}
@@ -717,7 +719,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   >
                     {paymentMethods.map((m) => (
                       <option key={m} value={m}>
-                        {m}
+                        {payLabel(m)}
                       </option>
                     ))}
                   </select>
@@ -727,11 +729,11 @@ export const CapitalInvestmentView: React.FC = () => {
               {/* Description / Note */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {isBn ? 'বিবরণ / নোট (ঐচ্ছিক)' : 'Description / Note (Optional)'}
+                  {isBn ? 'বিবরণ / মন্তব্য (ঐচ্ছিক)' : 'Description / Note (Optional)'}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder={isBn ? 'বিনিয়োগের বিবরণ বা ব্যাংক ট্রানজেকশন রেফারেন্স...' : 'Details, cheque no, transaction reference...'}
+                  placeholder={isBn ? 'বিনিয়োগের বিবরণ বা ব্যাংক লেনদেনের তথ্য...' : 'Details, cheque no, transaction reference...'}
                   value={investmentForm.note}
                   onChange={(e) => setInvestmentForm({ ...investmentForm, note: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -753,7 +755,7 @@ export const CapitalInvestmentView: React.FC = () => {
                 >
                   {editingInvestment
                     ? isBn
-                      ? 'আপডেট করুন'
+                      ? 'হালনাগাদ করুন'
                       : 'Update Investment'
                     : isBn
                     ? 'বিনিয়োগ সংরক্ষণ করুন'
@@ -779,7 +781,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     {editingWithdrawal
                       ? isBn
-                        ? 'উত্তোলন রেকর্ড সম্পাদনা'
+                        ? 'উত্তোলনের রেকর্ড বদলান'
                         : 'Edit Capital Withdrawal'
                       : isBn
                       ? 'মূলধন উত্তোলন রেকর্ড করুন'
@@ -790,7 +792,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   </p>
                 </div>
               </div>
-              <button aria-label="Close"
+              <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 onClick={() => setIsWithdrawModalOpen(false)}
                 className="p-1 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
@@ -814,7 +816,7 @@ export const CapitalInvestmentView: React.FC = () => {
                     required
                     step="any"
                     min="1"
-                    placeholder="e.g. 10000"
+                    placeholder={isBn ? 'যেমন: 10000' : 'e.g. 10000'}
                     value={withdrawalForm.amount}
                     onChange={(e) => setWithdrawalForm({ ...withdrawalForm, amount: e.target.value })}
                     className="w-full pl-8 pr-3 py-2.5 text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
@@ -825,12 +827,12 @@ export const CapitalInvestmentView: React.FC = () => {
               {/* Reason */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {isBn ? 'উত্তোলনের কারণ (Reason / Purpose) *' : 'Withdrawal Reason / Purpose *'}
+                  {isBn ? 'উত্তোলনের কারণ / উদ্দেশ্য *' : 'Withdrawal Reason / Purpose *'}
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder={isBn ? 'যেমন: মালিকের ব্যক্তিগত প্রয়োজনে উত্তোলন, পার্টনার ড্রইং' : 'e.g. Personal Drawing, Partner Capital Return'}
+                  placeholder={isBn ? 'যেমন: মালিকের ব্যক্তিগত প্রয়োজনে উত্তোলন, অংশীদারের উত্তোলন' : 'e.g. Personal Drawing, Partner Capital Return'}
                   value={withdrawalForm.reason}
                   onChange={(e) => setWithdrawalForm({ ...withdrawalForm, reason: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
@@ -854,7 +856,7 @@ export const CapitalInvestmentView: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    {isBn ? 'পেমেন্ট মেথড' : 'Payment Method'}
+                    {isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}
                   </label>
                   <select
                     value={withdrawalForm.paymentMethod}
@@ -863,7 +865,7 @@ export const CapitalInvestmentView: React.FC = () => {
                   >
                     {paymentMethods.map((m) => (
                       <option key={m} value={m}>
-                        {m}
+                        {payLabel(m)}
                       </option>
                     ))}
                   </select>
@@ -873,11 +875,11 @@ export const CapitalInvestmentView: React.FC = () => {
               {/* Note */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {isBn ? 'নোট / অতিরিক্ত তথ্য (ঐচ্ছিক)' : 'Note / Additional Details (Optional)'}
+                  {isBn ? 'মন্তব্য / অতিরিক্ত তথ্য (ঐচ্ছিক)' : 'Note / Additional Details (Optional)'}
                 </label>
                 <textarea
                   rows={2}
-                  placeholder={isBn ? 'অতিরিক্ত মন্তব্য বা অ্যাকাউন্ট নোট...' : 'Optional memo or notes...'}
+                  placeholder={isBn ? 'অতিরিক্ত মন্তব্য বা হিসাবের তথ্য...' : 'Optional memo or notes...'}
                   value={withdrawalForm.note}
                   onChange={(e) => setWithdrawalForm({ ...withdrawalForm, note: e.target.value })}
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
@@ -899,7 +901,7 @@ export const CapitalInvestmentView: React.FC = () => {
                 >
                   {editingWithdrawal
                     ? isBn
-                      ? 'আপডেট করুন'
+                      ? 'হালনাগাদ করুন'
                       : 'Update Withdrawal'
                     : isBn
                     ? 'উত্তোলন সংরক্ষণ করুন'

@@ -106,26 +106,26 @@ const PrintSizeSegmented: React.FC<{
       layout: 'a4',
       icon: Printer,
       label: language === 'bn' ? 'A4 শিট' : 'A4 Sheet',
-      title: 'Print ready A4 sticker sheet (3 columns x 8 rows)',
+      title: language === 'bn' ? 'ছাপার জন্য প্রস্তুত A4 স্টিকার শিট (৩ কলাম × ৮ সারি)' : 'Print ready A4 sticker sheet (3 columns x 8 rows)',
     },
     {
       layout: 'thermal-50x30',
       icon: Tag,
       label: language === 'bn' ? 'থার্মাল 50×30mm' : 'Thermal 50×30mm',
-      title: 'Print standard 50x30mm thermal roll sticker labels',
+      title: language === 'bn' ? 'সাধারণ 50×30mm থার্মাল রোল স্টিকার লেবেল ছাপুন' : 'Print standard 50x30mm thermal roll sticker labels',
     },
     {
       layout: 'thermal-30x20',
       icon: Tag,
       label: language === 'bn' ? 'থার্মাল 15–30mm' : 'Thermal 15–30mm',
-      title: 'Print mini thermal label 15 to 30 mm',
+      title: language === 'bn' ? 'ছোট থার্মাল লেবেল ছাপুন (15 থেকে 30mm)' : 'Print mini thermal label 15 to 30 mm',
     },
   ];
   return (
     <div className="flex items-center gap-2 flex-wrap min-w-0">
       <div
         role="group"
-        aria-label={language === 'bn' ? 'প্রিন্ট সাইজ' : 'Print size'}
+        aria-label={language === 'bn' ? 'ছাপার মাপ' : 'Print size'}
         className="flex items-center gap-1 p-1 max-w-full overflow-x-auto rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70"
       >
         {options.map(({ layout, icon: Icon, label, title }) => {
@@ -165,13 +165,13 @@ const PrintSizeSegmented: React.FC<{
       <button
         type="button"
         onClick={() => onPrint(value)}
-        title={language === 'bn' ? 'নির্বাচিত সাইজে প্রিন্ট করুন' : 'Print in the selected size'}
+        title={language === 'bn' ? 'নির্বাচিত মাপে ছাপুন' : 'Print in the selected size'}
         className={`flex shrink-0 items-center justify-center gap-2 font-black text-xs cursor-pointer transition-all bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-white dark:text-slate-900 shadow-sm ${
           large ? 'px-5 py-3.5 rounded-2xl' : 'px-4 py-2.5 rounded-xl'
         }`}
       >
         <Printer className="w-4 h-4" />
-        <span>{language === 'bn' ? 'প্রিন্ট করুন' : 'Print'}</span>
+        <span>{language === 'bn' ? 'ছাপুন' : 'Print'}</span>
         <span className="px-1.5 py-0.5 rounded-md bg-[#ff5c01]/15 text-[#ff5c01] dark:text-[#e05100] text-[10px] font-black leading-none">
           {copies}
         </span>
@@ -209,7 +209,7 @@ export const BarcodeGeneratorView: React.FC = () => {
     formatCurrency,
   } = useApp();
 
-  const brandName = getDisplayBrandName(settings.brandName) || user?.brandName || 'Store';
+  const brandName = getDisplayBrandName(settings.brandName) || user?.brandName || (language === 'bn' ? 'দোকান' : 'Store');
 
   const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id || '');
   const [copiesInput, setCopiesInput] = useState<number>(() => defaultLabelCopies(products[0]?.currentStock));
@@ -398,7 +398,7 @@ export const BarcodeGeneratorView: React.FC = () => {
   // Manual Generate Action when user clicks "Generate Barcode / QR Code"
   const handleExplicitGenerate = async () => {
     if (!selectedProduct) {
-      alert(language === 'bn' ? 'দয়া করে একটি পণ্য নির্বাচন করুন।' : 'Please select a product first.');
+      alert(language === 'bn' ? 'দয়া করে একটি পণ্য নির্বাচন করুন।' : 'Please select a product first.');
       return;
     }
     if (selectedStock <= 0) {
@@ -414,7 +414,7 @@ export const BarcodeGeneratorView: React.FC = () => {
       if (!config) {
         setCopiedNotification(
           language === 'bn'
-            ? 'কোড তৈরি করা যায়নি। পণ্যের SKU/বারকোডে শুধু ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন।'
+            ? 'কোড তৈরি করা যায়নি। পণ্যের SKU/বারকোডে শুধু ইংরেজি অক্ষর ও সংখ্যা ব্যবহার করুন।'
             : 'Could not generate the code. Use only English letters/numbers in the product SKU/barcode.'
         );
         setTimeout(() => setCopiedNotification(null), 4000);
@@ -424,7 +424,7 @@ export const BarcodeGeneratorView: React.FC = () => {
         setGeneratedConfig(config);
         setCopiedNotification(
           language === 'bn'
-            ? '✓ কোড ও লেবেল সফলভাবে তৈরি হয়েছে!'
+            ? '✓ কোড ও লেবেল সফলভাবে তৈরি হয়েছে!'
             : '✓ Barcode & QR Code generated successfully!'
         );
         setTimeout(() => setCopiedNotification(null), 3000);
@@ -492,12 +492,12 @@ export const BarcodeGeneratorView: React.FC = () => {
         <div class="code-zone">
           ${
             (config.codeType === 'barcode' || config.codeType === 'both') && config.barcodeDataUrl
-              ? `<img src="${safeImageSrc(config.barcodeDataUrl)}" class="barcode-img" alt="Barcode" />`
+              ? `<img src="${safeImageSrc(config.barcodeDataUrl)}" class="barcode-img" alt="${language === 'bn' ? 'বারকোড' : 'Barcode'}" />`
               : ''
           }
           ${
             (config.codeType === 'qrcode' || config.codeType === 'both') && config.qrDataUrl
-              ? `<img src="${safeImageSrc(config.qrDataUrl)}" class="qr-img" alt="QR" />`
+              ? `<img src="${safeImageSrc(config.qrDataUrl)}" class="qr-img" alt="${language === 'bn' ? 'কিউআর কোড' : 'QR'}" />`
               : ''
           }
         </div>
@@ -684,7 +684,7 @@ export const BarcodeGeneratorView: React.FC = () => {
     if (!recordResult.success) {
       alert(
         language === 'bn'
-          ? `কোড রেকর্ড করা যায়নি: ${recordResult.message || 'আবার চেষ্টা করুন।'}`
+          ? `কোড রেকর্ড করা যায়নি: ${recordResult.message || 'আবার চেষ্টা করুন।'}`
           : `Could not record generated codes: ${recordResult.message || 'Please try again.'}`
       );
       return null;
@@ -697,7 +697,7 @@ export const BarcodeGeneratorView: React.FC = () => {
     setActivePrintLayout(layout);
     const config = await resolveConfigForOutput();
     if (!config) {
-      alert(language === 'bn' ? 'দয়া করে পণ্য নির্বাচন করে কোড জেনারেট করুন।' : 'Please select a product and generate code first.');
+      alert(language === 'bn' ? 'দয়া করে পণ্য নির্বাচন করে কোড জেনারেট করুন।' : 'Please select a product and generate code first.');
       return;
     }
 
@@ -751,7 +751,7 @@ export const BarcodeGeneratorView: React.FC = () => {
     if (isDownloadingPdf) return;
     const config = await resolveConfigForOutput();
     if (!config) {
-      alert('Please select a product to download label PDF.');
+      alert(language === 'bn' ? 'লেবেলের পিডিএফ ডাউনলোড করতে অনুগ্রহ করে একটি পণ্য বেছে নিন।' : 'Please select a product to download label PDF.');
       return;
     }
 
@@ -989,7 +989,7 @@ export const BarcodeGeneratorView: React.FC = () => {
       }
     } catch (err) {
       console.error('Error generating PDF labels:', err);
-      alert('Failed to generate PDF. Please use browser print instead.');
+      alert(language === 'bn' ? 'পিডিএফ তৈরি করা যায়নি। অনুগ্রহ করে এর বদলে ব্রাউজার থেকে ছাপুন।' : 'Failed to generate PDF. Please use browser print instead.');
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -1004,11 +1004,11 @@ export const BarcodeGeneratorView: React.FC = () => {
           [blob.type]: blob,
         }),
       ]);
-      setCopiedNotification(`${label} copied to clipboard!`);
+      setCopiedNotification(language === 'bn' ? `${label} ক্লিপবোর্ডে কপি হয়েছে!` : `${label} copied to clipboard!`);
       setTimeout(() => setCopiedNotification(null), 2500);
     } catch (err) {
       console.warn('Clipboard write error:', err);
-      setCopiedNotification('Right click the image to copy.');
+      setCopiedNotification(language === 'bn' ? 'কপি করতে ছবিতে ডান ক্লিক করুন।' : 'Right click the image to copy.');
       setTimeout(() => setCopiedNotification(null), 2500);
     }
   };
@@ -1154,7 +1154,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                {language === 'bn' ? 'বারকোড ও কিউআর কোড জেনারেটর ও প্রিন্টার' : 'Barcode & QR Code Generator & Printer'}
+                {language === 'bn' ? 'বারকোড ও কিউআর কোড তৈরি ও ছাপা' : 'Barcode & QR Code Generator & Printer'}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {language === 'bn'
@@ -1180,7 +1180,7 @@ export const BarcodeGeneratorView: React.FC = () => {
             className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/70 rounded-xl transition-all cursor-pointer"
           >
             <Settings2 className="w-4 h-4 text-slate-500" />
-            <span>{language === 'bn' ? 'প্রিভিউ ও পিডিএফ' : 'Preview & PDF'}</span>
+            <span>{language === 'bn' ? 'পূর্বরূপ ও পিডিএফ' : 'Preview & PDF'}</span>
           </button>
         </div>
       </div>
@@ -1191,12 +1191,12 @@ export const BarcodeGeneratorView: React.FC = () => {
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 flex items-center gap-2">
             <Sliders className="w-4 h-4 text-[#ff5c01]" />
             <span>
-              {language === 'bn' ? 'লেবেল জেনারেটর কনফিগারেশন' : 'Step 1: Configure & Generate Labels'}
+              {language === 'bn' ? 'লেবেল তৈরির সেটিংস' : 'Step 1: Configure & Generate Labels'}
             </span>
           </h2>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
-              ✓ {usedCodesCount} / {totalProductsCount} {language === 'bn' ? 'প্রোডাক্ট প্রস্তুত' : 'Products Ready'}
+              ✓ {usedCodesCount} / {totalProductsCount} {language === 'bn' ? 'টি পণ্য প্রস্তুত' : 'Products Ready'}
             </span>
           </div>
         </div>
@@ -1248,7 +1248,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       </span>
                       <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                         SKU: {selectedProduct.sku || selectedProduct.id.slice(0, 6)} · {formatCurrency(selectedProduct.sellingPrice)}
-                        {isCodeGenerated(selectedProduct.id) ? ' · ✓ [Generated]' : ''}
+                        {isCodeGenerated(selectedProduct.id) ? (language === 'bn' ? ' · ✓ [তৈরি করা হয়েছে]' : ' · ✓ [Generated]') : ''}
                       </span>
                     </span>
                   </>
@@ -1306,7 +1306,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                             </span>
                             <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
                               SKU: {prod.sku || prod.id.slice(0, 6)} · {formatCurrency(prod.sellingPrice)}
-                              {hasCode ? ' · ✓ [Generated]' : ''}
+                              {hasCode ? (language === 'bn' ? ' · ✓ [তৈরি করা হয়েছে]' : ' · ✓ [Generated]') : ''}
                             </span>
                           </span>
                           {isSelected && <Check className="w-4 h-4 shrink-0 text-[#ff5c01]" />}
@@ -1383,7 +1383,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 }`}
               >
                 <Barcode className="w-4 h-4" />
-                <span>Barcode Only</span>
+                <span>{language === 'bn' ? 'শুধু বারকোড' : 'Barcode Only'}</span>
               </button>
 
               <button
@@ -1399,7 +1399,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 }`}
               >
                 <QrCode className="w-4 h-4" />
-                <span>QR Code Only</span>
+                <span>{language === 'bn' ? 'শুধু কিউআর কোড' : 'QR Code Only'}</span>
               </button>
 
               <button
@@ -1415,7 +1415,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 }`}
               >
                 <Layers className="w-4 h-4" />
-                <span>Both Codes</span>
+                <span>{language === 'bn' ? 'দুটি কোডই' : 'Both Codes'}</span>
               </button>
             </div>
 
@@ -1423,7 +1423,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
                 {language === 'bn'
-                  ? 'কিউআর কোডে এই পণ্যের পরিচয় (ID, SKU ও বারকোড) এনকোড হবে, যাতে স্ক্যান করলেই POS-এ পণ্যটি পাওয়া যায়। ব্র্যান্ড নেম শুধু লেবেলে ছাপা হবে।'
+                  ? 'কিউআর কোডে এই পণ্যের পরিচয় (ID, SKU ও বারকোড) এনকোড হবে, যাতে স্ক্যান করলেই POS-এ পণ্যটি পাওয়া যায়। ব্র্যান্ড নেম শুধু লেবেলে ছাপা হবে।'
                   : 'The QR code encodes this product identity (ID, SKU and barcode) so scanning it finds the product in POS. The brand name is printed on the label only.'}
               </span>
             </div>
@@ -1511,7 +1511,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  {num} {num === 24 ? '(1 Sheet)' : ''}
+                  {num} {num === 24 ? (language === 'bn' ? '(১ শিট)' : '(1 Sheet)') : ''}
                 </button>
               ))}
             </div>
@@ -1554,10 +1554,10 @@ export const BarcodeGeneratorView: React.FC = () => {
                   : 'Generating Code...'
                 : generatedConfig
                 ? language === 'bn'
-                  ? 'পুনরায় কোড তৈরি করুন (Regenerate)'
+                  ? 'পুনরায় কোড তৈরি করুন'
                   : 'Regenerate Code & Update Labels'
                 : language === 'bn'
-                ? 'কোড ও লেবেল তৈরি করুন (Generate Labels)'
+                ? 'কোড ও লেবেল তৈরি করুন'
                 : 'Generate Barcode / QR Code'}
             </span>
           </button>
@@ -1631,7 +1631,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                     <div style={{ margin: '1px 0', display: 'flex', justifyContent: 'center' }}>
                       <img
                         src={generatedConfig.barcodeDataUrl}
-                        alt="Barcode"
+                        alt={language === 'bn' ? 'বারকোড' : 'Barcode'}
                         style={{
                           maxHeight:
                             activePrintLayout === 'thermal-30x20' || activePrintLayout === 'thermal-15x30'
@@ -1652,7 +1652,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                     <div style={{ margin: '1px 0', display: 'flex', justifyContent: 'center' }}>
                       <img
                         src={generatedConfig.qrDataUrl}
-                        alt="QR Code"
+                        alt={language === 'bn' ? 'কিউআর কোড' : 'QR Code'}
                         style={{
                           width:
                             activePrintLayout === 'thermal-30x20' || activePrintLayout === 'thermal-15x30'
@@ -1718,22 +1718,22 @@ export const BarcodeGeneratorView: React.FC = () => {
               <div>
                 <h3 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                   {language === 'bn'
-                    ? `লাইভ প্রিভিউ: ${generatedConfig.copies}টি স্টিকার প্রস্তুত`
+                    ? `সরাসরি পূর্বরূপ: ${generatedConfig.copies}টি স্টিকার প্রস্তুত`
                     : `Live Preview: ${generatedConfig.copies} Labels Ready to Print`}
                 </h3>
                 <p className="text-[11px] text-slate-400">
                   {generatedConfig.codeType === 'both'
-                    ? 'Barcode + Brand QR'
+                    ? (language === 'bn' ? 'বারকোড + ব্র্যান্ড কিউআর' : 'Barcode + Brand QR')
                     : generatedConfig.codeType === 'qrcode'
-                    ? 'Brand QR Only'
-                    : 'Barcode Only'}
+                    ? (language === 'bn' ? 'শুধু ব্র্যান্ড কিউআর' : 'Brand QR Only')
+                    : (language === 'bn' ? 'শুধু বারকোড' : 'Barcode Only')}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-bold text-slate-400">
-                {language === 'bn' ? 'প্রিন্ট ফরম্যাট:' : 'Print Layout:'}
+                {language === 'bn' ? 'ছাপার ধরন:' : 'Print Layout:'}
               </span>
               <PrintSizeSegmented
                 value={activePrintLayout}
@@ -1748,7 +1748,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 className="px-3.5 py-2 text-xs font-black rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Eye className="w-3.5 h-3.5" />
-                <span>{language === 'bn' ? 'বিস্তারিত প্রিভিউ ও পিডিএফ' : 'Full Preview & PDF'}</span>
+                <span>{language === 'bn' ? 'বিস্তারিত পূর্বরূপ ও পিডিএফ' : 'Full Preview & PDF'}</span>
               </button>
             </div>
           </div>
@@ -1776,7 +1776,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       <div className="w-full flex justify-center py-1 overflow-hidden">
                         <img
                           src={generatedConfig.barcodeDataUrl}
-                          alt="Barcode"
+                          alt={language === 'bn' ? 'বারকোড' : 'Barcode'}
                           className="max-h-12 object-contain"
                         />
                       </div>
@@ -1788,7 +1788,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                       <div className="w-full flex justify-center py-1">
                         <img
                           src={generatedConfig.qrDataUrl}
-                          alt="QR Code"
+                          alt={language === 'bn' ? 'কিউআর কোড' : 'QR Code'}
                           className="w-16 h-16 object-contain"
                         />
                       </div>
@@ -1816,7 +1816,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               <div className="text-center pt-4 text-xs font-bold text-slate-500">
                 + {generatedConfig.copies - 24}{' '}
                 {language === 'bn'
-                  ? 'টি আরও স্টিকার প্রিন্ট জবে যুক্ত হবে'
+                  ? 'টি আরও স্টিকার ছাপার কাজে যুক্ত হবে'
                   : 'more labels will be included in the print job'}
               </div>
             )}
@@ -1830,12 +1830,12 @@ export const BarcodeGeneratorView: React.FC = () => {
           <div className="max-w-md mx-auto space-y-1.5">
             <h3 className="font-black text-sm text-slate-800 dark:text-slate-200">
               {language === 'bn'
-                ? 'কোড জেনারেট করতে উপরের বাটনে চাপ দিন'
+                ? 'কোড তৈরি করতে উপরের বাটনে চাপ দিন'
                 : 'Ready to Generate & Print Labels'}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {language === 'bn'
-                ? 'পণ্য এবং অপশন ঠিক করে "কোড ও লেবেল তৈরি করুন" বাটনে চাপ দিলে এখানে লাইভ প্রিন্ট শিট তৈরি হবে।'
+                ? 'পণ্য এবং অপশন ঠিক করে "কোড ও লেবেল তৈরি করুন" বাটনে চাপ দিলে এখানে সরাসরি ছাপার শিট তৈরি হবে।'
                 : 'Select your product, code preferences, and click "Generate Barcode / QR Code" to prepare the printable sheets.'}
             </p>
           </div>
@@ -1866,7 +1866,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-black text-slate-900 dark:text-slate-100 text-base">
-                    {language === 'bn' ? 'লেবেল প্রিন্ট ও পিডিএফ স্টুডিও' : 'Label Print & PDF Studio'}
+                    {language === 'bn' ? 'লেবেল ছাপা ও পিডিএফ কেন্দ্র' : 'Label Print & PDF Studio'}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {selectedProduct?.name} — SKU: {selectedProduct?.sku || selectedProduct?.id.slice(0, 8)} ({copiesInput} {language === 'bn' ? 'কপি' : 'copies'})
@@ -1874,7 +1874,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                 </div>
               </div>
               <button
-                aria-label="Close"
+                aria-label={language === 'bn' ? 'বন্ধ করুন' : 'Close'}
                 type="button"
                 onClick={() => setShowPrintModal(false)}
                 className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -1888,16 +1888,16 @@ export const BarcodeGeneratorView: React.FC = () => {
               {/* Paper Format Selector */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                  {language === 'bn' ? 'প্রিন্টার ও পেপার সাইজ নির্বাচন করুন:' : 'Select Printer Paper Size:'}
+                  {language === 'bn' ? 'প্রিন্টার ও কাগজের মাপ বেছে নিন:' : 'Select Printer Paper Size:'}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" role="group" aria-label={language === 'bn' ? 'প্রিন্টার ও পেপার সাইজ' : 'Printer paper size'}>
                   {(
                     [
-                      { layout: 'a4', icon: FileText, title: 'A4 Sticker Sheet', sub: '3×8 Grid (24 per sheet)' },
-                      { layout: 'thermal-50x30', icon: Tag, title: 'Thermal (50×30 mm)', sub: 'Standard Retail Roll' },
-                      { layout: 'thermal-40x30', icon: Tag, title: 'Thermal (40×30 mm)', sub: 'Compact Retail Roll' },
-                      { layout: 'thermal-30x20', icon: Tag, title: 'Mini (15–30 mm)', sub: 'Jewelry / Mini Roll' },
-                      { layout: 'thermal-15x30', icon: Tag, title: 'Thermal (15×30 mm)', sub: 'Narrow Roll / Small Labels' },
+                      { layout: 'a4', icon: FileText, title: language === 'bn' ? 'A4 স্টিকার শিট' : 'A4 Sticker Sheet', sub: language === 'bn' ? '৩×৮ গ্রিড (প্রতি শিটে ২৪টি)' : '3×8 Grid (24 per sheet)' },
+                      { layout: 'thermal-50x30', icon: Tag, title: language === 'bn' ? 'থার্মাল (50×30mm)' : 'Thermal (50×30 mm)', sub: language === 'bn' ? 'সাধারণ খুচরা রোল' : 'Standard Retail Roll' },
+                      { layout: 'thermal-40x30', icon: Tag, title: language === 'bn' ? 'থার্মাল (40×30mm)' : 'Thermal (40×30 mm)', sub: language === 'bn' ? 'ছোট খুচরা রোল' : 'Compact Retail Roll' },
+                      { layout: 'thermal-30x20', icon: Tag, title: language === 'bn' ? 'ছোট (15–30mm)' : 'Mini (15–30 mm)', sub: language === 'bn' ? 'গয়না / ছোট রোল' : 'Jewelry / Mini Roll' },
+                      { layout: 'thermal-15x30', icon: Tag, title: language === 'bn' ? 'থার্মাল (15×30mm)' : 'Thermal (15×30 mm)', sub: language === 'bn' ? 'সরু রোল / ছোট লেবেল' : 'Narrow Roll / Small Labels' },
                     ] as { layout: PrintLayoutType; icon: React.FC<{ className?: string }>; title: string; sub: string }[]
                   ).map(({ layout, icon: Icon, title, sub }) => {
                     const selected = activePrintLayout === layout;
@@ -1930,7 +1930,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               {(activePrintLayout === 'thermal-30x20' || activePrintLayout === 'thermal-15x30') && codeType === 'both' && (
                 <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl px-3 py-2">
                   {language === 'bn'
-                    ? 'সতর্কতা: 30mm ছোট লেবেলে বারকোড+QR দুটো একসাথে 203dpi প্রিন্টারে নির্ভরযোগ্যভাবে স্ক্যান নাও হতে পারে (টেস্টে fail)। এই সাইজে শুধু Barcode অথবা শুধু QR ব্যবহার করুন, দুটো চাইলে 50×30mm নিন।'
+                    ? 'সতর্কতা: 30mm ছোট লেবেলে বারকোড ও কিউআর কোড দুটো একসাথে 203dpi প্রিন্টারে নির্ভরযোগ্যভাবে স্ক্যান নাও হতে পারে (পরীক্ষায় ব্যর্থ হয়েছে)। এই মাপে শুধু বারকোড অথবা শুধু কিউআর কোড ব্যবহার করুন, দুটো চাইলে 50×30mm নিন।'
                     : 'Warning: barcode+QR together on a 30mm label may not scan reliably on a 203dpi printer (failed in testing). Use barcode-only or QR-only at this size, or 50x30mm for both.'}
                 </p>
               )}
@@ -1938,7 +1938,7 @@ export const BarcodeGeneratorView: React.FC = () => {
               {/* Sample Render Box */}
               <div className="p-5 bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center">
                 <span className="text-[11px] font-bold text-slate-500 mb-3">
-                  {language === 'bn' ? 'প্রিন্ট হওয়া একটি স্টিকারের নমুনা:' : 'Single Label Render Preview:'}
+                  {language === 'bn' ? 'ছাপা একটি স্টিকারের নমুনা:' : 'Single Label Render Preview:'}
                 </span>
 
                 <div
@@ -1969,7 +1969,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   {generatedConfig?.barcodeDataUrl && (codeType === 'barcode' || codeType === 'both') && (
                     <img
                       src={generatedConfig.barcodeDataUrl}
-                      alt="Barcode"
+                      alt={language === 'bn' ? 'বারকোড' : 'Barcode'}
                       className="max-h-11 my-1 object-contain"
                     />
                   )}
@@ -1977,14 +1977,14 @@ export const BarcodeGeneratorView: React.FC = () => {
                   {generatedConfig?.qrDataUrl && (codeType === 'qrcode' || codeType === 'both') && (
                     <img
                       src={generatedConfig.qrDataUrl}
-                      alt="QR"
+                      alt={language === 'bn' ? 'কিউআর কোড' : 'QR'}
                       className="w-14 h-14 my-1 object-contain"
                     />
                   )}
 
                   {!generatedConfig && (
                     <div className="my-3 text-[11px] text-slate-400 font-bold">
-                      [Code will appear here upon generation]
+                      {language === 'bn' ? '[তৈরি হলে কোড এখানে দেখা যাবে]' : '[Code will appear here upon generation]'}
                     </div>
                   )}
 
@@ -2014,24 +2014,24 @@ export const BarcodeGeneratorView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          copyImageToClipboard(generatedConfig.barcodeDataUrl, 'Barcode Image')
+                          copyImageToClipboard(generatedConfig.barcodeDataUrl, language === 'bn' ? 'বারকোডের ছবি' : 'Barcode Image')
                         }
                         className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
-                        <span>Barcode</span>
+                        <span>{language === 'bn' ? 'বারকোড' : 'Barcode'}</span>
                       </button>
                     )}
                     {generatedConfig.qrDataUrl && (
                       <button
                         type="button"
                         onClick={() =>
-                          copyImageToClipboard(generatedConfig.qrDataUrl, 'QR Code Image')
+                          copyImageToClipboard(generatedConfig.qrDataUrl, language === 'bn' ? 'কিউআর কোডের ছবি' : 'QR Code Image')
                         }
                         className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
-                        <span>QR Code</span>
+                        <span>{language === 'bn' ? 'কিউআর কোড' : 'QR Code'}</span>
                       </button>
                     )}
                   </div>
@@ -2077,7 +2077,7 @@ export const BarcodeGeneratorView: React.FC = () => {
                   className="px-6 py-2.5 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-black transition-all shadow-lg shadow-[#ff5c01]/20 flex items-center gap-2 cursor-pointer hover:scale-[1.02]"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>{language === 'bn' ? 'এখনই প্রিন্ট করুন' : 'Print Now'}</span>
+                  <span>{language === 'bn' ? 'এখনই ছাপুন' : 'Print Now'}</span>
                 </button>
               </div>
             </div>

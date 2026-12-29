@@ -15,32 +15,33 @@ import {
 } from 'lucide-react';
 
 export const AiInsightsView: React.FC = () => {
-  const { t } = useApp();
+  const { language } = useApp();
+  const isBn = language === 'bn';
   const [notified, setNotified] = useState(false);
 
   const upcomingFeatures = [
     {
       icon: TrendingUp,
-      title: 'Smart Sales & Revenue Forecasting',
-      desc: 'Planned: help spot demand spikes, seasonal sales trends, and profit margins.',
+      title: isBn ? 'স্মার্ট বিক্রয় ও আয়ের পূর্বাভাস' : 'Smart Sales & Revenue Forecasting',
+      desc: isBn ? 'পরিকল্পিত: চাহিদার হঠাৎ বৃদ্ধি, মৌসুমি বিক্রির ধারা ও লাভের হার বুঝতে সাহায্য করবে।' : 'Planned: help spot demand spikes, seasonal sales trends, and profit margins.',
       color: 'bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400',
     },
     {
       icon: Boxes,
-      title: 'Restock & Expiry Assistant (planned)',
-      desc: 'Planned: alerts for low-stock products and items nearing their expiration dates.',
+      title: isBn ? 'মজুত পূরণ ও মেয়াদ শেষের সহায়ক (পরিকল্পিত)' : 'Restock & Expiry Assistant (planned)',
+      desc: isBn ? 'পরিকল্পিত: কম মজুতের পণ্য ও মেয়াদ শেষ হওয়ার কাছাকাছি পণ্যের জন্য সতর্কবার্তা দেবে।' : 'Planned: alerts for low-stock products and items nearing their expiration dates.',
       color: 'bg-[#ff5c01]/10 text-[#ff5c01] dark:bg-[#ff5c01]/20 dark:text-[#ff8038]',
     },
     {
       icon: Users,
-      title: 'Due Recovery & Customer Intelligence',
-      desc: 'Planned: highlight overdue customers and suggest payment reminders.',
+      title: isBn ? 'বাকি আদায় ও গ্রাহক বিশ্লেষণ' : 'Due Recovery & Customer Intelligence',
+      desc: isBn ? 'পরিকল্পিত: মেয়াদ পেরিয়ে যাওয়া বাকির গ্রাহকদের চিহ্নিত করে পেমেন্টের কথা মনে করিয়ে দেওয়ার পরামর্শ দেবে।' : 'Planned: highlight overdue customers and suggest payment reminders.',
       color: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
     },
     {
       icon: MessageSquare,
-      title: 'Voice & Text Natural Language Advisor',
-      desc: 'Planned: ask business questions in English or Bengali. Not available yet.',
+      title: isBn ? 'কণ্ঠ ও লেখায় স্বাভাবিক ভাষার পরামর্শক' : 'Voice & Text Natural Language Advisor',
+      desc: isBn ? 'পরিকল্পিত: ইংরেজি বা বাংলায় ব্যবসা সম্পর্কে প্রশ্ন করা যাবে। এখনো চালু হয়নি।' : 'Planned: ask business questions in English or Bengali. Not available yet.',
       color: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
     },
   ];
@@ -58,19 +59,19 @@ export const AiInsightsView: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="px-3 py-1 rounded-full bg-[#ff5c01] text-white text-[11px] font-black uppercase tracking-wider shadow-md shadow-[#ff5c01]/30 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                Coming Soon
+                {isBn ? 'শীঘ্রই আসছে' : 'Coming Soon'}
               </span>
             </div>
-            <span className="text-xs text-indigo-300/80 font-mono">Coming soon</span>
+            <span className="text-xs text-indigo-300/80 font-mono">{isBn ? 'শীঘ্রই আসছে' : 'Coming soon'}</span>
           </div>
 
           <div className="space-y-3 max-w-2xl">
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white flex items-center gap-3">
               <Lightbulb className="w-8 h-8 text-amber-300 shrink-0 animate-pulse" />
-              AI Business Advisor
+              {isBn ? 'এআই ব্যবসা পরামর্শক' : 'AI Business Advisor'}
             </h1>
             <p className="text-sm text-indigo-100/90 leading-relaxed font-medium">
-              We are building an AI Business Advisor for Bangladeshi merchants and retail stores. It is not available yet — the features below are planned, and no current plan includes AI tools.
+              {isBn ? 'বাংলাদেশি ব্যবসায়ী ও খুচরা দোকানের জন্য আমরা একটি এআই ব্যবসা পরামর্শক তৈরি করছি। এটি এখনো চালু হয়নি — নিচের সুবিধাগুলো পরিকল্পনায় আছে, আর বর্তমান কোনো প্ল্যানেই এআই সুবিধা নেই।' : 'We are building an AI Business Advisor for Bangladeshi merchants and retail stores. It is not available yet — the features below are planned, and no current plan includes AI tools.'}
             </p>
           </div>
 
@@ -87,19 +88,19 @@ export const AiInsightsView: React.FC = () => {
               {notified ? (
                 <>
                   <CheckCircle2 className="w-4.5 h-4.5" />
-                  <span>Interest saved on this device</span>
+                  <span>{isBn ? 'আগ্রহ এই ডিভাইসে সংরক্ষিত হয়েছে' : 'Interest saved on this device'}</span>
                 </>
               ) : (
                 <>
                   <Bell className="w-4.5 h-4.5" />
-                  <span>I'm Interested</span>
+                  <span>{isBn ? 'আমি আগ্রহী' : "I'm Interested"}</span>
                 </>
               )}
             </button>
 
             <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10 text-xs font-semibold text-indigo-100">
               <Hammer className="w-4 h-4 text-amber-300" />
-              <span>Under Active Development</span>
+              <span>{isBn ? 'তৈরির কাজ চলছে' : 'Under Active Development'}</span>
             </div>
           </div>
         </div>
@@ -110,10 +111,10 @@ export const AiInsightsView: React.FC = () => {
         <div className="flex items-center justify-between px-1">
           <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
             <Zap className="w-4 h-4 text-[#ff5c01]" />
-            What to expect in AI Business Advisor
+            {isBn ? 'এআই ব্যবসা পরামর্শকে যা যা থাকবে' : 'What to expect in AI Business Advisor'}
           </h2>
           <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-xl">
-            Planned features
+            {isBn ? 'পরিকল্পিত সুবিধা' : 'Planned features'}
           </span>
         </div>
 
@@ -146,7 +147,7 @@ export const AiInsightsView: React.FC = () => {
       <div className="p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/20 flex items-center gap-3 text-amber-800 dark:text-amber-300">
         <ShieldAlert className="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400" />
         <p className="text-xs font-semibold leading-normal">
-          AI Business Advisor is coming soon and is not part of any current plan. Existing POS, Quick Sale, Inventory, Dues, and Reports features work as before.
+          {isBn ? 'এআই ব্যবসা পরামর্শক শীঘ্রই আসছে এবং এটি বর্তমান কোনো প্ল্যানের অংশ নয়। বিদ্যমান পিওএস, দ্রুত বিক্রয়, মজুত, বাকি ও প্রতিবেদনের সুবিধা আগের মতোই চলবে।' : 'AI Business Advisor is coming soon and is not part of any current plan. Existing POS, Quick Sale, Inventory, Dues, and Reports features work as before.'}
         </p>
       </div>
     </div>

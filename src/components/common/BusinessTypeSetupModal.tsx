@@ -64,6 +64,7 @@ const getBusinessTypeOptions = (country?: string | null): BusinessTypeOption[] =
 
 export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ isOpen, onClose }) => {
   const { user, updateProfile, updateDashboardPreferences, t, language, setActiveTab } = useApp();
+  const isBn = language === 'bn';
   const [selectedType, setSelectedType] = useState<BusinessType>(
     (user?.businessType as BusinessType) || 'Retail Shop'
   );
@@ -114,7 +115,7 @@ export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ 
                 'Select your business category so YearInvo can recommend the optimal dashboard layout and modules for your daily workflow.'}
             </p>
           </div>
-          <button aria-label="Close"
+          <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
             onClick={onClose}
             className="p-2 text-slate-300 dark:text-slate-400 hover:text-white hover:bg-white/10 dark:hover:bg-slate-800 rounded-xl transition-colors"
           >
@@ -156,7 +157,7 @@ export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ 
                         </h4>
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-                        {language === 'bn' ? opt.descriptionBn : opt.description}
+                        {isBn ? opt.descriptionBn.replace(/\bPOS\b/g, 'পিওএস') : opt.description}
                       </p>
                     </div>
                   </div>
@@ -175,7 +176,7 @@ export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ 
         {/* Footer Actions */}
         <div className="p-5 border-t border-[#d9d4c7] dark:border-slate-800 bg-[#efece4] dark:bg-slate-900/90 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-            <span>You can customize and toggle any module anytime in Settings.</span>
+            <span>{isBn ? 'সেটিংসে যেকোনো সময় যেকোনো মডিউল সাজাতে ও চালু-বন্ধ করতে পারবেন।' : 'You can customize and toggle any module anytime in Settings.'}</span>
           </div>
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto">
@@ -186,7 +187,7 @@ export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ 
               className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-[#c9c2b0] dark:border-slate-700 bg-[#fbf9f4] dark:bg-slate-800 hover:bg-[#e7e3d8] dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Sliders className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              <span>Customize Modules</span>
+              <span>{isBn ? 'মডিউল সাজান' : 'Customize Modules'}</span>
             </button>
 
             <button
@@ -195,7 +196,7 @@ export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ 
               onClick={() => handleApply(false)}
               className="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-xs font-bold text-white shadow-md shadow-[#ff5c01]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>{isSubmitting ? 'Applying...' : 'Apply & Continue'}</span>
+              <span>{isSubmitting ? (isBn ? 'প্রয়োগ করা হচ্ছে...' : 'Applying...') : (isBn ? 'প্রয়োগ করে এগিয়ে যান' : 'Apply & Continue')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

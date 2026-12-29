@@ -16,9 +16,11 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
   onSelectCustomer,
   onQuickAdd,
   className = '',
-  placeholder = 'Select Customer',
+  placeholder,
 }) => {
-  const { customers, settings, t } = useApp();
+  const { customers, settings, t, language } = useApp();
+  const isBn = language === 'bn';
+  void placeholder;
   const symbol = settings.currency || '৳';
 
   const [isOpen, setIsOpen] = useState(false);
@@ -96,7 +98,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                   </span>
                   {selectedCustomer.dueAmount > 0 && (
                     <span className="px-1.5 py-0.2 text-[9px] font-black rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shrink-0">
-                      Due: {symbol}{selectedCustomer.dueAmount}
+                      {isBn ? 'বাকি' : 'Due'}: {symbol}{selectedCustomer.dueAmount}
                     </span>
                   )}
                 </div>
@@ -109,10 +111,10 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
             ) : (
               <div className="flex flex-col text-left">
                 <span className="font-bold text-slate-800 dark:text-slate-100 text-xs">
-                  {t('walkInCustomer') || 'Walk-in Customer'}
+                  {isBn ? 'সাধারণ গ্রাহক' : (t('walkInCustomer') || 'Walk-in Customer')}
                 </span>
                 <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                  {t('defaultCounterSale') || 'Default Counter Sale'}
+                  {isBn ? 'সাধারণ কাউন্টার বিক্রয়' : (t('defaultCounterSale') || 'Default Counter Sale')}
                 </span>
               </div>
             )}
@@ -123,7 +125,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
               <span
                 onClick={handleClear}
                 className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                aria-label="Clear Selection" title="Clear Selection"
+                aria-label={isBn ? 'নির্বাচন মুছুন' : 'Clear Selection'} title={isBn ? 'নির্বাচন মুছুন' : 'Clear Selection'}
               >
                 <X className="w-3.5 h-3.5" />
               </span>
@@ -138,7 +140,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
             type="button"
             onClick={onQuickAdd}
             className="p-2.5 bg-[#ff5c01]/10 hover:bg-[#ff5c01] text-[#ff5c01] hover:text-white rounded-xl transition-colors cursor-pointer shrink-0 border border-transparent dark:border-slate-800"
-            aria-label="Quick Add Customer" title="Quick Add Customer"
+            aria-label={isBn ? 'দ্রুত গ্রাহক যোগ করুন' : 'Quick Add Customer'} title={isBn ? 'দ্রুত গ্রাহক যোগ করুন' : 'Quick Add Customer'}
           >
             <UserPlus className="w-4 h-4" />
           </button>
@@ -157,7 +159,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by name, phone, email..."
+                placeholder={isBn ? 'নাম, ফোন বা ইমেইল দিয়ে খুঁজুন...' : 'Search by name, phone, email...'}
                 className="w-full pl-8 pr-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#ff5c01] dark:focus:border-[#ff5c01]"
               />
               {searchQuery && (
@@ -189,10 +191,10 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 </div>
                 <div>
                   <h4 className="font-bold text-xs text-slate-900 dark:text-slate-100">
-                    Walk-in Customer
+                    {isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer'}
                   </h4>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                    Standard counter sale (No account linked)
+                    {isBn ? 'সাধারণ কাউন্টার বিক্রয় (কোনো অ্যাকাউন্ট যুক্ত নয়)' : 'Standard counter sale (No account linked)'}
                   </p>
                 </div>
               </div>
@@ -205,7 +207,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
             {filteredCustomers.length > 0 ? (
               filteredCustomers.map((c) => {
                 const isSelected = c.id === selectedCustomerId;
-                const initial = c.name ? c.name[0].toUpperCase() : 'C';
+                const initial = c.name ? c.name[0].toUpperCase() : (isBn ? 'গ্রা' : 'C');
 
                 return (
                   <div
@@ -235,7 +237,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                           </span>
                           {c.dueAmount > 0 && (
                             <span className="px-1.5 py-0.2 rounded-md bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800/80 text-[9px] font-black shrink-0">
-                              Due: {symbol}{c.dueAmount}
+                              {isBn ? 'বাকি' : 'Due'}: {symbol}{c.dueAmount}
                             </span>
                           )}
                         </div>
@@ -272,7 +274,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
             ) : (
               <div className="p-6 text-center space-y-2">
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  No customers found matching &quot;{searchQuery}&quot;
+                  {isBn ? `"${searchQuery}"-এর সঙ্গে মিলে যাওয়া কোনো গ্রাহক পাওয়া যায়নি` : <>No customers found matching &quot;{searchQuery}&quot;</>}
                 </p>
                 {onQuickAdd && (
                   <button
@@ -284,7 +286,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#ff5c01] text-white font-bold text-xs rounded-xl hover:bg-[#e05100] transition-colors cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
-                    <span>Add New Customer</span>
+                    <span>{isBn ? 'নতুন গ্রাহক যোগ করুন' : 'Add New Customer'}</span>
                   </button>
                 )}
               </div>
@@ -293,7 +295,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
 
           {/* Footer Info / Count */}
           <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-500 font-medium">
-            <span>Showing {filteredCustomers.length} of {customers.length} registered customers</span>
+            <span>{isBn ? `${customers.length} জন নিবন্ধিত গ্রাহকের মধ্যে ${filteredCustomers.length} জন দেখানো হচ্ছে` : `Showing ${filteredCustomers.length} of ${customers.length} registered customers`}</span>
             {onQuickAdd && (
               <button
                 type="button"
@@ -303,7 +305,7 @@ export const CustomerSelector: React.FC<CustomerSelectorProps> = ({
                 }}
                 className="text-[#ff5c01] hover:underline font-bold"
               >
-                + Quick Add
+                {isBn ? '+ দ্রুত যোগ করুন' : '+ Quick Add'}
               </button>
             )}
           </div>

@@ -90,7 +90,7 @@ export const MfaGate: React.FC<{
     if (!isValidTotpCode(code)) {
       setError(
         isBn
-          ? 'Authenticator অ্যাপের ৬-সংখ্যার কোডটি দিন।'
+          ? 'অথেনটিকেটর অ্যাপের ৬-সংখ্যার কোডটি দিন।'
           : 'Enter the 6-digit code from your authenticator app.'
       );
       return;
@@ -102,7 +102,7 @@ export const MfaGate: React.FC<{
       setCode('');
       setPhase('pass'); // session is now aal2
     } else {
-      setError(res.message || 'Something went wrong. Please try again.');
+      setError(res.message || (isBn ? 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।' : 'Something went wrong. Please try again.'));
       setCode('');
     }
   };
@@ -134,7 +134,7 @@ export const MfaGate: React.FC<{
           </h2>
           <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
             {isBn
-              ? 'আপনার অ্যাকাউন্টে 2FA চালু আছে। Authenticator অ্যাপ (Google Authenticator / Authy) থেকে বর্তমান ৬-সংখ্যার কোডটি দিন।'
+              ? 'আপনার অ্যাকাউন্টে 2FA চালু আছে। অথেনটিকেটর অ্যাপ (Google Authenticator / Authy) থেকে বর্তমান ৬-সংখ্যার কোডটি দিন।'
               : '2FA is enabled on your account. Enter the current 6-digit code from your authenticator app (Google Authenticator / Authy).'}
           </p>
         </div>
@@ -152,7 +152,7 @@ export const MfaGate: React.FC<{
           {factors.length > 1 && (
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1">
-                {isBn ? 'Authenticator বেছে নিন' : 'Choose authenticator'}
+                {isBn ? 'অথেনটিকেটর বেছে নিন' : 'Choose authenticator'}
               </label>
               <select
                 value={factorId}
@@ -206,7 +206,7 @@ export const MfaGate: React.FC<{
 
         <p className="mt-4 text-[11px] text-slate-500 leading-relaxed text-center">
           {isBn
-            ? 'Authenticator হারিয়ে ফেললে অ্যাকাউন্টের মালিক/সাপোর্টের মাধ্যমে 2FA রিসেট করতে হবে। কোড কারো সাথে শেয়ার করবেন না।'
+            ? 'অথেনটিকেটর হারিয়ে ফেললে অ্যাকাউন্টের মালিক বা সাপোর্টের মাধ্যমে 2FA রিসেট করতে হবে। কোড কারো সাথে শেয়ার করবেন না।'
             : 'If you lost your authenticator, 2FA must be reset by the account owner/support. Never share your code with anyone.'}
         </p>
 

@@ -111,7 +111,7 @@ export const LoginView: React.FC = () => {
     setError('');
     setOtpMsg('');
     if (!email.trim()) {
-      setError(isBn ? 'অনুগ্রহ করে ইমেইল এড্রেস প্রদান করুন' : 'Please enter your email address');
+      setError(isBn ? 'অনুগ্রহ করে ইমেইল ঠিকানা দিন' : 'Please enter your email address');
       return;
     }
     setOtpLoading(true);
@@ -148,7 +148,7 @@ export const LoginView: React.FC = () => {
     setForgotMsg('');
 
     if (!forgotEmail.trim()) {
-      setForgotError(isBn ? 'অনুগ্রহ করে ইমেইল এড্রেস প্রদান করুন' : 'Please enter your registered email address');
+      setForgotError(isBn ? 'অনুগ্রহ করে ইমেইল ঠিকানা দিন' : 'Please enter your registered email address');
       return;
     }
 
@@ -159,7 +159,7 @@ export const LoginView: React.FC = () => {
     if (res.success) {
       setForgotMsg(res.message || (isBn ? 'পাসওয়ার্ড রিসেট ইমেইল সফলভাবে পাঠানো হয়েছে।' : 'Password reset link sent to your email.'));
     } else {
-      setForgotError(res.message || 'Failed to send password reset email.');
+      setForgotError(res.message || (isBn ? 'পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি। আবার চেষ্টা করুন।' : 'Failed to send password reset email.'));
     }
   };
 
@@ -174,7 +174,7 @@ export const LoginView: React.FC = () => {
     const res = await login(email, password);
     setAuthLoading(false);
     if (!res.success) {
-      setError(res.message || 'Failed to sign in.');
+      setError(res.message || (isBn ? 'লগইন করা যায়নি। আবার চেষ্টা করুন।' : 'Failed to sign in.'));
     }
   };
 
@@ -209,14 +209,16 @@ export const LoginView: React.FC = () => {
     setAuthLoading(false);
 
     if (!res.success) {
-      setError(res.message || 'Failed to create account.');
+      setError(res.message || (isBn ? 'অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।' : 'Failed to create account.'));
     } else if (res.requiresEmailVerification) {
       // Email confirmation is on: account created but no session yet.
       // Show the Bangla confirmation notice and move to the login
       // form so the user knows to confirm from their inbox first.
       setNotice(
         res.message ||
-          'ইমেইলে কনফার্মেশন লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স চেক করে লিংকে ক্লিক করে অ্যাকাউন্টটি নিশ্চিত করুন, তারপর লগইন করুন।'
+          (isBn
+            ? 'ইমেইলে নিশ্চিতকরণ লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স দেখে লিংকে ক্লিক করে অ্যাকাউন্টটি নিশ্চিত করুন, তারপর লগইন করুন।'
+            : 'A confirmation link has been sent to your email. Please check your inbox, click the link to confirm your account, then sign in.')
       );
       setMode('login');
     }
@@ -252,7 +254,7 @@ export const LoginView: React.FC = () => {
                     type="button"
                     onClick={() => setMode('landing')}
                     className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
-                    title="Close / Back to Dashboard Overview" aria-label="Close / Back to Dashboard Overview"
+                    title={isBn ? 'বন্ধ করুন / মূল পেজে ফিরুন' : 'Close / Back to Dashboard Overview'} aria-label={isBn ? 'বন্ধ করুন / মূল পেজে ফিরুন' : 'Close / Back to Dashboard Overview'}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -284,7 +286,7 @@ export const LoginView: React.FC = () => {
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Email Address *
+                      {isBn ? 'ইমেইল ঠিকানা *' : 'Email Address *'}
                     </label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
@@ -302,7 +304,7 @@ export const LoginView: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Password *
+                        {isBn ? 'পাসওয়ার্ড *' : 'Password *'}
                       </label>
                       <button
                         type="button"
@@ -331,8 +333,8 @@ export const LoginView: React.FC = () => {
                         type="button"
                         onClick={() => setShowLoginPassword((prev) => !prev)}
                         className="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none transition-colors cursor-pointer"
-                        title={showLoginPassword ? 'Hide password' : 'Show password'}
-                        aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                        title={showLoginPassword ? (isBn ? 'পাসওয়ার্ড লুকান' : 'Hide password') : (isBn ? 'পাসওয়ার্ড দেখান' : 'Show password')}
+                        aria-label={showLoginPassword ? (isBn ? 'পাসওয়ার্ড লুকান' : 'Hide password') : (isBn ? 'পাসওয়ার্ড দেখান' : 'Show password')}
                       >
                         {showLoginPassword ? (
                           <EyeOff className="w-4 h-4" />
@@ -356,7 +358,7 @@ export const LoginView: React.FC = () => {
                 <form onSubmit={otpSent ? handleVerifyLoginCode : handleSendLoginCode} className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Email Address *
+                      {isBn ? 'ইমেইল ঠিকানা *' : 'Email Address *'}
                     </label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
@@ -468,7 +470,7 @@ export const LoginView: React.FC = () => {
                     }}
                     className="text-xs font-bold text-indigo-600 hover:underline"
                   >
-                    Need a new account? Sign Up Here
+                    {isBn ? 'নতুন অ্যাকাউন্ট দরকার? এখানে সাইন আপ করুন' : 'Need a new account? Sign Up Here'}
                   </button>
                 </div>
               </div>
@@ -479,7 +481,7 @@ export const LoginView: React.FC = () => {
                   type="button"
                   onClick={() => setMode('landing')}
                   className="absolute top-6 right-6 p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
-                  title="Close / Back to Overview" aria-label="Close / Back to Overview"
+                  title={isBn ? 'বন্ধ করুন / মূল পেজে ফিরুন' : 'Close / Back to Overview'} aria-label={isBn ? 'বন্ধ করুন / মূল পেজে ফিরুন' : 'Close / Back to Overview'}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -491,7 +493,7 @@ export const LoginView: React.FC = () => {
                   </h2>
                   <p className="text-xs text-slate-400 mt-1">
                     {isBn
-                      ? 'আপনার রেজিস্টার্ড ইমেইল এড্রেস লিখুন। আমরা পাসওয়ার্ড রিসেট লিংক পাঠাবো।'
+                      ? 'আপনার নিবন্ধিত ইমেইল ঠিকানা লিখুন। আমরা পাসওয়ার্ড রিসেট লিংক পাঠাব।'
                       : 'Enter your registered email address to receive a password reset link.'}
                   </p>
                 </div>
@@ -512,7 +514,7 @@ export const LoginView: React.FC = () => {
                 <form onSubmit={handleForgotSubmit} className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      {isBn ? 'ইমেইল এড্রেস *' : 'Registered Email Address *'}
+                      {isBn ? 'ইমেইল ঠিকানা *' : 'Registered Email Address *'}
                     </label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-3 w-4 h-4 text-slate-500" />
@@ -559,7 +561,7 @@ export const LoginView: React.FC = () => {
                     type="button"
                     onClick={() => setMode('landing')}
                     className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
-                    title="Close signup / Back to Dashboard Overview" aria-label="Close signup / Back to Dashboard Overview"
+                    title={isBn ? 'সাইন আপ বন্ধ করুন / মূল পেজে ফিরুন' : 'Close signup / Back to Dashboard Overview'} aria-label={isBn ? 'সাইন আপ বন্ধ করুন / মূল পেজে ফিরুন' : 'Close signup / Back to Dashboard Overview'}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -569,10 +571,10 @@ export const LoginView: React.FC = () => {
                 <div className="pr-8">
                   <img src="/logo.svg" alt="YearInvo" className="mb-3 h-14 w-14 rounded-2xl object-cover shadow-md" />
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                    Create your store
+                    {isBn ? 'আপনার দোকান তৈরি করুন' : 'Create your store'}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
-                    Set up POS, invoices, and inventory in minutes. Choose your store type — we'll tailor the tools for you.
+                    {isBn ? 'কয়েক মিনিটেই POS, ইনভয়েস ও ইনভেন্টরি চালু করুন। আপনার দোকানের ধরন বেছে নিন — আমরা আপনার জন্য উপযোগী সুবিধা সাজিয়ে দেব।' : "Set up POS, invoices, and inventory in minutes. Choose your store type — we'll tailor the tools for you."}
                   </p>
                 </div>
 
@@ -615,13 +617,13 @@ export const LoginView: React.FC = () => {
                   {/* 1. Your Name * */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Your Name *
+                      {isBn ? 'আপনার নাম *' : 'Your Name *'}
                     </label>
                     <input
                       type="text"
                       value={yourName}
                       onChange={(e) => setYourName(e.target.value)}
-                      placeholder="e.g. John Doe"
+                      placeholder={isBn ? 'যেমন: রহিম উদ্দিন' : 'e.g. John Doe'}
                       className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                       required
                     />
@@ -631,13 +633,13 @@ export const LoginView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Store Name *
+                        {isBn ? 'দোকানের নাম *' : 'Store Name *'}
                       </label>
                       <input
                         type="text"
                         value={storeName}
                         onChange={(e) => setStoreName(e.target.value)}
-                        placeholder="e.g. Downtown Mart"
+                        placeholder={isBn ? 'যেমন: রহিম স্টোর' : 'e.g. Downtown Mart'}
                         className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                         required
                       />
@@ -645,7 +647,7 @@ export const LoginView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Select Your Store Type *
+                        {isBn ? 'আপনার দোকানের ধরন বেছে নিন *' : 'Select Your Store Type *'}
                       </label>
                       <select
                         value={storeType}
@@ -653,7 +655,7 @@ export const LoginView: React.FC = () => {
                         className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
                         required
                       >
-                        <option value="" disabled>Select store type</option>
+                        <option value="" disabled>{isBn ? 'দোকানের ধরন বেছে নিন' : 'Select store type'}</option>
                         {getStoreTypesForCountry(signupCountry).map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {isBn ? opt.labelBn : opt.label}
@@ -667,7 +669,7 @@ export const LoginView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Email *
+                        {isBn ? 'ইমেইল *' : 'Email *'}
                       </label>
                       <input
                         type="email"
@@ -681,14 +683,14 @@ export const LoginView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Password *
+                        {isBn ? 'পাসওয়ার্ড *' : 'Password *'}
                       </label>
                       <div className="relative">
                         <input
                           type={showSignupPassword ? 'text' : 'password'}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Min. 6 characters"
+                          placeholder={isBn ? 'কমপক্ষে ৬ অক্ষর' : 'Min. 6 characters'}
                           className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                           required
                         />
@@ -696,8 +698,8 @@ export const LoginView: React.FC = () => {
                           type="button"
                           onClick={() => setShowSignupPassword((prev) => !prev)}
                           className="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none transition-colors cursor-pointer"
-                          title={showSignupPassword ? 'Hide password' : 'Show password'}
-                          aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
+                          title={showSignupPassword ? (isBn ? 'পাসওয়ার্ড লুকান' : 'Hide password') : (isBn ? 'পাসওয়ার্ড দেখান' : 'Show password')}
+                          aria-label={showSignupPassword ? (isBn ? 'পাসওয়ার্ড লুকান' : 'Hide password') : (isBn ? 'পাসওয়ার্ড দেখান' : 'Show password')}
                         >
                           {showSignupPassword ? (
                             <EyeOff className="w-4 h-4" />
@@ -713,7 +715,7 @@ export const LoginView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Store Phone Number *
+                        {isBn ? 'দোকানের ফোন নম্বর *' : 'Store Phone Number *'}
                       </label>
                       <input
                         type="text"
@@ -727,13 +729,13 @@ export const LoginView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Store Address *
+                        {isBn ? 'দোকানের ঠিকানা *' : 'Store Address *'}
                       </label>
                       <input
                         type="text"
                         value={storeAddress}
                         onChange={(e) => setStoreAddress(e.target.value)}
-                        placeholder="123 Commercial Ave, City"
+                        placeholder={isBn ? 'যেমন: ১২৩ বাণিজ্যিক সড়ক, শহর' : '123 Commercial Ave, City'}
                         className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                         required
                       />
@@ -745,7 +747,7 @@ export const LoginView: React.FC = () => {
                       later in the app settings. */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Country *
+                      {isBn ? 'দেশ *' : 'Country *'}
                     </label>
                     <select
                       value={signupCountry}
@@ -753,36 +755,36 @@ export const LoginView: React.FC = () => {
                       className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
                       required
                     >
-                      <option value="Bangladesh">🇧🇩 Bangladesh</option>
-                      <option value="India">🇮🇳 India</option>
-                      <option value="Saudi Arabia">🇸🇦 Saudi Arabia</option>
-                      <option value="United Arab Emirates">🇦🇪 United Arab Emirates</option>
-                      <option value="United Kingdom">🇬🇧 United Kingdom</option>
-                      <option value="United States">🇺🇸 United States</option>
-                      <option value="France">🇫🇷 France</option>
-                      <option value="Spain">🇪🇸 Spain</option>
-                      <option value="Canada">🇨🇦 Canada</option>
-                      <option value="Australia">🇦🇺 Australia</option>
-                      <option value="Other International">🌍 Other International</option>
+                      <option value="Bangladesh">🇧🇩 {isBn ? 'বাংলাদেশ' : 'Bangladesh'}</option>
+                      <option value="India">🇮🇳 {isBn ? 'ভারত' : 'India'}</option>
+                      <option value="Saudi Arabia">🇸🇦 {isBn ? 'সৌদি আরব' : 'Saudi Arabia'}</option>
+                      <option value="United Arab Emirates">🇦🇪 {isBn ? 'সংযুক্ত আরব আমিরাত' : 'United Arab Emirates'}</option>
+                      <option value="United Kingdom">🇬🇧 {isBn ? 'যুক্তরাজ্য' : 'United Kingdom'}</option>
+                      <option value="United States">🇺🇸 {isBn ? 'যুক্তরাষ্ট্র' : 'United States'}</option>
+                      <option value="France">🇫🇷 {isBn ? 'ফ্রান্স' : 'France'}</option>
+                      <option value="Spain">🇪🇸 {isBn ? 'স্পেন' : 'Spain'}</option>
+                      <option value="Canada">🇨🇦 {isBn ? 'কানাডা' : 'Canada'}</option>
+                      <option value="Australia">🇦🇺 {isBn ? 'অস্ট্রেলিয়া' : 'Australia'}</option>
+                      <option value="Other International">🌍 {isBn ? 'অন্যান্য আন্তর্জাতিক' : 'Other International'}</option>
                     </select>
                   </div>
 
                   {/* 8. Affiliate Code (Optional) */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Affiliate Code <span className="text-slate-500 font-normal">(Optional)</span>
+                      {isBn ? 'অ্যাফিলিয়েট কোড' : 'Affiliate Code'} <span className="text-slate-500 font-normal">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span>
                     </label>
                     <input
                       type="text"
                       value={affiliateCode}
                       onChange={(e) => setAffiliateCode(e.target.value)}
-                      placeholder="e.g. MAZBI123"
+                      placeholder={isBn ? 'যেমন: MAZBI123' : 'e.g. MAZBI123'}
                       className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"
                     />
                     {affiliateCode.trim().length > 0 && (
                       <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Will automatically link your account to the Mazbi Affiliate Program</span>
+                        <span>{isBn ? 'আপনার অ্যাকাউন্টটি স্বয়ংক্রিয়ভাবে Mazbi অ্যাফিলিয়েট প্রোগ্রামের সাথে যুক্ত হবে' : 'Will automatically link your account to the Mazbi Affiliate Program'}</span>
                       </p>
                     )}
                   </div>
@@ -808,7 +810,7 @@ export const LoginView: React.FC = () => {
                       }}
                       className="text-xs font-bold text-indigo-600 hover:underline cursor-pointer"
                     >
-                      Already registered? Log In to existing account
+                      {isBn ? 'আগেই নিবন্ধন করেছেন? বিদ্যমান অ্যাকাউন্টে লগইন করুন' : 'Already registered? Log In to existing account'}
                     </button>
                   </div>
                 </form>
@@ -820,7 +822,7 @@ export const LoginView: React.FC = () => {
 
       {/* Footer (brand line only — the landing footer already shows the copyright) */}
       <footer className="border-t border-slate-200 dark:border-slate-800/80 py-6 text-center text-xs text-slate-500 space-y-1 mt-auto">
-        <p>YearInvo by Year Media • Modern POS &amp; Inventory Management System</p>
+        <p>{isBn ? 'Year Media-এর YearInvo • আধুনিক POS ও ইনভেন্টরি ব্যবস্থাপনা সিস্টেম' : 'YearInvo by Year Media • Modern POS & Inventory Management System'}</p>
       </footer>
     </div>
   );

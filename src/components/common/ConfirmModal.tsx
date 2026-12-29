@@ -16,12 +16,15 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   title,
   message,
-  confirmText = 'Delete',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
   danger = true,
 }) => {
+  const isBn = (() => { try { return localStorage.getItem('biz_language') === 'bn'; } catch { return false; } })();
+  const confirmLabel = confirmText ? (isBn ? ({ Delete: 'মুছুন', Confirm: 'নিশ্চিত করুন', Yes: 'হ্যাঁ', OK: 'ঠিক আছে' } as Record<string,string>)[confirmText] || confirmText : confirmText) : (isBn ? 'মুছুন' : 'Delete');
+  const cancelLabel = cancelText ? (isBn ? ({ Cancel: 'বাতিল', No: 'না', Close: 'বন্ধ করুন' } as Record<string,string>)[cancelText] || cancelText : cancelText) : (isBn ? 'বাতিল' : 'Cancel');
   if (!isOpen) return null;
 
   return (
@@ -52,7 +55,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onCancel}
             className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all"
           >
-            {cancelText}
+            {cancelLabel}
           </button>
           <button
             type="button"
@@ -66,7 +69,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 : 'bg-[#ff5c01] hover:bg-[#e05100] shadow-[#ff5c01]/20'
             }`}
           >
-            {confirmText}
+            {confirmLabel}
           </button>
         </div>
       </div>

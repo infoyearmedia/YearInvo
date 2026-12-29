@@ -55,11 +55,11 @@ export const CategoryBrandView: React.FC = () => {
         <div>
           <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Tags className="w-7 h-7 text-[#ff5c01]" />
-            {isBn ? 'প্রোডাক্ট ক্যাটাগরি তালিকা' : 'Product Categories Catalog'}
+            {isBn ? 'পণ্য ক্যাটাগরি তালিকা' : 'Product Categories Catalog'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {isBn
-              ? 'ক্যাটাগরিতে ক্লিক করে নির্দিষ্ট পণ্যের তালিকা দেখুন ও ম্যানেজ করুন'
+              ? 'ক্যাটাগরিতে ক্লিক করে নির্দিষ্ট পণ্যের তালিকা দেখুন ও পরিচালনা করুন'
               : 'Click any category to view its specific products list.'}
           </p>
         </div>
@@ -72,7 +72,7 @@ export const CategoryBrandView: React.FC = () => {
               className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>{isBn ? '← ক্যাটাগরি তালিকায় ফিরে যান' : '← Back to All Categories'}</span>
+              <span>{isBn ? '← ক্যাটাগরি তালিকায় ফিরে যান' : '← Back to All Categories'}</span>
             </button>
           ) : (
             <>
@@ -88,7 +88,7 @@ export const CategoryBrandView: React.FC = () => {
                   onClick={() => setSelectedCategory('all')}
                   className="px-3.5 py-2 text-xs font-bold rounded-xl bg-[#ff5c01]/10 text-[#ff5c01] border border-[#ff5c01]/20 hover:bg-[#ff5c01] hover:text-white transition-all cursor-pointer"
                 >
-                  {isBn ? 'সকল প্রোডাক্ট দেখুন' : 'View All Products'} ({products.length})
+                  {isBn ? 'সকল পণ্য দেখুন' : 'View All Products'} ({products.length})
                 </button>
               )}
             </>
@@ -102,11 +102,11 @@ export const CategoryBrandView: React.FC = () => {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
               <Folder className="w-4 h-4 text-[#ff5c01]" />
-              <span>{isBn ? 'ক্যাটাগরি সমূহ' : 'Categories'} ({categories.length})</span>
+              <span>{isBn ? 'ক্যাটাগরিসমূহ' : 'Categories'} ({categories.length})</span>
             </h3>
             {categories.length > 0 && (
               <span className="text-xs text-slate-400">
-                {isBn ? 'প্রোডাক্ট দেখতে ক্যাটাগরিতে ক্লিক করুন' : 'Click a category card to see its products'}
+                {isBn ? 'পণ্য দেখতে ক্যাটাগরিতে ক্লিক করুন' : 'Click a category card to see its products'}
               </span>
             )}
           </div>
@@ -119,11 +119,11 @@ export const CategoryBrandView: React.FC = () => {
                 </div>
                 <div className="space-y-1">
                   <p className="font-extrabold text-sm text-slate-800 dark:text-slate-200">
-                    {isBn ? 'কোনো ক্যাটাগরি তৈরি করা হয়নি' : 'No Categories Created'}
+                    {isBn ? 'কোনো ক্যাটাগরি তৈরি করা হয়নি' : 'No Categories Created'}
                   </p>
                   <p className="text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
                     {isBn
-                      ? 'আপনার স্টোরের জন্য নতুন ক্যাটাগরি তৈরি করতে "Create Category" বাটনে ক্লিক করুন।'
+                      ? 'আপনার দোকানের জন্য নতুন ক্যাটাগরি তৈরি করতে "ক্যাটাগরি তৈরি করুন" বাটনে ক্লিক করুন।'
                       : 'You have not created any categories yet. Create your first category using the button below.'}
                   </p>
                 </div>
@@ -158,7 +158,7 @@ export const CategoryBrandView: React.FC = () => {
                             {cat.name}
                           </h4>
                           <p className="text-[11px] text-slate-400 font-medium line-clamp-1">
-                            {cat.description || (isBn ? 'ক্যাটাগরি আইটেম সমূহ' : 'Category items catalog')}
+                            {cat.description || (isBn ? 'ক্যাটাগরির পণ্যসমূহ' : 'Category items catalog')}
                           </p>
                         </div>
                       </div>
@@ -168,10 +168,10 @@ export const CategoryBrandView: React.FC = () => {
 
                     <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800/80">
                       <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {catProducts.length} {isBn ? 'টি প্রোডাক্ট' : 'Products'}
+                        {catProducts.length} {isBn ? 'টি পণ্য' : 'Products'}
                       </span>
                       <span className="text-xs font-bold text-[#ff5c01] flex items-center gap-1 group-hover:underline">
-                        {isBn ? 'প্রোডাক্টস দেখুন' : 'View Products'} →
+                        {isBn ? 'পণ্যস দেখুন' : 'View Products'} →
                       </span>
                     </div>
                   </div>
@@ -189,12 +189,12 @@ export const CategoryBrandView: React.FC = () => {
                 <Package className="w-4 h-4 text-[#ff5c01]" />
                 <span>
                   {selectedCategory === 'all'
-                    ? (isBn ? 'সকল প্রোডাক্ট তালিকা' : 'All Products Catalog')
-                    : `${selectedCategory} (${filteredProducts.length} ${isBn ? 'টি প্রোডাক্ট' : 'Products'})`}
+                    ? (isBn ? 'সকল পণ্য তালিকা' : 'All Products Catalog')
+                    : `${selectedCategory} (${filteredProducts.length} ${isBn ? 'টি পণ্য' : 'Products'})`}
                 </span>
               </h3>
               <p className="text-xs text-slate-400">
-                {isBn ? 'শুধু বাছাইকৃত ক্যাটাগরির প্রোডাক্ট দেখানো হচ্ছে' : 'Displaying products belonging exclusively to this category.'}
+                {isBn ? 'শুধু বাছাইকৃত ক্যাটাগরির পণ্য দেখানো হচ্ছে' : 'Displaying products belonging exclusively to this category.'}
               </p>
             </div>
 
@@ -204,7 +204,7 @@ export const CategoryBrandView: React.FC = () => {
                 className="px-3 py-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>{isBn ? 'অনুপলব্ধ (Stock 0) প্রোডাক্ট মুছে ফেলুন' : 'Remove Out-of-Stock Items'}</span>
+                <span>{isBn ? 'স্টক শূন্য পণ্য মুছে ফেলুন' : 'Remove Out-of-Stock Items'}</span>
               </button>
             )}
           </div>
@@ -213,7 +213,7 @@ export const CategoryBrandView: React.FC = () => {
             <div className="text-center py-12 text-slate-400 space-y-2">
               <Package className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700" />
               <p className="text-xs font-medium">
-                {isBn ? 'এই ক্যাটাগরিতে কোনো প্রোডাক্ট পাওয়া যায়নি' : 'No products found in this category'}
+                {isBn ? 'এই ক্যাটাগরিতে কোনো পণ্য পাওয়া যায়নি' : 'No products found in this category'}
               </p>
             </div>
           ) : (
@@ -254,7 +254,7 @@ export const CategoryBrandView: React.FC = () => {
                             ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                             : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                         }`}>
-                          Stock: {prod.currentStock} {prod.unit}
+                          {isBn ? 'স্টক:' : 'Stock:'} {prod.currentStock} {isBn ? ({ Piece: 'পিস', KG: 'কেজি', Liter: 'লিটার', Box: 'বক্স', Packet: 'প্যাকেট', Jar: 'জার', Bag: 'বস্তা' } as Record<string, string>)[prod.unit] || prod.unit : prod.unit}
                         </span>
                       </div>
                     </div>
@@ -263,7 +263,7 @@ export const CategoryBrandView: React.FC = () => {
                   <button
                     onClick={() => setProductToDelete(prod)}
                     className="p-2 text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl transition-all shrink-0 border border-transparent hover:border-rose-500/20 cursor-pointer"
-                    title="Delete Product" aria-label="Delete Product"
+                    title={isBn ? 'পণ্য মুছে ফেলুন' : 'Delete Product'} aria-label={isBn ? 'পণ্য মুছে ফেলুন' : 'Delete Product'}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -280,14 +280,14 @@ export const CategoryBrandView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
             <span>{isBn ? 'ক্যাটাগরি সংযোজন ও ব্যবস্থাপনা' : 'Product Categories (' + categories.length + ')'}</span>
-            <span className="text-[11px] text-slate-400 font-normal">Manage Hierarchy</span>
+            <span className="text-[11px] text-slate-400 font-normal">{isBn ? 'কাঠামো পরিচালনা করুন' : 'Manage Hierarchy'}</span>
           </h3>
 
           <form onSubmit={handleAddCat} className="space-y-2">
             <input
               type="text"
               required
-              placeholder="Category Name (e.g. Organic Honey)"
+              placeholder={isBn ? 'ক্যাটাগরির নাম (যেমন: খাঁটি মধু)' : 'Category Name (e.g. Organic Honey)'}
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
               className="w-full px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-900 dark:text-slate-100"
@@ -295,7 +295,7 @@ export const CategoryBrandView: React.FC = () => {
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="Description (Optional)"
+                placeholder={isBn ? 'বিবরণ (ঐচ্ছিক)' : 'Description (Optional)'}
                 value={newCatDesc}
                 onChange={(e) => setNewCatDesc(e.target.value)}
                 className="flex-1 px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-900 dark:text-slate-100"
@@ -316,16 +316,16 @@ export const CategoryBrandView: React.FC = () => {
                 <div key={c.id} className="py-2.5 flex items-center justify-between group">
                   <div>
                     <h4 className="font-bold text-xs text-slate-800 dark:text-slate-200">{c.name}</h4>
-                    <p className="text-[11px] text-slate-400">{c.description || 'No description'}</p>
+                    <p className="text-[11px] text-slate-400">{c.description || (isBn ? 'কোনো বিবরণ নেই' : 'No description')}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#ff5c01]/10 text-[#ff5c01]">
-                      {count} items
+                      {count} {isBn ? 'টি পণ্য' : 'items'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setCategoryToDelete({ id: c.id, name: c.name })}
-                      title="Delete category" aria-label="Delete category"
+                      title={isBn ? 'ক্যাটাগরি মুছে ফেলুন' : 'Delete category'} aria-label={isBn ? 'ক্যাটাগরি মুছে ফেলুন' : 'Delete category'}
                       className="text-slate-400 hover:text-rose-500 transition-colors p-1 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -340,15 +340,15 @@ export const CategoryBrandView: React.FC = () => {
         {/* Brands Add & List */}
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-between">
-            <span>{isBn ? 'ব্র্যান্ড সমূহের তালিকা' : 'Manufacturer Brands (' + brands.length + ')'}</span>
-            <span className="text-[11px] text-slate-400 font-normal">Brand Partners</span>
+            <span>{isBn ? 'ব্র্যান্ডসমূহের তালিকা' : 'Manufacturer Brands (' + brands.length + ')'}</span>
+            <span className="text-[11px] text-slate-400 font-normal">{isBn ? 'ব্র্যান্ড অংশীদার' : 'Brand Partners'}</span>
           </h3>
 
           <form onSubmit={handleAddBrand} className="flex gap-2">
             <input
               type="text"
               required
-              placeholder="Brand Name (e.g. Sundarban Organic)"
+              placeholder={isBn ? 'ব্র্যান্ডের নাম (যেমন: সুন্দরবন অর্গানিক)' : 'Brand Name (e.g. Sundarban Organic)'}
               value={newBrandName}
               onChange={(e) => setNewBrandName(e.target.value)}
               className="flex-1 px-3.5 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-900 dark:text-slate-100"
@@ -368,7 +368,7 @@ export const CategoryBrandView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setBrandToDelete({ id: b.id, name: b.name })}
-                  title="Delete brand" aria-label="Delete brand"
+                  title={isBn ? 'ব্র্যান্ড মুছে ফেলুন' : 'Delete brand'} aria-label={isBn ? 'ব্র্যান্ড মুছে ফেলুন' : 'Delete brand'}
                   className="text-slate-400 hover:text-rose-500 transition-colors p-1 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -382,10 +382,10 @@ export const CategoryBrandView: React.FC = () => {
       {/* Delete Product Confirmation Modal */}
       <ConfirmModal
         isOpen={Boolean(productToDelete)}
-        title={isBn ? 'প্রোডাক্ট মুছে ফেলার নিশ্চিতকরণ' : 'Delete Product Confirmation'}
+        title={isBn ? 'পণ্য মুছে ফেলার নিশ্চিতকরণ' : 'Delete Product Confirmation'}
         message={
           isBn
-            ? `আপনি কি নিশ্চিত যে "${productToDelete?.name}" প্রোডাক্টটি স্থায়ীভাবে মুছে ফেলতে চান?`
+            ? `আপনি কি নিশ্চিত যে "${productToDelete?.name}" পণ্যটি স্থায়ীভাবে মুছে ফেলতে চান?`
             : `Are you sure you want to delete product "${productToDelete?.name}"? This action cannot be undone.`
         }
         confirmText={isBn ? 'হ্যাঁ, মুছে ফেলুন' : 'Delete Product'}
@@ -406,7 +406,7 @@ export const CategoryBrandView: React.FC = () => {
         title={isBn ? 'ক্যাটাগরি মুছে ফেলার নিশ্চিতকরণ' : 'Delete Category Confirmation'}
         message={
           isBn
-            ? `আপনি কি নিশ্চিত যে "${categoryToDelete?.name}" ক্যাটাগরিটি স্থায়ীভাবে মুছে ফেলতে চান?`
+            ? `আপনি কি নিশ্চিত যে "${categoryToDelete?.name}" ক্যাটাগরিটি স্থায়ীভাবে মুছে ফেলতে চান?`
             : `Are you sure you want to delete category "${categoryToDelete?.name}"? This action cannot be undone.`
         }
         confirmText={isBn ? 'হ্যাঁ, মুছে ফেলুন' : 'Delete Category'}
@@ -426,7 +426,7 @@ export const CategoryBrandView: React.FC = () => {
         title={isBn ? 'ব্র্যান্ড মুছে ফেলার নিশ্চিতকরণ' : 'Delete Brand Confirmation'}
         message={
           isBn
-            ? `আপনি কি নিশ্চিত যে "${brandToDelete?.name}" ব্র্যান্ডটি স্থায়ীভাবে মুছে ফেলতে চান?`
+            ? `আপনি কি নিশ্চিত যে "${brandToDelete?.name}" ব্র্যান্ডটি স্থায়ীভাবে মুছে ফেলতে চান?`
             : `Are you sure you want to delete brand "${brandToDelete?.name}"? This action cannot be undone.`
         }
         confirmText={isBn ? 'হ্যাঁ, মুছে ফেলুন' : 'Delete Brand'}
@@ -443,13 +443,13 @@ export const CategoryBrandView: React.FC = () => {
       {/* Delete Out of Stock Modal */}
       <ConfirmModal
         isOpen={isRemoveOutOfStockOpen}
-        title={isBn ? 'অনুপলব্ধ (Stock 0) সকল পণ্য মুছে ফেলুন' : 'Remove Out-of-Stock Items'}
+        title={isBn ? 'স্টক শূন্য সকল পণ্য মুছে ফেলুন' : 'Remove Out-of-Stock Items'}
         message={
           isBn
-            ? `মোট ${outOfStockProducts.length} টি স্টোক শূন্য (Stock = 0) পণ্য ডিলিট করা হবে। আপনি কি নিশ্চিত?`
+            ? `মোট ${outOfStockProducts.length}টি স্টক শূন্য পণ্য মুছে ফেলা হবে। আপনি কি নিশ্চিত?`
             : `This will permanently delete ${outOfStockProducts.length} products that have zero remaining stock. Proceed?`
         }
-        confirmText={isBn ? 'ডিলিট সম্পন্ন করুন' : 'Remove Out-of-Stock'}
+        confirmText={isBn ? 'মুছে ফেলা সম্পন্ন করুন' : 'Remove Out-of-Stock'}
         cancelText={isBn ? 'বাতিল' : 'Cancel'}
         type="danger"
         onConfirm={async () => {
@@ -531,7 +531,7 @@ export const CategoryBrandView: React.FC = () => {
                   disabled={!newCatName.trim()}
                   className="px-5 py-2 text-xs font-bold text-white bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 rounded-xl shadow-xs transition-all cursor-pointer"
                 >
-                  {isBn ? 'ক্যাটাগরি সেভ করুন' : 'Save Category'}
+                  {isBn ? 'ক্যাটাগরি সংরক্ষণ করুন' : 'Save Category'}
                 </button>
               </div>
             </form>

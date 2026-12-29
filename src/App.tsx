@@ -26,11 +26,14 @@ const lazyNamed = <T extends Record<string, React.ComponentType<any>>>(
     default: (await importWithChunkRecovery(load))[name],
   }));
 
-const ViewFallback: React.FC = () => (
-  <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-busy="true" aria-label="Loading">
-    <div className="w-8 h-8 rounded-full border-2 border-slate-300 border-t-[#ff5c01] animate-spin" />
-  </div>
-);
+const ViewFallback: React.FC = () => {
+  const { language } = useApp();
+  return (
+    <div className="min-h-[40vh] flex items-center justify-center" role="status" aria-busy="true" aria-label={language === 'bn' ? 'লোড হচ্ছে' : 'Loading'}>
+      <div className="w-8 h-8 rounded-full border-2 border-slate-300 border-t-[#ff5c01] animate-spin" />
+    </div>
+  );
+};
 
 const DashboardView = lazyNamed(() => import('./components/dashboard/DashboardView'), 'DashboardView');
 const PosSystem = lazyNamed(() => import('./components/pos/PosSystem'), 'PosSystem');
@@ -163,7 +166,7 @@ const MainLayout: React.FC = () => {
 
   if (authChecked === false) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0b0f19]" role="status" aria-busy="true" aria-label="Checking sign-in">
+      <div className="min-h-screen flex items-center justify-center bg-[#0b0f19]" role="status" aria-busy="true" aria-label={language === 'bn' ? 'লগইন যাচাই হচ্ছে' : 'Checking sign-in'}>
         <div className="w-10 h-10 rounded-full border-2 border-slate-700 border-t-[#ff5c01] animate-spin" />
       </div>
     );
@@ -186,22 +189,22 @@ const MainLayout: React.FC = () => {
         <div className="max-w-md w-full text-center bg-slate-900 border border-slate-800 rounded-2xl p-8">
           <ShieldAlert className="w-12 h-12 mx-auto text-red-400" />
           <h1 className="mt-4 text-xl font-black text-white">
-            {accountBlocked.status === 'blocked' ? 'Account Blocked' : 'Account Suspended'}
+            {accountBlocked.status === 'blocked' ? (language === 'bn' ? 'অ্যাকাউন্ট বন্ধ করা হয়েছে' : 'Account Blocked') : (language === 'bn' ? 'অ্যাকাউন্ট স্থগিত করা হয়েছে' : 'Account Suspended')}
           </h1>
           <p className="mt-2 text-sm text-slate-400">
             {accountBlocked.status === 'blocked'
-              ? 'This account has been blocked by the platform administrator.'
-              : 'This account has been suspended by the platform administrator.'}
+              ? (language === 'bn' ? 'প্ল্যাটফর্ম প্রশাসক এই অ্যাকাউন্টটি বন্ধ করে দিয়েছেন।' : 'This account has been blocked by the platform administrator.')
+              : (language === 'bn' ? 'প্ল্যাটফর্ম প্রশাসক এই অ্যাকাউন্টটি স্থগিত করেছেন।' : 'This account has been suspended by the platform administrator.')}
           </p>
           <p className="mt-1 text-sm text-slate-500">{accountBlocked.email}</p>
           <p className="mt-3 text-xs text-slate-500">
-            Please contact the platform owner at yearinvo@gmail.com to restore access.
+            {language === 'bn' ? 'অ্যাক্সেস ফিরে পেতে yearinvo@gmail.com ঠিকানায় প্ল্যাটফর্ম মালিকের সাথে যোগাযোগ করুন।' : 'Please contact the platform owner at yearinvo@gmail.com to restore access.'}
           </p>
           <button
             onClick={clearAccountBlocked}
             className="mt-6 px-5 py-2.5 rounded-xl bg-slate-100 text-slate-900 text-sm font-bold hover:bg-white transition-colors cursor-pointer"
           >
-            Back to Sign In
+            {language === 'bn' ? 'লগইনে ফিরুন' : 'Back to Sign In'}
           </button>
         </div>
       </div>
@@ -297,7 +300,7 @@ const MainLayout: React.FC = () => {
         return (
           <PremiumFeatureGuard
             featureKey="isPersonalLedgerAllowed"
-            featureNameEn="Personal Ledger (ব্যক্তিগত খাতা)"
+            featureNameEn="Personal Ledger"
             featureNameBn="ব্যক্তিগত খাতা"
             descriptionEn="Isolated digital ledger for managing personal loans, borrowing, and friends/family dues."
             descriptionBn="ব্যবসায়িক হিসাবের বাইরে ব্যক্তিগত ধার-দেনা ও ঋণের সম্পূর্ণ পৃথক হিসাব খাতা।"
@@ -490,32 +493,32 @@ const MainLayout: React.FC = () => {
       {/* Demo Mode Banner — sample data only, nothing here is a real store */}
       {isDemoMode && (
         <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-amber-500 px-4 py-2 text-center text-xs font-bold text-slate-950">
-          <span>👀 Demo Mode — you are viewing sample data from a demo store. Nothing here is saved to a real account.</span>
+          <span>{language === 'bn' ? '👀 ডেমো মোড — আপনি একটি ডেমো দোকানের নমুনা তথ্য দেখছেন। এখানে কিছুই আসল অ্যাকাউন্টে সংরক্ষিত হয় না।' : '👀 Demo Mode — you are viewing sample data from a demo store. Nothing here is saved to a real account.'}</span>
           <button
             onClick={exitDemoMode}
             className="px-3 py-1 rounded-lg bg-slate-950 text-white text-[11px] font-black hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            Exit Demo
+            {language === 'bn' ? 'ডেমো থেকে বের হোন' : 'Exit Demo'}
           </button>
         </div>
       )}
 
       {updateAvailable && (
         <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-emerald-600 px-4 py-2 text-center text-xs font-bold text-white">
-          <span>নতুন version এসেছে — আপনার কাজ/cart ঠিক থাকবে, একই page-এ ফিরবেন।</span>
+          <span>{language === 'bn' ? 'নতুন সংস্করণ এসেছে — আপনার কাজ ও কার্ট ঠিক থাকবে, একই পেজে ফিরবেন।' : 'A new version is available — your work and cart will stay, and you will return to the same page.'}</span>
           <button
             onClick={() => { markPendingRestore(); window.location.reload(); }}
             className="px-3 py-1 rounded-lg bg-white text-emerald-700 text-[11px] font-black hover:bg-emerald-50 transition-colors cursor-pointer"
           >
-            Update করুন
+            {language === 'bn' ? 'হালনাগাদ করুন' : 'Update'}
           </button>
-          <button onClick={() => setUpdateAvailable(false)} className="px-2 py-1 text-[11px] font-bold text-emerald-100 hover:text-white cursor-pointer">পরে</button>
+          <button onClick={() => setUpdateAvailable(false)} className="px-2 py-1 text-[11px] font-bold text-emerald-100 hover:text-white cursor-pointer">{language === 'bn' ? 'পরে' : 'Later'}</button>
         </div>
       )}
 
       {installPrompt && !installDismissed && user && (
         <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[#12233f] px-4 py-2 text-center text-xs font-bold text-white">
-          <span>YearInvo অ্যাপ হিসেবে ইনস্টল করুন — ইন্টারনেট ছাড়াও চলবে, পরে অটো সিঙ্ক হবে।</span>
+          <span>{language === 'bn' ? 'YearInvo অ্যাপ হিসেবে ইনস্টল করুন — ইন্টারনেট ছাড়াও চলবে, পরে নিজে নিজে সিঙ্ক হবে।' : 'Install YearInvo as an app — it works without internet and syncs automatically later.'}</span>
           <button
             onClick={async () => {
               installPrompt.prompt();
@@ -524,7 +527,7 @@ const MainLayout: React.FC = () => {
             }}
             className="px-3 py-1 rounded-lg bg-[#ff5c01] text-white text-[11px] font-black hover:opacity-90 transition-opacity cursor-pointer"
           >
-            ইনস্টল করুন
+            {language === 'bn' ? 'ইনস্টল করুন' : 'Install'}
           </button>
           <button
             onClick={() => {
@@ -533,7 +536,7 @@ const MainLayout: React.FC = () => {
             }}
             className="px-2 py-1 text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer"
           >
-            পরে
+            {language === 'bn' ? 'পরে' : 'Later'}
           </button>
         </div>
       )}
