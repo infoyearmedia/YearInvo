@@ -103,7 +103,7 @@ export const ExpenseList: React.FC = () => {
             {t('navExpenses')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {isBn ? 'দোকান ভাড়া, কর্মীদের বেতন, বিদ্যুৎ বিল, ইন্টারনেট ও দৈনন্দিন অফিস খরচ লিখুন।' : 'Log shop rent, staff salary, electricity bills, internet, and daily office expenditures.'}
+            {isBn ? 'দোকান ভাড়া, স্টাফদের বেতন, বিদ্যুৎ বিল, ইন্টারনেট ও দৈনন্দিন অফিস খরচ লিখুন।' : 'Log shop rent, staff salary, electricity bills, internet, and daily office expenditures.'}
           </p>
         </div>
 
@@ -150,7 +150,7 @@ export const ExpenseList: React.FC = () => {
           onChange={(e) => setSelectedCategory(e.target.value)}
           className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-700 dark:text-slate-300 w-full md:w-auto"
         >
-          <option value="All">{isBn ? 'সব ধরনের খরচ' : 'All Categories'}</option>
+          <option value="All">{isBn ? 'সব টাইপের খরচ' : 'All Categories'}</option>
           {categoriesList.map((cat) => (
             <option key={cat} value={cat}>{catLabel(cat)}</option>
           ))}
@@ -164,9 +164,9 @@ export const ExpenseList: React.FC = () => {
             <tr>
               <th className="p-4">{isBn ? 'তারিখ' : 'Date'}</th>
               <th className="p-4">{isBn ? 'শিরোনাম / কারণ' : 'Title / Reason'}</th>
-              <th className="p-4">{isBn ? 'খরচের ধরন' : 'Category'}</th>
+              <th className="p-4">{isBn ? 'খরচের টাইপ' : 'Category'}</th>
               <th className="p-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
-              <th className="p-4 text-right">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+              <th className="p-4 text-right">{isBn ? 'অ্যামাউন্ট' : 'Amount'}</th>
               <th className="p-4 text-right">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
             </tr>
           </thead>
@@ -197,10 +197,10 @@ export const ExpenseList: React.FC = () => {
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
-                    <button aria-label={isBn ? 'খরচ মুছুন' : 'Delete expense'}
+                    <button aria-label={isBn ? 'খরচ ডিলিট করুন' : 'Delete expense'}
                       type="button"
                       onClick={() => setExpenseToDelete(exp)}
-                      title={isBn ? 'খরচ মুছুন' : 'Delete expense'}
+                      title={isBn ? 'খরচ ডিলিট করুন' : 'Delete expense'}
                       className="text-slate-400 hover:text-rose-500 transition-colors p-1.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -233,7 +233,7 @@ export const ExpenseList: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'খরচের ধরন' : 'Category'}</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'খরচের টাইপ' : 'Category'}</label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
@@ -246,7 +246,7 @@ export const ExpenseList: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'পরিমাণ' : 'Amount'} ({symbol}) *</label>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'অ্যামাউন্ট' : 'Amount'} ({symbol}) *</label>
                   <input
                     type="number"
                     min="1"
@@ -317,9 +317,9 @@ export const ExpenseList: React.FC = () => {
       {/* Delete Expense Confirmation Modal */}
       <ConfirmModal
         isOpen={Boolean(expenseToDelete)}
-        title={isBn ? 'খরচ মুছুন' : 'Delete Expense'}
+        title={isBn ? 'খরচ ডিলিট করুন' : 'Delete Expense'}
         message={isBn ? `আপনি কি সত্যিই “${expenseToDelete?.title}” খরচটি মুছে ফেলতে চান? এই কাজটি আর ফেরানো যাবে না।` : `Are you sure you want to delete expense "${expenseToDelete?.title}"? This action cannot be undone.`}
-        confirmText={isBn ? 'খরচ মুছুন' : 'Delete Expense'}
+        confirmText={isBn ? 'খরচ ডিলিট করুন' : 'Delete Expense'}
         cancelText={isBn ? 'বাতিল' : 'Cancel'}
         onConfirm={() => {
           if (expenseToDelete) {

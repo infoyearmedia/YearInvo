@@ -87,7 +87,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                 className="text-base sm:text-lg text-slate-400 leading-relaxed font-normal max-w-xl mx-auto lg:mx-0"
               >
                 {isBn
-                  ? 'দ্রুত বিলিং, অটো স্টক অ্যালার্ট, কাস্টমার বকেয়া খাতা ট্র্যাকিং, বারকোড স্টিকার প্রিন্ট — এআই বিজনেস অ্যাডভাইজর শীঘ্রই আসছে; আপনার দোকানের হিসাব এক জায়গায়।'
+                  ? 'দ্রুত বিলিং, অটো স্টক অ্যালার্ট, কাস্টমার বাকি খাতা ট্র্যাকিং, বারকোড স্টিকার প্রিন্ট — AI বিজনেস অ্যাডভাইজর শীঘ্রই আসছে; আপনার দোকানের হিসাব এক জায়গায়।'
                   : 'Fast billing, in-app stock alerts, customer due khata tracking, thermal barcode sticker printing, with an AI Business Advisor coming soon — all in one platform.'}
               </motion.p>
 

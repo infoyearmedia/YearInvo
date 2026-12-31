@@ -62,7 +62,7 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
       onClose();
     } catch (err) {
       console.error(err);
-      setError(isBn ? 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।' : 'Could not save. Please try again.');
+      setError(isBn ? 'সেভ করা যায়নি। আবার চেষ্টা করুন।' : 'Could not save. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -82,7 +82,7 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
             </h2>
             <p className="text-xs text-slate-300 mt-1">
               {isBn
-                ? 'দোকানের নাম, ধরন ও পরিচয় দিলেই সব ফিচার পুরোপুরি ব্যবহার করতে পারবেন।'
+                ? 'দোকানের নাম, টাইপ ও পরিচয় দিলেই সব ফিচার পুরোপুরি ব্যবহার করতে পারবেন।'
                 : 'Add your store name, category and details to use every feature fully.'}
             </p>
           </div>
@@ -127,9 +127,9 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
             </div>
           </div>
           <div>
-            <label className={labelCls}>{isBn ? 'আপনার দোকানের ধরন বেছে নিন *' : 'Select Your Store Type *'}</label>
+            <label className={labelCls}>{isBn ? 'আপনার দোকানের টাইপ বেছে নিন *' : 'Select Your Store Type *'}</label>
             <select className={`${inputCls} cursor-pointer`} value={storeType} onChange={(e) => setStoreType(e.target.value)} required>
-              <option value="" disabled>{isBn ? 'দোকানের ধরন বেছে নিন' : 'Select store type'}</option>
+              <option value="" disabled>{isBn ? 'দোকানের টাইপ বেছে নিন' : 'Select store type'}</option>
               {getStoreTypesForCountry(country).map((opt) => (
                 <option key={opt.value} value={opt.value}>{isBn ? opt.labelBn : opt.label}</option>
               ))}
@@ -152,7 +152,7 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
             disabled={saving}
             className="w-full py-3 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-sm font-bold text-white shadow-md shadow-[#ff5c01]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            <span>{saving ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : isBn ? 'Store Setup সম্পন্ন করুন' : 'Complete Store Setup'}</span>
+            <span>{saving ? (isBn ? 'সেভ হচ্ছে...' : 'Saving...') : isBn ? 'Store Setup কমপ্লিট করুন' : 'Complete Store Setup'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           </div>

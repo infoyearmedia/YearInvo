@@ -102,7 +102,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
       popular: false,
       features: [
         isBn ? '১টি দোকান' : '1 Store',
-        isBn ? 'সর্বোচ্চ ৫টি প্রোডাক্ট যুক্ত করার সুবিধা' : 'Up to 5 Active Products',
+        isBn ? 'ম্যাক্সিমাম ৫টি প্রোডাক্ট যুক্ত করার সুবিধা' : 'Up to 5 Active Products',
         isBn ? 'কাস্টমার বকেয়া খাতা ও হিসেব' : 'Customer Due Ledger',
         isBn ? 'দৈনিক সেলস ও লাভ রিপোর্ট' : 'Basic Daily Sales Summary',
         isBn ? 'নিরাপদ ক্লাউড ডাটা ব্যাকআপ' : 'Secure Cloud Data Synchronization',
@@ -166,7 +166,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'স্টক অ্যালার্ট ও ডেট এক্সপায়ার্ড অ্যালার্ট' : 'Stock Reorder & Expired Product Warning',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার/স্টাফ রোলস' : 'Multi-Staff Roles & Access Controls',
         isBn ? 'CSV রিপোর্ট এক্সপোর্ট' : 'CSV Export for Reports',
-        isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Smart Profit Predictor & Forecasting (coming soon)',
+        isBn ? 'AI স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Smart Profit Predictor & Forecasting (coming soon)',
         isBn ? 'নিজস্ব লোগো ও ইনভয়েস ব্র্যান্ডিং' : 'Custom Invoice Branding',
         isBn ? 'ক্লাউড ডাটা সিঙ্ক ও CSV এক্সপোর্ট' : 'Cloud Data Sync & CSV Export',
         isBn ? 'ইমেইল সাপোর্ট' : 'Email Support',

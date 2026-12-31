@@ -71,9 +71,9 @@ export const DueLedgerModal: React.FC<Props> = ({ customer, onClose, onCollect, 
       table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #ddd;padding:7px 6px;text-align:left}
       h2{margin:0}small{color:#666}</style></head><body>
       <h2>${escapeHtml(storeName)}</h2>
-      <p><b>${isBn ? 'বাকি খাতা' : 'Due Ledger'}</b><br>${isBn ? 'গ্রাহক' : 'Customer'}: ${escapeHtml(liveCustomer.name)}${liveCustomer.phone ? ` (${escapeHtml(liveCustomer.phone)})` : ''}<br>
+      <p><b>${isBn ? 'বাকি খাতা' : 'Due Ledger'}</b><br>${isBn ? 'কাস্টমার' : 'Customer'}: ${escapeHtml(liveCustomer.name)}${liveCustomer.phone ? ` (${escapeHtml(liveCustomer.phone)})` : ''}<br>
       ${isBn ? 'মোট বাকি' : 'Total Due'}: <b>${escapeHtml(formatCurrency(ledger.currentDue))}</b></p>
-      <table><thead><tr><th>${isBn ? 'তারিখ' : 'Date'}</th><th>${isBn ? 'বিবরণ' : 'Details'}</th><th style="text-align:right">${isBn ? 'পরিমাণ' : 'Amount'}</th><th style="text-align:right">${isBn ? 'বাকি' : 'Balance'}</th></tr></thead>
+      <table><thead><tr><th>${isBn ? 'তারিখ' : 'Date'}</th><th>${isBn ? 'ডিটেইলস' : 'Details'}</th><th style="text-align:right">${isBn ? 'অ্যামাউন্ট' : 'Amount'}</th><th style="text-align:right">${isBn ? 'বাকি' : 'Balance'}</th></tr></thead>
       <tbody>${rows || `<tr><td colspan="4">${isBn ? 'কোনো এন্ট্রি নেই' : 'No entries'}</td></tr>`}</tbody></table>
       </body></html>`);
     win.document.close();
@@ -124,8 +124,8 @@ export const DueLedgerModal: React.FC<Props> = ({ customer, onClose, onCollect, 
               <thead className="text-slate-500 font-bold uppercase border-b border-slate-100 dark:border-slate-800">
                 <tr>
                   <th className="py-2 pr-2">{isBn ? 'তারিখ' : 'Date'}</th>
-                  <th className="py-2 pr-2">{isBn ? 'বিবরণ' : 'Details'}</th>
-                  <th className="py-2 pr-2 text-right">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                  <th className="py-2 pr-2">{isBn ? 'ডিটেইলস' : 'Details'}</th>
+                  <th className="py-2 pr-2 text-right">{isBn ? 'অ্যামাউন্ট' : 'Amount'}</th>
                   <th className="py-2 text-right">{isBn ? 'বাকি' : 'Balance'}</th>
                 </tr>
               </thead>

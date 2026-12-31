@@ -157,7 +157,7 @@ export const BusinessTypeSetupModal: React.FC<BusinessTypeSetupModalProps> = ({ 
                         </h4>
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-                        {isBn ? opt.descriptionBn.replace(/\bPOS\b/g, 'পিওএস') : opt.description}
+                        {isBn ? opt.descriptionBn.replace(/\bPOS\b/g, 'POS') : opt.description}
                       </p>
                     </div>
                   </div>

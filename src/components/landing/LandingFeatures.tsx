@@ -24,7 +24,7 @@ export const LandingFeatures: React.FC = () => {
       id: 'quicksale',
       title: isBn ? 'কুইক সেল ও ক্যাশ কাউন্টার' : 'Quick Sale & Cash Register',
       desc: isBn
-        ? 'মাত্র ৩ ক্লিকে ক্যাশ, কার্ড বা মোবাইল ব্যাংকিংয়ে সেল সম্পন্ন করুন। দ্রুততম ডিজিটাল কাস্টমার রসিদ।'
+        ? 'মাত্র ৩ ক্লিকে ক্যাশ, কার্ড বা মোবাইল ব্যাংকিংয়ে সেল কমপ্লিট করুন। দ্রুততম ডিজিটাল কাস্টমার রসিদ।'
         : 'Process cash, card, or mobile wallet sales in 3 clicks. Instant digital customer receipts.',
       icon: Zap,
       tile: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400',
@@ -56,7 +56,7 @@ export const LandingFeatures: React.FC = () => {
       id: 'stock',
       title: isBn ? 'স্মার্ট স্টক ও লো-স্টক অ্যালার্ট' : 'Smart Stock & Reorder Alerts',
       desc: isBn
-        ? 'স্টক কমে গেলে বা শূন্য হলে অ্যাপের ভিতরে সতর্কবার্তা দেখাবে। কোনো প্রোডাক্ট যেন হঠাৎ শেষ না হয়ে যায়।'
+        ? 'স্টক কমে গেলে বা শূন্য হলে অ্যাপের ভিতরে অ্যালার্ট দেখাবে। কোনো প্রোডাক্ট যেন হঠাৎ শেষ না হয়ে যায়।'
         : 'In-app alerts when inventory reaches its minimum threshold, so top sellers do not run out unnoticed.',
       icon: Boxes,
       tile: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
@@ -87,7 +87,7 @@ export const LandingFeatures: React.FC = () => {
       id: 'customers',
       title: isBn ? 'কাস্টমার ডিরেক্টরি ও বাকি খাতা' : 'Customer Directory & Due Khata',
       desc: isBn
-        ? 'গ্রাহকদের বাকির হিসাব নির্ভুল রাখুন। বকেয়া পরিশোধ এবং ডিজিটাল রসিদ পাঠানোর সুবিধা।'
+        ? 'কাস্টমারদের বাকির হিসাব নির্ভুল রাখুন। বকেয়া পরিশোধ এবং ডিজিটাল রসিদ পাঠানোর সুবিধা।'
         : 'Track customer ledger, pending due balance, partial payment logs, and transaction history.',
       icon: Users,
       tile: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400',
@@ -117,7 +117,7 @@ export const LandingFeatures: React.FC = () => {
           </h2>
           <p className="text-base text-slate-500 dark:text-slate-400 font-normal">
             {isBn
-              ? 'খাতাপত্রের ঝামেলা বাদ দিয়ে কম্পিউটার বা মোবাইলেই দোকান পরিচালনা করুন।'
+              ? 'খাতাপত্রের ঝামেলা বাদ দিয়ে কম্পিউটার বা মোবাইলেই দোকান ম্যানেজ করুন।'
               : 'Replace outdated paper notebooks with smart inventory, POS billing, and cloud reporting.'}
           </p>
         </motion.div>
@@ -195,7 +195,7 @@ export const LandingFeatures: React.FC = () => {
                 )}
                 {feat.id === 'customers' && (
                   <div className="flex justify-between items-center rounded-xl bg-teal-50 dark:bg-teal-950/40 px-3 py-2 text-xs">
-                    <span className="font-bold text-teal-700 dark:text-teal-300">{isBn ? 'বকেয়া খাতা' : 'Due Khata'}</span>
+                    <span className="font-bold text-teal-700 dark:text-teal-300">{isBn ? 'বাকি খাতা' : 'Due Khata'}</span>
                     <span className="font-extrabold text-slate-900 dark:text-white">{money(12400)}</span>
                   </div>
                 )}

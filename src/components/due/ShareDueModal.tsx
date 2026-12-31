@@ -28,11 +28,11 @@ export const ShareDueModal: React.FC<ShareDueModalProps> = ({ customer, isOpen, 
     ? `
 📢 দোকানের বাকির হিসাব - ${storeName}
 ----------------------------------
-গ্রাহক: ${customer.name}
+কাস্টমার: ${customer.name}
 মোবাইল: ${customer.phone || 'দেওয়া নেই'}
-মোট বকেয়া বাকি: ${formatCurrency(customer.dueAmount || 0)}
+মোট বাকি বাকি: ${formatCurrency(customer.dueAmount || 0)}
 
-🔗 সরাসরি হালনাগাদ হিসাব ও ইতিহাস দেখুন:
+🔗 সরাসরি আপডেট হিসাব ও ইতিহাস দেখুন:
 ${liveShareUrl}
 
 অনুগ্রহ করে সুবিধামতো সময়ে টাকাটা পরিশোধ করুন।
@@ -192,9 +192,9 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
             <div className="flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-300">
               <span className="flex items-center gap-1.5">
                 <Globe className="w-4 h-4 text-emerald-600" />
-                <span>{isBn ? '🔴 সরাসরি হালনাগাদ হিসাবের লিঙ্ক' : '🔴 Live Statement Link'}</span>
+                <span>{isBn ? '🔴 সরাসরি আপডেট হিসাবের লিঙ্ক' : '🔴 Live Statement Link'}</span>
               </span>
-              <span className="text-[11px] font-normal opacity-80">{isBn ? 'গ্রাহক সরাসরি হালনাগাদ বাকি দেখতে পাবেন' : 'Auto-updates on balance changes'}</span>
+              <span className="text-[11px] font-normal opacity-80">{isBn ? 'কাস্টমার সরাসরি আপডেট বাকি দেখতে পাবেন' : 'Auto-updates on balance changes'}</span>
             </div>
             <div className="p-2 bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-900 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate select-all">
               {liveShareUrl}
@@ -225,11 +225,11 @@ ${storePhone ? `Contact Store: ${storePhone}\n` : ''}Thank you!
             </div>
 
             <div className="space-y-1 pt-1 text-[11px] text-slate-700 dark:text-slate-300">
-              <p><strong>{isBn ? 'গ্রাহক:' : 'Customer:'}</strong> {customer.name}</p>
+              <p><strong>{isBn ? 'কাস্টমার:' : 'Customer:'}</strong> {customer.name}</p>
               <p><strong>{isBn ? 'মোবাইল:' : 'Phone:'}</strong> {customer.phone || (isBn ? 'দেওয়া নেই' : 'N/A')}</p>
-              <p><strong>{isBn ? 'বকেয়া বাকি:' : 'Outstanding Balance:'}</strong> {formatCurrency((customer.dueAmount || 0))}</p>
+              <p><strong>{isBn ? 'বাকি বাকি:' : 'Outstanding Balance:'}</strong> {formatCurrency((customer.dueAmount || 0))}</p>
               <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-sans font-bold pt-1">
-                {isBn ? '✓ লিঙ্ক খুললে গ্রাহক পরিশোধ বা নতুন বিক্রির সঙ্গে সঙ্গে হালনাগাদ হিসাব দেখতে পাবেন।' : '✓ Customers opening the link see live real-time updates as you record payments or new sales.'}
+                {isBn ? '✓ লিঙ্ক খুললে কাস্টমার পরিশোধ বা নতুন বিক্রির সঙ্গে সঙ্গে আপডেট হিসাব দেখতে পাবেন।' : '✓ Customers opening the link see live real-time updates as you record payments or new sales.'}
               </p>
             </div>
           </div>

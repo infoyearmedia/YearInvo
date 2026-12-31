@@ -24,21 +24,21 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
     {
       icon: Building2,
       title: isBn ? 'পুরো দোকান এক ড্যাশবোর্ডে' : 'Your whole store on one dashboard',
-      desc: isBn ? 'আপনার দোকানের বিক্রি, স্টক ও বকেয়া এক ড্যাশবোর্ডে দেখুন।' : 'Sales, stock and dues for your store on one dashboard.',
+      desc: isBn ? 'আপনার দোকানের বিক্রি, স্টক ও বাকি এক ড্যাশবোর্ডে দেখুন।' : 'Sales, stock and dues for your store on one dashboard.',
     },
     {
       icon: LineChart,
-      title: isBn ? 'লাভ-ক্ষতির রিপোর্ট' : 'Profit & loss reports',
+      title: isBn ? 'প্রফিট-লসর রিপোর্ট' : 'Profit & loss reports',
       desc: isBn ? 'দৈনিক ও মাসিক আসল লাভের হিসাব অটোমেটিক।' : 'Daily and monthly true profit, calculated automatically.',
     },
     {
       icon: BookOpen,
-      title: isBn ? 'বকেয়া খাতার সারসংক্ষেপ' : 'Due khata overview',
+      title: isBn ? 'বাকি খাতার সারসংক্ষেপ' : 'Due khata overview',
       desc: isBn ? 'কে কত বাকি রেখেছে, এক নজরে পুরো চিত্র।' : 'Who owes what — the full picture in one view.',
     },
     {
       icon: Users,
-      title: isBn ? 'স্টাফ রোল ও অনুমতি' : 'Staff roles & permissions',
+      title: isBn ? 'স্টাফ রোল ও পারমিশন' : 'Staff roles & permissions',
       desc: isBn ? 'কে কী দেখবে আর কী করতে পারবে, আপনি ঠিক করুন।' : 'You decide who sees what and who can do what.',
     },
     {
@@ -101,7 +101,7 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
               </h2>
               <p className="text-base text-slate-400 leading-relaxed">
                 {isBn
-                  ? 'Year Media-এর YearInvo — খুচরা দোকান, সুপারমার্কেট ও পাইকারি ব্যবসার জন্য আধুনিক ক্লাউড POS ও ইনভেন্টরি প্ল্যাটফর্ম। খাতাপত্রের ঝামেলা ছাড়াই বিক্রি, স্টক ও বকেয়ার হিসাব।'
+                  ? 'Year Media-এর YearInvo — খুচরা দোকান, সুপারমার্কেট ও পাইকারি ব্যবসার জন্য আধুনিক ক্লাউড POS ও ইনভেন্টরি প্ল্যাটফর্ম। খাতাপত্রের ঝামেলা ছাড়াই বিক্রি, স্টক ও বাকির হিসাব।'
                   : 'YearInvo by Year Media is a modern cloud POS and inventory platform for retail shops, supermarkets, and wholesale businesses — sales, stock, and dues without the paper khata.'}
               </p>
               <motion.button
@@ -162,7 +162,7 @@ export const LandingAbout: React.FC<LandingAboutProps> = ({ onOpenSignup }) => {
               </h2>
               <p className="text-base text-slate-500 dark:text-slate-400 leading-relaxed">
                 {isBn
-                  ? 'দোকানে না থাকলেও বিক্রি, স্টক আর বকেয়া দেখুন ফোন থেকে। আলাদা অ্যাপ নামানোর দরকার নেই — ব্রাউজারেই চলে।'
+                  ? 'দোকানে না থাকলেও বিক্রি, স্টক আর বাকি দেখুন ফোন থেকে। আলাদা অ্যাপ নামানোর দরকার নেই — ব্রাউজারেই চলে।'
                   : 'Check sales, stock, and dues from your phone, even away from the shop. No separate app to install — it runs in the browser.'}
               </p>
               <div className="space-y-3 pt-1">

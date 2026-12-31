@@ -157,7 +157,7 @@ export const DueManagement: React.FC = () => {
     if (rec.kind === 'opening') return null;
     if (rec.previousDue === undefined || rec.previousDue === null) return null;
     if ((Number(rec.amountPaid) || 0) > (Number(rec.previousDue) || 0) + 0.005) {
-      return isBn ? 'অতিরিক্ত পরিশোধ লেখা হয়েছে: পরিশোধের পরিমাণ এই পরিশোধের আগের বাকির চেয়ে বেশি।' : 'Overpayment recorded: amount paid exceeds the due before this payment.';
+      return isBn ? 'অতিরিক্ত পরিশোধ লেখা হয়েছে: পরিশোধের অ্যামাউন্ট এই পরিশোধের আগের বাকির চেয়ে বেশি।' : 'Overpayment recorded: amount paid exceeds the due before this payment.';
     }
     const expectedRemaining = Math.max(
       0,
@@ -212,7 +212,7 @@ export const DueManagement: React.FC = () => {
             {t('dueTitle')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {isBn ? 'গ্রাহকের পাওনা, সরবরাহকারীর দেনা এবং বাকি আদায় ও পরিশোধের সম্পূর্ণ ইতিহাস পরিচালনা করুন।' : 'Manage customer receivables, supplier payables, and complete due collection payment history logs.'}
+            {isBn ? 'কাস্টমারের পাওনা, সাপ্লায়ারের দেনা এবং বাকি আদায় ও পরিশোধের সম্পূর্ণ ইতিহাস ম্যানেজ করুন।' : 'Manage customer receivables, supplier payables, and complete due collection payment history logs.'}
           </p>
         </div>
 
@@ -230,7 +230,7 @@ export const DueManagement: React.FC = () => {
             }`}
           >
             <Users className="w-4 h-4" />
-            <span>{isBn ? 'গ্রাহকের বাকি' : 'Customer Dues'}</span>
+            <span>{isBn ? 'কাস্টমারের বাকি' : 'Customer Dues'}</span>
           </button>
           <button
             onClick={() => setActiveTab('suppliers')}
@@ -241,7 +241,7 @@ export const DueManagement: React.FC = () => {
             }`}
           >
             <Truck className="w-4 h-4" />
-            <span>{isBn ? 'সরবরাহকারীর বাকি' : 'Supplier Dues'}</span>
+            <span>{isBn ? 'সাপ্লায়ারের বাকি' : 'Supplier Dues'}</span>
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -262,7 +262,7 @@ export const DueManagement: React.FC = () => {
         {/* Outstanding Customer Dues */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'গ্রাহকের বাকি (পাওনা)' : 'Customer Due (Arising)'}</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'কাস্টমারের বাকি (পাওনা)' : 'Customer Due (Arising)'}</span>
             <div className="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center font-bold">
               <ArrowDownLeft className="w-4 h-4" />
             </div>
@@ -290,7 +290,7 @@ export const DueManagement: React.FC = () => {
         {/* Supplier Dues Payable */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'সরবরাহকারীর পাওনা বাকি' : 'Supplier Owed Due'}</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'সাপ্লায়ারের পাওনা বাকি' : 'Supplier Owed Due'}</span>
             <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center font-bold">
               <ArrowUpRight className="w-4 h-4" />
             </div>
@@ -298,13 +298,13 @@ export const DueManagement: React.FC = () => {
           <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mt-2">
             {formatCurrency(totalSupplierDueOutstanding)}
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">{isBn ? 'পাইকারি ক্রয়ের বর্তমান অপরিশোধিত বাকি' : 'Current unpaid bulk purchase debts'}</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{isBn ? 'পাইকারি পারচেজের বর্তমান অপরিশোধিত বাকি' : 'Current unpaid bulk purchase debts'}</p>
         </div>
 
         {/* Supplier Dues Paid */}
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'সরবরাহকারীকে পরিশোধিত বাকি' : 'Supplier Dues Paid'}</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'সাপ্লায়ারকে পরিশোধিত বাকি' : 'Supplier Dues Paid'}</span>
             <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center font-bold">
               <History className="w-4 h-4" />
             </div>
@@ -312,7 +312,7 @@ export const DueManagement: React.FC = () => {
           <h3 className="text-xl font-black text-blue-600 dark:text-blue-400 mt-2">
             {formatCurrency((totalSupplierDuesPaid || 0))}
           </h3>
-          <p className="text-[11px] text-slate-400 mt-0.5">{isBn ? 'আজ পর্যন্ত সরবরাহকারীদের মোট পরিশোধ' : 'Total paid to suppliers to date'}</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{isBn ? 'আজ পর্যন্ত সাপ্লায়ারদের মোট পরিশোধ' : 'Total paid to suppliers to date'}</p>
         </div>
       </div>
 
@@ -321,8 +321,8 @@ export const DueManagement: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
           <div className="p-4 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{isBn ? 'গ্রাহকের বাকি ও আদায়ের তালিকা' : 'Customer Dues & Collection Directory'}</h3>
-              <p className="text-xs text-slate-500">{isBn ? 'পরিশোধের ইতিহাস দেখতে আদায়ের পরিমাণ বা ইতিহাসের আইকনে ক্লিক করুন।' : 'Click on any collection amount or history icon to view payment logs.'}</p>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{isBn ? 'কাস্টমারের বাকি ও আদায়ের লিস্ট' : 'Customer Dues & Collection Directory'}</h3>
+              <p className="text-xs text-slate-500">{isBn ? 'পরিশোধের ইতিহাস দেখতে আদায়ের অ্যামাউন্ট বা ইতিহাসের আইকনে ক্লিক করুন।' : 'Click on any collection amount or history icon to view payment logs.'}</p>
             </div>
           </div>
 
@@ -330,7 +330,7 @@ export const DueManagement: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 text-slate-500 font-bold uppercase">
                 <tr>
-                  <th className="p-3.5">{isBn ? 'গ্রাহক' : 'Customer'}</th>
+                  <th className="p-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
                   <th className="p-3.5">{isBn ? 'যোগাযোগের মোবাইল' : 'Contact Phone'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'মোট কেনাকাটা' : 'Total Spent'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'আদায় করা বাকি (পরিশোধিত)' : 'Dues Received (Paid)'}</th>
@@ -342,7 +342,7 @@ export const DueManagement: React.FC = () => {
                 {customers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="text-center py-12 text-slate-400">
-                      {isBn ? 'কোনো গ্রাহকের বাকির হিসাব পাওয়া যায়নি।' : 'No customer due accounts found.'}
+                      {isBn ? 'কোনো কাস্টমারের বাকির হিসাব পাওয়া যায়নি।' : 'No customer due accounts found.'}
                     </td>
                   </tr>
                 ) : (
@@ -375,7 +375,7 @@ export const DueManagement: React.FC = () => {
                         {/* Current Due */}
                         <td className="p-3.5 text-right font-black text-sm">
                           {(c.dueAmount || 0) < 0 ? (
-                            <span className="text-emerald-600 dark:text-emerald-400" title={isBn ? 'বেশি পরিশোধ — গ্রাহকের জমা' : 'Overpaid — customer credit'} aria-label={isBn ? 'বেশি পরিশোধ — গ্রাহকের জমা' : 'Overpaid — customer credit'}>
+                            <span className="text-emerald-600 dark:text-emerald-400" title={isBn ? 'বেশি পরিশোধ — কাস্টমারের জমা' : 'Overpaid — customer credit'} aria-label={isBn ? 'বেশি পরিশোধ — কাস্টমারের জমা' : 'Overpaid — customer credit'}>
                               {isBn ? 'জমা' : 'Credit'} {formatCurrency(Math.abs(c.dueAmount || 0))}
                             </span>
                           ) : (
@@ -407,7 +407,7 @@ export const DueManagement: React.FC = () => {
                             <button
                               onClick={() => setSelectedCustomerForShare(c)}
                               className="p-1.5 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-400 rounded-lg transition-colors cursor-pointer"
-                              title={isBn ? 'গ্রাহকের বাকির হিসাব শেয়ার করুন' : 'Share Customer Due Statement'} aria-label={isBn ? 'গ্রাহকের বাকির হিসাব শেয়ার করুন' : 'Share Customer Due Statement'}
+                              title={isBn ? 'কাস্টমারের বাকির হিসাব শেয়ার করুন' : 'Share Customer Due Statement'} aria-label={isBn ? 'কাস্টমারের বাকির হিসাব শেয়ার করুন' : 'Share Customer Due Statement'}
                             >
                               <Share2 className="w-4 h-4" />
                             </button>
@@ -434,8 +434,8 @@ export const DueManagement: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
           <div className="p-4 bg-slate-50/60 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{isBn ? 'সরবরাহকারীর দেনা ও পরিশোধের তালিকা' : 'Supplier Debts & Payment Directory'}</h3>
-              <p className="text-xs text-slate-500">{isBn ? 'সরবরাহকারীর হিসাব দেখুন, টাকা পরিশোধ করুন এবং পরিশোধের ইতিহাস যাচাই করুন।' : 'Track and pay supplier accounts and inspect paid history logs.'}</p>
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">{isBn ? 'সাপ্লায়ারের দেনা ও পরিশোধের লিস্ট' : 'Supplier Debts & Payment Directory'}</h3>
+              <p className="text-xs text-slate-500">{isBn ? 'সাপ্লায়ারের হিসাব দেখুন, টাকা পরিশোধ করুন এবং পরিশোধের ইতিহাস যাচাই করুন।' : 'Track and pay supplier accounts and inspect paid history logs.'}</p>
             </div>
           </div>
 
@@ -443,11 +443,11 @@ export const DueManagement: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 text-slate-500 font-bold uppercase">
                 <tr>
-                  <th className="p-3.5">{isBn ? 'সরবরাহকারীর নাম' : 'Supplier Name'}</th>
+                  <th className="p-3.5">{isBn ? 'সাপ্লায়ারের নাম' : 'Supplier Name'}</th>
                   <th className="p-3.5">{isBn ? 'প্রতিষ্ঠানের নাম' : 'Company Name'}</th>
                   <th className="p-3.5">{isBn ? 'মোবাইল' : 'Mobile'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'পরিশোধিত বাকি' : 'Dues Paid'}</th>
-                  <th className="p-3.5 text-right">{isBn ? 'বকেয়া বাকির পরিমাণ' : 'Owed Due Balance'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'বাকি বাকির অ্যামাউন্ট' : 'Owed Due Balance'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
                 </tr>
               </thead>
@@ -455,7 +455,7 @@ export const DueManagement: React.FC = () => {
                 {suppliers.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="text-center py-12 text-slate-400">
-                      {isBn ? 'কোনো সরবরাহকারীর হিসাব পাওয়া যায়নি।' : 'No supplier accounts found.'}
+                      {isBn ? 'কোনো সাপ্লায়ারের হিসাব পাওয়া যায়নি।' : 'No supplier accounts found.'}
                     </td>
                   </tr>
                 ) : (
@@ -481,7 +481,7 @@ export const DueManagement: React.FC = () => {
                         </td>
                         <td className="p-3.5 text-right font-black text-sm">
                           {(s.dueAmount || 0) < 0 ? (
-                            <span className="text-emerald-600 dark:text-emerald-400" title={isBn ? 'বেশি পরিশোধ — সরবরাহকারীর জমা' : 'Overpaid — supplier credit'} aria-label={isBn ? 'বেশি পরিশোধ — সরবরাহকারীর জমা' : 'Overpaid — supplier credit'}>
+                            <span className="text-emerald-600 dark:text-emerald-400" title={isBn ? 'বেশি পরিশোধ — সাপ্লায়ারের জমা' : 'Overpaid — supplier credit'} aria-label={isBn ? 'বেশি পরিশোধ — সাপ্লায়ারের জমা' : 'Overpaid — supplier credit'}>
                               {isBn ? 'জমা' : 'Credit'} {formatCurrency(Math.abs(s.dueAmount || 0))}
                             </span>
                           ) : (
@@ -500,7 +500,7 @@ export const DueManagement: React.FC = () => {
                               disabled={s.dueAmount <= 0}
                               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 text-white font-bold rounded-xl shadow-xs transition-all text-xs cursor-pointer"
                             >
-                              {isBn ? 'সরবরাহকারীকে পরিশোধ করুন' : 'Pay Supplier'}
+                              {isBn ? 'সাপ্লায়ারকে পরিশোধ করুন' : 'Pay Supplier'}
                             </button>
                             <button
                               onClick={() => setHistoryEntity({ id: s.id, name: s.name, type: 'supplier' })}
@@ -530,7 +530,7 @@ export const DueManagement: React.FC = () => {
                 <History className="w-4 h-4 text-[#ff5c01]" />
                 {isBn ? 'বাকি আদায় ও পরিশোধের সম্পূর্ণ ইতিহাস' : 'Complete Dues Collection & Payment History Log'}
               </h3>
-              <p className="text-xs text-slate-500">{isBn ? 'লেখা প্রতিটি বাকি পরিশোধের তারিখ, সময়, ব্যক্তি ও পরিমাণ।' : 'Every recorded due payment date, time, entity, and amount.'}</p>
+              <p className="text-xs text-slate-500">{isBn ? 'লেখা প্রতিটি বাকি পরিশোধের তারিখ, সময়, ব্যক্তি ও অ্যামাউন্ট।' : 'Every recorded due payment date, time, entity, and amount.'}</p>
             </div>
 
             {/* Filter controls */}
@@ -561,7 +561,7 @@ export const DueManagement: React.FC = () => {
                     historyTypeFilter === 'customer' ? 'bg-white dark:bg-slate-900 text-[#ff5c01] shadow-xs' : 'text-slate-500'
                   }`}
                 >
-                  {isBn ? 'গ্রাহকের কাছ থেকে পেয়েছি' : 'Customer Received'}
+                  {isBn ? 'কাস্টমারের কাছ থেকে পেয়েছি' : 'Customer Received'}
                 </button>
                 <button
                   onClick={() => setHistoryTypeFilter('supplier')}
@@ -569,7 +569,7 @@ export const DueManagement: React.FC = () => {
                     historyTypeFilter === 'supplier' ? 'bg-white dark:bg-slate-900 text-[#ff5c01] shadow-xs' : 'text-slate-500'
                   }`}
                 >
-                  {isBn ? 'সরবরাহকারীকে দিয়েছি' : 'Supplier Paid'}
+                  {isBn ? 'সাপ্লায়ারকে দিয়েছি' : 'Supplier Paid'}
                 </button>
               </div>
             </div>
@@ -578,7 +578,7 @@ export const DueManagement: React.FC = () => {
           {inconsistentHistoryCount > 0 && (
             <p className="mx-4 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
               {isBn
-                ? `${formatNumber(inconsistentHistoryCount)}টি ইতিহাসের রেকর্ডে অসঙ্গতি আছে (অতিরিক্ত পরিশোধ বা অবশিষ্ট বাকির অমিল) এবং নিচে চিহ্নিত করা হয়েছে। নতুন আদায় বকেয়া বাকির মধ্যে সীমাবদ্ধ রাখা হয়, তাই এটি আর বাড়ার কথা নয়।`
+                ? `${formatNumber(inconsistentHistoryCount)}টি ইতিহাসের রেকর্ডে অসঙ্গতি আছে (অতিরিক্ত পরিশোধ বা অবশিষ্ট বাকির অমিল) এবং নিচে চিহ্নিত করা হয়েছে। নতুন আদায় বাকি বাকির মধ্যে সীমাবদ্ধ রাখা হয়, তাই এটি আর বাড়ার কথা নয়।`
                 : `${inconsistentHistoryCount} history record(s) look inconsistent (overpayment or remaining-due mismatch) and are flagged below. New collections are clamped to the outstanding due, so this should not grow.`}
             </p>
           )}
@@ -588,10 +588,10 @@ export const DueManagement: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 text-slate-500 font-bold uppercase">
                 <tr>
                   <th className="p-3.5">{isBn ? 'তারিখ ও সময়' : 'Date & Time'}</th>
-                  <th className="p-3.5">{isBn ? 'ধরন' : 'Type'}</th>
-                  <th className="p-3.5">{isBn ? 'গ্রাহক / সরবরাহকারী' : 'Customer / Supplier'}</th>
+                  <th className="p-3.5">{isBn ? 'টাইপ' : 'Type'}</th>
+                  <th className="p-3.5">{isBn ? 'কাস্টমার / সাপ্লায়ার' : 'Customer / Supplier'}</th>
                   <th className="p-3.5">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
-                  <th className="p-3.5 text-right">{isBn ? 'পরিশোধিত পরিমাণ' : 'Amount Paid'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'পরিশোধিত অ্যামাউন্ট' : 'Amount Paid'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'অবশিষ্ট বাকি' : 'Remaining Due'}</th>
                   <th className="p-3.5">{isBn ? 'নোট' : 'Note'}</th>
                 </tr>
@@ -620,7 +620,7 @@ export const DueManagement: React.FC = () => {
                               : 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
                           }`}
                         >
-                          {rec.kind === 'opening' ? (isBn ? 'বাকি যোগ' : 'Due Added') : rec.type === 'customer' ? (isBn ? 'গ্রাহকের কাছ থেকে পেয়েছি' : 'Customer Received') : isBn ? 'সরবরাহকারীকে দিয়েছি' : 'Supplier Paid'}
+                          {rec.kind === 'opening' ? (isBn ? 'বাকি যোগ' : 'Due Added') : rec.type === 'customer' ? (isBn ? 'কাস্টমারের কাছ থেকে পেয়েছি' : 'Customer Received') : isBn ? 'সাপ্লায়ারকে দিয়েছি' : 'Supplier Paid'}
                         </span>
                       </td>
                       <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">{rec.entityName}</td>
@@ -662,7 +662,7 @@ export const DueManagement: React.FC = () => {
                   <History className="w-4 h-4 text-[#ff5c01]" />
                   <span>{isBn ? 'বাকি পরিশোধের ইতিহাস' : 'Due Payment History'}: {historyEntity.name}</span>
                 </h3>
-                <p className="text-[11px] text-slate-500">{historyEntity.type === 'customer' ? (isBn ? 'গ্রাহকের হিসাবের ইতিহাস' : 'Customer Account Log') : isBn ? 'সরবরাহকারীর হিসাবের ইতিহাস' : 'Supplier Account Log'}</p>
+                <p className="text-[11px] text-slate-500">{historyEntity.type === 'customer' ? (isBn ? 'কাস্টমারের হিসাবের ইতিহাস' : 'Customer Account Log') : isBn ? 'সাপ্লায়ারের হিসাবের ইতিহাস' : 'Supplier Account Log'}</p>
               </div>
 
               <button
@@ -723,7 +723,7 @@ export const DueManagement: React.FC = () => {
               return (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 rounded-xl px-3 py-2">
                   {isBn
-                    ? `শেষ আদায়ের পর বাকি ছিল ${formatCurrency(Number(lastRecord.remainingDue) || 0)}; বর্তমান বাকি ${formatCurrency(currentDue)}।${differs ? ' এই পার্থক্য ওই এন্ট্রির পরে লেখা বিক্রি, ক্রয় বা আদায় থেকে এসেছে।' : ' ইতিহাস ও বর্তমান বাকি মিলে গেছে।'}${historyIssue(lastRecord) ? ` নোট: ${historyIssue(lastRecord)}` : ''}`
+                    ? `শেষ আদায়ের পর বাকি ছিল ${formatCurrency(Number(lastRecord.remainingDue) || 0)}; বর্তমান বাকি ${formatCurrency(currentDue)}।${differs ? ' এই পার্থক্য ওই এন্ট্রির পরে লেখা বিক্রি, পারচেজ বা আদায় থেকে এসেছে।' : ' ইতিহাস ও বর্তমান বাকি মিলে গেছে।'}${historyIssue(lastRecord) ? ` নোট: ${historyIssue(lastRecord)}` : ''}`
                     : `Last collection left ${formatCurrency(Number(lastRecord.remainingDue) || 0)} due; current due is ${formatCurrency(currentDue)}.${differs ? ' The difference comes from sales/purchases or collections recorded after that entry.' : ' History and current balance agree.'}${historyIssue(lastRecord) ? ` Note: ${historyIssue(lastRecord)}` : ''}`}
                 </p>
               );
@@ -773,7 +773,7 @@ export const DueManagement: React.FC = () => {
           <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
               <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                {selectedEntityForPay.type === 'customer' ? (isBn ? 'গ্রাহকের বাকি আদায় করুন' : 'Collect Customer Due') : isBn ? 'সরবরাহকারীর বাকি পরিশোধ করুন' : 'Pay Supplier Debt'}
+                {selectedEntityForPay.type === 'customer' ? (isBn ? 'কাস্টমারের বাকি আদায় করুন' : 'Collect Customer Due') : isBn ? 'সাপ্লায়ারের বাকি পরিশোধ করুন' : 'Pay Supplier Debt'}
               </h3>
               <button
                 aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
@@ -787,7 +787,7 @@ export const DueManagement: React.FC = () => {
             <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl text-xs space-y-1">
               <p className="font-bold text-slate-800 dark:text-slate-100">{selectedEntityForPay.name}</p>
               <p className="text-slate-500">
-                {isBn ? 'বর্তমান বকেয়া বাকি' : 'Current Due Balance'}:{' '}
+                {isBn ? 'বর্তমান বাকি বাকি' : 'Current Due Balance'}:{' '}
                 <span className="font-black text-rose-600">
                   {formatCurrency(liveCurrentDue)}
                 </span>
@@ -797,7 +797,7 @@ export const DueManagement: React.FC = () => {
             <form onSubmit={handleConfirmCollection} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {isBn ? 'পরিশোধের পরিমাণ' : 'Payment Amount'} ({symbol})
+                  {isBn ? 'পরিশোধের অ্যামাউন্ট' : 'Payment Amount'} ({symbol})
                 </label>
                 <input
                   type="number"
@@ -812,7 +812,7 @@ export const DueManagement: React.FC = () => {
                 />
                 <p id="due-payment-hint" className={`mt-1 text-[11px] font-semibold ${isOverpayment ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`} role={isOverpayment ? 'alert' : undefined}>
                   {isOverpayment
-                    ? isBn ? `পরিমাণটি বকেয়া বাকির চেয়ে বেশি — এটি ${formatCurrency(liveCurrentDue)}-এ সীমাবদ্ধ রাখা হবে। অতিরিক্ত পরিশোধ লেখা হবে না।` : `Amount exceeds the outstanding due — it will be clamped to ${formatCurrency(liveCurrentDue)}. Overpayment is not recorded.`
+                    ? isBn ? `অ্যামাউন্টটি বাকি বাকির চেয়ে বেশি — এটি ${formatCurrency(liveCurrentDue)}-এ সীমাবদ্ধ রাখা হবে। অতিরিক্ত পরিশোধ লেখা হবে না।` : `Amount exceeds the outstanding due — it will be clamped to ${formatCurrency(liveCurrentDue)}. Overpayment is not recorded.`
                     : isBn ? `এই পরিশোধের পর অবশিষ্ট বাকি: ${formatCurrency(Math.max(0, liveCurrentDue - payAmountClamped))}` : `Remaining due after this payment: ${formatCurrency(Math.max(0, liveCurrentDue - payAmountClamped))}`}
                 </p>
               </div>
@@ -857,7 +857,7 @@ export const DueManagement: React.FC = () => {
                   disabled={payAmountClamped <= 0}
                   className="px-5 py-2 bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer"
                 >
-                  {isBn ? 'পরিশোধ নিশ্চিত করুন' : 'Confirm Payment'} ({formatCurrency(payAmountClamped)})
+                  {isBn ? 'পরিশোধ কনফার্ম করুন' : 'Confirm Payment'} ({formatCurrency(payAmountClamped)})
                 </button>
               </div>
             </form>
@@ -876,28 +876,28 @@ export const DueManagement: React.FC = () => {
             <p className="text-[11px] text-slate-500">{isBn ? 'খাতার আগের বাকি যোগ করুন। এটা বিক্রি বা আয় হিসেবে যোগ হবে না, শুধু বাকি বাড়বে।' : 'Add a previous due from the ledger. It will not count as a sale or income; it only increases the due.'}</p>
             <form onSubmit={handleAddDue} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold mb-1">{isBn ? 'গ্রাহক' : 'Customer'}</label>
+                <label className="block text-xs font-bold mb-1">{isBn ? 'কাস্টমার' : 'Customer'}</label>
                 <select value={addDueCustomerId} onChange={(e) => setAddDueCustomerId(e.target.value)} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
-                  <option value="__new__">{isBn ? '+ নতুন গ্রাহক' : '+ New Customer'}</option>
+                  <option value="__new__">{isBn ? '+ নতুন কাস্টমার' : '+ New Customer'}</option>
                   {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}{c.phone ? ` (${c.phone})` : ''} — {isBn ? 'বাকি' : 'Due'} {formatCurrency(c.dueAmount || 0)}</option>))}
                 </select>
               </div>
               {addDueCustomerId === '__new__' && (
                 <>
                   <div><label className="block text-xs font-bold mb-1">{isBn ? 'নাম *' : 'Name *'}</label>
-                  <input required value={addDueName} onChange={(e) => setAddDueName(e.target.value)} placeholder={isBn ? 'গ্রাহকের নাম' : 'Customer name'} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
+                  <input required value={addDueName} onChange={(e) => setAddDueName(e.target.value)} placeholder={isBn ? 'কাস্টমারের নাম' : 'Customer name'} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
                   <div><label className="block text-xs font-bold mb-1">{isBn ? 'মোবাইল' : 'Phone'}</label>
                   <input value={addDuePhone} onChange={(e) => setAddDuePhone(e.target.value)} placeholder="01XXXXXXXXX" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
                 </>
               )}
               <div className="relative">
-                <label className="block text-xs font-bold mb-1">{isBn ? 'পণ্য' : 'Product'} <span className="font-semibold text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span></label>
+                <label className="block text-xs font-bold mb-1">{isBn ? 'প্রোডাক্ট' : 'Product'} <span className="font-semibold text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span></label>
                 <div className="flex gap-2">
                   <input
                     value={addDueProductSearch}
                     onChange={(e) => { setAddDueProductSearch(e.target.value); setShowProductList(true); if (addDueProduct && e.target.value !== addDueProduct.name) setAddDueProduct(null); }}
                     onFocus={() => setShowProductList(true)}
-                    placeholder={isBn ? 'পণ্য খুঁজুন...' : 'Search product...'}
+                    placeholder={isBn ? 'প্রোডাক্ট খুঁজুন...' : 'Search product...'}
                     className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl"
                   />
                   {addDueProduct && (
@@ -907,7 +907,7 @@ export const DueManagement: React.FC = () => {
                 {showProductList && !addDueProduct && (
                   <div className="absolute z-20 mt-1 w-full max-h-52 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl">
                     {filteredDueProducts.length === 0 ? (
-                      <p className="px-3 py-2 text-xs text-slate-400">{isBn ? 'কোনো পণ্য পাওয়া যায়নি' : 'No product found'}</p>
+                      <p className="px-3 py-2 text-xs text-slate-400">{isBn ? 'কোনো প্রোডাক্ট পাওয়া যায়নি' : 'No product found'}</p>
                     ) : filteredDueProducts.map((pr) => (
                       <button key={pr.id} type="button" onClick={() => selectDueProduct(pr)} className="w-full text-left px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer flex justify-between gap-2">
                         <span className="font-semibold text-slate-700 dark:text-slate-200">{pr.name}{pr.sku ? <span className="text-slate-400 font-normal"> ({pr.sku})</span> : null}</span>
@@ -918,20 +918,20 @@ export const DueManagement: React.FC = () => {
                 )}
                 {addDueProduct && (
                   <div className="mt-2 flex items-center gap-2">
-                    <label className="text-xs font-bold">{isBn ? 'পরিমাণ' : 'Qty'}</label>
+                    <label className="text-xs font-bold">{isBn ? 'অ্যামাউন্ট' : 'Qty'}</label>
                     <input type="number" min="0" step="any" value={addDueProductQty || ''} onChange={(e) => { const q = Number(e.target.value); setAddDueProductQty(q); if (q > 0) setAddDueAmount(Math.round((Number(addDueProduct.sellingPrice) || 0) * q * 100) / 100); }} className="w-24 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
                     <span className="text-[11px] text-slate-500">{addDueProduct.unit || ''} × {formatCurrency(addDueProduct.sellingPrice || 0)}</span>
                   </div>
                 )}
-                <p className="mt-1 text-[11px] text-slate-400">{isBn ? 'পণ্য দিলে টাকার পরিমাণ নিজে বসবে, চাইলে বদলানো যাবে। এটা শুধু খাতার রেকর্ড — মজুত কমবে না।' : 'Adding a product fills the amount automatically; you can still change it. This is only a ledger record — stock will not decrease.'}</p>
+                <p className="mt-1 text-[11px] text-slate-400">{isBn ? 'প্রোডাক্ট দিলে টাকার অ্যামাউন্ট নিজে বসবে, চাইলে বদলানো যাবে। এটা শুধু খাতার রেকর্ড — স্টক কমবে না।' : 'Adding a product fills the amount automatically; you can still change it. This is only a ledger record — stock will not decrease.'}</p>
               </div>
-              <div><label className="block text-xs font-bold mb-1">{isBn ? 'বাকির পরিমাণ' : 'Amount'} ({symbol}) *</label>
+              <div><label className="block text-xs font-bold mb-1">{isBn ? 'বাকির অ্যামাউন্ট' : 'Amount'} ({symbol}) *</label>
               <input required type="number" min="1" step="any" value={addDueAmount || ''} onChange={(e) => setAddDueAmount(Number(e.target.value))} placeholder="0" className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
               <div><label className="block text-xs font-bold mb-1">{isBn ? 'তারিখ' : 'Date'}</label>
               <input type="date" value={addDueDate} onChange={(e) => setAddDueDate(e.target.value)} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" /></div>
               <div><label className="block text-xs font-bold mb-1">{isBn ? 'ছোট নোট' : 'Short Note'} <span className="font-semibold text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span></label>
               <input value={addDueNote} onChange={(e) => setAddDueNote(e.target.value)} maxLength={120} placeholder={isBn ? 'যেমন: আগের বাকি, ঈদের আগে দেবে...' : 'e.g. Previous due, will pay before Eid...'} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl" />
-              <p className="mt-1 text-[11px] text-slate-400">{isBn ? 'নোটটা গ্রাহকের বাকি খাতায় এই এন্ট্রির নিচে দেখাবে।' : 'The note will appear under this entry in the customer due ledger.'}</p></div>
+              <p className="mt-1 text-[11px] text-slate-400">{isBn ? 'নোটটা কাস্টমারের বাকি খাতায় এই এন্ট্রির নিচে দেখাবে।' : 'The note will appear under this entry in the customer due ledger.'}</p></div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowAddDue(false)} className="px-3 py-1.5 text-xs font-semibold text-slate-500">{isBn ? 'বাতিল' : 'Cancel'}</button>
                 <button type="submit" disabled={addDueAmount <= 0} className="px-5 py-2 bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer">{isBn ? 'বাকি যোগ করুন' : 'Add Due'} ({formatCurrency(addDueAmount || 0)})</button>

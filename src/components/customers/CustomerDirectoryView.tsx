@@ -57,7 +57,7 @@ export const CustomerDirectoryView: React.FC = () => {
             {t('navCustomers')} ({formatNumber(customers.length)})
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {isBn ? 'নিবন্ধিত গ্রাহক পরিচালনা করুন, কেনাকাটার ইতিহাস দেখুন এবং দোকানের বাকি আদায় করুন।' : 'Manage registered clients, track purchasing history, and collect store dues.'}
+            {isBn ? 'নিবন্ধিত কাস্টমার ম্যানেজ করুন, কেনাকাটার ইতিহাস দেখুন এবং দোকানের বাকি আদায় করুন।' : 'Manage registered clients, track purchasing history, and collect store dues.'}
           </p>
         </div>
 
@@ -68,7 +68,7 @@ export const CustomerDirectoryView: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isBn ? 'নাম বা মোবাইল দিয়ে গ্রাহক খুঁজুন...' : 'Search customer by name or phone...'}
+              placeholder={isBn ? 'নাম বা মোবাইল দিয়ে কাস্টমার খুঁজুন...' : 'Search customer by name or phone...'}
               className="pl-9 pr-4 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-hidden focus:border-[#ff5c01] w-64"
             />
           </div>
@@ -81,7 +81,7 @@ export const CustomerDirectoryView: React.FC = () => {
             className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#ff5c01] hover:bg-[#e05100] rounded-xl shadow-md shadow-[#ff5c01]/20 transition-all cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            <span>{isBn ? 'নতুন গ্রাহক যোগ করুন' : 'Add New Customer'}</span>
+            <span>{isBn ? 'নতুন কাস্টমার যোগ করুন' : 'Add New Customer'}</span>
           </button>
         </div>
       </div>
@@ -91,18 +91,18 @@ export const CustomerDirectoryView: React.FC = () => {
         {filteredCustomers.length === 0 ? (
           <div className="p-12 text-center text-slate-400 dark:text-slate-500">
             <Users className="w-12 h-12 mx-auto mb-3 stroke-1 opacity-50" />
-            <p className="text-sm font-semibold">{isBn ? 'কোনো গ্রাহক পাওয়া যায়নি' : 'No customers found'}</p>
-            <p className="text-xs mt-1">{isBn ? 'প্রথম গ্রাহক নিবন্ধন করতে উপরে “নতুন গ্রাহক যোগ করুন” বোতামে ক্লিক করুন।' : 'Click "Add New Customer" above to register your first client.'}</p>
+            <p className="text-sm font-semibold">{isBn ? 'কোনো কাস্টমার পাওয়া যায়নি' : 'No customers found'}</p>
+            <p className="text-xs mt-1">{isBn ? 'প্রথম কাস্টমার নিবন্ধন করতে উপরে “নতুন কাস্টমার যোগ করুন” বোতামে ক্লিক করুন।' : 'Click "Add New Customer" above to register your first client.'}</p>
           </div>
         ) : (
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase">
               <tr>
-                <th className="p-4">{isBn ? 'গ্রাহকের নাম' : 'Customer Name'}</th>
+                <th className="p-4">{isBn ? 'কাস্টমারের নাম' : 'Customer Name'}</th>
                 <th className="p-4">{isBn ? 'মোবাইল নম্বর' : 'Phone Number'}</th>
                 <th className="p-4">{isBn ? 'ঠিকানা' : 'Address'}</th>
                 <th className="p-4 text-right">{isBn ? 'মোট কেনাকাটা' : 'Total Spent'}</th>
-                <th className="p-4 text-right">{isBn ? 'বকেয়া বাকি' : 'Outstanding Due'}</th>
+                <th className="p-4 text-right">{isBn ? 'বাকি বাকি' : 'Outstanding Due'}</th>
                 <th className="p-4 text-center">{isBn ? 'কার্যক্রম' : 'Actions'}</th>
               </tr>
             </thead>
@@ -127,21 +127,21 @@ export const CustomerDirectoryView: React.FC = () => {
                       >
                         <BookOpen className="w-4 h-4" /> {isBn ? 'খাতা' : 'Ledger'}
                       </button>
-                      <button aria-label={isBn ? 'গ্রাহকের তথ্য বদলান' : 'Edit Customer'}
+                      <button aria-label={isBn ? 'কাস্টমারের তথ্য বদলান' : 'Edit Customer'}
                         onClick={() => {
                           setEditingCustomer(cust);
                           setFormData({ name: cust.name, phone: cust.phone, email: cust.email || '', address: cust.address || '' });
                           setIsModalOpen(true);
                         }}
                         className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#ff5c01] hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                        title={isBn ? 'গ্রাহকের তথ্য বদলান' : 'Edit Customer'}
+                        title={isBn ? 'কাস্টমারের তথ্য বদলান' : 'Edit Customer'}
                       >
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button aria-label={isBn ? 'গ্রাহক মুছুন' : 'Delete Customer'}
+                      <button aria-label={isBn ? 'কাস্টমার ডিলিট করুন' : 'Delete Customer'}
                         onClick={() => setCustToDelete(cust)}
                         className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-                        title={isBn ? 'গ্রাহক মুছুন' : 'Delete Customer'}
+                        title={isBn ? 'কাস্টমার ডিলিট করুন' : 'Delete Customer'}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -163,7 +163,7 @@ export const CustomerDirectoryView: React.FC = () => {
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                {editingCustomer ? (isBn ? 'গ্রাহকের তথ্য বদলান' : 'Edit Customer') : isBn ? 'নতুন গ্রাহক যোগ করুন' : 'Add New Customer'}
+                {editingCustomer ? (isBn ? 'কাস্টমারের তথ্য বদলান' : 'Edit Customer') : isBn ? 'নতুন কাস্টমার যোগ করুন' : 'Add New Customer'}
               </h3>
               <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'} onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <X className="w-5 h-5" />
@@ -171,7 +171,7 @@ export const CustomerDirectoryView: React.FC = () => {
             </div>
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'গ্রাহকের নাম *' : 'Customer Name *'}</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'কাস্টমারের নাম *' : 'Customer Name *'}</label>
                 <input
                   type="text"
                   required
@@ -243,9 +243,9 @@ export const CustomerDirectoryView: React.FC = () => {
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">{isBn ? 'গ্রাহক মুছে ফেলবেন?' : 'Delete Customer?'}</h3>
+              <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">{isBn ? 'কাস্টমার মুছে ফেলবেন?' : 'Delete Customer?'}</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                {isBn ? 'আপনি কি সত্যিই গ্রাহক' : 'Are you sure you want to delete customer'} <strong className="text-slate-800 dark:text-slate-200">{custToDelete.name}</strong>{isBn ? '-কে মুছে ফেলতে চান? এই কাজটি আর ফেরানো যাবে না।' : '? This action cannot be undone.'}
+                {isBn ? 'আপনি কি সত্যিই কাস্টমার' : 'Are you sure you want to delete customer'} <strong className="text-slate-800 dark:text-slate-200">{custToDelete.name}</strong>{isBn ? '-কে মুছে ফেলতে চান? এই কাজটি আর ফেরানো যাবে না।' : '? This action cannot be undone.'}
               </p>
             </div>
             <div className="flex justify-center gap-3 pt-2">
@@ -259,7 +259,7 @@ export const CustomerDirectoryView: React.FC = () => {
                 onClick={handleDeleteConfirm}
                 className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-md shadow-rose-600/20 cursor-pointer"
               >
-                {isBn ? 'গ্রাহক মুছুন' : 'Delete Customer'}
+                {isBn ? 'কাস্টমার ডিলিট করুন' : 'Delete Customer'}
               </button>
             </div>
           </div>
