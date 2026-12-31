@@ -45,16 +45,16 @@ export const StockManagement: React.FC = () => {
   const reasonLabel = (r?: string) => {
     if (!r) return r;
     const bnMap: Record<string, string> = {
-      'Broken / Damaged in Storage': 'সংরক্ষণের সময় ভাঙা / ক্ষতিগ্রস্ত',
-      'Expired Product Write-off': 'মেয়াদোত্তীর্ণ পণ্য বাতিল',
+      'Broken / Damaged in Storage': 'সেভের সময় ভাঙা / ক্ষতিগ্রস্ত',
+      'Expired Product Write-off': 'এক্সপায়ার্ড প্রোডাক্ট বাতিল',
       'Water / Moisture Damage': 'পানি / আর্দ্রতায় ক্ষতি',
       'Lost in Transit / Shrinkage': 'পরিবহনে হারানো / ঘাটতি',
       'Quality Inspection Rejection': 'মান যাচাইয়ে বাতিল',
-      'Damaged / Expired stock write-off': 'ক্ষতিগ্রস্ত / মেয়াদোত্তীর্ণ স্টক বাতিল',
+      'Damaged / Expired stock write-off': 'ক্ষতিগ্রস্ত / এক্সপায়ার্ড স্টক বাতিল',
       'Physical stock inventory audit': 'ভৌত স্টক গণনা যাচাই',
       'Manual stock adjustment': 'হাতে স্টক সমন্বয়',
-      'Expired product write-off': 'মেয়াদোত্তীর্ণ পণ্য বাতিল',
-      'Bulk expired product write-off': 'সব মেয়াদোত্তীর্ণ পণ্য বাতিল',
+      'Expired product write-off': 'এক্সপায়ার্ড প্রোডাক্ট বাতিল',
+      'Bulk expired product write-off': 'সব এক্সপায়ার্ড প্রোডাক্ট বাতিল',
     };
     const enMap: Record<string, string> = Object.fromEntries(Object.entries(bnMap).map(([en, bn]) => [bn, en]));
     return isBn ? bnMap[r] || r : enMap[r] || r;
@@ -170,7 +170,7 @@ export const StockManagement: React.FC = () => {
           type: 'Purchase Restock',
           quantityDelta: pItem.quantity,
           reference: pur.purchaseNo,
-          reason: `${isBn ? 'সরবরাহকারী:' : 'Supplier:'} ${['No supplier linked', 'কোনো সরবরাহকারী যুক্ত নেই'].includes(pur.supplierName) ? (isBn ? 'কোনো সরবরাহকারী যুক্ত নেই' : 'No supplier linked') : pur.supplierName}`,
+          reason: `${isBn ? 'সাপ্লায়ার:' : 'Supplier:'} ${['No supplier linked', 'কোনো সাপ্লায়ার যুক্ত নেই'].includes(pur.supplierName) ? (isBn ? 'কোনো সাপ্লায়ার যুক্ত নেই' : 'No supplier linked') : pur.supplierName}`,
         });
       });
     });
@@ -185,7 +185,7 @@ export const StockManagement: React.FC = () => {
           type: 'Sale',
           quantityDelta: -sItem.quantity,
           reference: sale.invoiceNo,
-          reason: isBn ? `গ্রাহকের কাছে বিক্রয় (${({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod})` : `Customer Sale (${sale.paymentMethod})`,
+          reason: isBn ? `কাস্টমারের কাছে বিক্রি (${({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod})` : `Customer Sale (${sale.paymentMethod})`,
         });
       });
     });
@@ -235,7 +235,7 @@ export const StockManagement: React.FC = () => {
       setAdjustQty(1);
       setAdjustReason('');
     } catch (err: any) {
-      alert(isBn ? `সমন্বয় করা যায়নি: ${err?.message || 'ত্রুটি হয়েছে'}` : `Adjustment failed: ${err?.message || 'Error occurred'}`);
+      alert(isBn ? `সমন্বয় করা যায়নি: ${err?.message || 'এরর হয়েছে'}` : `Adjustment failed: ${err?.message || 'Error occurred'}`);
     }
   };
 
@@ -248,7 +248,7 @@ export const StockManagement: React.FC = () => {
     if (!prod) return;
 
     if (damageQty > prod.currentStock) {
-      alert(isBn ? `ক্ষতিগ্রস্ত পরিমাণ (${damageQty}) বর্তমান স্টকের (${prod.currentStock}) বেশি হতে পারে না` : `Damaged quantity (${damageQty}) cannot exceed current stock (${prod.currentStock})`);
+      alert(isBn ? `ক্ষতিগ্রস্ত অ্যামাউন্ট (${damageQty}) বর্তমান স্টকের (${prod.currentStock}) বেশি হতে পারে না` : `Damaged quantity (${damageQty}) cannot exceed current stock (${prod.currentStock})`);
       return;
     }
 
@@ -265,7 +265,7 @@ export const StockManagement: React.FC = () => {
       setDamageQty(1);
       setDamageReason('Broken / Damaged in Storage');
     } catch (err: any) {
-      alert(isBn ? `ক্ষতিগ্রস্ত স্টক বাতিল করা যায়নি: ${err?.message || 'ত্রুটি হয়েছে'}` : `Damage write-off failed: ${err?.message || 'Error occurred'}`);
+      alert(isBn ? `ক্ষতিগ্রস্ত স্টক বাতিল করা যায়নি: ${err?.message || 'এরর হয়েছে'}` : `Damage write-off failed: ${err?.message || 'Error occurred'}`);
     }
   };
 
@@ -280,7 +280,7 @@ export const StockManagement: React.FC = () => {
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const rows = [
-      isBn ? ['পণ্যের নাম', 'SKU', 'ক্যাটাগরি', 'একক', 'বর্তমান স্টক', 'ন্যূনতম সতর্কতা', 'ক্রয়মূল্য', 'বিক্রয়মূল্য', 'ক্রয়মূল্যে মোট মূল্য', 'সম্ভাব্য মূল্য', 'মেয়াদ শেষের তারিখ'] : ['Product Name', 'SKU', 'Category', 'Unit', 'Current Stock', 'Min Alert', 'Buying Price', 'Selling Price', 'Cost Valuation', 'Potential Value', 'Expiry Date'],
+      isBn ? ['প্রোডাক্টের নাম', 'SKU', 'ক্যাটাগরি', 'ইউনিট', 'বর্তমান স্টক', 'মিনিমাম অ্যালার্ট', 'কেনা দাম', 'বিক্রির দাম', 'কেনা দামে মোট দাম', 'সম্ভাব্য দাম', 'মেয়াদ শেষের তারিখ'] : ['Product Name', 'SKU', 'Category', 'Unit', 'Current Stock', 'Min Alert', 'Buying Price', 'Selling Price', 'Cost Valuation', 'Potential Value', 'Expiry Date'],
       ...products.map((p) => [
         p.name,
         p.sku,
@@ -317,11 +317,11 @@ export const StockManagement: React.FC = () => {
               <Boxes className="w-5 h-5" />
             </div>
             <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">
-              {isBn ? 'স্টক ও মজুত ব্যবস্থাপনা' : 'Stock Management'}
+              {isBn ? 'স্টক ও স্টক ম্যানেজমেন্ট' : 'Stock Management'}
             </h2>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {isBn ? 'স্টক যাচাই, মজুত সমন্বয়, কম স্টকের সীমা, ক্ষতিগ্রস্ত পণ্য বাতিল ও স্টক চলাচলের হিসাব।' : 'Stock audit, inventory adjustments, low-stock thresholds, damaged write-offs, and stock movement logs.'}
+            {isBn ? 'স্টক যাচাই, স্টক সমন্বয়, কম স্টক লিমিট, ক্ষতিগ্রস্ত প্রোডাক্ট বাতিল ও স্টক চলাচলের হিসাব।' : 'Stock audit, inventory adjustments, low-stock thresholds, damaged write-offs, and stock movement logs.'}
           </p>
         </div>
 
@@ -329,7 +329,7 @@ export const StockManagement: React.FC = () => {
           <button
             onClick={handleExportStockCSV}
             className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs"
-            title={isBn ? 'মজুতের CSV ডাউনলোড করুন' : 'Download Inventory CSV'}
+            title={isBn ? 'স্টকের CSV ডাউনলোড করুন' : 'Download Inventory CSV'}
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">{isBn ? 'রপ্তানি করুন' : 'Export'}</span>
@@ -339,7 +339,7 @@ export const StockManagement: React.FC = () => {
             className="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/60 font-bold text-xs flex items-center gap-1.5 transition-all"
           >
             <PackageX className="w-4 h-4" />
-            <span>{language === 'bn' ? 'নষ্ট/ক্ষতিগ্রস্ত পণ্য' : 'Damage Write-off'}</span>
+            <span>{language === 'bn' ? 'নষ্ট/ক্ষতিগ্রস্ত প্রোডাক্ট' : 'Damage Write-off'}</span>
           </button>
           <button
             onClick={() => setIsAdjustModalOpen(true)}
@@ -356,14 +356,14 @@ export const StockManagement: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              {language === 'bn' ? 'মোট মজুত পরিমাণ' : 'Total Stock Qty'}
+              {language === 'bn' ? 'মোট স্টক অ্যামাউন্ট' : 'Total Stock Qty'}
             </span>
             <div className="w-6 h-6 rounded-lg bg-blue-500/10 text-blue-600 flex items-center justify-center">
               <Boxes className="w-3.5 h-3.5" />
             </div>
           </div>
           <p className="text-xl font-black text-slate-800 dark:text-slate-100">
-            {(totalStockQuantity || 0).toLocaleString()} <span className="text-xs text-slate-400 font-semibold">{isBn ? 'একক' : 'units'}</span>
+            {(totalStockQuantity || 0).toLocaleString()} <span className="text-xs text-slate-400 font-semibold">{isBn ? 'ইউনিট' : 'units'}</span>
           </p>
           <span className="text-[11px] text-slate-400 font-semibold">{products.length} unique products</span>
         </div>
@@ -371,7 +371,7 @@ export const StockManagement: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              {language === 'bn' ? 'ইনভেন্টরি কেনা মূল্য' : 'Inventory Cost Value'}
+              {language === 'bn' ? 'ইনভেন্টরি কেনা দাম' : 'Inventory Cost Value'}
             </span>
             <div className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
               <DollarSign className="w-3.5 h-3.5" />
@@ -381,29 +381,29 @@ export const StockManagement: React.FC = () => {
             {formatCurrency((totalCostValuation || 0))}
           </p>
           <span className="text-[11px] text-slate-400 font-semibold">
-            {isBn ? 'বিক্রয়মূল্যে মোট:' : 'Selling Val:'} {formatCurrency((totalSellingValuation || 0))}
+            {isBn ? 'বিক্রির দামে মোট:' : 'Selling Val:'} {formatCurrency((totalSellingValuation || 0))}
           </span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              {isBn ? 'কম স্টকের সতর্কতা' : 'Low Stock Alerts'}
+              {isBn ? 'কম স্টকের অ্যালার্ট' : 'Low Stock Alerts'}
             </span>
             <div className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center">
               <AlertTriangle className="w-3.5 h-3.5" />
             </div>
           </div>
           <p className={`text-xl font-black ${lowStockProducts.length > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-100'}`}>
-            {lowStockProducts.length} <span className="text-xs text-slate-400 font-semibold">{isBn ? 'টি পণ্য' : 'items'}</span>
+            {lowStockProducts.length} <span className="text-xs text-slate-400 font-semibold">{isBn ? 'টি প্রোডাক্ট' : 'items'}</span>
           </p>
-          <span className="text-[11px] text-slate-400 font-semibold">{isBn ? 'ন্যূনতম সীমার নিচে' : 'Below minimum threshold'}</span>
+          <span className="text-[11px] text-slate-400 font-semibold">{isBn ? 'মিনিমাম লিমিটর নিচে' : 'Below minimum threshold'}</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 mb-1">
             <span className="text-[11px] font-bold uppercase tracking-wider">
-              {isBn ? 'ক্ষতিগ্রস্ত/নষ্ট পণ্যের ক্ষতি' : 'Damaged Losses'}
+              {isBn ? 'ক্ষতিগ্রস্ত/নষ্ট প্রোডাক্টের ক্ষতি' : 'Damaged Losses'}
             </span>
             <div className="w-6 h-6 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center">
               <PackageX className="w-3.5 h-3.5" />
@@ -419,9 +419,9 @@ export const StockManagement: React.FC = () => {
       {/* Sub-tabs Navigation */}
       <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/60 rounded-2xl overflow-x-auto">
         {[
-          { id: 'current', label: language === 'bn' ? 'বর্তমান মজুত স্টক' : 'Current Stock', icon: Boxes },
+          { id: 'current', label: language === 'bn' ? 'বর্তমান স্টক স্টক' : 'Current Stock', icon: Boxes },
           { id: 'adjustments', label: language === 'bn' ? 'স্টক সমন্বয় লগ' : 'Stock Adjustments', count: adjustments.length, icon: SlidersHorizontal },
-          { id: 'lowstock', label: isBn ? 'কম স্টকের সতর্কতা' : 'Low Stock Alerts', count: lowStockProducts.length, alert: lowStockProducts.length > 0, icon: AlertTriangle },
+          { id: 'lowstock', label: isBn ? 'কম স্টকের অ্যালার্ট' : 'Low Stock Alerts', count: lowStockProducts.length, alert: lowStockProducts.length > 0, icon: AlertTriangle },
           { id: 'damaged', label: language === 'bn' ? 'ক্ষতিগ্রস্ত ও নষ্ট' : 'Damaged / Expired', count: damagedAdjustments.length + expiredProducts.length, icon: PackageX },
           { id: 'movement', label: isBn ? 'স্টক চলাচলের হিসাব' : 'Stock Movement Log', icon: ArrowRightLeft },
         ].map((tItem) => {
@@ -467,7 +467,7 @@ export const StockManagement: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isBn ? 'পণ্যের নাম বা SKU দিয়ে খুঁজুন...' : 'Search by product name or SKU...'}
+                placeholder={isBn ? 'প্রোডাক্টের নাম বা SKU দিয়ে খুঁজুন...' : 'Search by product name or SKU...'}
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-hidden font-medium"
               />
             </div>
@@ -504,13 +504,13 @@ export const StockManagement: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
                 <tr>
-                  <th className="p-3.5">{isBn ? 'পণ্য ও SKU' : 'Product & SKU'}</th>
+                  <th className="p-3.5">{isBn ? 'প্রোডাক্ট ও SKU' : 'Product & SKU'}</th>
                   <th className="p-3.5">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
-                  <th className="p-3.5 text-center">{isBn ? 'স্টকের পরিমাণ' : 'Stock Level'}</th>
-                  <th className="p-3.5 text-center">{isBn ? 'ন্যূনতম সতর্কতা' : 'Min Alert'}</th>
-                  <th className="p-3.5 text-right">{isBn ? 'ক্রয়মূল্য' : 'Cost Price'}</th>
-                  <th className="p-3.5 text-right">{isBn ? 'বিক্রয়মূল্য' : 'Selling Price'}</th>
-                  <th className="p-3.5 text-right">{isBn ? 'ক্রয়মূল্যে মোট' : 'Cost Value'}</th>
+                  <th className="p-3.5 text-center">{isBn ? 'স্টকের অ্যামাউন্ট' : 'Stock Level'}</th>
+                  <th className="p-3.5 text-center">{isBn ? 'মিনিমাম অ্যালার্ট' : 'Min Alert'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'কেনা দাম' : 'Cost Price'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'বিক্রির দাম' : 'Selling Price'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'কেনা দামে মোট' : 'Cost Value'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'স্টক সমন্বয়' : 'Stock Adjust'}</th>
                 </tr>
               </thead>
@@ -592,16 +592,16 @@ export const StockManagement: React.FC = () => {
       {subTab === 'adjustments' && (
         <div className="space-y-4">
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            {isBn ? 'সমন্বয়ের ইতিহাস এই ডিভাইসে সংরক্ষিত তথ্য থেকে দেখানো হচ্ছে। সিঙ্ক নিশ্চিত না হওয়া পর্যন্ত সাম্প্রতিক সমন্বয় অন্য ডিভাইসে নাও দেখা যেতে পারে।' : "Adjustment history is shown from this device's saved records. Until sync confirms, recent adjustments may not appear on another device yet."}
+            {isBn ? 'সমন্বয়ের ইতিহাস এই ডিভাইসে সংরক্ষিত তথ্য থেকে দেখানো হচ্ছে। সিঙ্ক নিশ্চিত না হওয়া পর্যন্ত রিসেন্ট সমন্বয় অন্য ডিভাইসে নাও দেখা যেতে পারে।' : "Adjustment history is shown from this device's saved records. Until sync confirms, recent adjustments may not appear on another device yet."}
           </p>
           <div className="overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
                 <tr>
                   <th className="p-3.5">{isBn ? 'তারিখ' : 'Date'}</th>
-                  <th className="p-3.5">{isBn ? 'পণ্যের নাম' : 'Product Name'}</th>
-                  <th className="p-3.5">{isBn ? 'সমন্বয়ের ধরন' : 'Adjustment Type'}</th>
-                  <th className="p-3.5 text-center">{isBn ? 'পরিমাণের পরিবর্তন' : 'Change Qty'}</th>
+                  <th className="p-3.5">{isBn ? 'প্রোডাক্টের নাম' : 'Product Name'}</th>
+                  <th className="p-3.5">{isBn ? 'সমন্বয়ের টাইপ' : 'Adjustment Type'}</th>
+                  <th className="p-3.5 text-center">{isBn ? 'অ্যামাউন্টের পরিবর্তন' : 'Change Qty'}</th>
                   <th className="p-3.5">{isBn ? 'কারণ / মন্তব্য' : 'Reason / Note'}</th>
                   <th className="p-3.5">{isBn ? 'সমন্বয় করেছেন' : 'Adjusted By'}</th>
                 </tr>
@@ -658,11 +658,11 @@ export const StockManagement: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
                 <tr>
-                  <th className="p-3.5">{isBn ? 'পণ্য ও SKU' : 'Product & SKU'}</th>
+                  <th className="p-3.5">{isBn ? 'প্রোডাক্ট ও SKU' : 'Product & SKU'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'বর্তমান স্টক' : 'Current Stock'}</th>
-                  <th className="p-3.5 text-center">{isBn ? 'সতর্কতার সীমা' : 'Threshold Alert'}</th>
+                  <th className="p-3.5 text-center">{isBn ? 'অ্যালার্ট লিমিট' : 'Threshold Alert'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'ঘাটতি' : 'Deficit'}</th>
-                  <th className="p-3.5 text-right">{isBn ? 'আনুমানিক মজুত পূরণের খরচ' : 'Est. Restock Cost'}</th>
+                  <th className="p-3.5 text-right">{isBn ? 'আনুমানিক স্টক পূরণের খরচ' : 'Est. Restock Cost'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'কার্যক্রম' : 'Action'}</th>
                 </tr>
               </thead>
@@ -671,7 +671,7 @@ export const StockManagement: React.FC = () => {
                   <tr>
                     <td colSpan={6} className="text-center py-12 text-emerald-600 dark:text-emerald-400">
                       <CheckCircle className="w-8 h-8 mx-auto mb-2 opacity-80" />
-                      <p className="font-bold">{isBn ? 'সব পণ্যের স্টক ঠিক আছে ও ন্যূনতম সীমার উপরে আছে!' : 'All products are healthy & above minimum stock levels!'}</p>
+                      <p className="font-bold">{isBn ? 'সব প্রোডাক্টের স্টক ঠিক আছে ও মিনিমাম লিমিটর উপরে আছে!' : 'All products are healthy & above minimum stock levels!'}</p>
                     </td>
                   </tr>
                 ) : (
@@ -729,10 +729,10 @@ export const StockManagement: React.FC = () => {
                 <ShieldAlert className="w-6 h-6 text-rose-600 shrink-0" />
                 <div>
                   <h4 className="font-black text-sm text-rose-700 dark:text-rose-400">
-                    {isBn ? `${expiredProducts.length}টি মেয়াদোত্তীর্ণ পণ্য পাওয়া গেছে` : `${expiredProducts.length} Expired Products Detected`}
+                    {isBn ? `${expiredProducts.length}টি এক্সপায়ার্ড প্রোডাক্ট পাওয়া গেছে` : `${expiredProducts.length} Expired Products Detected`}
                   </h4>
                   <p className="text-xs text-rose-600/80">
-                    {isBn ? 'মেয়াদ শেষ হয়ে যাওয়া পণ্য আলাদা করে মজুত থেকে বাতিল করা উচিত।' : 'Items that passed expiration date should be quarantined and written off from inventory.'}
+                    {isBn ? 'মেয়াদ শেষ হয়ে যাওয়া প্রোডাক্ট আলাদা করে স্টক থেকে বাতিল করা উচিত।' : 'Items that passed expiration date should be quarantined and written off from inventory.'}
                   </p>
                 </div>
               </div>
@@ -740,7 +740,7 @@ export const StockManagement: React.FC = () => {
                 onClick={() => setActiveTab('expired')}
                 className="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold shadow-xs hover:bg-rose-700"
               >
-                {isBn ? 'মেয়াদোত্তীর্ণ পণ্য পরিচালনা করুন' : 'Manage Expired'}
+                {isBn ? 'এক্সপায়ার্ড প্রোডাক্ট ম্যানেজ করুন' : 'Manage Expired'}
               </button>
             </div>
           )}
@@ -764,8 +764,8 @@ export const StockManagement: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
                 <tr>
                   <th className="p-3.5">{isBn ? 'তারিখ' : 'Date'}</th>
-                  <th className="p-3.5">{isBn ? 'পণ্যের নাম' : 'Product Name'}</th>
-                  <th className="p-3.5 text-center">{isBn ? 'বাতিল করা পরিমাণ' : 'Written-off Qty'}</th>
+                  <th className="p-3.5">{isBn ? 'প্রোডাক্টের নাম' : 'Product Name'}</th>
+                  <th className="p-3.5 text-center">{isBn ? 'বাতিল করা অ্যামাউন্ট' : 'Written-off Qty'}</th>
                   <th className="p-3.5">{isBn ? 'ক্ষতির কারণ' : 'Damage Reason'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'আর্থিক ক্ষতি' : 'Financial Loss'}</th>
                   <th className="p-3.5">{isBn ? 'লিপিবদ্ধ করেছেন' : 'Logged By'}</th>
@@ -788,7 +788,7 @@ export const StockManagement: React.FC = () => {
                         <td className="p-3.5 font-mono text-slate-500">{dam.date}</td>
                         <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">{dam.productName}</td>
                         <td className="p-3.5 text-center font-bold text-rose-600 font-mono">
-                          {Math.abs(dam.quantity)} {isBn ? 'একক' : 'units'}
+                          {Math.abs(dam.quantity)} {isBn ? 'ইউনিট' : 'units'}
                         </td>
                         <td className="p-3.5 text-slate-600 dark:text-slate-300">{reasonLabel(dam.reason)}</td>
                         <td className="p-3.5 text-right font-mono font-black text-rose-600 dark:text-rose-400">
@@ -813,11 +813,11 @@ export const StockManagement: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
                 <tr>
                   <th className="p-3.5">{isBn ? 'তারিখ' : 'Date'}</th>
-                  <th className="p-3.5">{isBn ? 'পণ্যের নাম' : 'Product Name'}</th>
-                  <th className="p-3.5">{isBn ? 'চলাচলের ধরন' : 'Movement Type'}</th>
+                  <th className="p-3.5">{isBn ? 'প্রোডাক্টের নাম' : 'Product Name'}</th>
+                  <th className="p-3.5">{isBn ? 'চলাচলের টাইপ' : 'Movement Type'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'স্টকের পরিবর্তন' : 'Stock Delta'}</th>
                   <th className="p-3.5">{isBn ? 'তথ্যসূত্র নম্বর' : 'Reference #'}</th>
-                  <th className="p-3.5">{isBn ? 'লেনদেনের বিবরণ' : 'Transaction Details'}</th>
+                  <th className="p-3.5">{isBn ? 'লেনদেনের ডিটেইলস' : 'Transaction Details'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
@@ -842,7 +842,7 @@ export const StockManagement: React.FC = () => {
                               : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
                           }`}
                         >
-                          {isBn ? ({ Sale: 'বিক্রয়', 'Purchase Restock': 'ক্রয়ে মজুত পূরণ', 'Adjustment Addition': 'সমন্বয়ে যোগ', 'Adjustment Reduction': 'সমন্বয়ে কমানো', 'Damage Write-off': 'ক্ষতিগ্রস্ত বাতিল', 'Audit Correction': 'গণনা সংশোধন' } as Record<string, string>)[m.type] : m.type}
+                          {isBn ? ({ Sale: 'বিক্রি', 'Purchase Restock': 'পারচেজে স্টক পূরণ', 'Adjustment Addition': 'সমন্বয়ে যোগ', 'Adjustment Reduction': 'সমন্বয়ে কমানো', 'Damage Write-off': 'ক্ষতিগ্রস্ত বাতিল', 'Audit Correction': 'গণনা সংশোধন' } as Record<string, string>)[m.type] : m.type}
                         </span>
                       </td>
                       <td className="p-3.5 text-center font-mono font-black text-sm">
@@ -868,7 +868,7 @@ export const StockManagement: React.FC = () => {
             <div className="flex items-center justify-between">
               <h4 className="font-black text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <SlidersHorizontal className="w-5 h-5 text-amber-500" />
-                {isBn ? 'স্টকের পরিমাণ সমন্বয় করুন' : 'Adjust Stock Level'}
+                {isBn ? 'স্টকের অ্যামাউন্ট সমন্বয় করুন' : 'Adjust Stock Level'}
               </h4>
               <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'} onClick={() => setIsAdjustModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 ✕
@@ -878,7 +878,7 @@ export const StockManagement: React.FC = () => {
             <form onSubmit={handleSaveAdjustment} className="space-y-3.5 text-xs">
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isBn ? 'পণ্য বেছে নিন' : 'Select Product'} <span className="text-rose-500">*</span>
+                  {isBn ? 'প্রোডাক্ট বেছে নিন' : 'Select Product'} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   required
@@ -892,7 +892,7 @@ export const StockManagement: React.FC = () => {
                   }}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 >
-                  <option value="">{isBn ? '-- পণ্য বেছে নিন --' : '-- Choose Product --'}</option>
+                  <option value="">{isBn ? '-- প্রোডাক্ট বেছে নিন --' : '-- Choose Product --'}</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} ({isBn ? 'বর্তমান:' : 'Current:'} {p.currentStock} {unitLabel(p.unit)})
@@ -902,7 +902,7 @@ export const StockManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">{isBn ? 'সমন্বয়ের ধরন' : 'Adjustment Type'}</label>
+                <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">{isBn ? 'সমন্বয়ের টাইপ' : 'Adjustment Type'}</label>
                 <select
                   value={adjustType}
                   onChange={(e) => {
@@ -918,14 +918,14 @@ export const StockManagement: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 >
                   <option value="audit_correction">{isBn ? 'গণনা সংশোধন (সঠিক ভৌত সংখ্যা বসান)' : 'Audit Correction (Set exact physical count)'}</option>
-                  <option value="addition">{isBn ? 'যোগ করুন (+ পরিমাণ বাড়ান)' : 'Addition (+ Increase quantity)'}</option>
-                  <option value="reduction">{isBn ? 'কমান (- পরিমাণ কমান)' : 'Reduction (- Decrease quantity)'}</option>
+                  <option value="addition">{isBn ? 'যোগ করুন (+ অ্যামাউন্ট বাড়ান)' : 'Addition (+ Increase quantity)'}</option>
+                  <option value="reduction">{isBn ? 'কমান (- অ্যামাউন্ট কমান)' : 'Reduction (- Decrease quantity)'}</option>
                 </select>
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {adjustType === 'audit_correction' ? (isBn ? 'সঠিক ভৌত গণনার পরিমাণ' : 'Exact Physical Count Quantity') : (isBn ? 'সমন্বয়ের পরিমাণের পার্থক্য' : 'Quantity Delta to Adjust')}
+                  {adjustType === 'audit_correction' ? (isBn ? 'সঠিক ভৌত গণনার অ্যামাউন্ট' : 'Exact Physical Count Quantity') : (isBn ? 'সমন্বয়ের অ্যামাউন্টের পার্থক্য' : 'Quantity Delta to Adjust')}
                 </label>
                 <input
                   type="number"
@@ -943,7 +943,7 @@ export const StockManagement: React.FC = () => {
                   type="text"
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
-                  placeholder={isBn ? 'যেমন: মাস শেষে মজুত গণনা যাচাই' : 'e.g. Month-end inventory audit count'}
+                  placeholder={isBn ? 'যেমন: মাস শেষে স্টক গণনা যাচাই' : 'e.g. Month-end inventory audit count'}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 />
               </div>
@@ -960,7 +960,7 @@ export const StockManagement: React.FC = () => {
                   type="submit"
                   className="px-4 py-2 rounded-xl font-black bg-amber-500 hover:bg-amber-600 text-white shadow-xs"
                 >
-                  {isBn ? 'স্টক সমন্বয় সংরক্ষণ করুন' : 'Save Stock Adjustment'}
+                  {isBn ? 'স্টক সমন্বয় সেভ করুন' : 'Save Stock Adjustment'}
                 </button>
               </div>
             </form>
@@ -985,7 +985,7 @@ export const StockManagement: React.FC = () => {
             <form onSubmit={handleSaveDamageWriteoff} className="space-y-3.5 text-xs">
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isBn ? 'পণ্য বেছে নিন' : 'Select Product'} <span className="text-rose-500">*</span>
+                  {isBn ? 'প্রোডাক্ট বেছে নিন' : 'Select Product'} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   required
@@ -993,7 +993,7 @@ export const StockManagement: React.FC = () => {
                   onChange={(e) => setDamageProductId(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 >
-                  <option value="">{isBn ? '-- পণ্য বেছে নিন --' : '-- Choose Product --'}</option>
+                  <option value="">{isBn ? '-- প্রোডাক্ট বেছে নিন --' : '-- Choose Product --'}</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name} ({isBn ? 'স্টক:' : 'Stock:'} {p.currentStock} {unitLabel(p.unit)})
@@ -1004,7 +1004,7 @@ export const StockManagement: React.FC = () => {
 
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  {isBn ? 'ক্ষতিগ্রস্ত / মেয়াদোত্তীর্ণ পরিমাণ' : 'Damaged / Expired Quantity'} <span className="text-rose-500">*</span>
+                  {isBn ? 'ক্ষতিগ্রস্ত / এক্সপায়ার্ড অ্যামাউন্ট' : 'Damaged / Expired Quantity'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -1023,8 +1023,8 @@ export const StockManagement: React.FC = () => {
                   onChange={(e) => setDamageReason(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold"
                 >
-                  <option value="Broken / Damaged in Storage">{isBn ? 'সংরক্ষণের সময় ভাঙা / ক্ষতিগ্রস্ত' : 'Broken / Damaged in Storage'}</option>
-                  <option value="Expired Product Write-off">{isBn ? 'মেয়াদোত্তীর্ণ পণ্য বাতিল' : 'Expired Product Write-off'}</option>
+                  <option value="Broken / Damaged in Storage">{isBn ? 'সেভের সময় ভাঙা / ক্ষতিগ্রস্ত' : 'Broken / Damaged in Storage'}</option>
+                  <option value="Expired Product Write-off">{isBn ? 'এক্সপায়ার্ড প্রোডাক্ট বাতিল' : 'Expired Product Write-off'}</option>
                   <option value="Water / Moisture Damage">{isBn ? 'পানি / আর্দ্রতায় ক্ষতি' : 'Water / Moisture Damage'}</option>
                   <option value="Lost in Transit / Shrinkage">{isBn ? 'পরিবহনে হারানো / ঘাটতি' : 'Lost in Transit / Shrinkage'}</option>
                   <option value="Quality Inspection Rejection">{isBn ? 'মান যাচাইয়ে বাতিল' : 'Quality Inspection Rejection'}</option>
@@ -1043,7 +1043,7 @@ export const StockManagement: React.FC = () => {
                   type="submit"
                   className="px-4 py-2 rounded-xl font-black bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
                 >
-                  {isBn ? 'বাতিল নিশ্চিত করুন' : 'Confirm Write-off'}
+                  {isBn ? 'বাতিল কনফার্ম করুন' : 'Confirm Write-off'}
                 </button>
               </div>
             </form>

@@ -101,8 +101,8 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
         method: p.paymentMethod || 'Cash',
         type: 'Initial Purchase Payment' as const,
         reference: p.purchaseNo,
-        note: p.note || (isBn ? 'ক্রয়ের চালানের সময় পরিশোধিত' : 'Paid at time of purchase invoice'),
-        collector: isBn ? 'বিক্রয়কেন্দ্র / ক্রয়ের ডেস্ক' : 'POS / Purchase Desk',
+        note: p.note || (isBn ? 'পারচেজের ইনভয়েসের সময় পরিশোধিত' : 'Paid at time of purchase invoice'),
+        collector: isBn ? 'বিক্রিকেন্দ্র / পারচেজের ডেস্ক' : 'POS / Purchase Desk',
       })),
     // Subsequent settlements
     ...supplierDueCollections.map((d) => ({
@@ -112,7 +112,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
       method: d.paymentMethod,
       type: 'Due Settlement' as const,
       reference: d.id.startsWith('due-rec-') ? `REC-${d.id.slice(-6)}` : d.id,
-      note: d.note || (isBn ? 'সরবরাহকারীর বাকি পরিশোধ' : 'Supplier due collection payment'),
+      note: d.note || (isBn ? 'সাপ্লায়ারের বাকি পরিশোধ' : 'Supplier due collection payment'),
       collector: d.collectedBy || (isBn ? 'প্রশাসক' : 'Admin'),
     })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -134,7 +134,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
     ...supplierPurchases.map((p) => ({
       id: `pur-${p.id}`,
       date: p.date,
-      description: `${isBn ? 'ক্রয়ের চালান' : 'Purchase Invoice'}: ${p.items?.map((i) => `${i.productName} (x${i.quantity})`).join(', ') || (isBn ? 'মজুত পণ্য' : 'Inventory items')}`,
+      description: `${isBn ? 'পারচেজের ইনভয়েস' : 'Purchase Invoice'}: ${p.items?.map((i) => `${i.productName} (x${i.quantity})`).join(', ') || (isBn ? 'স্টক প্রোডাক্ট' : 'Inventory items')}`,
       reference: p.purchaseNo,
       type: 'PURCHASE' as const,
       amount: p.totalAmount,
@@ -215,7 +215,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
       <!DOCTYPE html>
       <html lang="${isBn ? 'bn' : 'en'}">
         <head>
-          <title>${isBn ? 'সরবরাহকারীর হিসাব' : 'Supplier Statement'} - ${esc(supplier.name)}</title>
+          <title>${isBn ? 'সাপ্লায়ারের হিসাব' : 'Supplier Statement'} - ${esc(supplier.name)}</title>
           <meta charset="utf-8" />
           <style>
             @page { size: A4; margin: 15mm; }
@@ -248,14 +248,14 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
               <div class="brand-sub">${esc(settings.address || '')} | ${esc(settings.phone || '')}</div>
             </div>
             <div>
-              <div class="title">${isBn ? 'সরবরাহকারীর হিসাব' : 'SUPPLIER STATEMENT'}</div>
+              <div class="title">${isBn ? 'সাপ্লায়ারের হিসাব' : 'SUPPLIER STATEMENT'}</div>
               <div style="font-size: 12px; color: #64748b; text-align: right;">${isBn ? 'তৈরির তারিখ' : 'Generated'}: ${esc(new Date().toLocaleDateString(isBn ? 'bn-BD' : 'en-GB'))}</div>
             </div>
           </div>
 
           <div class="info-grid">
             <div class="info-box">
-              <h4>${isBn ? 'সরবরাহকারীর তথ্য' : 'Supplier Details'}</h4>
+              <h4>${isBn ? 'সাপ্লায়ারের তথ্য' : 'Supplier Details'}</h4>
               <div><strong>${isBn ? 'নাম:' : 'Name:'}</strong> ${esc(supplier.name)}</div>
               <div><strong>${isBn ? 'প্রতিষ্ঠান:' : 'Company:'}</strong> ${esc(supplier.company || (isBn ? 'দেওয়া নেই' : 'N/A'))}</div>
               <div><strong>${isBn ? 'মোবাইল:' : 'Phone:'}</strong> ${esc(supplier.mobile)}</div>
@@ -263,10 +263,10 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
             </div>
             <div class="info-box">
               <h4>${isBn ? 'হিসাবের সারসংক্ষেপ' : 'Account Summary'}</h4>
-              <div><strong>${isBn ? 'মোট ক্রয়:' : 'Total Purchases:'}</strong> ${esc(formatCurrency(totalPurchaseAmount || 0))}</div>
+              <div><strong>${isBn ? 'মোট পারচেজ:' : 'Total Purchases:'}</strong> ${esc(formatCurrency(totalPurchaseAmount || 0))}</div>
               <div><strong>${isBn ? 'মোট পরিশোধিত:' : 'Total Paid:'}</strong> ${esc(formatCurrency(totalPaid || 0))}</div>
-              <div><strong>${isBn ? 'বকেয়া বাকি:' : 'Outstanding Balance:'}</strong> <span class="due-badge">${esc(formatCurrency(outstandingPayable || 0))}</span></div>
-              <div><strong>${isBn ? 'মোট চালান:' : 'Total Invoices:'}</strong> ${esc(formatNumber(supplierPurchases.length))}</div>
+              <div><strong>${isBn ? 'বাকি বাকি:' : 'Outstanding Balance:'}</strong> <span class="due-badge">${esc(formatCurrency(outstandingPayable || 0))}</span></div>
+              <div><strong>${isBn ? 'মোট ইনভয়েস:' : 'Total Invoices:'}</strong> ${esc(formatNumber(supplierPurchases.length))}</div>
             </div>
           </div>
 
@@ -276,7 +276,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
               <tr>
                 <th>${isBn ? 'তারিখ' : 'Date'}</th>
                 <th>${isBn ? 'তথ্যসূত্র' : 'Reference'}</th>
-                <th>${isBn ? 'বিবরণ' : 'Description'}</th>
+                <th>${isBn ? 'ডিটেইলস' : 'Description'}</th>
                 <th class="text-right">${isBn ? 'খরচের দিকে (+)' : 'Debit (+)'}</th>
                 <th class="text-right">${isBn ? 'জমার দিকে (-)' : 'Credit (-)'}</th>
                 <th class="text-right">${isBn ? 'বাকি' : 'Balance'}</th>
@@ -385,7 +385,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
               <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900/30">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                    {isBn ? 'মোট ক্রয়' : 'Total Purchase'}
+                    {isBn ? 'মোট পারচেজ' : 'Total Purchase'}
                   </span>
                   <ShoppingBag className="w-4 h-4 text-blue-500" />
                 </div>
@@ -393,7 +393,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   {formatCurrency(totalPurchaseAmount || 0)}
                 </div>
                 <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                  {formatNumber(supplierPurchases.length)} {isBn ? 'টি চালান লেখা হয়েছে' : 'invoices recorded'}
+                  {formatNumber(supplierPurchases.length)} {isBn ? 'টি ইনভয়েস লেখা হয়েছে' : 'invoices recorded'}
                 </div>
               </div>
 
@@ -409,7 +409,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   {formatCurrency(totalPaid || 0)}
                 </div>
                 <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                  {formatNumber(paymentHistory.length)} {isBn ? 'টি পরিশোধ সম্পন্ন হয়েছে' : 'payments completed'}
+                  {formatNumber(paymentHistory.length)} {isBn ? 'টি পরিশোধ কমপ্লিট হয়েছে' : 'payments completed'}
                 </div>
               </div>
 
@@ -423,7 +423,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   <span className={`text-[11px] font-bold uppercase tracking-wider ${
                     outstandingPayable > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500'
                   }`}>
-                    {isBn ? 'বকেয়া বাকি' : 'Outstanding Due'}
+                    {isBn ? 'বাকি বাকি' : 'Outstanding Due'}
                   </span>
                   <ArrowUpRight className={`w-4 h-4 ${outstandingPayable > 0 ? 'text-rose-500' : 'text-slate-400'}`} />
                 </div>
@@ -452,14 +452,14 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                     className="py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <PlusCircle className="w-3 h-3 text-[#ff5c01]" />
-                    <span>{isBn ? 'ক্রয়' : 'Purchase'}</span>
+                    <span>{isBn ? 'পারচেজ' : 'Purchase'}</span>
                   </button>
                   <button
                     onClick={handlePrintStatement}
                     className="py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Printer className="w-3 h-3" />
-                    <span>{isBn ? 'হিসাব বিবরণী' : 'Statement'}</span>
+                    <span>{isBn ? 'হিসাব স্টেটমেন্ট' : 'Statement'}</span>
                   </button>
                 </div>
               </div>
@@ -477,7 +477,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
               }`}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>{isBn ? 'ক্রয়ের ইতিহাস' : 'Purchase History'} ({formatNumber(supplierPurchases.length)})</span>
+              <span>{isBn ? 'পারচেজের ইতিহাস' : 'Purchase History'} ({formatNumber(supplierPurchases.length)})</span>
             </button>
 
             <button
@@ -508,7 +508,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
           {/* Tab Content Area */}
           <div className="p-5 sm:p-6 overflow-y-auto flex-1 bg-slate-50/50 dark:bg-slate-900/50">
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-3">
-              {isBn ? 'বাকি ও পরিশোধের ইতিহাস এই ডিভাইসে সংরক্ষিত তথ্য থেকে দেখানো হচ্ছে। সমন্বয় নিশ্চিত না হওয়া পর্যন্ত সাম্প্রতিক পরিশোধ অন্য ডিভাইসে নাও দেখাতে পারে।' : 'Due/payment history is shown from the saved records on this device. Until sync confirms, recent payments may not appear on another device yet.'}
+              {isBn ? 'বাকি ও পরিশোধের ইতিহাস এই ডিভাইসে সংরক্ষিত তথ্য থেকে দেখানো হচ্ছে। সমন্বয় নিশ্চিত না হওয়া পর্যন্ত রিসেন্ট পরিশোধ অন্য ডিভাইসে নাও দেখাতে পারে।' : 'Due/payment history is shown from the saved records on this device. Until sync confirms, recent payments may not appear on another device yet.'}
             </p>
             {/* 1. PURCHASE HISTORY TAB */}
             {activeTab === 'purchases' && (
@@ -517,17 +517,17 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                   <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
                     <ShoppingBag className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                     <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                      {isBn ? 'এখনো কোনো ক্রয়ের চালান লেখা হয়নি' : 'No purchase invoices recorded yet'}
+                      {isBn ? 'এখনো কোনো পারচেজের ইনভয়েস লেখা হয়নি' : 'No purchase invoices recorded yet'}
                     </p>
                     <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                      {isBn ? 'এই সরবরাহকারীর কাছ থেকে পণ্য মজুত করতে ক্রয়ের আদেশ তৈরি করুন এবং স্বয়ংক্রিয়ভাবে পরিশোধের হিসাব রাখুন।' : 'Create purchase orders to restock products from this supplier and track payments automatically.'}
+                      {isBn ? 'এই সাপ্লায়ারের কাছ থেকে প্রোডাক্ট স্টক করতে পারচেজের আদেশ তৈরি করুন এবং অটোমেটিকভাবে পরিশোধের হিসাব রাখুন।' : 'Create purchase orders to restock products from this supplier and track payments automatically.'}
                     </p>
                     <button
                       onClick={() => onNewPurchase(supplier)}
                       className="mt-4 px-4 py-2 bg-[#ff5c01] text-white rounded-xl text-xs font-bold hover:bg-[#e05100] transition-all cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <PlusCircle className="w-4 h-4" />
-                      <span>{isBn ? 'প্রথম ক্রয় তৈরি করুন' : 'Create First Purchase'}</span>
+                      <span>{isBn ? 'প্রথম পারচেজ তৈরি করুন' : 'Create First Purchase'}</span>
                     </button>
                   </div>
                 ) : (
@@ -536,9 +536,9 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-bold">
-                            <th className="py-3 px-4">{isBn ? 'চালান নম্বর' : 'Invoice No'}</th>
+                            <th className="py-3 px-4">{isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}</th>
                             <th className="py-3 px-4">{isBn ? 'তারিখ' : 'Date'}</th>
-                            <th className="py-3 px-4">{isBn ? 'পণ্যের সারসংক্ষেপ' : 'Items Summary'}</th>
+                            <th className="py-3 px-4">{isBn ? 'প্রোডাক্টের সারসংক্ষেপ' : 'Items Summary'}</th>
                             <th className="py-3 px-4 text-right">{isBn ? 'মোট' : 'Total'}</th>
                             <th className="py-3 px-4 text-right">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
                             <th className="py-3 px-4 text-right">{isBn ? 'বাকি' : 'Due'}</th>
@@ -592,10 +592,10 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                                   )}
                                 </td>
                                 <td className="py-3 px-4 text-center">
-                                  <button aria-label={isBn ? 'চালান দেখুন' : 'View Invoice'}
+                                  <button aria-label={isBn ? 'ইনভয়েস দেখুন' : 'View Invoice'}
                                     onClick={() => setSelectedInvoice(purchase)}
                                     className="p-1.5 rounded-lg bg-slate-100 hover:bg-[#ff5c01] hover:text-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all cursor-pointer"
-                                    title={isBn ? 'চালান দেখুন' : 'View Invoice'}
+                                    title={isBn ? 'ইনভয়েস দেখুন' : 'View Invoice'}
                                   >
                                     <ExternalLink className="w-3.5 h-3.5" />
                                   </button>
@@ -621,7 +621,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                       {isBn ? 'এখনো কোনো পরিশোধ লেখা হয়নি' : 'No payments recorded yet'}
                     </p>
                     <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                      {isBn ? 'এই বিক্রেতার সব ক্রয়ের অগ্রিম ও বাকি পরিশোধের লেনদেন এখানে লেখা হবে।' : 'All purchase down-payments and settlement transactions for this vendor will be logged here.'}
+                      {isBn ? 'এই বিক্রেতার সব পারচেজের অগ্রিম ও বাকি পরিশোধের লেনদেন এখানে লেখা হবে।' : 'All purchase down-payments and settlement transactions for this vendor will be logged here.'}
                     </p>
                     <button
                       onClick={() => onRecordPayment(supplier)}
@@ -638,10 +638,10 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                         <thead>
                           <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-bold">
                             <th className="py-3 px-4">{isBn ? 'তারিখ' : 'Date'}</th>
-                            <th className="py-3 px-4">{isBn ? 'ধরন' : 'Type'}</th>
+                            <th className="py-3 px-4">{isBn ? 'টাইপ' : 'Type'}</th>
                             <th className="py-3 px-4">{isBn ? 'তথ্যসূত্র' : 'Reference'}</th>
                             <th className="py-3 px-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
-                            <th className="py-3 px-4 text-right">{isBn ? 'পরিশোধিত পরিমাণ' : 'Amount Paid'}</th>
+                            <th className="py-3 px-4 text-right">{isBn ? 'পরিশোধিত অ্যামাউন্ট' : 'Amount Paid'}</th>
                             <th className="py-3 px-4">{isBn ? 'নোট' : 'Notes'}</th>
                             <th className="py-3 px-4">{isBn ? 'লিখেছেন' : 'Recorded By'}</th>
                           </tr>
@@ -658,7 +658,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                                     ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
                                     : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
                                 }`}>
-                                  {item.type === 'Due Settlement' ? (isBn ? 'বাকি পরিশোধ' : 'Due Settlement') : isBn ? 'ক্রয়ের প্রাথমিক পরিশোধ' : 'Initial Purchase Payment'}
+                                  {item.type === 'Due Settlement' ? (isBn ? 'বাকি পরিশোধ' : 'Due Settlement') : isBn ? 'পারচেজের প্রাথমিক পরিশোধ' : 'Initial Purchase Payment'}
                                 </span>
                               </td>
                               <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">
@@ -698,7 +698,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                       {isBn ? 'এখনো খাতায় কোনো লেনদেন নেই' : 'No ledger transactions yet'}
                     </p>
                     <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                      {isBn ? 'ক্রয় ও পরিশোধ হলে লেনদেনগুলো স্বয়ংক্রিয়ভাবে চলমান খাতা তৈরি করবে।' : 'Transactions will automatically build a debit/credit running ledger as purchases and payments occur.'}
+                      {isBn ? 'পারচেজ ও পরিশোধ হলে লেনদেনগুলো অটোমেটিকভাবে চলমান খাতা তৈরি করবে।' : 'Transactions will automatically build a debit/credit running ledger as purchases and payments occur.'}
                     </p>
                   </div>
                 ) : (
@@ -709,10 +709,10 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                           <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-bold">
                             <th className="py-3 px-4">{isBn ? 'তারিখ' : 'Date'}</th>
                             <th className="py-3 px-4">{isBn ? 'তথ্যসূত্র' : 'Reference'}</th>
-                            <th className="py-3 px-4">{isBn ? 'বিবরণ' : 'Description'}</th>
-                            <th className="py-3 px-4 text-right">{isBn ? 'খরচের দিকে (ক্রয় +)' : 'Debit (Purchase +)'}</th>
+                            <th className="py-3 px-4">{isBn ? 'ডিটেইলস' : 'Description'}</th>
+                            <th className="py-3 px-4 text-right">{isBn ? 'খরচের দিকে (পারচেজ +)' : 'Debit (Purchase +)'}</th>
                             <th className="py-3 px-4 text-right">{isBn ? 'জমার দিকে (পরিশোধিত -)' : 'Credit (Paid -)'}</th>
-                            <th className="py-3 px-4 text-right">{isBn ? 'বকেয়া বাকি' : 'Outstanding Balance'}</th>
+                            <th className="py-3 px-4 text-right">{isBn ? 'বাকি বাকি' : 'Outstanding Balance'}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-200">
@@ -764,7 +764,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
           {/* Footer */}
           <div className="p-4 px-6 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              {isBn ? 'সরবরাহকারীর পরিচিতি নম্বর' : 'Supplier ID'}: <span className="font-mono font-bold">{supplier.id}</span>
+              {isBn ? 'সাপ্লায়ারের পরিচিতি নম্বর' : 'Supplier ID'}: <span className="font-mono font-bold">{supplier.id}</span>
             </div>
             <div className="flex items-center gap-3">
               <button
@@ -780,7 +780,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                 className="px-5 py-2 text-xs font-bold bg-[#ff5c01] hover:bg-[#e05100] text-white rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
               >
                 <CreditCard className="w-3.5 h-3.5" />
-                <span>{isBn ? 'বকেয়া বাকি পরিশোধ করুন' : 'Pay Outstanding Due'}</span>
+                <span>{isBn ? 'বাকি বাকি পরিশোধ করুন' : 'Pay Outstanding Due'}</span>
               </button>
             </div>
           </div>

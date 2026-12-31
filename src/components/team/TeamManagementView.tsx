@@ -62,10 +62,10 @@ const PERMISSION_GROUPS: {
     descriptionsBn: {
       dashboard: 'স্টোরের মূল ড্যাশবোর্ড ও হিসাবের সারসংক্ষেপ দেখুন',
       quickSale: 'তাৎক্ষণিক কুইক সেল কাউন্টারে প্রবেশ করুন',
-      pos: 'কাস্টম ছাড় ও একাধিক পেমেন্টসহ পূর্ণ পিওএস কাউন্টার',
-      sales: 'বিক্রয় সম্পন্ন করুন ও ছাপানো রসিদ দিন',
-      salesHistory: 'আগের ইনভয়েস ও রসিদের লেনদেনের সংরক্ষণ দেখুন',
-      refund: 'সম্পন্ন বিক্রয়ে ফেরত ও অর্থ ফেরত দিন',
+      pos: 'কাস্টম ছাড় ও একাধিক পেমেন্টসহ পূর্ণ POS কাউন্টার',
+      sales: 'বিক্রি কমপ্লিট করুন ও ছাপানো রসিদ দিন',
+      salesHistory: 'আগের ইনভয়েস ও রসিদের লেনদেনের সেভ দেখুন',
+      refund: 'কমপ্লিট বিক্রিতে ফেরত ও অর্থ ফেরত দিন',
     },
     keys: ['dashboard', 'quickSale', 'pos', 'sales', 'salesHistory', 'refund'],
     descriptions: {
@@ -102,17 +102,17 @@ const PERMISSION_GROUPS: {
   },
   {
     name: 'Products & Inventory',
-    bnName: 'পণ্য ও মজুদ',
+    bnName: 'প্রোডাক্ট ও স্টক',
     descriptionsBn: {
-      products: 'পণ্য তালিকা, বারকোড ও দাম দেখুন',
-      createProduct: 'স্টোরের মজুদে নতুন পণ্য যোগ করুন',
-      editProduct: 'পণ্যের দাম, বারকোড ও বিবরণ হালনাগাদ করুন',
-      deleteProduct: 'পণ্য তালিকা থেকে স্থায়ীভাবে মুছুন',
-      categories: 'পণ্যের শ্রেণি ও ব্র্যান্ড তৈরি ও পরিচালনা করুন',
-      inventory: 'মজুদের পরিমাণ যাচাই ও পুনঃক্রয়ের সতর্কতা',
-      stockAdjustment: 'মজুদ সংশোধন, যোগ ও ক্ষতির হিসাব বাদ দিন',
-      purchases: 'সরবরাহকারীর ক্রয় আদেশ তৈরি ও মজুদ পূরণ করুন',
-      suppliers: 'বিক্রেতা তালিকা ও সরবরাহকারীর খতিয়ান পরিচালনা করুন',
+      products: 'প্রোডাক্ট লিস্ট, বারকোড ও দাম দেখুন',
+      createProduct: 'স্টোরের স্টকে নতুন প্রোডাক্ট যোগ করুন',
+      editProduct: 'প্রোডাক্টের দাম, বারকোড ও ডিটেইলস আপডেট করুন',
+      deleteProduct: 'প্রোডাক্ট লিস্ট থেকে স্থায়ীভাবে ডিলিট করুন',
+      categories: 'প্রোডাক্টের ক্যাটাগরি ও ব্র্যান্ড তৈরি ও ম্যানেজ করুন',
+      inventory: 'স্টকের অ্যামাউন্ট যাচাই ও পুনঃপারচেজের অ্যালার্ট',
+      stockAdjustment: 'স্টক সংশোধন, যোগ ও ক্ষতির হিসাব বাদ দিন',
+      purchases: 'সাপ্লায়ারের পারচেজ আদেশ তৈরি ও স্টক পূরণ করুন',
+      suppliers: 'বিক্রেতা লিস্ট ও সাপ্লায়ারের খতিয়ান ম্যানেজ করুন',
     },
     keys: ['products', 'createProduct', 'editProduct', 'deleteProduct', 'categories', 'inventory', 'stockAdjustment', 'purchases', 'suppliers'],
     descriptions: {
@@ -151,13 +151,13 @@ const PERMISSION_GROUPS: {
     name: 'Customers & Financials',
     bnName: 'কাস্টমার ও আর্থিক হিসাব',
     descriptionsBn: {
-      customers: 'কাস্টমার তালিকা ও লেনদেনের ইতিহাস',
-      customerDue: 'কাস্টমারের বকেয়া আদায় করুন ও পরিশোধের স্মরণ পাঠান',
+      customers: 'কাস্টমার লিস্ট ও লেনদেনের ইতিহাস',
+      customerDue: 'কাস্টমারের বাকি আদায় করুন ও পরিশোধের স্মরণ পাঠান',
       expenses: 'পরিচালন খরচ লিখুন (ভাড়া, বিদ্যুৎ, ইউটিলিটি)',
-      capitalInvestment: 'ব্যবসা মালিকের মূলধন বিনিয়োগ ও উত্তোলন অনুসরণ করুন',
-      profitLoss: 'তাৎক্ষণিক নিট লাভ, বিক্রিত পণ্যের ক্রয়মূল্য ও আয়ের বিশ্লেষণ দেখুন',
-      reports: 'বিস্তারিত বিক্রয় ও করের রিপোর্ট তৈরি ও রপ্তানি করুন',
-      payroll: 'কর্মচারী বেতন ব্যবস্থাপনা মডিউলে প্রবেশ করুন',
+      capitalInvestment: 'ব্যবসা মালিকের ক্যাপিটাল ইনভেস্টমেন্ট ও উত্তোলন অনুসরণ করুন',
+      profitLoss: 'তাৎক্ষণিক নিট লাভ, বিক্রিত প্রোডাক্টের কেনা দাম ও আয়ের অ্যানালাইসিস দেখুন',
+      reports: 'বিস্তারিত বিক্রি ও করের রিপোর্ট তৈরি ও রপ্তানি করুন',
+      payroll: 'এমপ্লয়ি বেতন ম্যানেজমেন্ট মডিউলে প্রবেশ করুন',
     },
     keys: ['customers', 'customerDue', 'expenses', 'capitalInvestment', 'profitLoss', 'reports', 'payroll'],
     descriptions: {
@@ -196,13 +196,13 @@ const PERMISSION_GROUPS: {
     name: 'Store Administration & Security',
     bnName: 'স্টোর প্রশাসন ও নিরাপত্তা',
     descriptionsBn: {
-      teamManagement: 'কর্মীদের আমন্ত্রণ জানান, ভূমিকা ও কাস্টম অনুমতি দিন',
+      teamManagement: 'স্টাফদের ইনভাইট জানান, রোল ও কাস্টম পারমিশন দিন',
       storeBranding: 'স্টোরের নাম, ইনভয়েস লোগো, শিরোনাম ও পাদটীকা বদলান',
-      settings: 'সার্বিক ব্যবসা সেটিংস, ব্যাকআপ, মুদ্রা ও ভাষা পরিচালনা করুন',
-      subscription: 'স্টোরের প্ল্যান পরিচালনা ও সাবস্ক্রিপশন আপগ্রেড করুন',
-      paymentSettings: 'bKash, Nagad, Rocket ও কিউআর পেমেন্ট সেটিংস সাজান',
-      auditLog: 'গুরুত্বপূর্ণ কাজের কার্যকলাপের ইতিহাস ও অডিট লগ দেখুন',
-      notifications: 'কম মজুদ, বকেয়া ও মেয়াদের তাৎক্ষণিক সতর্কতা পান',
+      settings: 'সার্বিক ব্যবসা সেটিংস, ব্যাকআপ, মুদ্রা ও ভাষা ম্যানেজ করুন',
+      subscription: 'স্টোরের প্ল্যান ম্যানেজমেন্ট ও সাবস্ক্রিপশন আপগ্রেড করুন',
+      paymentSettings: 'bKash, Nagad, Rocket ও QR পেমেন্ট সেটিংস সাজান',
+      auditLog: 'গুরুত্বপূর্ণ কাজের অ্যাক্টিভিটিের ইতিহাস ও অডিট লগ দেখুন',
+      notifications: 'কম স্টক, বাকি ও মেয়াদের তাৎক্ষণিক অ্যালার্ট পান',
     },
     keys: ['teamManagement', 'storeBranding', 'settings', 'subscription', 'paymentSettings', 'auditLog', 'notifications'],
     descriptions: {
@@ -258,15 +258,15 @@ export const TeamManagementView: React.FC = () => {
   const isBn = language === 'bn';
   const roleLabel = (role?: string) =>
     isBn
-      ? ({ Owner: 'মালিক', Manager: 'ম্যানেজার', Cashier: 'ক্যাশিয়ার', 'Inventory Manager': 'মজুদ ম্যানেজার', Accountant: 'হিসাবরক্ষক', 'Custom Role': 'কাস্টম ভূমিকা', Staff: 'কর্মী' } as Record<string, string>)[role || ''] || role || ''
+      ? ({ Owner: 'মালিক', Manager: 'ম্যানেজার', Cashier: 'ক্যাশিয়ার', 'Inventory Manager': 'স্টক ম্যানেজার', Accountant: 'অ্যাকাউন্ট্যান্ট', 'Custom Role': 'কাস্টম রোল', Staff: 'স্টাফ' } as Record<string, string>)[role || ''] || role || ''
       : role || '';
   const statusLabel = (status?: string) =>
     isBn
-      ? ({ Active: 'সক্রিয়', Invited: 'আমন্ত্রিত', Disabled: 'নিষ্ক্রিয়', pending: 'অপেক্ষমাণ', accepted: 'গৃহীত', expired: 'মেয়াদ শেষ', revoked: 'প্রত্যাহার করা', Pending: 'অপেক্ষমাণ', Approved: 'অনুমোদিত', approved: 'অনুমোদিত', Rejected: 'প্রত্যাখ্যাত', rejected: 'প্রত্যাখ্যাত' } as Record<string, string>)[status || ''] || status || ''
+      ? ({ Active: 'অ্যাক্টিভ', Invited: 'আমন্ত্রিত', Disabled: 'নিষ্ক্রিয়', pending: 'অপেক্ষমাণ', accepted: 'গৃহীত', expired: 'মেয়াদ শেষ', revoked: 'প্রত্যাহার করা', Pending: 'অপেক্ষমাণ', Approved: 'অ্যাপ্রুভড', approved: 'অ্যাপ্রুভড', Rejected: 'প্রত্যাখ্যাত', rejected: 'প্রত্যাখ্যাত' } as Record<string, string>)[status || ''] || status || ''
       : status || '';
   const permLabel = (key: string) =>
     isBn
-      ? ({ dashboard: 'ড্যাশবোর্ড', quickSale: 'দ্রুত বিক্রয়', pos: 'পিওএস', sales: 'বিক্রয়', salesHistory: 'বিক্রয় ইতিহাস', refund: 'ফেরত', products: 'পণ্য', createProduct: 'পণ্য তৈরি', editProduct: 'পণ্য সম্পাদনা', deleteProduct: 'পণ্য মোছা', categories: 'শ্রেণি', inventory: 'মজুদ', stockAdjustment: 'মজুদ সমন্বয়', purchases: 'ক্রয়', suppliers: 'সরবরাহকারী', customers: 'কাস্টমার', customerDue: 'কাস্টমার বকেয়া', expenses: 'খরচ', capitalInvestment: 'মূলধন বিনিয়োগ', profitLoss: 'লাভ-ক্ষতি', reports: 'রিপোর্ট', notifications: 'বিজ্ঞপ্তি', teamManagement: 'টিম ব্যবস্থাপনা', payroll: 'বেতন', storeBranding: 'স্টোর ব্র্যান্ডিং', settings: 'সেটিংস', subscription: 'সাবস্ক্রিপশন', paymentSettings: 'পেমেন্ট সেটিংস', auditLog: 'অডিট লগ' } as Record<string, string>)[key] || key
+      ? ({ dashboard: 'ড্যাশবোর্ড', quickSale: 'কুইক সেল', pos: 'POS', sales: 'বিক্রি', salesHistory: 'সেলস হিস্ট্রি', refund: 'ফেরত', products: 'প্রোডাক্ট', createProduct: 'প্রোডাক্ট তৈরি', editProduct: 'প্রোডাক্ট এডিট', deleteProduct: 'প্রোডাক্ট ডিলিট', categories: 'ক্যাটাগরি', inventory: 'স্টক', stockAdjustment: 'স্টক সমন্বয়', purchases: 'পারচেজ', suppliers: 'সাপ্লায়ার', customers: 'কাস্টমার', customerDue: 'কাস্টমার বাকি', expenses: 'খরচ', capitalInvestment: 'ক্যাপিটাল ইনভেস্টমেন্ট', profitLoss: 'প্রফিট-লস', reports: 'রিপোর্ট', notifications: 'নোটিফিকেশন', teamManagement: 'টিম ম্যানেজমেন্ট', payroll: 'বেতন', storeBranding: 'স্টোর ব্র্যান্ডিং', settings: 'সেটিংস', subscription: 'সাবস্ক্রিপশন', paymentSettings: 'পেমেন্ট সেটিংস', auditLog: 'অডিট লগ' } as Record<string, string>)[key] || key
       : key.replace(/([A-Z])/g, ' $1');
   // Server errors arrive in English; never show them raw in bn.
   const friendlyError = (raw: string | undefined, bnFallback: string, enFallback: string) =>
@@ -320,8 +320,8 @@ export const TeamManagementView: React.FC = () => {
 
   const handlePhotoPick = async (file: File | undefined) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) { setFormError(isBn ? 'কর্মীর ছবি অবশ্যই ছবির ফাইল হতে হবে।' : 'Staff photo must be an image file.'); return; }
-    if (file.size > 8 * 1024 * 1024) { setFormError(isBn ? 'কর্মীর ছবি অনেক বড় (সর্বোচ্চ ৮ মেগাবাইট)।' : 'Staff photo is too large (max 8 MB).'); return; }
+    if (!file.type.startsWith('image/')) { setFormError(isBn ? 'স্টাফর ছবি অবশ্যই ছবির ফাইল হতে হবে।' : 'Staff photo must be an image file.'); return; }
+    if (file.size > 8 * 1024 * 1024) { setFormError(isBn ? 'স্টাফর ছবি অনেক বড় (ম্যাক্সিমাম ৮ মেগাবাইট)।' : 'Staff photo is too large (max 8 MB).'); return; }
     setPhotoBusy(true);
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -331,7 +331,7 @@ export const TeamManagementView: React.FC = () => {
         r.readAsDataURL(file);
       });
       const compressed = await compressImage(dataUrl, { maxWidth: 256, maxHeight: 256, quality: 0.8 });
-      if (compressed.length > 120000) { setFormError(isBn ? 'সংকোচনের পরও কর্মীর ছবি অনেক বড়। ছোট ছবি চেষ্টা করুন।' : 'Staff photo is still too large after compression. Try a smaller image.'); return; }
+      if (compressed.length > 120000) { setFormError(isBn ? 'সংকোচনের পরও স্টাফর ছবি অনেক বড়। ছোট ছবি চেষ্টা করুন।' : 'Staff photo is still too large after compression. Try a smaller image.'); return; }
       setFormPhotoUrl(compressed);
     } catch {
       setFormError(isBn ? 'ছবিটি পড়া যায়নি। অন্য ছবি চেষ্টা করুন।' : 'Could not read that photo. Try another image.');
@@ -489,7 +489,7 @@ export const TeamManagementView: React.FC = () => {
     const cleanEmail = formEmail.trim().toLowerCase();
 
     if (!cleanName || !cleanEmail) {
-      setFormError(isBn ? 'কর্মীর নাম ও সঠিক ইমেইল ঠিকানা দিন।' : 'Please provide a staff name and a valid email address.');
+      setFormError(isBn ? 'স্টাফর নাম ও সঠিক ইমেইল ঠিকানা দিন।' : 'Please provide a staff name and a valid email address.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -497,17 +497,17 @@ export const TeamManagementView: React.FC = () => {
       return;
     }
     if (formRole === 'Owner') {
-      setFormError(isBn ? 'টিম সদস্যকে মালিকের ভূমিকা দেওয়া যাবে না। অন্য ভূমিকা বেছে নিন।' : 'The Owner role cannot be assigned to a team member. Choose another role.');
+      setFormError(isBn ? 'টিম মেম্বারকে মালিকের রোল দেওয়া যাবে না। অন্য রোল বেছে নিন।' : 'The Owner role cannot be assigned to a team member. Choose another role.');
       return;
     }
     if (!ownerId) {
-      setFormError(isBn ? 'টিম সদস্য পরিচালনা করতে লগইন করতে হবে।' : 'You must be signed in to manage team members.');
+      setFormError(isBn ? 'টিম মেম্বার ম্যানেজমেন্ট করতে লগইন করতে হবে।' : 'You must be signed in to manage team members.');
       return;
     }
     if (isSending) return;
     // Self / duplicate / existing checks (case-insensitive email identity).
     if (cleanEmail === (user?.email || '').trim().toLowerCase()) {
-      setFormError(isBn ? 'নিজেকে আমন্ত্রণ জানানো বা নিজের ইমেইল টিম সদস্যকে দেওয়া যাবে না।' : 'You cannot invite yourself or assign your own email to a team member.');
+      setFormError(isBn ? 'নিজেকে ইনভাইট জানানো বা নিজের ইমেইল টিম মেম্বারকে দেওয়া যাবে না।' : 'You cannot invite yourself or assign your own email to a team member.');
       return;
     }
     const duplicateMember = teamMembers.find(
@@ -516,7 +516,7 @@ export const TeamManagementView: React.FC = () => {
     if (duplicateMember) {
       setFormError(
         isBn
-          ? `${cleanEmail} ইতিমধ্যে টিম সদস্য (${statusLabel(duplicateMember.status)})। আবার আমন্ত্রণ না জানিয়ে সেই সদস্যকে সম্পাদনা করুন।`
+          ? `${cleanEmail} ইতিমধ্যে টিম মেম্বার (${statusLabel(duplicateMember.status)})। আবার ইনভাইট না জানিয়ে সেই মেম্বারকে এডিট করুন।`
           : `${cleanEmail} is already a team member (${duplicateMember.status}). Edit that member instead of inviting them again.`
       );
       return;
@@ -524,7 +524,7 @@ export const TeamManagementView: React.FC = () => {
     if (editingMember && cleanEmail !== editingMember.email.trim().toLowerCase()) {
       setFormError(
         isBn
-          ? 'টিম সদস্যের ইমেইল বদলানো যাবে না — এটাই তার লগইন পরিচয়। সদস্যকে মুছে নতুন ইমেইলে আমন্ত্রণ জানান।'
+          ? 'টিম মেম্বারের ইমেইল বদলানো যাবে না — এটাই তার লগইন পরিচয়। মেম্বারকে মুছে নতুন ইমেইলে ইনভাইট জানান।'
           : 'A team member\'s email cannot be changed — it is their sign-in identity. Remove the member and invite the new email instead.'
       );
       return;
@@ -539,10 +539,10 @@ export const TeamManagementView: React.FC = () => {
         setFormError(
           existingInvite.status === 'pending'
             ? isBn
-              ? `${cleanEmail}-এর ইতিমধ্যে অপেক্ষমাণ আমন্ত্রণ আছে। আমন্ত্রণ ট্যাব থেকে আবার পাঠান বা প্রত্যাহার করুন।`
+              ? `${cleanEmail}-এর ইতিমধ্যে অপেক্ষমাণ ইনভাইট আছে। ইনভাইট ট্যাব থেকে আবার পাঠান বা প্রত্যাহার করুন।`
               : `${cleanEmail} already has a pending invitation. Resend or revoke it from the Invitations tab.`
             : isBn
-              ? `${cleanEmail} ইতিমধ্যে এই স্টোরের আমন্ত্রণ গ্রহণ করেছেন।`
+              ? `${cleanEmail} ইতিমধ্যে এই স্টোরের ইনভাইট গ্রহণ করেছেন।`
               : `${cleanEmail} has already accepted an invitation to this store.`
         );
         return;
@@ -577,7 +577,7 @@ export const TeamManagementView: React.FC = () => {
             });
           }
         } catch (err: any) {
-          setFormError(friendlyError(err?.message, 'টিম সদস্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save the team member. Please try again.'));
+          setFormError(friendlyError(err?.message, 'টিম মেম্বার সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save the team member. Please try again.'));
           setIsSending(false);
           return;
         }
@@ -593,7 +593,7 @@ export const TeamManagementView: React.FC = () => {
             customPermissions: formPermissions,
           });
         } catch (err: any) {
-          setFormError(friendlyError(err?.message, 'টিম সদস্য সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save the team member. Please try again.'));
+          setFormError(friendlyError(err?.message, 'টিম মেম্বার সেভ করা যায়নি। আবার চেষ্টা করুন।', 'Could not save the team member. Please try again.'));
           setIsSending(false);
           return;
         }
@@ -633,7 +633,7 @@ export const TeamManagementView: React.FC = () => {
         listTeamMembers(ownerId),
       ]);
       if (freshMembers.some((m) => m.email.trim().toLowerCase() === cleanEmail)) {
-        setFormError(isBn ? `${cleanEmail} ইতিমধ্যে এই স্টোরের সক্রিয় টিম সদস্য।` : `${cleanEmail} is already an active team member of this store.`);
+        setFormError(isBn ? `${cleanEmail} ইতিমধ্যে এই স্টোরের অ্যাক্টিভ টিম মেম্বার।` : `${cleanEmail} is already an active team member of this store.`);
         setIsSending(false);
         return;
       }
@@ -646,10 +646,10 @@ export const TeamManagementView: React.FC = () => {
         setFormError(
           freshInvite.status === 'pending'
             ? isBn
-              ? `${cleanEmail}-এর ইতিমধ্যে অপেক্ষমাণ আমন্ত্রণ আছে। আমন্ত্রণ ট্যাব থেকে আবার পাঠান বা প্রত্যাহার করুন।`
+              ? `${cleanEmail}-এর ইতিমধ্যে অপেক্ষমাণ ইনভাইট আছে। ইনভাইট ট্যাব থেকে আবার পাঠান বা প্রত্যাহার করুন।`
               : `${cleanEmail} already has a pending invitation. Resend or revoke it from the Invitations tab.`
             : isBn
-              ? `${cleanEmail} ইতিমধ্যে এই স্টোরের আমন্ত্রণ গ্রহণ করেছেন।`
+              ? `${cleanEmail} ইতিমধ্যে এই স্টোরের ইনভাইট গ্রহণ করেছেন।`
               : `${cleanEmail} has already accepted an invitation to this store.`
         );
         setIsSending(false);
@@ -678,14 +678,14 @@ export const TeamManagementView: React.FC = () => {
       setFormSuccess(
         emailResult.sent
           ? isBn
-            ? `${cleanEmail}-এ আমন্ত্রণের ইমেইল পাঠানো হয়েছে — চাইলে নিচের লিংকটাও শেয়ার করতে পারেন।`
+            ? `${cleanEmail}-এ ইনভাইটের ইমেইল পাঠানো হয়েছে — চাইলে নিচের লিংকটাও শেয়ার করতে পারেন।`
             : `Invitation email sent to ${cleanEmail}.`
           : emailResult.reason === 'email_not_configured'
             ? isBn
-              ? `${cleanEmail}-এর জন্য আমন্ত্রণ তৈরি হয়েছে। ইমেইল পাঠানোর ব্যবস্থা এখনো সাজানো হয়নি, তাই নিচের লিংকটি তাদের সঙ্গে শেয়ার করুন।`
+              ? `${cleanEmail}-এর জন্য ইনভাইট তৈরি হয়েছে। ইমেইল পাঠানোর ব্যবস্থা এখনো সাজানো হয়নি, তাই নিচের লিংকটি তাদের সঙ্গে শেয়ার করুন।`
               : `Invitation created for ${cleanEmail}. Email sending is not configured yet, so share the link below with them.`
             : isBn
-              ? `${cleanEmail}-এর জন্য আমন্ত্রণ তৈরি হয়েছে, কিন্তু ইমেইল পাঠানো যায়নি। নিচের লিংকটি তাদের সঙ্গে শেয়ার করুন।`
+              ? `${cleanEmail}-এর জন্য ইনভাইট তৈরি হয়েছে, কিন্তু ইমেইল পাঠানো যায়নি। নিচের লিংকটি তাদের সঙ্গে শেয়ার করুন।`
               : `Invitation created for ${cleanEmail}, but the email could not be sent. Share the link below with them.`
       );
 
@@ -718,7 +718,7 @@ export const TeamManagementView: React.FC = () => {
         setActiveTab('invitations');
       }, 1200);
     } catch (err: any) {
-      setFormError(friendlyError(err.message, 'আমন্ত্রণ তৈরি করা যায়নি। আবার চেষ্টা করুন।', 'Could not create the invitation. Please try again.'));
+      setFormError(friendlyError(err.message, 'ইনভাইট তৈরি করা যায়নি। আবার চেষ্টা করুন।', 'Could not create the invitation. Please try again.'));
       setIsSending(false);
     }
   };
@@ -727,7 +727,7 @@ export const TeamManagementView: React.FC = () => {
   const handleResendInvite = async (invitationId: string, email: string, role?: string) => {
     const token = inviteTokens[invitationId];
     if (!token) {
-      setActionNotice({ type: 'error', message: isBn ? 'এই আমন্ত্রণের লিংক পাওয়া যায়নি। বরং নতুন আমন্ত্রণ তৈরি করুন।' : 'No invitation link found for this invitation. Create a new invitation instead.' });
+      setActionNotice({ type: 'error', message: isBn ? 'এই ইনভাইটের লিংক পাওয়া যায়নি। বরং নতুন ইনভাইট তৈরি করুন।' : 'No invitation link found for this invitation. Create a new invitation instead.' });
       return;
     }
     setResendingId(invitationId);
@@ -738,11 +738,11 @@ export const TeamManagementView: React.FC = () => {
         to: email,
         storeName: settings?.brandName || user?.brandName || (isBn ? 'YearInvo স্টোর' : 'YearInvo Store'),
         inviterName: user?.name || (isBn ? 'স্টোর মালিক' : 'Store Owner'),
-        role: role || (isBn ? 'টিম সদস্য' : 'Team Member'),
+        role: role || (isBn ? 'টিম মেম্বার' : 'Team Member'),
         token,
       });
       if (emailResult.sent) {
-        setActionNotice({ type: 'success', message: isBn ? `${email}-এ আমন্ত্রণের ইমেইল আবার পাঠানো হয়েছে।` : `Invitation email re-sent to ${email}.` });
+        setActionNotice({ type: 'success', message: isBn ? `${email}-এ ইনভাইটের ইমেইল আবার পাঠানো হয়েছে।` : `Invitation email re-sent to ${email}.` });
       } else {
         let copied = false;
         try { await navigator.clipboard.writeText(link); copied = true; } catch {}
@@ -750,10 +750,10 @@ export const TeamManagementView: React.FC = () => {
           type: 'success',
           message: emailResult.reason === 'email_not_configured'
             ? isBn
-              ? `ইমেইল পাঠানোর ব্যবস্থা এখনো সাজানো হয়নি। ${email}-এর আমন্ত্রণ লিংক ${copied ? 'কপি করা হয়েছে' : 'নিচে দেখানো হয়েছে'} — তাদের সঙ্গে শেয়ার করুন।`
+              ? `ইমেইল পাঠানোর ব্যবস্থা এখনো সাজানো হয়নি। ${email}-এর ইনভাইট লিংক ${copied ? 'কপি করা হয়েছে' : 'নিচে দেখানো হয়েছে'} — তাদের সঙ্গে শেয়ার করুন।`
               : `Email sending is not configured yet. Invitation link for ${email} ${copied ? 'copied' : 'is shown below'} — share it with them.`
             : isBn
-              ? `ইমেইল পাঠানো যায়নি। ${email}-এর আমন্ত্রণ লিংক ${copied ? 'কপি করা হয়েছে' : 'নিচে দেখানো হয়েছে'} — তাদের সঙ্গে শেয়ার করুন।`
+              ? `ইমেইল পাঠানো যায়নি। ${email}-এর ইনভাইট লিংক ${copied ? 'কপি করা হয়েছে' : 'নিচে দেখানো হয়েছে'} — তাদের সঙ্গে শেয়ার করুন।`
               : `Email could not be sent. Invitation link for ${email} ${copied ? 'copied' : 'is shown below'} — share it with them.`,
         });
       }
@@ -772,17 +772,17 @@ export const TeamManagementView: React.FC = () => {
     try {
       await navigator.clipboard.writeText(link);
       setCopiedLink(true);
-      setActionNotice({ type: 'success', message: isBn ? `${email}-এর আমন্ত্রণ লিংক ক্লিপবোর্ডে কপি করা হয়েছে।` : `Invitation link for ${email} copied to clipboard.` });
+      setActionNotice({ type: 'success', message: isBn ? `${email}-এর ইনভাইট লিংক ক্লিপবোর্ডে কপি করা হয়েছে।` : `Invitation link for ${email} copied to clipboard.` });
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      setActionNotice({ type: 'success', message: isBn ? `${email}-এর আমন্ত্রণ লিংক নিচে দেখানো হয়েছে — নিজে কপি করুন।` : `Invitation link for ${email} is shown below — copy it manually.` });
+      setActionNotice({ type: 'success', message: isBn ? `${email}-এর ইনভাইট লিংক নিচে দেখানো হয়েছে — নিজে কপি করুন।` : `Invitation link for ${email} is shown below — copy it manually.` });
     }
   };
 
   // Revoke invitation action
   const handleRevokeInvite = async (invitationId: string, name: string) => {
     if (!ownerId) return;
-    if (!confirm(isBn ? `আপনি কি নিশ্চিত যে "${name}"-এর আমন্ত্রণ প্রত্যাহার করতে চান? তারা আর এটি গ্রহণ করতে পারবেন না।` : `Are you sure you want to revoke the invitation for "${name}"? They will no longer be able to accept it.`)) {
+    if (!confirm(isBn ? `আপনি কি নিশ্চিত যে "${name}"-এর ইনভাইট প্রত্যাহার করতে চান? তারা আর এটি গ্রহণ করতে পারবেন না।` : `Are you sure you want to revoke the invitation for "${name}"? They will no longer be able to accept it.`)) {
       return;
     }
 
@@ -792,17 +792,17 @@ export const TeamManagementView: React.FC = () => {
     try {
       await revokeInvitation(invitationId);
 
-      setActionNotice({ type: 'success', message: isBn ? `${name}-এর আমন্ত্রণ প্রত্যাহার করা হয়েছে।` : `Invitation for ${name} has been revoked.` });
+      setActionNotice({ type: 'success', message: isBn ? `${name}-এর ইনভাইট প্রত্যাহার করা হয়েছে।` : `Invitation for ${name} has been revoked.` });
       await fetchInvitations();
     } catch (err: any) {
-      setActionNotice({ type: 'error', message: friendlyError(err.message, 'আমন্ত্রণ প্রত্যাহার করা যায়নি।', 'Failed to revoke invitation.') });
+      setActionNotice({ type: 'error', message: friendlyError(err.message, 'ইনভাইট প্রত্যাহার করা যায়নি।', 'Failed to revoke invitation.') });
     } finally {
       setRevokingId(null);
     }
   };
 
   const handleDeleteMember = async (id: string, name: string) => {
-    if (!confirm(isBn ? `আপনি কি নিশ্চিত যে টিম সদস্য "${name}"-কে মুছতে চান?` : `Are you sure you want to remove team member "${name}"?`)) return;
+    if (!confirm(isBn ? `আপনি কি নিশ্চিত যে টিম মেম্বার "${name}"-কে ডিলিট করতে চান?` : `Are you sure you want to remove team member "${name}"?`)) return;
     // Merged (Supabase-backed) members must be deleted from team_members too,
     // or the next sync would re-add them to this list.
     const rowId = supabaseRowId(id);
@@ -810,7 +810,7 @@ export const TeamManagementView: React.FC = () => {
       try {
         await removeTeamMember(rowId);
       } catch (err: any) {
-        setActionNotice({ type: 'error', message: friendlyError(err.message, 'টিম সদস্যকে মোছা যায়নি। আবার চেষ্টা করুন।', 'Could not remove the team member. Please try again.') });
+        setActionNotice({ type: 'error', message: friendlyError(err.message, 'টিম মেম্বারকে ডিলিট যায়নি। আবার চেষ্টা করুন।', 'Could not remove the team member. Please try again.') });
         return;
       }
     }
@@ -824,7 +824,7 @@ export const TeamManagementView: React.FC = () => {
     if (member.status === 'Invited') {
       setActionNotice({
         type: 'error',
-        message: isBn ? `${member.name} এখনো আমন্ত্রণ গ্রহণ করেননি, তাই তাকে সক্রিয় করা যাবে না। আমন্ত্রণ লিংক গ্রহণ করলেই তিনি স্বয়ংক্রিয়ভাবে সক্রিয় হবেন।` : `${member.name} has not accepted the invitation yet, so they cannot be activated. They become Active automatically when they accept the invite link.`,
+        message: isBn ? `${member.name} এখনো ইনভাইট গ্রহণ করেননি, তাই তাকে অ্যাক্টিভ করা যাবে না। ইনভাইট লিংক গ্রহণ করলেই তিনি অটোমেটিকভাবে অ্যাক্টিভ হবেন।` : `${member.name} has not accepted the invitation yet, so they cannot be activated. They become Active automatically when they accept the invite link.`,
       });
       return;
     }
@@ -836,7 +836,7 @@ export const TeamManagementView: React.FC = () => {
       try {
         await updateTeamMemberStatus(rowId, nextStatus === 'Active' ? 'active' : 'disabled');
       } catch (err: any) {
-        setActionNotice({ type: 'error', message: friendlyError(err.message, 'টিম সদস্য হালনাগাদ করা যায়নি। আবার চেষ্টা করুন।', 'Could not update the team member. Please try again.') });
+        setActionNotice({ type: 'error', message: friendlyError(err.message, 'টিম মেম্বার আপডেট করা যায়নি। আবার চেষ্টা করুন।', 'Could not update the team member. Please try again.') });
         return;
       }
     }
@@ -893,7 +893,7 @@ export const TeamManagementView: React.FC = () => {
       else {
         const generic = !cname || ['staff','cashier','store owner','admin owner'].includes(cname.toLowerCase());
         const label = generic ? (isBn ? 'মালিক / অন্যান্য' : 'Owner / Other') : cname;
-        if (!extra.has(label)) extra.set(label, blank(label, generic ? (isBn ? 'নাম মেলেনি এমন বিক্রি' : 'Sales with no matching name') : isBn ? 'টিম তালিকায় নেই' : 'Not in team list'));
+        if (!extra.has(label)) extra.set(label, blank(label, generic ? (isBn ? 'নাম মেলেনি এমন বিক্রি' : 'Sales with no matching name') : isBn ? 'টিম লিস্টয় নেই' : 'Not in team list'));
         row = extra.get(label)!;
       }
       row.allAmt += amt; row.allCnt += 1;
@@ -911,15 +911,15 @@ export const TeamManagementView: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5c01] bg-[#ff5c01]/10 px-2.5 py-0.5 rounded-full border border-[#ff5c01]/20">
-                {isBn ? 'কর্মীবাহিনী ও প্রবেশ নিয়ন্ত্রণ' : 'Workforce & Access Control'}
+                {isBn ? 'স্টাফবাহিনী ও প্রবেশ কন্ট্রোল' : 'Workforce & Access Control'}
               </span>
             </div>
             <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
               <Users className="w-6 h-6 text-[#ff5c01]" />
-              <span>{isBn ? 'টিম ব্যবস্থাপনা' : 'Team Management'}</span>
+              <span>{isBn ? 'টিম ম্যানেজমেন্ট' : 'Team Management'}</span>
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
-              {isBn ? 'ক্যাশিয়ার, ম্যানেজার ও কর্মীদের আমন্ত্রণ জানান — আমন্ত্রণের ইমেইল স্বয়ংক্রিয়ভাবে পাঠানো হয়, আর একবার ব্যবহারের লিংকটি নিজেও শেয়ার করতে পারেন।' : 'Invite cashiers, managers, and staff — an invitation email is sent automatically, and you can also share the single-use link yourself.'}
+              {isBn ? 'ক্যাশিয়ার, ম্যানেজার ও স্টাফদের ইনভাইট জানান — ইনভাইটের ইমেইল অটোমেটিকভাবে পাঠানো হয়, আর একবার ব্যবহারের লিংকটি নিজেও শেয়ার করতে পারেন।' : 'Invite cashiers, managers, and staff — an invitation email is sent automatically, and you can also share the single-use link yourself.'}
             </p>
           </div>
 
@@ -928,7 +928,7 @@ export const TeamManagementView: React.FC = () => {
             className="px-4 py-2.5 bg-gradient-to-r from-[#ff5c01] to-amber-500 hover:from-[#e05100] hover:to-amber-600 text-white text-xs font-bold rounded-xl shadow-md shadow-[#ff5c01]/20 transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
           >
             <UserPlus className="w-4 h-4" />
-            <span>{isBn ? 'টিম সদস্যকে আমন্ত্রণ জানান' : 'Invite Team Member'}</span>
+            <span>{isBn ? 'টিম মেম্বারকে ইনভাইট জানান' : 'Invite Team Member'}</span>
           </button>
         </div>
 
@@ -961,7 +961,7 @@ export const TeamManagementView: React.FC = () => {
         {/* Invitation Link Banner — shown after creating / re-copying a link */}
         {lastInviteLink && (
           <div className="mt-4 p-3 rounded-xl border bg-sky-500/10 border-sky-500/30 text-sky-300 text-xs">
-            <p className="font-bold text-sky-200">{isBn ? `${lastInviteLink.email}-এর আমন্ত্রণ লিংক (৭ দিন বৈধ)` : `Invitation link for ${lastInviteLink.email} (valid 7 days)`}</p>
+            <p className="font-bold text-sky-200">{isBn ? `${lastInviteLink.email}-এর ইনভাইট লিংক (৭ দিন বৈধ)` : `Invitation link for ${lastInviteLink.email} (valid 7 days)`}</p>
             <div className="flex items-center gap-2 mt-1.5">
               <span className="flex-1 min-w-0 font-mono break-all">{lastInviteLink.link}</span>
               <button
@@ -985,26 +985,26 @@ export const TeamManagementView: React.FC = () => {
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-[11px] text-sky-300/70 mt-1">{isBn ? 'এই লিংকটি কর্মীর সঙ্গে নিজেও শেয়ার করতে পারেন।' : 'You can also share this link with the staff member yourself.'}</p>
+            <p className="text-[11px] text-sky-300/70 mt-1">{isBn ? 'এই লিংকটি স্টাফর সঙ্গে নিজেও শেয়ার করতে পারেন।' : 'You can also share this link with the staff member yourself.'}</p>
           </div>
         )}
 
         {/* Quick Metric Badges */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-200/80 dark:border-slate-800/80">
           <div className="glass-panel rounded-2xl p-3.5">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{isBn ? 'সক্রিয় কর্মী' : 'Active Staff'}</p>
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{isBn ? 'অ্যাক্টিভ স্টাফ' : 'Active Staff'}</p>
             <p className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">{activeCount}</p>
           </div>
           <div className="glass-panel rounded-2xl p-3.5">
-            <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">{isBn ? 'অপেক্ষমাণ আমন্ত্রণ' : 'Pending Invites'}</p>
+            <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">{isBn ? 'অপেক্ষমাণ ইনভাইট' : 'Pending Invites'}</p>
             <p className="text-xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">{pendingInvitesCount}</p>
           </div>
           <div className="glass-panel rounded-2xl p-3.5">
-            <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">{isBn ? 'গৃহীত আমন্ত্রণ' : 'Accepted Invites'}</p>
+            <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">{isBn ? 'গৃহীত ইনভাইট' : 'Accepted Invites'}</p>
             <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{acceptedInvitesCount}</p>
           </div>
           <div className="glass-panel rounded-2xl p-3.5">
-            <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{isBn ? 'নিষ্ক্রিয় কর্মী' : 'Disabled Staff'}</p>
+            <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">{isBn ? 'নিষ্ক্রিয় স্টাফ' : 'Disabled Staff'}</p>
             <p className="text-xl font-bold text-rose-600 dark:text-rose-400 mt-0.5">{disabledCount}</p>
           </div>
         </div>
@@ -1015,7 +1015,7 @@ export const TeamManagementView: React.FC = () => {
         <h2 className="text-base font-black text-slate-900 dark:text-white">{isBn ? 'কে কত বিক্রি করেছে' : 'Sales by Team Member'}</h2>
         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{isBn ? 'প্রতিটি ইনভয়েসে বিক্রেতার নাম অনুযায়ী হিসাব — আজ, এই মাস ও মোট।' : 'Totals by seller name on each invoice — today, this month and all time.'}</p>
         <div className="mt-4 space-y-2">
-          {memberSales.length === 0 && <p className="text-xs text-slate-400">{isBn ? 'এখনো কোনো টিম সদস্য নেই।' : 'No team members yet.'}</p>}
+          {memberSales.length === 0 && <p className="text-xs text-slate-400">{isBn ? 'এখনো কোনো টিম মেম্বার নেই।' : 'No team members yet.'}</p>}
           {memberSales.map((r) => (
             <div key={r.label + r.sub} className="glass-panel rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="min-w-0 sm:w-56 shrink-0">
@@ -1046,7 +1046,7 @@ export const TeamManagementView: React.FC = () => {
           }`}
         >
           <Users className="w-4 h-4" />
-          <span>{isBn ? 'সক্রিয় কর্মী সদস্য' : 'Active Staff Members'} ({teamMembers.length})</span>
+          <span>{isBn ? 'অ্যাক্টিভ স্টাফ মেম্বার' : 'Active Staff Members'} ({teamMembers.length})</span>
         </button>
 
         <button
@@ -1061,7 +1061,7 @@ export const TeamManagementView: React.FC = () => {
           }`}
         >
           <Mail className="w-4 h-4" />
-          <span>{isBn ? 'আমন্ত্রণ' : 'Invitations'} ({invitations.length})</span>
+          <span>{isBn ? 'ইনভাইট' : 'Invitations'} ({invitations.length})</span>
           {pendingInvitesCount > 0 && (
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
           )}
@@ -1076,7 +1076,7 @@ export const TeamManagementView: React.FC = () => {
           }`}
         >
           <Smartphone className="w-4 h-4" />
-          <span>{isBn ? 'ডিভাইস অনুমোদন' : 'Device Authorization'} ({devices?.length || 0})</span>
+          <span>{isBn ? 'ডিভাইস অ্যাপ্রুভাল' : 'Device Authorization'} ({devices?.length || 0})</span>
           {(devices || []).some((d: any) => String(d.status).toLowerCase() === 'pending') && (
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
           )}
@@ -1102,7 +1102,7 @@ export const TeamManagementView: React.FC = () => {
             onChange={(e) => setRoleFilter(e.target.value)}
             className="bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-800 dark:text-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-[#ff5c01] cursor-pointer"
           >
-            <option value="all">{isBn ? 'সব ভূমিকা' : 'All Roles'}</option>
+            <option value="all">{isBn ? 'সব রোল' : 'All Roles'}</option>
             <option value="Owner">{roleLabel('Owner')}</option>
             <option value="Manager">{roleLabel('Manager')}</option>
             <option value="Cashier">{roleLabel('Cashier')}</option>
@@ -1225,7 +1225,7 @@ export const TeamManagementView: React.FC = () => {
                             )}
                             {member.customPermissions?.pos && (
                               <span className="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 font-semibold">
-                                {isBn ? 'পিওএস কাউন্টার' : 'POS Counter'}
+                                {isBn ? 'POS কাউন্টার' : 'POS Counter'}
                               </span>
                             )}
                             {member.customPermissions?.expenses && (
@@ -1264,7 +1264,7 @@ export const TeamManagementView: React.FC = () => {
                         ) : (
                           <>
                             <UserCheck className="w-3.5 h-3.5" />
-                            <span>{isBn ? 'সক্রিয় করুন' : 'Activate'}</span>
+                            <span>{isBn ? 'অ্যাক্টিভ করুন' : 'Activate'}</span>
                           </>
                         )}
                       </button>
@@ -1274,7 +1274,7 @@ export const TeamManagementView: React.FC = () => {
                           type="button"
                           onClick={() => openEditModal(member)}
                           className="p-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-                          aria-label={isBn ? 'অনুমতি সম্পাদনা করুন' : 'Edit Permissions'} title={isBn ? 'অনুমতি সম্পাদনা করুন' : 'Edit Permissions'}
+                          aria-label={isBn ? 'পারমিশন এডিট করুন' : 'Edit Permissions'} title={isBn ? 'পারমিশন এডিট করুন' : 'Edit Permissions'}
                         >
                           <Edit2 className="w-4 h-4" />
                         </button>
@@ -1282,7 +1282,7 @@ export const TeamManagementView: React.FC = () => {
                           type="button"
                           onClick={() => handleDeleteMember(member.id, member.name)}
                           className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-xl transition-colors cursor-pointer"
-                          aria-label={isBn ? 'সদস্য মুছুন' : 'Delete Member'} title={isBn ? 'সদস্য মুছুন' : 'Delete Member'}
+                          aria-label={isBn ? 'মেম্বার ডিলিট করুন' : 'Delete Member'} title={isBn ? 'মেম্বার ডিলিট করুন' : 'Delete Member'}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -1297,9 +1297,9 @@ export const TeamManagementView: React.FC = () => {
           {filteredMembers.length === 0 && (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
               <Users className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-white">{isBn ? 'কোনো টিম সদস্য পাওয়া যায়নি' : 'No Team Members Found'}</h3>
+              <h3 className="text-base font-bold text-white">{isBn ? 'কোনো টিম মেম্বার পাওয়া যায়নি' : 'No Team Members Found'}</h3>
               <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                {isBn ? 'খোঁজার শর্ত বদলে দেখুন অথবা আমন্ত্রণ লিংক তৈরি করতে "টিম সদস্যকে আমন্ত্রণ জানান" চাপুন।' : 'Try adjusting your search criteria or click "Invite Team Member" to create an invitation link.'}
+                {isBn ? 'খোঁজার শর্ত বদলে দেখুন অথবা ইনভাইট লিংক তৈরি করতে "টিম মেম্বারকে ইনভাইট জানান" চাপুন।' : 'Try adjusting your search criteria or click "Invite Team Member" to create an invitation link.'}
               </p>
             </div>
           )}
@@ -1311,15 +1311,15 @@ export const TeamManagementView: React.FC = () => {
         <div className="space-y-3">
           <div className="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {isBn ? 'ক্যাশিয়ার বা কর্মী পিওএস ও কুইক সেল ব্যবহার করতে হলে তাদের ডিভাইস এখানে অনুমোদন করতে হবে। কর্মী অনুরোধ পাঠালে এখানে অপেক্ষমাণ দেখাবে।' : 'Cashier/staff devices must be approved here before they can use POS and Quick Sale. Staff requests appear here as Pending.'}
+              {isBn ? 'ক্যাশিয়ার বা স্টাফ POS ও কুইক সেল ব্যবহার করতে হলে তাদের ডিভাইস এখানে অ্যাপ্রুভাল করতে হবে। স্টাফ অনুরোধ পাঠালে এখানে অপেক্ষমাণ দেখাবে।' : 'Cashier/staff devices must be approved here before they can use POS and Quick Sale. Staff requests appear here as Pending.'}
             </p>
             <button onClick={() => void refreshDevices?.()} className="shrink-0 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer flex items-center gap-1.5">
-              <RotateCw className="w-3.5 h-3.5" /> {isBn ? 'হালনাগাদ করুন' : 'Refresh'}
+              <RotateCw className="w-3.5 h-3.5" /> {isBn ? 'আপডেট করুন' : 'Refresh'}
             </button>
           </div>
           {(!devices || devices.length === 0) ? (
             <div className="glass-card rounded-2xl p-8 text-center text-xs text-slate-400">
-              {isBn ? 'এখনো কোনো ডিভাইস অনুরোধ আসেনি। ক্যাশিয়ার পিওএস বা কুইক সেল খুলে ডিভাইস অনুমোদনের অনুরোধ চাপলে এখানে আসবে।' : 'No device requests yet. When a cashier opens POS/Quick Sale and taps Request Device Authorization, it will appear here.'}
+              {isBn ? 'এখনো কোনো ডিভাইস অনুরোধ আসেনি। ক্যাশিয়ার POS বা কুইক সেল খুলে ডিভাইস অ্যাপ্রুভালের অনুরোধ চাপলে এখানে আসবে।' : 'No device requests yet. When a cashier opens POS/Quick Sale and taps Request Device Authorization, it will appear here.'}
             </div>
           ) : devices.map((d: any) => {
             const st = String(d.status || 'Pending');
@@ -1334,12 +1334,12 @@ export const TeamManagementView: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {!isApproved && (
-                    <button onClick={() => void approveDevice(d.deviceId || d.id)} className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">{isBn ? 'অনুমোদন করুন' : 'Approve'}</button>
+                    <button onClick={() => void approveDevice(d.deviceId || d.id)} className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">{isBn ? 'অ্যাপ্রুভাল করুন' : 'Approve'}</button>
                   )}
                   {isApproved && (
                     <button onClick={() => void revokeDevice(d.deviceId || d.id)} className="px-3.5 py-2 rounded-xl bg-rose-600/10 border border-rose-500/30 text-rose-500 text-xs font-black cursor-pointer">{isBn ? 'প্রত্যাহার করুন' : 'Revoke'}</button>
                   )}
-                  <button onClick={() => void deleteDevice(d.deviceId || d.id)} className="p-2 rounded-xl text-slate-400 hover:text-rose-500 cursor-pointer" title={isBn ? 'ডিভাইস রেকর্ড মুছুন' : 'Delete device record'}><Trash2 className="w-4 h-4" /></button>
+                  <button onClick={() => void deleteDevice(d.deviceId || d.id)} className="p-2 rounded-xl text-slate-400 hover:text-rose-500 cursor-pointer" title={isBn ? 'ডিভাইস রেকর্ড ডিলিট করুন' : 'Delete device record'}><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
             );
@@ -1354,7 +1354,7 @@ export const TeamManagementView: React.FC = () => {
             <div className="p-4 border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#ff5c01]" />
-                <h3 className="text-sm font-bold text-white">{isBn ? 'আমন্ত্রণ' : 'Invitations'}</h3>
+                <h3 className="text-sm font-bold text-white">{isBn ? 'ইনভাইট' : 'Invitations'}</h3>
               </div>
               <button
                 onClick={fetchInvitations}
@@ -1362,7 +1362,7 @@ export const TeamManagementView: React.FC = () => {
                 className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1.5 py-1 px-2.5 rounded-lg hover:bg-slate-800 transition-colors"
               >
                 <RotateCw className={`w-3.5 h-3.5 ${loadingInvitations ? 'animate-spin' : ''}`} />
-                <span>{isBn ? 'হালনাগাদ করুন' : 'Refresh'}</span>
+                <span>{isBn ? 'আপডেট করুন' : 'Refresh'}</span>
               </button>
             </div>
 
@@ -1370,9 +1370,9 @@ export const TeamManagementView: React.FC = () => {
               <table className="w-full text-left text-xs text-slate-300">
                 <thead className="bg-slate-850 text-slate-400 uppercase text-[10px] font-bold border-b border-slate-800">
                   <tr>
-                    <th className="py-3 px-4">{isBn ? 'আমন্ত্রিত সদস্য' : 'Invited Member'}</th>
+                    <th className="py-3 px-4">{isBn ? 'আমন্ত্রিত মেম্বার' : 'Invited Member'}</th>
                     <th className="py-3 px-4">{isBn ? 'ইমেইল' : 'Email'}</th>
-                    <th className="py-3 px-4">{isBn ? 'ভূমিকা' : 'Role'}</th>
+                    <th className="py-3 px-4">{isBn ? 'রোল' : 'Role'}</th>
                     <th className="py-3 px-4">{isBn ? 'অবস্থা' : 'Status'}</th>
                     <th className="py-3 px-4">{isBn ? 'পাঠানোর তারিখ' : 'Sent Date'}</th>
                     <th className="py-3 px-4">{isBn ? 'মেয়াদ শেষ' : 'Expires'}</th>
@@ -1438,7 +1438,7 @@ export const TeamManagementView: React.FC = () => {
                                 onClick={() => handleResendInvite(inv.id, inv.invitedEmail, inv.role)}
                                 disabled={resendingId === inv.id}
                                 className="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                aria-label={isBn ? 'আমন্ত্রণের ইমেইল আবার পাঠান' : 'Resend the invitation email'} title={isBn ? 'আমন্ত্রণের ইমেইল আবার পাঠান' : 'Resend the invitation email'}
+                                aria-label={isBn ? 'ইনভাইটের ইমেইল আবার পাঠান' : 'Resend the invitation email'} title={isBn ? 'ইনভাইটের ইমেইল আবার পাঠান' : 'Resend the invitation email'}
                               >
                                 {resendingId === inv.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -1453,7 +1453,7 @@ export const TeamManagementView: React.FC = () => {
                               <button
                                 onClick={() => handleCopyInviteLink(inv.id, inv.invitedEmail)}
                                 className="px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer"
-                                aria-label={isBn ? 'নিজে শেয়ার করতে আমন্ত্রণ লিংক কপি করুন' : 'Copy the invitation link to share it yourself'} title={isBn ? 'নিজে শেয়ার করতে আমন্ত্রণ লিংক কপি করুন' : 'Copy the invitation link to share it yourself'}
+                                aria-label={isBn ? 'নিজে শেয়ার করতে ইনভাইট লিংক কপি করুন' : 'Copy the invitation link to share it yourself'} title={isBn ? 'নিজে শেয়ার করতে ইনভাইট লিংক কপি করুন' : 'Copy the invitation link to share it yourself'}
                               >
                                 <span>{isBn ? 'লিংক কপি করুন' : 'Copy Link'}</span>
                               </button>
@@ -1464,7 +1464,7 @@ export const TeamManagementView: React.FC = () => {
                                 onClick={() => handleRevokeInvite(inv.id, inv.name)}
                                 disabled={revokingId === inv.id}
                                 className="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50"
-                                aria-label={isBn ? 'আমন্ত্রণ প্রত্যাহার করুন' : 'Revoke invitation'} title={isBn ? 'আমন্ত্রণ প্রত্যাহার করুন' : 'Revoke invitation'}
+                                aria-label={isBn ? 'ইনভাইট প্রত্যাহার করুন' : 'Revoke invitation'} title={isBn ? 'ইনভাইট প্রত্যাহার করুন' : 'Revoke invitation'}
                               >
                                 {revokingId === inv.id ? (
                                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -1486,9 +1486,9 @@ export const TeamManagementView: React.FC = () => {
             {filteredInvitations.length === 0 && (
               <div className="p-10 text-center text-slate-500">
                 <Inbox className="w-10 h-10 mx-auto mb-2 text-slate-600" />
-                <p className="text-xs font-semibold text-slate-400">{isBn ? 'কোনো আমন্ত্রণ পাওয়া যায়নি।' : 'No invitations found.'}</p>
+                <p className="text-xs font-semibold text-slate-400">{isBn ? 'কোনো ইনভাইট পাওয়া যায়নি।' : 'No invitations found.'}</p>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  {isBn ? 'নতুন কর্মীর জন্য আমন্ত্রণ লিংক তৈরি করতে "টিম সদস্যকে আমন্ত্রণ জানান" চাপুন।' : 'Click "Invite Team Member" to create an invitation link for a new staff member.'}
+                  {isBn ? 'নতুন স্টাফর জন্য ইনভাইট লিংক তৈরি করতে "টিম মেম্বারকে ইনভাইট জানান" চাপুন।' : 'Click "Invite Team Member" to create an invitation link for a new staff member.'}
                 </p>
               </div>
             )}
@@ -1507,22 +1507,22 @@ export const TeamManagementView: React.FC = () => {
                   {editingMember ? (
                     <>
                       <Key className="w-5 h-5 text-[#ff5c01]" />
-                      <span>{isBn ? 'কর্মীর অনুমতি সম্পাদনা করুন' : 'Edit Staff Permissions'}</span>
+                      <span>{isBn ? 'স্টাফর পারমিশন এডিট করুন' : 'Edit Staff Permissions'}</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-5 h-5 text-[#ff5c01]" />
-                      <span>{isBn ? 'নতুন টিম সদস্যকে আমন্ত্রণ জানান' : 'Invite New Team Member'}</span>
+                      <span>{isBn ? 'নতুন টিম মেম্বারকে ইনভাইট জানান' : 'Invite New Team Member'}</span>
                     </>
                   )}
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {editingMember
                     ? isBn
-                      ? 'এই কর্মীর কাস্টম অনুমতি হালনাগাদ করুন।'
+                      ? 'এই স্টাফর কাস্টম পারমিশন আপডেট করুন।'
                       : 'Update custom permission flags for this staff member.'
                     : isBn
-                      ? 'আমন্ত্রণের ইমেইল পাঠানো হবে, আর নিজে শেয়ার করার জন্য একবার ব্যবহারের লিংকও তৈরি হবে।'
+                      ? 'ইনভাইটের ইমেইল পাঠানো হবে, আর নিজে শেয়ার করার জন্য একবার ব্যবহারের লিংকও তৈরি হবে।'
                       : 'An invitation email will be sent, and a single-use link will also be created so you can share it yourself.'}
                 </p>
               </div>
@@ -1552,7 +1552,7 @@ export const TeamManagementView: React.FC = () => {
 
             {formSuccess && lastInviteLink && (
               <div className="mx-6 mt-3 p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-300 text-xs">
-                <p className="font-bold text-sky-200">{isBn ? 'আমন্ত্রণ লিংক (৭ দিন বৈধ) — কপি করে শেয়ার করুন:' : 'Invitation link (valid 7 days) — copy and share it:'}</p>
+                <p className="font-bold text-sky-200">{isBn ? 'ইনভাইট লিংক (৭ দিন বৈধ) — কপি করে শেয়ার করুন:' : 'Invitation link (valid 7 days) — copy and share it:'}</p>
                 <div className="flex items-center gap-2 mt-1.5">
                   <span className="flex-1 min-w-0 font-mono break-all">{lastInviteLink.link}</span>
                   <button
@@ -1600,7 +1600,7 @@ export const TeamManagementView: React.FC = () => {
                       value={formEmail}
                       onChange={(e) => setFormEmail(e.target.value)}
                       disabled={Boolean(editingMember)}
-                      title={editingMember ? (isBn ? 'ইমেইল সদস্যের লগইন পরিচয়, বদলানো যাবে না' : 'Email is the member sign-in identity and cannot be changed') : undefined}
+                      title={editingMember ? (isBn ? 'ইমেইল মেম্বারের লগইন পরিচয়, বদলানো যাবে না' : 'Email is the member sign-in identity and cannot be changed') : undefined}
                       placeholder="staff@store.com"
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01]"
                     />
@@ -1608,11 +1608,11 @@ export const TeamManagementView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      {isBn ? 'কর্মীর ছবি (ঐচ্ছিক)' : 'Staff Photo (Optional)'}
+                      {isBn ? 'স্টাফর ছবি (ঐচ্ছিক)' : 'Staff Photo (Optional)'}
                     </label>
                     <div className="flex items-center gap-3">
                       <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center text-slate-400 shrink-0">
-                        {formPhotoUrl ? <img src={formPhotoUrl} alt={isBn ? 'কর্মী' : 'Staff'} className="w-full h-full object-cover" /> : <Camera className="w-5 h-5" />}
+                        {formPhotoUrl ? <img src={formPhotoUrl} alt={isBn ? 'স্টাফ' : 'Staff'} className="w-full h-full object-cover" /> : <Camera className="w-5 h-5" />}
                       </div>
                       <label className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs font-bold text-white cursor-pointer hover:border-[#ff5c01]">
                         {photoBusy ? (isBn ? 'প্রক্রিয়া হচ্ছে...' : 'Processing...') : formPhotoUrl ? (isBn ? 'ছবি বদলান' : 'Change Photo') : isBn ? 'ছবি আপলোড করুন' : 'Upload Photo'}
@@ -1620,7 +1620,7 @@ export const TeamManagementView: React.FC = () => {
                           onChange={(e) => { void handlePhotoPick(e.target.files?.[0]); e.target.value = ''; }} />
                       </label>
                       {formPhotoUrl && (
-                        <button type="button" onClick={() => setFormPhotoUrl('')} className="text-xs font-bold text-rose-400 cursor-pointer">{isBn ? 'মুছুন' : 'Remove'}</button>
+                        <button type="button" onClick={() => setFormPhotoUrl('')} className="text-xs font-bold text-rose-400 cursor-pointer">{isBn ? 'ডিলিট করুন' : 'Remove'}</button>
                       )}
                     </div>
                   </div>
@@ -1640,7 +1640,7 @@ export const TeamManagementView: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      {isBn ? 'নির্ধারিত ভূমিকা *' : 'Assigned Role *'}
+                      {isBn ? 'নির্ধারিত রোল *' : 'Assigned Role *'}
                     </label>
                     <select
                       value={formRole}
@@ -1648,10 +1648,10 @@ export const TeamManagementView: React.FC = () => {
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#ff5c01] cursor-pointer"
                     >
                       <option value="Cashier">{isBn ? 'ক্যাশিয়ার (পয়েন্ট অব সেল, রসিদ ও কুইক সেল)' : 'Cashier (Point of Sale, Receipts & Quick Sale)'}</option>
-                      <option value="Manager">{isBn ? 'ম্যানেজার (পরিচালনা, মজুদ ও কাস্টমার)' : 'Manager (Operations, Stock & Customers)'}</option>
-                      <option value="Inventory Manager">{isBn ? 'মজুদ ম্যানেজার (মজুদ, পণ্য ও সরবরাহকারী)' : 'Inventory Manager (Stock, Products & Suppliers)'}</option>
-                      <option value="Accountant">{isBn ? 'হিসাবরক্ষক (বিক্রয় রিপোর্ট, খরচ ও বেতন)' : 'Accountant (Sales Reports, Expenses & Payroll)'}</option>
-                      <option value="Custom Role">{isBn ? 'কাস্টম ভূমিকা (সূক্ষ্ম সুইচ)' : 'Custom Role (Fine-grained toggles)'}</option>
+                      <option value="Manager">{isBn ? 'ম্যানেজার (ম্যানেজমেন্ট, স্টক ও কাস্টমার)' : 'Manager (Operations, Stock & Customers)'}</option>
+                      <option value="Inventory Manager">{isBn ? 'স্টক ম্যানেজার (স্টক, প্রোডাক্ট ও সাপ্লায়ার)' : 'Inventory Manager (Stock, Products & Suppliers)'}</option>
+                      <option value="Accountant">{isBn ? 'অ্যাকাউন্ট্যান্ট (বিক্রি রিপোর্ট, খরচ ও বেতন)' : 'Accountant (Sales Reports, Expenses & Payroll)'}</option>
+                      <option value="Custom Role">{isBn ? 'কাস্টম রোল (সূক্ষ্ম সুইচ)' : 'Custom Role (Fine-grained toggles)'}</option>
                     </select>
                   </div>
                 </div>
@@ -1662,7 +1662,7 @@ export const TeamManagementView: React.FC = () => {
                   <div>
                     <p className="font-semibold text-white">{isBn ? 'প্রিসেট প্রয়োগ করা হয়েছে:' : 'Preset Applied:'} {roleLabel(formRole)}</p>
                     <p className="text-slate-400 mt-0.5">
-                      {isBn ? 'নিচে প্রতিটি অনুমতি আলাদাভাবে সাজাতে পারেন। কাস্টম সুইচ ভূমিকার ডিফল্টকে ছাপিয়ে যাবে।' : 'You can customize individual permission flags below. Custom toggles will override the base role default.'}
+                      {isBn ? 'নিচে প্রতিটি পারমিশন আলাদাভাবে সাজাতে পারেন। কাস্টম সুইচ রোলের ডিফল্টকে ছাপিয়ে যাবে।' : 'You can customize individual permission flags below. Custom toggles will override the base role default.'}
                     </p>
                   </div>
                 </div>
@@ -1670,7 +1670,7 @@ export const TeamManagementView: React.FC = () => {
                 {/* Granular Permissions Section */}
                 <div className="space-y-4">
                   <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                    {isBn ? 'সূক্ষ্ম প্রবেশ অনুমতি' : 'Granular Access Permissions'}
+                    {isBn ? 'সূক্ষ্ম প্রবেশ পারমিশন' : 'Granular Access Permissions'}
                   </h4>
 
                   <div className="space-y-4">
@@ -1741,12 +1741,12 @@ export const TeamManagementView: React.FC = () => {
                   {isSending ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{editingMember ? (isBn ? 'সংরক্ষণ করা হচ্ছে...' : 'Saving...') : isBn ? 'আমন্ত্রণ তৈরি করা হচ্ছে...' : 'Creating Invitation...'}</span>
+                      <span>{editingMember ? (isBn ? 'সেভ করা হচ্ছে...' : 'Saving...') : isBn ? 'ইনভাইট তৈরি করা হচ্ছে...' : 'Creating Invitation...'}</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-3.5 h-3.5" />
-                      <span>{editingMember ? (isBn ? 'অনুমতি সংরক্ষণ করুন' : 'Save Permissions') : isBn ? 'আমন্ত্রণ লিংক তৈরি করুন' : 'Create Invite Link'}</span>
+                      <span>{editingMember ? (isBn ? 'পারমিশন সেভ করুন' : 'Save Permissions') : isBn ? 'ইনভাইট লিংক তৈরি করুন' : 'Create Invite Link'}</span>
                     </>
                   )}
                 </button>

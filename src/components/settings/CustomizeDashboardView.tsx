@@ -67,7 +67,7 @@ export const CustomizeDashboardView: React.FC = () => {
   const moduleDesc = (m: ModuleItem) => tr(m.descKey, m.bnDesc, m.defaultDesc);
   const categoryLabel = (c: ModuleItem['category']) =>
     isBn
-      ? ({ sales: 'বিক্রয়', inventory: 'মজুদ', finance: 'অর্থ', operations: 'পরিচালনা', support: 'সাপোর্ট' } as Record<string, string>)[c]
+      ? ({ sales: 'বিক্রি', inventory: 'স্টক', finance: 'অর্থ', operations: 'ম্যানেজমেন্ট', support: 'সাপোর্ট' } as Record<string, string>)[c]
       : c;
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,7 +83,7 @@ export const CustomizeDashboardView: React.FC = () => {
       defaultName: 'Dashboard',
       defaultDesc: 'Business overview, real-time analytics & key performance metrics',
       bnName: 'ড্যাশবোর্ড',
-      bnDesc: 'ব্যবসার সারসংক্ষেপ, তাৎক্ষণিক বিশ্লেষণ ও মূল কর্মদক্ষতার হিসাব',
+      bnDesc: 'ব্যবসার সারসংক্ষেপ, তাৎক্ষণিক অ্যানালাইসিস ও মূল কর্মদক্ষতার হিসাব',
       icon: Layers,
       category: 'operations',
     },
@@ -94,7 +94,7 @@ export const CustomizeDashboardView: React.FC = () => {
       defaultName: 'Quick Sale',
       defaultDesc: 'Fast counter checkout and instant sales',
       bnName: 'কুইক সেল',
-      bnDesc: 'দ্রুত কাউন্টার চেকআউট ও তাৎক্ষণিক বিক্রয়',
+      bnDesc: 'দ্রুত কাউন্টার চেকআউট ও তাৎক্ষণিক বিক্রি',
       icon: Zap,
       category: 'sales',
     },
@@ -104,7 +104,7 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modPosDesc',
       defaultName: 'POS & Sell',
       defaultDesc: 'Full point-of-sale counter register with receipts and scanning',
-      bnName: 'পিওএস ও বিক্রয়',
+      bnName: 'POS ও বিক্রি',
       bnDesc: 'রসিদ ও স্ক্যানসহ পূর্ণ পয়েন্ট-অব-সেল কাউন্টার',
       icon: ShoppingBag,
       category: 'sales',
@@ -115,8 +115,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modProductsDesc',
       defaultName: 'Products',
       defaultDesc: 'Manage items, prices, barcodes & stock catalog',
-      bnName: 'পণ্য',
-      bnDesc: 'পণ্য, দাম, বারকোড ও মজুদ তালিকা পরিচালনা করুন',
+      bnName: 'প্রোডাক্ট',
+      bnDesc: 'প্রোডাক্ট, দাম, বারকোড ও স্টক লিস্ট ম্যানেজ করুন',
       icon: Package,
       category: 'inventory',
     },
@@ -126,8 +126,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modCategoriesDesc',
       defaultName: 'Categories',
       defaultDesc: 'Product categories and brand classification',
-      bnName: 'শ্রেণি',
-      bnDesc: 'পণ্যের শ্রেণি ও ব্র্যান্ডের শ্রেণিবিন্যাস',
+      bnName: 'ক্যাটাগরি',
+      bnDesc: 'প্রোডাক্টের ক্যাটাগরি ও ব্র্যান্ডের ক্যাটাগরি',
       icon: FolderTree,
       category: 'inventory',
       dependsOn: 'products',
@@ -138,8 +138,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modStockManagementDesc',
       defaultName: 'Stock Management',
       defaultDesc: 'Inventory audit, adjustments & low-stock alerts',
-      bnName: 'মজুদ ব্যবস্থাপনা',
-      bnDesc: 'মজুদ যাচাই, সমন্বয় ও কম মজুদের সতর্কতা',
+      bnName: 'স্টক ম্যানেজমেন্ট',
+      bnDesc: 'স্টক যাচাই, সমন্বয় ও কম স্টকের অ্যালার্ট',
       icon: Boxes,
       category: 'inventory',
       dependsOn: 'products',
@@ -150,8 +150,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modSalesManagementDesc',
       defaultName: 'Sales Management',
       defaultDesc: 'Invoice generation and counter sales operations',
-      bnName: 'বিক্রয় ব্যবস্থাপনা',
-      bnDesc: 'ইনভয়েস তৈরি ও কাউন্টার বিক্রয়ের কাজ',
+      bnName: 'বিক্রি ম্যানেজমেন্ট',
+      bnDesc: 'ইনভয়েস তৈরি ও কাউন্টার বিক্রির কাজ',
       icon: Receipt,
       category: 'sales',
     },
@@ -161,8 +161,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modSalesHistoryDesc',
       defaultName: 'Sales History',
       defaultDesc: 'Past transactions, receipt records & invoice archive',
-      bnName: 'বিক্রয় ইতিহাস',
-      bnDesc: 'আগের লেনদেন, রসিদের রেকর্ড ও ইনভয়েস সংরক্ষণ',
+      bnName: 'সেলস হিস্ট্রি',
+      bnDesc: 'আগের লেনদেন, রসিদের রেকর্ড ও ইনভয়েস সেভ',
       icon: History,
       category: 'sales',
     },
@@ -172,8 +172,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modPurchasesDesc',
       defaultName: 'Purchases',
       defaultDesc: 'Supplier purchase orders and incoming inventory',
-      bnName: 'ক্রয়',
-      bnDesc: 'সরবরাহকারীর ক্রয় আদেশ ও আসা মজুদ',
+      bnName: 'পারচেজ',
+      bnDesc: 'সাপ্লায়ারের পারচেজ আদেশ ও আসা স্টক',
       icon: Truck,
       category: 'inventory',
     },
@@ -184,7 +184,7 @@ export const CustomizeDashboardView: React.FC = () => {
       defaultName: 'Customers',
       defaultDesc: 'Customer directory, purchase history & ledgers',
       bnName: 'কাস্টমার',
-      bnDesc: 'কাস্টমার তালিকা, কেনাকাটার ইতিহাস ও খতিয়ান',
+      bnDesc: 'কাস্টমার লিস্ট, কেনাকাটার ইতিহাস ও খতিয়ান',
       icon: Users,
       category: 'finance',
     },
@@ -194,8 +194,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modSuppliersDesc',
       defaultName: 'Suppliers',
       defaultDesc: 'Vendor directory and supplier ledger tracking',
-      bnName: 'সরবরাহকারী',
-      bnDesc: 'বিক্রেতা তালিকা ও সরবরাহকারীর খতিয়ান অনুসরণ',
+      bnName: 'সাপ্লায়ার',
+      bnDesc: 'বিক্রেতা লিস্ট ও সাপ্লায়ারের খতিয়ান অনুসরণ',
       icon: Building2,
       category: 'finance',
     },
@@ -205,8 +205,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modDueManagementDesc',
       defaultName: 'Due Management',
       defaultDesc: 'Customer and supplier balances & credit collection',
-      bnName: 'বকেয়া ব্যবস্থাপনা',
-      bnDesc: 'কাস্টমার ও সরবরাহকারীর বকেয়া ও আদায়',
+      bnName: 'বাকি ম্যানেজমেন্ট',
+      bnDesc: 'কাস্টমার ও সাপ্লায়ারের বাকি ও আদায়',
       icon: CreditCard,
       category: 'finance',
     },
@@ -216,8 +216,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modPersonalLedgerDesc',
       defaultName: 'Personal Ledger',
       defaultDesc: 'Personal lending & borrowing ledger completely isolated from business records',
-      bnName: 'ব্যক্তিগত খাতা',
-      bnDesc: 'ব্যবসার রেকর্ড থেকে সম্পূর্ণ আলাদা ব্যক্তিগত ধার-দেনার খাতা',
+      bnName: 'পার্সোনাল লেজার',
+      bnDesc: 'ব্যবসার রেকর্ড থেকে সম্পূর্ণ আলাদা পার্সোনাল ধার-দেনার খাতা',
       icon: BookOpen,
       category: 'finance',
     },
@@ -228,7 +228,7 @@ export const CustomizeDashboardView: React.FC = () => {
       defaultName: 'Expenses',
       defaultDesc: 'Daily operational costs and business expenditure',
       bnName: 'খরচ',
-      bnDesc: 'দৈনিক পরিচালন খরচ ও ব্যবসায়িক ব্যয়',
+      bnDesc: 'দৈনিক পরিচালন খরচ ও ব্যবসায়িক খরচ',
       icon: TrendingDown,
       category: 'finance',
     },
@@ -238,8 +238,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modCapitalInvestmentDesc',
       defaultName: 'Capital & Investment',
       defaultDesc: 'Track owner investments and capital withdrawals separately from sales & profit',
-      bnName: 'মূলধন ও বিনিয়োগ',
-      bnDesc: 'বিক্রয় ও লাভ থেকে আলাদাভাবে মালিকের বিনিয়োগ ও মূলধন উত্তোলন অনুসরণ করুন',
+      bnName: 'ক্যাপিটাল ও ইনভেস্টমেন্ট',
+      bnDesc: 'বিক্রি ও লাভ থেকে আলাদাভাবে মালিকের ইনভেস্টমেন্ট ও ক্যাপিটাল উত্তোলন অনুসরণ করুন',
       icon: Coins,
       category: 'finance',
     },
@@ -249,8 +249,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modReportsDesc',
       defaultName: 'Profit & Loss',
       defaultDesc: 'Profit analytics, sales insights & report exports',
-      bnName: 'লাভ-ক্ষতি',
-      bnDesc: 'লাভের বিশ্লেষণ, বিক্রয়ের ধারণা ও রিপোর্ট রপ্তানি',
+      bnName: 'প্রফিট-লস',
+      bnDesc: 'লাভের অ্যানালাইসিস, বিক্রির ধারণা ও রিপোর্ট রপ্তানি',
       icon: BarChart3,
       category: 'finance',
     },
@@ -260,7 +260,7 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modBarcodeDesc',
       defaultName: 'Barcode & QR',
       defaultDesc: 'Barcode generator, label printing & code generator',
-      bnName: 'বারকোড ও কিউআর',
+      bnName: 'বারকোড ও QR',
       bnDesc: 'বারকোড তৈরি, লেবেল ছাপা ও কোড তৈরি',
       icon: QrCode,
       category: 'operations',
@@ -271,8 +271,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modExpiryManagementDesc',
       defaultName: 'Expiry Management',
       defaultDesc: 'Track product expiration dates and alerts',
-      bnName: 'মেয়াদ ব্যবস্থাপনা',
-      bnDesc: 'পণ্যের মেয়াদ শেষের তারিখ ও সতর্কতা অনুসরণ করুন',
+      bnName: 'মেয়াদ ম্যানেজমেন্ট',
+      bnDesc: 'প্রোডাক্টের মেয়াদ শেষের তারিখ ও অ্যালার্ট অনুসরণ করুন',
       icon: CalendarX,
       category: 'operations',
     },
@@ -282,8 +282,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modTeamManagementDesc',
       defaultName: 'Team Management',
       defaultDesc: 'Staff members, cashier accounts and role permissions',
-      bnName: 'টিম ব্যবস্থাপনা',
-      bnDesc: 'কর্মী, ক্যাশিয়ার অ্যাকাউন্ট ও ভূমিকার অনুমতি',
+      bnName: 'টিম ম্যানেজমেন্ট',
+      bnDesc: 'স্টাফ, ক্যাশিয়ার অ্যাকাউন্ট ও রোলের পারমিশন',
       icon: UserCheck,
       category: 'operations',
     },
@@ -293,8 +293,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modPayrollDesc',
       defaultName: 'Employee Payroll',
       defaultDesc: 'Staff salary structures, disbursements, overtime & advances',
-      bnName: 'কর্মচারী বেতন',
-      bnDesc: 'কর্মীদের বেতন কাঠামো, পরিশোধ, অতিরিক্ত কাজের মজুরি ও অগ্রিম',
+      bnName: 'এমপ্লয়ি বেতন',
+      bnDesc: 'স্টাফদের বেতন কাঠামো, পরিশোধ, অতিরিক্ত কাজের মজুরি ও অগ্রিম',
       icon: CreditCard,
       category: 'finance',
     },
@@ -304,8 +304,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modSmartReorderDesc',
       defaultName: 'Smart Reorder',
       defaultDesc: 'Automated inventory replenishment advisor based on sales velocity',
-      bnName: 'স্মার্ট পুনঃক্রয়',
-      bnDesc: 'বিক্রয়ের গতির ভিত্তিতে স্বয়ংক্রিয় মজুদ পূরণের পরামর্শ',
+      bnName: 'স্মার্ট পুনঃপারচেজ',
+      bnDesc: 'বিক্রির গতির ভিত্তিতে অটো স্টক পূরণের পরামর্শ',
       icon: RefreshCw,
       category: 'inventory',
       dependsOn: 'products',
@@ -328,7 +328,7 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modSalesCalendarDesc',
       defaultName: 'Sales Calendar',
       defaultDesc: 'Visual daily transaction timeline, order spikes & receipts',
-      bnName: 'বিক্রয় ক্যালেন্ডার',
+      bnName: 'বিক্রি ক্যালেন্ডার',
       bnDesc: 'দৈনিক লেনদেনের সময়রেখা, অর্ডারের উত্থান ও রসিদ',
       icon: CalendarX,
       category: 'sales',
@@ -339,8 +339,8 @@ export const CustomizeDashboardView: React.FC = () => {
       descKey: 'modAiAssistantDesc',
       defaultName: 'AI Business Assistant (coming soon)',
       defaultDesc: 'Smart business advice, peak hour analytics & restocking tips',
-      bnName: 'এআই ব্যবসা সহকারী (শীঘ্রই আসছে)',
-      bnDesc: 'স্মার্ট ব্যবসায়িক পরামর্শ, ব্যস্ত সময়ের বিশ্লেষণ ও মজুদ পূরণের টিপস',
+      bnName: 'AI ব্যবসা সহকারী (শীঘ্রই আসছে)',
+      bnDesc: 'স্মার্ট ব্যবসায়িক পরামর্শ, ব্যস্ত সময়ের অ্যানালাইসিস ও স্টক পূরণের টিপস',
       icon: Lightbulb,
       category: 'support',
     },
@@ -351,7 +351,7 @@ export const CustomizeDashboardView: React.FC = () => {
       defaultName: 'Audit Log',
       defaultDesc: 'Security audit trail of payroll, team & stock operations',
       bnName: 'অডিট লগ',
-      bnDesc: 'বেতন, টিম ও মজুদ কাজের নিরাপত্তা যাচাইয়ের ইতিহাস',
+      bnDesc: 'বেতন, টিম ও স্টক কাজের নিরাপত্তা যাচাইয়ের ইতিহাস',
       icon: History,
       category: 'operations',
     },
@@ -384,7 +384,7 @@ export const CustomizeDashboardView: React.FC = () => {
       defaultName: 'Help & Support',
       defaultDesc: 'User manuals, FAQs and customer support center',
       bnName: 'সাহায্য ও সাপোর্ট',
-      bnDesc: 'ব্যবহার নির্দেশিকা, সাধারণ প্রশ্ন ও কাস্টমার সাপোর্ট কেন্দ্র',
+      bnDesc: 'ব্যবহার গাইড, সাধারণ প্রশ্ন ও কাস্টমার সাপোর্ট কেন্দ্র',
       icon: HelpCircle,
       category: 'support',
     },
@@ -461,7 +461,7 @@ export const CustomizeDashboardView: React.FC = () => {
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
-              {isBn ? 'আপনার ড্যাশবোর্ড, পাশের তালিকা ও মোবাইল মেনুতে কোন সুবিধাগুলো দেখা যাবে তা বেছে নিন। মডিউল বন্ধ করলে কোনো তথ্য না মুছেই নিরাপদে লুকিয়ে যাবে।' : 'Choose which features appear in your dashboard, sidebar, and mobile menu. Turning modules OFF safely hides them without deleting any data.'}
+              {isBn ? 'আপনার ড্যাশবোর্ড, পাশের লিস্ট ও মোবাইল মেনুতে কোন সুবিধাগুলো দেখা যাবে তা বেছে নিন। মডিউল বন্ধ করলে কোনো তথ্য না মুছেই নিরাপদে লুকিয়ে যাবে।' : 'Choose which features appear in your dashboard, sidebar, and mobile menu. Turning modules OFF safely hides them without deleting any data.'}
             </p>
           </div>
 
@@ -472,20 +472,20 @@ export const CustomizeDashboardView: React.FC = () => {
               className="px-3.5 py-2 rounded-2xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center gap-2 text-xs font-bold transition-colors cursor-pointer"
             >
               <Store className="w-4 h-4" />
-              <span>{language === 'bn' ? 'ব্যবসার ধরন অনুযায়ী সেটআপ' : 'Setup by Business Type'}</span>
+              <span>{language === 'bn' ? 'ব্যবসার টাইপ অনুযায়ী সেটআপ' : 'Setup by Business Type'}</span>
             </button>
 
             <div className="px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
               <Layers className="w-4 h-4 text-[#ff5c01]" />
               <span>
-                {enabledCount} / {modulesList.length} {language === 'bn' ? 'মডিউল সক্রিয়' : 'Active Modules'}
+                {enabledCount} / {modulesList.length} {language === 'bn' ? 'মডিউল অ্যাক্টিভ' : 'Active Modules'}
               </span>
             </div>
 
             {saveStatus === 'saving' && (
               <div className="px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs font-bold flex items-center gap-1.5 animate-pulse">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>{tr('saving', 'সংরক্ষণ করা হচ্ছে...', 'Saving...')}</span>
+                <span>{tr('saving', 'সেভ করা হচ্ছে...', 'Saving...')}</span>
               </div>
             )}
 
@@ -505,10 +505,10 @@ export const CustomizeDashboardView: React.FC = () => {
           <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="text-xs leading-relaxed space-y-1">
             <span className="font-extrabold block">
-              {tr('dependencyWarning', 'নির্ভরশীলতার সতর্কতা', 'Dependency Warning')}
+              {tr('dependencyWarning', 'নির্ভরশীলতার অ্যালার্ট', 'Dependency Warning')}
             </span>
             <p>
-              {tr('dependencyProductsWarning', 'মজুদ ব্যবস্থাপনা ও শ্রেণি পণ্যের উপর নির্ভরশীল। পণ্য বন্ধ করলে নির্ভরশীল মডিউলগুলোও লুকিয়ে যাবে।', 'Stock Management and Categories depend on Products. Turning off Products will also hide dependent modules.')}
+              {tr('dependencyProductsWarning', 'স্টক ম্যানেজমেন্ট ও ক্যাটাগরি প্রোডাক্টের উপর নির্ভরশীল। প্রোডাক্ট বন্ধ করলে নির্ভরশীল মডিউলগুলোও লুকিয়ে যাবে।', 'Stock Management and Categories depend on Products. Turning off Products will also hide dependent modules.')}
             </p>
           </div>
         </div>
@@ -649,7 +649,7 @@ export const CustomizeDashboardView: React.FC = () => {
                 {isDependentOnProducts && (
                   <div className="mt-2.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-[11px] font-semibold flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isBn ? 'পণ্য মডিউল চালু থাকা প্রয়োজন' : 'Requires Products to be turned ON'}</span>
+                    <span>{isBn ? 'প্রোডাক্ট মডিউল চালু থাকা প্রয়োজন' : 'Requires Products to be turned ON'}</span>
                   </div>
                 )}
               </div>
@@ -693,7 +693,7 @@ export const CustomizeDashboardView: React.FC = () => {
           </p>
           <p>
             {language === 'bn'
-              ? 'যেকোনো মডিউল বন্ধ করলেও আপনার পূর্বে সংরক্ষিত কোনো তথ্য, পণ্য, বিক্রয় বা কাস্টমার রেকর্ড মুছে যাবে না। পুনরায় মডিউল চালু করলে সবকিছু আগের মতোই পাবেন।'
+              ? 'যেকোনো মডিউল বন্ধ করলেও আপনার পূর্বে সংরক্ষিত কোনো তথ্য, প্রোডাক্ট, বিক্রি বা কাস্টমার রেকর্ড মুছে যাবে না। পুনরায় মডিউল চালু করলে সবকিছু আগের মতোই পাবেন।'
               : 'Disabling any module simply hides it from your navigation and dashboard cards. None of your products, sales history, customer records, dues, or transaction data will ever be deleted.'}
           </p>
         </div>

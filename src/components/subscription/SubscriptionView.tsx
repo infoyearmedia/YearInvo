@@ -238,9 +238,9 @@ const subTranslations: Record<string, SubDict> = {
     matrixSubtitle: 'Detailed comparison of capabilities across Free, Pro, and Premium plans.',
   },
   bn: {
-    badge: 'সাবস্ক্রিপশন প্ল্যান ও মূল্য',
+    badge: 'সাবস্ক্রিপশন প্ল্যান ও দাম',
     title: 'আপনার দোকানের জন্য সঠিক প্ল্যান বেছে নিন',
-    subtitle: 'মজুদ, পয়েন্ট অব সেল, টিম সদস্য, বিক্রয় ইতিহাস ও রিপোর্ট ব্যবস্থার সব সুবিধা খুলুন।',
+    subtitle: 'স্টক, পয়েন্ট অব সেল, টিম মেম্বার, সেলস হিস্ট্রি ও রিপোর্ট ব্যবস্থার সব সুবিধা খুলুন।',
     monthly: '১ মাস',
     sixMonths: '৬ মাস',
     yearly: '১ বছর',
@@ -250,21 +250,21 @@ const subTranslations: Record<string, SubDict> = {
     fiveYearDiscount: '২৫% ছাড়',
     freePlanTitle: 'ফ্রি',
     freePlanSub: '৩০ দিনের ফ্রি ট্রায়াল',
-    freePlanDesc: '৩০ দিনের ফ্রি ট্রায়ালে স্টোর ও মজুদ পরীক্ষা করুন।',
+    freePlanDesc: '৩০ দিনের ফ্রি ট্রায়ালে স্টোর ও স্টক পরীক্ষা করুন।',
     freeLifetime: '৩০ দিনের ফ্রি ট্রায়াল',
     proPlanTitle: 'প্রো প্ল্যান',
-    proPlanSub: 'সীমাহীন মজুদ ও বিক্রয়',
-    proPlanDesc: 'সীমাহীন পণ্য, মজুদ ও বিক্রয়।',
+    proPlanSub: 'সীমাহীন স্টক ও বিক্রি',
+    proPlanDesc: 'সীমাহীন প্রোডাক্ট, স্টক ও বিক্রি।',
     proSpecialOffer: 'বিশেষ সাশ্রয়ী অফার',
     proFirstMonth: 'বিশেষ হার',
     proSecondMonth: 'নিয়মিত',
     proPopularBadge: 'সর্বাধিক জনপ্রিয়',
     premiumPlanTitle: 'প্রিমিয়াম প্ল্যান',
-    premiumPlanSub: 'সম্পূর্ণ পিওএস ও টিম ব্যবস্থা',
-    premiumPlanDesc: 'সম্পূর্ণ পিওএস নগদ কাউন্টার, টিম সদস্য ব্যবস্থাপনা ও কিউআর।',
+    premiumPlanSub: 'সম্পূর্ণ POS ও টিম ব্যবস্থা',
+    premiumPlanDesc: 'সম্পূর্ণ POS নগদ কাউন্টার, টিম মেম্বার ম্যানেজমেন্ট ও QR।',
     recommended: 'সুপারিশকৃত',
     currentPlanTag: 'বর্তমান প্ল্যান',
-    activePlanBtn: 'বর্তমান সক্রিয় প্ল্যান',
+    activePlanBtn: 'বর্তমান অ্যাক্টিভ প্ল্যান',
     switchToFreeBtn: 'ফ্রি প্ল্যানে যান',
     upgradeProBtn: 'প্রো প্ল্যানে আপগ্রেড করুন',
     upgradePremiumBtn: 'প্রিমিয়ামে আপগ্রেড করুন',
@@ -277,56 +277,56 @@ const subTranslations: Record<string, SubDict> = {
     saveYearlyTag: 'বার্ষিক বিলে বিশাল সাশ্রয় করুন',
     saveFiveYearTag: '৫ বছরের বিলে ২৫% অতিরিক্ত সাশ্রয়',
 
-    upTo5Products: 'সর্বোচ্চ ৫টি পণ্যের তালিকা',
-    upTo500Stock: 'সর্বোচ্চ ৫০০ একক মোট মজুদ',
-    upTo50SalesDay: 'দৈনিক সর্বোচ্চ ৫০টি বিক্রয়',
-    upTo10Products: 'সর্বোচ্চ ১০টি পণ্যের তালিকা',
-    upTo25Products: 'সর্বোচ্চ ২৫টি পণ্যের তালিকা',
-    unlimitedProducts: 'সীমাহীন পণ্য ও তালিকা',
-    unlimitedStock: 'সীমাহীন মজুদ',
-    unlimitedSales: 'সীমাহীন দৈনিক বিক্রয়',
-    upTo500Posts: 'মাসিক ৫০০টি বিক্রয় নথি',
-    unlimitedPosts: 'সীমাহীন বিক্রয় নথি',
-    basicProductMgmt: 'প্রাথমিক পণ্য ব্যবস্থাপনা',
-    basicStockView: 'প্রাথমিক মজুদ দৃশ্য',
-    customerDirectory: 'কাস্টমার ও সরবরাহকারীর তালিকা',
+    upTo5Products: 'ম্যাক্সিমাম ৫টি প্রোডাক্টের লিস্ট',
+    upTo500Stock: 'ম্যাক্সিমাম ৫০০ ইউনিট মোট স্টক',
+    upTo50SalesDay: 'দৈনিক ম্যাক্সিমাম ৫০টি বিক্রি',
+    upTo10Products: 'ম্যাক্সিমাম ১০টি প্রোডাক্টের লিস্ট',
+    upTo25Products: 'ম্যাক্সিমাম ২৫টি প্রোডাক্টের লিস্ট',
+    unlimitedProducts: 'সীমাহীন প্রোডাক্ট ও লিস্ট',
+    unlimitedStock: 'সীমাহীন স্টক',
+    unlimitedSales: 'সীমাহীন দৈনিক বিক্রি',
+    upTo500Posts: 'মাসিক ৫০০টি বিক্রি নথি',
+    unlimitedPosts: 'সীমাহীন বিক্রি নথি',
+    basicProductMgmt: 'প্রাথমিক প্রোডাক্ট ম্যানেজমেন্ট',
+    basicStockView: 'প্রাথমিক স্টক দৃশ্য',
+    customerDirectory: 'কাস্টমার ও সাপ্লায়ারের লিস্ট',
     orderHistory: 'অর্ডার ও লেনদেনের ইতিহাস',
-    basicReportAnalysis: 'প্রাথমিক বিক্রয় রিপোর্টের সারসংক্ষেপ',
+    basicReportAnalysis: 'প্রাথমিক বিক্রি রিপোর্টের সারসংক্ষেপ',
     mobileAppAccess: 'মোবাইল ওয়েব অ্যাপে প্রবেশ',
-    basicNotifications: 'অ্যাপের ভিতরে মজুদ ও বকেয়া বিজ্ঞপ্তি',
-    standardSupport: 'সাধারণ কাস্টমার সহায়তা',
+    basicNotifications: 'অ্যাপের ভিতরে স্টক ও বাকি নোটিফিকেশন',
+    standardSupport: 'সাধারণ কাস্টমার সাপোর্ট',
 
-    advancedStockMgmt: 'উন্নত মজুদ ও ব্যাচ অনুসরণ',
+    advancedStockMgmt: 'উন্নত স্টক ও ব্যাচ অনুসরণ',
     pdfInvoices: 'ইনভয়েস ও রসিদ ছাপা',
-    detailedSalesReports: 'বিস্তারিত বিক্রয় ও মুনাফা রিপোর্ট',
-    advancedAnalytics: 'উন্নত বিক্রয় বিশ্লেষণ ড্যাশবোর্ড',
+    detailedSalesReports: 'বিস্তারিত বিক্রি ও লাভ রিপোর্ট',
+    advancedAnalytics: 'উন্নত বিক্রি অ্যানালাইসিস ড্যাশবোর্ড',
     mobileAppSync: 'ডিভাইসজুড়ে ক্লাউড সমলয়',
     onlineOrderTracking: 'অনলাইন অর্ডার অনুসরণ',
-    payrollIncluded: 'কর্মচারী বেতন অনুসরণ',
-    aiInsightsIncluded: 'এআই ব্যবসা উপদেষ্টা (শীঘ্রই আসছে)',
+    payrollIncluded: 'এমপ্লয়ি বেতন অনুসরণ',
+    aiInsightsIncluded: 'AI ব্যবসা উপদেষ্টা (শীঘ্রই আসছে)',
 
-    sellSystemEnabled: 'বিক্রয় ব্যবস্থার সুবিধা অন্তর্ভুক্ত',
-    sellSystemLocked: 'বিক্রয় ব্যবস্থা উপলব্ধ নয়',
-    posSystemLocked: 'পিওএস কাউন্টার বন্ধ (প্রিমিয়াম প্রয়োজন)',
-    posSystemUnlocked: 'সম্পূর্ণ পিওএস কাউন্টার খোলা',
-    teamLocked: 'টিম ব্যবস্থাপনা বন্ধ (প্রিমিয়াম প্রয়োজন)',
-    teamUnlocked: 'টিম সদস্য ও ভূমিকা ব্যবস্থাপনা',
-    qrCodeLocked: 'কিউআর কোড পেমেন্ট বন্ধ',
-    qrCodeUnlocked: 'কিউআর কোড তৈরি ও পেমেন্ট',
+    sellSystemEnabled: 'বিক্রি ব্যবস্থার সুবিধা অন্তর্ভুক্ত',
+    sellSystemLocked: 'বিক্রি ব্যবস্থা অ্যাভেইলেবল নয়',
+    posSystemLocked: 'POS কাউন্টার বন্ধ (প্রিমিয়াম প্রয়োজন)',
+    posSystemUnlocked: 'সম্পূর্ণ POS কাউন্টার খোলা',
+    teamLocked: 'টিম ম্যানেজমেন্ট বন্ধ (প্রিমিয়াম প্রয়োজন)',
+    teamUnlocked: 'টিম মেম্বার ও রোল ম্যানেজমেন্ট',
+    qrCodeLocked: 'QR কোড পেমেন্ট বন্ধ',
+    qrCodeUnlocked: 'QR কোড তৈরি ও পেমেন্ট',
 
     barcodePrinting: 'বারকোড তৈরি ও লেবেল ছাপা',
-    purchaseSupplierMgmt: 'ক্রয় আদেশ ও সরবরাহকারী ব্যবস্থাপনা',
-    multiStoreMultiUser: 'কর্মীদের অনুমতি ও ভূমিকা',
+    purchaseSupplierMgmt: 'পারচেজ আদেশ ও সাপ্লায়ার ম্যানেজমেন্ট',
+    multiStoreMultiUser: 'স্টাফদের পারমিশন ও রোল',
     cloudBackupExport: 'ক্লাউড ব্যাকআপ ও সিএসভি তথ্য রপ্তানি',
-    profitLossReporting: 'সম্পূর্ণ লাভ-ক্ষতি আর্থিক রিপোর্ট',
-    apiPrioritySupport: 'ইমেইল সহায়তা',
+    profitLossReporting: 'সম্পূর্ণ প্রফিট-লস আর্থিক রিপোর্ট',
+    apiPrioritySupport: 'ইমেইল সাপোর্ট',
 
-    personalLedgerIncluded: 'ব্যক্তিগত খাতা',
-    smartReorderIncluded: 'স্মার্ট পুনঃক্রয় ব্যবস্থা ও মজুদ সতর্কতা',
+    personalLedgerIncluded: 'পার্সোনাল লেজার',
+    smartReorderIncluded: 'স্মার্ট পুনঃপারচেজ ব্যবস্থা ও স্টক অ্যালার্ট',
     customerLoyaltyIncluded: 'কাস্টমার লয়্যালটি পয়েন্ট (হাতে সমন্বয়)',
-    auditLogIncluded: 'অডিট লগ ও নিরাপত্তা কার্যকলাপের ইতিহাস',
+    auditLogIncluded: 'অডিট লগ ও নিরাপত্তা অ্যাক্টিভিটিের ইতিহাস',
 
-    matrixTitle: 'প্ল্যান তুলনামূলক তালিকা',
+    matrixTitle: 'প্ল্যান তুলনামূলক লিস্ট',
     matrixSubtitle: 'ফ্রি, প্রো এবং প্রিমিয়াম প্ল্যানের বৈশিষ্ট্যের তুলনা দেখুন।',
   },
   ar: {
@@ -539,7 +539,7 @@ export const SubscriptionView: React.FC = () => {
   const expiryText = planExpiryDate && !isNaN(planExpiryDate.getTime()) ? planExpiryDate.toLocaleDateString(isBn ? 'bn-BD' : 'en-US') : '';
   const downgradeNote = paidPlanActive
     ? (isBn
-        ? `আপনার ${isPremiumActive ? 'প্রিমিয়াম' : 'প্রো'} প্ল্যান${expiryText ? ` ${expiryText} পর্যন্ত` : ''} সক্রিয় আছে। মেয়াদ শেষ হওয়ার আগে নিচের প্ল্যানে যাওয়া যাবে না। প্রিমিয়ামে প্রো-এর সব সুবিধা অন্তর্ভুক্ত।`
+        ? `আপনার ${isPremiumActive ? 'প্রিমিয়াম' : 'প্রো'} প্ল্যান${expiryText ? ` ${expiryText} পর্যন্ত` : ''} অ্যাক্টিভ আছে। মেয়াদ শেষ হওয়ার আগে নিচের প্ল্যানে যাওয়া যাবে না। প্রিমিয়ামে প্রো-এর সব সুবিধা অন্তর্ভুক্ত।`
         : `Your ${isPremiumActive ? 'Premium' : 'Pro'} plan is active${expiryText ? ` until ${expiryText}` : ''}. You cannot shift down before it expires. Premium includes all Pro features.`)
     : '';
 
@@ -669,7 +669,7 @@ export const SubscriptionView: React.FC = () => {
       : name;
   const methodTypeLabel = (type?: string) =>
     isBn
-      ? ({ Personal: 'ব্যক্তিগত', Merchant: 'মার্চেন্ট', Agent: 'এজেন্ট', 'Send Money': 'সেন্ড মানি' } as Record<string, string>)[type || ''] || type || ''
+      ? ({ Personal: 'পার্সোনাল', Merchant: 'মার্চেন্ট', Agent: 'এজেন্ট', 'Send Money': 'সেন্ড মানি' } as Record<string, string>)[type || ''] || type || ''
       : type || '';
 
   // Provider cards: Bangladesh methods come from global platform
@@ -744,7 +744,7 @@ export const SubscriptionView: React.FC = () => {
     e.preventDefault();
     if (!requestPlan || isSubmitting) return;
     if (!selectedProvider) {
-      setSubmitError(isBn ? 'এখন বাংলাদেশের কোনো পেমেন্ট মাধ্যম উপলব্ধ নেই। yearinvo@gmail.com-এ ইমেইল করে সাপোর্টে যোগাযোগ করুন।' : 'No Bangladesh payment method is available right now. Please contact support by email at yearinvo@gmail.com.');
+      setSubmitError(isBn ? 'এখন বাংলাদেশের কোনো পেমেন্ট মাধ্যম অ্যাভেইলেবল নেই। yearinvo@gmail.com-এ ইমেইল করে সাপোর্টে যোগাযোগ করুন।' : 'No Bangladesh payment method is available right now. Please contact support by email at yearinvo@gmail.com.');
       return;
     }
     const trxId = transactionId.trim();
@@ -811,7 +811,7 @@ export const SubscriptionView: React.FC = () => {
               <span>{isBn ? 'আপনার আগের সাবস্ক্রিপশন প্ল্যান প্ল্যাটফর্ম মালিক প্রত্যাহার / বাতিল করেছেন।' : 'Your previous subscription plan was revoked / cancelled by the platform owner.'}</span>
             </p>
             <p className="text-[11px] text-slate-400">
-              {isBn ? 'আপনি এখন ফ্রি প্ল্যানে আছেন। আপনার স্টোরের সব পণ্য, মজুদ, বিক্রয় ইতিহাস ও ব্যবসায়িক তথ্য নিরাপদে সংরক্ষিত আছে।' : 'You are currently on the Free Plan. All your store products, inventory, sales history, and business data remain safely preserved.'}
+              {isBn ? 'আপনি এখন ফ্রি প্ল্যানে আছেন। আপনার স্টোরের সব প্রোডাক্ট, স্টক, সেলস হিস্ট্রি ও ব্যবসায়িক তথ্য নিরাপদে সংরক্ষিত আছে।' : 'You are currently on the Free Plan. All your store products, inventory, sales history, and business data remain safely preserved.'}
             </p>
           </div>
         )}
@@ -820,7 +820,7 @@ export const SubscriptionView: React.FC = () => {
           <div className="mt-4 p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-2xl text-xs font-bold text-center flex items-center justify-center gap-2">
             <CheckCircle className="w-4 h-4 text-emerald-400" />
             <span>
-              {isBn ? 'পেমেন্টের আবেদন জমা হয়েছে। প্ল্যাটফর্ম মালিক আপনার লেনদেন আইডি হাতে যাচাই করে অনুমোদনের পর প্ল্যান চালু করবেন।' : 'Payment request submitted. The platform owner will verify your Transaction ID manually and activate your plan after approval.'}
+              {isBn ? 'পেমেন্টের আবেদন জমা হয়েছে। প্ল্যাটফর্ম মালিক আপনার লেনদেন আইডি হাতে যাচাই করে অ্যাপ্রুভালের পর প্ল্যান চালু করবেন।' : 'Payment request submitted. The platform owner will verify your Transaction ID manually and activate your plan after approval.'}
             </span>
           </div>
         )}
@@ -1147,7 +1147,7 @@ export const SubscriptionView: React.FC = () => {
               ) : isProPending ? (
                 <>
                   <Clock className="w-3.5 h-3.5 animate-spin text-amber-500" />
-                  <span>{isBn ? 'অপেক্ষমাণ (অনুমোদনের অপেক্ষায়)' : 'Pending Approval'}</span>
+                  <span>{isBn ? 'অপেক্ষমাণ (অ্যাপ্রুভালের অপেক্ষায়)' : 'Pending Approval'}</span>
                 </>
               ) : (
                 <span>{langDict.upgradeProBtn}</span>
@@ -1168,7 +1168,7 @@ export const SubscriptionView: React.FC = () => {
         >
           {isPremiumActive ? (
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-xs">
-              {isBn ? 'বর্তমান সক্রিয় প্ল্যান' : langDict.currentPlanTag}
+              {isBn ? 'বর্তমান অ্যাক্টিভ প্ল্যান' : langDict.currentPlanTag}
             </div>
           ) : isPremiumPending ? (
             <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[11px] font-black uppercase tracking-wider ring-2 ring-amber-400">
@@ -1353,7 +1353,7 @@ export const SubscriptionView: React.FC = () => {
               ) : isPremiumPending ? (
                 <>
                   <Clock className="w-3.5 h-3.5 animate-spin text-amber-500" />
-                  <span>{isBn ? 'অপেক্ষমাণ (অনুমোদনের অপেক্ষায়)' : 'Pending Approval'}</span>
+                  <span>{isBn ? 'অপেক্ষমাণ (অ্যাপ্রুভালের অপেক্ষায়)' : 'Pending Approval'}</span>
                 </>
               ) : (
                 <span>{langDict.upgradePremiumBtn}</span>
@@ -1391,67 +1391,67 @@ export const SubscriptionView: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium text-slate-700 dark:text-slate-300">
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'তালিকার পণ্যের সীমা' : 'Catalog Product Limit'}</td>
-                  <td className="p-3.5 text-center text-slate-500 font-bold">{isBn ? 'সর্বোচ্চ ৫টি পণ্য' : '5 Products Max'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'লিস্টের প্রোডাক্টের সীমা' : 'Catalog Product Limit'}</td>
+                  <td className="p-3.5 text-center text-slate-500 font-bold">{isBn ? 'ম্যাক্সিমাম ৫টি প্রোডাক্ট' : '5 Products Max'}</td>
                   <td className="p-3.5 text-center font-bold text-[#ff5c01]">{isBn ? 'সীমাহীন' : 'Unlimited'}</td>
                   <td className="p-3.5 text-center font-bold text-[#ff5c01]">{isBn ? 'সীমাহীন' : 'Unlimited'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'মোট মজুদ ধারণক্ষমতা' : 'Total Inventory Stock Capacity'}</td>
-                  <td className="p-3.5 text-center text-slate-500 font-bold">{isBn ? 'সর্বোচ্চ ৫০০টি' : '500 Pieces Max'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'মোট স্টক ধারণক্ষমতা' : 'Total Inventory Stock Capacity'}</td>
+                  <td className="p-3.5 text-center text-slate-500 font-bold">{isBn ? 'ম্যাক্সিমাম ৫০০টি' : '500 Pieces Max'}</td>
                   <td className="p-3.5 text-center font-bold text-[#ff5c01]">{isBn ? 'সীমাহীন' : 'Unlimited'}</td>
                   <td className="p-3.5 text-center font-bold text-[#ff5c01]">{isBn ? 'সীমাহীন' : 'Unlimited'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'দৈনিক বিক্রয় লেনদেন' : 'Daily Sales Transactions'}</td>
-                  <td className="p-3.5 text-center text-slate-500 font-bold">{isBn ? 'দিনে ৫০টি বিক্রয়' : '50 Sales / Day'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'দৈনিক বিক্রি লেনদেন' : 'Daily Sales Transactions'}</td>
+                  <td className="p-3.5 text-center text-slate-500 font-bold">{isBn ? 'দিনে ৫০টি বিক্রি' : '50 Sales / Day'}</td>
                   <td className="p-3.5 text-center font-bold text-[#ff5c01]">{isBn ? 'সীমাহীন' : 'Unlimited'}</td>
                   <td className="p-3.5 text-center font-bold text-[#ff5c01]">{isBn ? 'সীমাহীন' : 'Unlimited'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'দ্রুত বিক্রয় কাউন্টার ও অর্ডার ইতিহাস' : 'Quick Sale Counter & Order History'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'কুইক সেল কাউন্টার ও অর্ডার ইতিহাস' : 'Quick Sale Counter & Order History'}</td>
                   <td className="p-3.5 text-center text-emerald-600 dark:text-emerald-400 font-bold">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                   <td className="p-3.5 text-center text-emerald-600 dark:text-emerald-400 font-bold">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                   <td className="p-3.5 text-center text-emerald-600 dark:text-emerald-400 font-bold">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'পয়েন্ট অব সেল (পিওএস) কাউন্টার' : 'Point of Sale (POS) Counter'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'পয়েন্ট অব সেল (POS) কাউন্টার' : 'Point of Sale (POS) Counter'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ' : 'Locked'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ (শুধু প্রিমিয়াম)' : 'Locked (Premium Only)'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'ব্যক্তিগত খাতা' : 'Personal Ledger'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'পার্সোনাল লেজার' : 'Personal Ledger'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ' : 'Locked'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ (শুধু প্রিমিয়াম)' : 'Locked (Premium Only)'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'বারকোড ও কিউআর কোড তৈরি ও ছাপা' : 'Barcode & QR Code Generator & Printing'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'বারকোড ও QR কোড তৈরি ও ছাপা' : 'Barcode & QR Code Generator & Printing'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ' : 'Locked'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ (শুধু প্রিমিয়াম)' : 'Locked (Premium Only)'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'টিম সদস্য ব্যবস্থাপনা ও অনুমতি' : 'Team Member Management & Permissions'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'টিম মেম্বার ম্যানেজমেন্ট ও পারমিশন' : 'Team Member Management & Permissions'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ' : 'Locked'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ (শুধু প্রিমিয়াম)' : 'Locked (Premium Only)'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'সম্পূর্ণ প্রবেশ' : 'Full Access'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'কর্মচারী বেতন ব্যবস্থাপনা' : 'Employee Payroll & Salary Management'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'এমপ্লয়ি বেতন ম্যানেজমেন্ট' : 'Employee Payroll & Salary Management'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ' : 'Locked'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ (শুধু প্রিমিয়াম)' : 'Locked (Premium Only)'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'স্মার্ট পুনঃক্রয় ব্যবস্থা' : 'Smart Reorder System'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'স্মার্ট পুনঃপারচেজ ব্যবস্থা' : 'Smart Reorder System'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ' : 'Locked'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'বন্ধ (শুধু প্রিমিয়াম)' : 'Locked (Premium Only)'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'এআই ব্যবসা উপদেষ্টা' : 'AI Business Advisor'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'AI ব্যবসা উপদেষ্টা' : 'AI Business Advisor'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'শীঘ্রই আসছে' : 'Coming soon'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'শীঘ্রই আসছে' : 'Coming soon'}</td>
                   <td className="p-3.5 text-center text-slate-400">{isBn ? 'শীঘ্রই আসছে' : 'Coming soon'}</td>
@@ -1469,16 +1469,16 @@ export const SubscriptionView: React.FC = () => {
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'অন্তর্ভুক্ত' : 'Included'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'ক্রয়, সরবরাহকারী ও বকেয়া ব্যবস্থাপনা' : 'Purchases, Suppliers & Due Management'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'পারচেজ, সাপ্লায়ার ও বাকি ম্যানেজমেন্ট' : 'Purchases, Suppliers & Due Management'}</td>
                   <td className="p-3.5 text-center text-slate-500 font-bold">{isBn ? 'প্রাথমিক' : 'Basic'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'সম্পূর্ণ প্রবেশ' : 'Full Access'}</td>
                   <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'সম্পূর্ণ প্রবেশ' : 'Full Access'}</td>
                 </tr>
                 <tr>
-                  <td className="p-3.5 font-bold">{isBn ? 'রিপোর্ট ও লাভ-ক্ষতি বিশ্লেষণ' : 'Reports & Profit & Loss Analytics'}</td>
+                  <td className="p-3.5 font-bold">{isBn ? 'রিপোর্ট ও প্রফিট-লস অ্যানালাইসিস' : 'Reports & Profit & Loss Analytics'}</td>
                   <td className="p-3.5 text-center text-slate-500">{isBn ? 'প্রাথমিক' : 'Basic'}</td>
-                  <td className="p-3.5 text-center text-emerald-600 dark:text-emerald-400 font-bold">{isBn ? 'সাধারণ লাভ-ক্ষতি' : 'Standard P&L'}</td>
-                  <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'উন্নত বিশ্লেষণ' : 'Advanced Analytics'}</td>
+                  <td className="p-3.5 text-center text-emerald-600 dark:text-emerald-400 font-bold">{isBn ? 'সাধারণ প্রফিট-লস' : 'Standard P&L'}</td>
+                  <td className="p-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">{isBn ? 'উন্নত অ্যানালাইসিস' : 'Advanced Analytics'}</td>
                 </tr>
               </tbody>
             </table>
@@ -1551,7 +1551,7 @@ export const SubscriptionView: React.FC = () => {
                 })}
               </div>
               {platformLoading && activeRegion === 'bangladesh' && (
-                <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {isBn ? 'পেমেন্টের বিবরণ লোড হচ্ছে…' : 'Loading payment details…'}</p>
+                <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {isBn ? 'পেমেন্টের ডিটেইলস লোড হচ্ছে…' : 'Loading payment details…'}</p>
               )}
             </div>
 
@@ -1562,7 +1562,7 @@ export const SubscriptionView: React.FC = () => {
                   <div className="space-y-1">
                     <p className="font-bold">{isBn ? 'আন্তর্জাতিক চেকআউট শীঘ্রই আসছে' : 'International checkout is coming soon'}</p>
                     <p className="leading-relaxed text-amber-300/90">
-                      {isBn ? 'কার্ড, PayPal ও Paddle পেমেন্ট এখনও উপলব্ধ নয়। বাংলাদেশের পেমেন্ট মাধ্যমে হাতে পেমেন্ট করুন, অথবা ইমেইলে সাপোর্টে যোগাযোগ করুন' : 'Card, PayPal and Paddle payments are not available yet. Please pay manually using a Bangladesh payment method, or contact support by email at'}{' '}
+                      {isBn ? 'কার্ড, PayPal ও Paddle পেমেন্ট এখনও অ্যাভেইলেবল নয়। বাংলাদেশের পেমেন্ট মাধ্যমে হাতে পেমেন্ট করুন, অথবা ইমেইলে সাপোর্টে যোগাযোগ করুন' : 'Card, PayPal and Paddle payments are not available yet. Please pay manually using a Bangladesh payment method, or contact support by email at'}{' '}
                       <a href="mailto:yearinvo@gmail.com" className="underline font-bold">yearinvo@gmail.com</a>{' '}
                       {isBn ? '— আমরা আপগ্রেডে সাহায্য করব।' : 'and we will help you upgrade.'}
                     </p>
@@ -1577,7 +1577,7 @@ export const SubscriptionView: React.FC = () => {
               <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-200 text-xs flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
-                  {isBn ? 'এখন বাংলাদেশের কোনো পেমেন্ট মাধ্যম উপলব্ধ নেই। ইমেইলে সাপোর্টে যোগাযোগ করুন' : 'No Bangladesh payment method is available right now. Please contact support by email at'}{' '}
+                  {isBn ? 'এখন বাংলাদেশের কোনো পেমেন্ট মাধ্যম অ্যাভেইলেবল নেই। ইমেইলে সাপোর্টে যোগাযোগ করুন' : 'No Bangladesh payment method is available right now. Please contact support by email at'}{' '}
                   <a href="mailto:yearinvo@gmail.com" className="underline font-bold">yearinvo@gmail.com</a>{' '}
                   {isBn ? '— প্ল্যান আপগ্রেড করতে।' : 'to upgrade your plan.'}
                 </p>
@@ -1602,7 +1602,7 @@ export const SubscriptionView: React.FC = () => {
                       )}
                       {methodCfg?.instructions && <p className="whitespace-pre-line text-[11px] font-medium text-slate-400">{methodCfg.instructions}</p>}
                       <div className="flex items-center justify-between border-t border-slate-800 pt-3 text-sm">
-                        <span className="font-bold text-slate-400">{isBn ? 'পরিমাণ' : 'Amount'}</span>
+                        <span className="font-bold text-slate-400">{isBn ? 'অ্যামাউন্ট' : 'Amount'}</span>
                         <span className="font-black text-emerald-400">৳{amount}</span>
                       </div>
                       <p className="text-[11px] font-semibold text-slate-500">{isBn ? 'এই নম্বরে পেমেন্ট করে নিচে লেনদেন আইডি দিন।' : 'Pay to this number, then enter the Transaction ID below.'}</p>
@@ -1635,7 +1635,7 @@ export const SubscriptionView: React.FC = () => {
 
                   <div className="p-3.5 bg-slate-950 rounded-2xl border border-slate-800 flex justify-between items-center text-xs">
                     <div>
-                      <span className="text-slate-400 font-bold block">{isBn ? 'মোট আপগ্রেড পরিমাণ:' : 'Total Upgrade Amount:'}</span>
+                      <span className="text-slate-400 font-bold block">{isBn ? 'মোট আপগ্রেড অ্যামাউন্ট:' : 'Total Upgrade Amount:'}</span>
                       <span className="text-[11px] text-slate-500">
                         {isBn ? `${displayPlanName(requestPlan)} প্ল্যান (${cycleLabel(billingCycle)}) • ${providerLabel(selectedProvider.name)}` : `${displayPlanName(requestPlan)} Plan (${cycleLabel(billingCycle)}) • ${selectedProvider.name}`}
                       </span>
@@ -1652,7 +1652,7 @@ export const SubscriptionView: React.FC = () => {
                   <p className="text-[11px] text-slate-400 flex items-start gap-1.5">
                     <Lock className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                     <span>
-                      {isBn ? (<><strong>হাতে যাচাই:</strong> এটি স্বয়ংক্রিয় চেকআউট নয়। জমা দেওয়ার পর প্ল্যাটফর্ম মালিক আপনার লেনদেন আইডি যাচাই করে অনুমোদনের পর প্ল্যান চালু করবেন। আপনার bKash/Nagad পিন বা ওটিপি কখনও কারও সঙ্গে ভাগ করবেন না।</>) : (<><strong>Manual verification:</strong> this is not an automatic checkout. After you submit, the platform owner checks your Transaction ID and activates your plan after approval. Never share your bKash/Nagad PIN or OTP with anyone.</>)}
+                      {isBn ? (<><strong>হাতে যাচাই:</strong> এটি অটো চেকআউট নয়। জমা দেওয়ার পর প্ল্যাটফর্ম মালিক আপনার লেনদেন আইডি যাচাই করে অ্যাপ্রুভালের পর প্ল্যান চালু করবেন। আপনার bKash/Nagad পিন বা ওটিপি কখনও কারও সঙ্গে ভাগ করবেন না।</>) : (<><strong>Manual verification:</strong> this is not an automatic checkout. After you submit, the platform owner checks your Transaction ID and activates your plan after approval. Never share your bKash/Nagad PIN or OTP with anyone.</>)}
                     </span>
                   </p>
 

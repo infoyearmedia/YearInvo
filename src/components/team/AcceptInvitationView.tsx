@@ -41,7 +41,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
   const isBn = language === 'bn';
   const roleLabel = (role?: string) =>
     isBn
-      ? ({ Owner: 'মালিক', Manager: 'ম্যানেজার', Cashier: 'ক্যাশিয়ার', 'Inventory Manager': 'মজুদ ম্যানেজার', Accountant: 'হিসাবরক্ষক', 'Custom Role': 'কাস্টম ভূমিকা', Staff: 'কর্মী', staff: 'কর্মী' } as Record<string, string>)[role || ''] || role || ''
+      ? ({ Owner: 'মালিক', Manager: 'ম্যানেজার', Cashier: 'ক্যাশিয়ার', 'Inventory Manager': 'স্টক ম্যানেজার', Accountant: 'অ্যাকাউন্ট্যান্ট', 'Custom Role': 'কাস্টম রোল', Staff: 'স্টাফ', staff: 'স্টাফ' } as Record<string, string>)[role || ''] || role || ''
       : role || '';
   // Server/auth errors arrive in English; never show them raw in bn.
   const friendlyError = (raw: string | undefined, bnFallback: string, enFallback: string) => {
@@ -51,9 +51,9 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
       return 'এই ইমেইলে ইতিমধ্যে একটি অ্যাকাউন্ট আছে। নিচের "লগইন করুন" ট্যাবে যান।';
     if (m.includes('invalid login credentials') || m.includes('invalid_grant'))
       return 'ইমেইল বা পাসওয়ার্ড ভুল। আবার চেষ্টা করুন।';
-    if (m.includes('expired')) return 'আমন্ত্রণের মেয়াদ শেষ হয়েছে। স্টোর মালিককে নতুন আমন্ত্রণ পাঠাতে বলুন।';
+    if (m.includes('expired')) return 'ইনভাইটের মেয়াদ শেষ হয়েছে। স্টোর মালিককে নতুন ইনভাইট পাঠাতে বলুন।';
     if (m.includes('already been used') || m.includes('already accepted'))
-      return 'এই আমন্ত্রণটি ইতিমধ্যে ব্যবহার করা হয়েছে।';
+      return 'এই ইনভাইটটি ইতিমধ্যে ব্যবহার করা হয়েছে।';
     if (m.includes('password')) return 'পাসওয়ার্ডে সমস্যা হয়েছে। আবার চেষ্টা করুন।';
     return bnFallback;
   };
@@ -94,19 +94,19 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
           }
           if (!data.valid) {
             if (data.status === 'expired') {
-              setErrorMsg(isBn ? 'আমন্ত্রণের মেয়াদ শেষ হয়েছে। স্টোর মালিককে নতুন আমন্ত্রণ পাঠাতে বলুন।' : 'Invitation expired. Please ask the store owner to send a new invitation.');
+              setErrorMsg(isBn ? 'ইনভাইটের মেয়াদ শেষ হয়েছে। স্টোর মালিককে নতুন ইনভাইট পাঠাতে বলুন।' : 'Invitation expired. Please ask the store owner to send a new invitation.');
             } else if (data.status === 'accepted') {
-              setErrorMsg(isBn ? 'এই আমন্ত্রণটি ইতিমধ্যে ব্যবহার করা হয়েছে।' : 'This invitation has already been used.');
+              setErrorMsg(isBn ? 'এই ইনভাইটটি ইতিমধ্যে ব্যবহার করা হয়েছে।' : 'This invitation has already been used.');
             } else if (data.status === 'revoked') {
-              setErrorMsg(isBn ? 'এই আমন্ত্রণটি আর বৈধ নয়।' : 'This invitation is no longer valid.');
+              setErrorMsg(isBn ? 'এই ইনভাইটটি আর বৈধ নয়।' : 'This invitation is no longer valid.');
             } else {
-              setErrorMsg(friendlyError(data.error, 'এই আমন্ত্রণটি অবৈধ বা এর অস্তিত্ব নেই।', 'This invitation is invalid or does not exist.'));
+              setErrorMsg(friendlyError(data.error, 'এই ইনভাইটটি অবৈধ বা এর অস্তিত্ব নেই।', 'This invitation is invalid or does not exist.'));
             }
           }
         }
       } catch (err: any) {
         if (isMounted) {
-          setErrorMsg(isBn ? 'আমন্ত্রণটি লোড করা যায়নি। লিংকটি দেখে আবার চেষ্টা করুন।' : 'Could not load this invitation. Check the link and try again.');
+          setErrorMsg(isBn ? 'ইনভাইটটি লোড করা যায়নি। লিংকটি দেখে আবার চেষ্টা করুন।' : 'Could not load this invitation. Check the link and try again.');
         }
       } finally {
         if (isMounted) {
@@ -119,7 +119,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
       fetchDetails();
     } else {
       setLoading(false);
-      setErrorMsg(isBn ? 'লিংকে আমন্ত্রণের টোকেন নেই।' : 'Invitation token is missing from the link.');
+      setErrorMsg(isBn ? 'লিংকে ইনভাইটের টোকেন নেই।' : 'Invitation token is missing from the link.');
     }
 
     return () => {
@@ -131,11 +131,11 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
   const handleAccept = async () => {
     if (!user || !user.email || accepting) return;
     if (!invitation?.valid || invitation.status !== 'pending') {
-      setAuthError(isBn ? 'এই আমন্ত্রণটি আর বৈধ নয়।' : 'This invitation is no longer valid.');
+      setAuthError(isBn ? 'এই ইনভাইটটি আর বৈধ নয়।' : 'This invitation is no longer valid.');
       return;
     }
     if (invitation.ownerId && invitation.ownerId === user.id) {
-      setAuthError(isBn ? 'নিজের স্টোরের আমন্ত্রণ গ্রহণ করা যাবে না।' : 'You cannot accept an invitation to your own store.');
+      setAuthError(isBn ? 'নিজের স্টোরের ইনভাইট গ্রহণ করা যাবে না।' : 'You cannot accept an invitation to your own store.');
       return;
     }
 
@@ -167,7 +167,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
         }
       }, 2000);
     } catch (err: any) {
-      setAuthError(friendlyError(err.message, 'আমন্ত্রণ গ্রহণ করা যায়নি। আবার চেষ্টা করুন।', 'Failed to accept invitation.'));
+      setAuthError(friendlyError(err.message, 'ইনভাইট গ্রহণ করা যায়নি। আবার চেষ্টা করুন।', 'Failed to accept invitation.'));
     } finally {
       setAccepting(false);
     }
@@ -192,7 +192,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
 
     try {
       const cleanEmail = (invitation?.invitedEmail || authEmail).trim().toLowerCase();
-      const cleanName = (authName || invitation?.name || (isBn ? 'টিম সদস্য' : 'Team Member')).trim();
+      const cleanName = (authName || invitation?.name || (isBn ? 'টিম মেম্বার' : 'Team Member')).trim();
       const { data: authData, error: authErr } = await supabase.auth.signUp({
         email: cleanEmail,
         password: authPassword,
@@ -220,7 +220,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
         setAuthMode('login');
         setAuthError(
           isBn
-            ? 'অ্যাকাউন্ট তৈরি হয়েছে। প্রথমে ইমেইল নিশ্চিত করুন, তারপর এখানে লগইন করে আমন্ত্রণ গ্রহণ করুন।'
+            ? 'অ্যাকাউন্ট তৈরি হয়েছে। প্রথমে ইমেইল কনফার্ম করুন, তারপর এখানে লগইন করে ইনভাইট গ্রহণ করুন।'
             : 'Account created. Please confirm your email first, then sign in here to accept the invitation.'
         );
         return;
@@ -231,7 +231,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
       try {
         await acceptInvitation(token, userId, { name: cleanName, email: cleanEmail });
       } catch (acceptErr: any) {
-        throw new Error(isBn ? 'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু আমন্ত্রণ যুক্ত করা যায়নি। লগইন করে আবার গ্রহণ করার চেষ্টা করুন।' : `Account created, but failed to link invitation: ${acceptErr?.message || 'Please try signing in and accepting again.'}`);
+        throw new Error(isBn ? 'অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু ইনভাইট যুক্ত করা যায়নি। লগইন করে আবার গ্রহণ করার চেষ্টা করুন।' : `Account created, but failed to link invitation: ${acceptErr?.message || 'Please try signing in and accepting again.'}`);
       }
 
       setAcceptedSuccess(true);
@@ -270,7 +270,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
 
       const sbUser = authData.user;
       if (!sbUser?.id || !authData.session) {
-        throw new Error(isBn ? 'লগইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।' : 'Sign-in did not complete. Please try again.');
+        throw new Error(isBn ? 'লগইন কমপ্লিট হয়নি। আবার চেষ্টা করুন।' : 'Sign-in did not complete. Please try again.');
       }
       const userId = sbUser.id;
 
@@ -281,7 +281,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
           email: cleanEmail,
         });
       } catch (acceptErr: any) {
-        throw new Error(isBn ? 'লগইন হয়েছে, কিন্তু আমন্ত্রণ যুক্ত করা যায়নি। আবার চেষ্টা করুন।' : `Signed in, but failed to link invitation: ${acceptErr?.message || 'Please try again.'}`);
+        throw new Error(isBn ? 'লগইন হয়েছে, কিন্তু ইনভাইট যুক্ত করা যায়নি। আবার চেষ্টা করুন।' : `Signed in, but failed to link invitation: ${acceptErr?.message || 'Please try again.'}`);
       }
 
       setAcceptedSuccess(true);
@@ -306,8 +306,8 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 text-slate-200">
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 max-w-md w-full text-center space-y-4 shadow-2xl">
           <Loader2 className="w-10 h-10 text-[#ff5c01] animate-spin mx-auto" />
-          <h2 className="text-lg font-bold text-white">{isBn ? 'টিম আমন্ত্রণ যাচাই করা হচ্ছে...' : 'Validating Team Invitation...'}</h2>
-          <p className="text-xs text-slate-400">{isBn ? 'নিরাপদে আপনার আমন্ত্রণের বিবরণ যাচাই করা হচ্ছে, অপেক্ষা করুন।' : 'Please wait while we verify your invitation details securely.'}</p>
+          <h2 className="text-lg font-bold text-white">{isBn ? 'টিম ইনভাইট যাচাই করা হচ্ছে...' : 'Validating Team Invitation...'}</h2>
+          <p className="text-xs text-slate-400">{isBn ? 'নিরাপদে আপনার ইনভাইটের ডিটেইলস যাচাই করা হচ্ছে, অপেক্ষা করুন।' : 'Please wait while we verify your invitation details securely.'}</p>
         </div>
       </div>
     );
@@ -325,10 +325,10 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
               {isBn ? 'টিমে স্বাগতম!' : 'Welcome to the Team!'}
             </span>
-            <h2 className="text-2xl font-black text-white mt-3">{isBn ? 'আমন্ত্রণ গ্রহণ করা হয়েছে' : 'Invitation Accepted'}</h2>
+            <h2 className="text-2xl font-black text-white mt-3">{isBn ? 'ইনভাইট গ্রহণ করা হয়েছে' : 'Invitation Accepted'}</h2>
             <p className="text-xs text-slate-400 mt-2">
               {isBn ? (
-                <>আপনি এখন <strong className="text-white">{invitation?.storeName}</strong>-এ <strong className="text-[#ff5c01]">{roleLabel(invitation?.role)}</strong> হিসেবে সক্রিয় টিম সদস্য।</>
+                <>আপনি এখন <strong className="text-white">{invitation?.storeName}</strong>-এ <strong className="text-[#ff5c01]">{roleLabel(invitation?.role)}</strong> হিসেবে অ্যাক্টিভ টিম মেম্বার।</>
               ) : (
                 <>You are now an active team member at <strong className="text-white">{invitation?.storeName}</strong> as a <strong className="text-[#ff5c01]">{invitation?.role}</strong>.</>
               )}
@@ -354,9 +354,9 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
             <AlertCircle className="w-9 h-9" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-white">{isBn ? 'আমন্ত্রণের বিজ্ঞপ্তি' : 'Invitation Notice'}</h2>
+            <h2 className="text-xl font-bold text-white">{isBn ? 'ইনভাইটের নোটিফিকেশন' : 'Invitation Notice'}</h2>
             <p className="text-xs text-rose-300/90 mt-2 leading-relaxed">
-              {errorMsg || (isBn ? 'এই আমন্ত্রণটি বৈধ নয়।' : 'This invitation is not valid.')}
+              {errorMsg || (isBn ? 'এই ইনভাইটটি বৈধ নয়।' : 'This invitation is not valid.')}
             </p>
           </div>
 
@@ -398,14 +398,14 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
             <div className="text-center space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff5c01]/15 text-[#ff5c01] border border-[#ff5c01]/30 text-xs font-bold uppercase tracking-wider">
                 <Users className="w-3.5 h-3.5" />
-                <span>{isBn ? 'টিম আমন্ত্রণ' : 'Team Invitation'}</span>
+                <span>{isBn ? 'টিম ইনভাইট' : 'Team Invitation'}</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white">
                 {isBn ? `${invitation.storeName || 'স্টোর টিম'}-এ যোগ দিন` : `Join ${invitation.storeName || 'Store Team'}`}
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
                 {isBn ? (
-                  <><strong className="text-slate-200">{invitation.invitedByName || 'স্টোর মালিক'}</strong> আপনাকে <strong className="text-[#ff5c01]">{roleLabel(invitation.role)}</strong> হিসেবে টিমে যোগ দিতে আমন্ত্রণ জানিয়েছেন।</>
+                  <><strong className="text-slate-200">{invitation.invitedByName || 'স্টোর মালিক'}</strong> আপনাকে <strong className="text-[#ff5c01]">{roleLabel(invitation.role)}</strong> হিসেবে টিমে যোগ দিতে ইনভাইট জানিয়েছেন।</>
                 ) : (
                   <><strong className="text-slate-200">{invitation.invitedByName || 'The Store Owner'}</strong> has invited you to join the team as a <strong className="text-[#ff5c01] capitalize">{invitation.role}</strong>.</>
                 )}
@@ -425,7 +425,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
               <div className="flex items-center justify-between text-xs border-b border-slate-700/50 pb-2.5">
                 <span className="text-slate-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#ff5c01]" />
-                  <span>{isBn ? 'নির্ধারিত ভূমিকা' : 'Assigned Role'}</span>
+                  <span>{isBn ? 'নির্ধারিত রোল' : 'Assigned Role'}</span>
                 </span>
                 <span className="font-bold text-[#ff5c01] bg-[#ff5c01]/10 px-2.5 py-0.5 rounded-lg border border-[#ff5c01]/20">
                   {roleLabel(invitation.role)}
@@ -492,7 +492,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
                     </>
                   ) : (
                     <>
-                      <span>{isBn ? 'আমন্ত্রণ গ্রহণ করে টিমে যোগ দিন' : 'Accept Invitation & Join Team'}</span>
+                      <span>{isBn ? 'ইনভাইট গ্রহণ করে টিমে যোগ দিন' : 'Accept Invitation & Join Team'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -510,7 +510,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
                   </p>
                   <p className="text-xs text-slate-300">
                     {isBn ? (
-                      <>আপনি এখন <strong className="text-white">{user.email}</strong> হিসেবে লগইন করা। তবে এই আমন্ত্রণটি বিশেষভাবে <strong className="text-amber-300">{invitation.invitedEmail}</strong>-এর জন্য।</>
+                      <>আপনি এখন <strong className="text-white">{user.email}</strong> হিসেবে লগইন করা। তবে এই ইনভাইটটি বিশেষভাবে <strong className="text-amber-300">{invitation.invitedEmail}</strong>-এর জন্য।</>
                     ) : (
                       <>You are currently signed in as <strong className="text-white">{user.email}</strong>. However, this invitation is specifically addressed to <strong className="text-amber-300">{invitation.invitedEmail}</strong>.</>
                     )}
@@ -591,7 +591,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
                           className="w-full bg-slate-800/60 border border-slate-700/60 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-300 cursor-not-allowed opacity-90"
                         />
                       </div>
-                      <p className="text-[10px] text-slate-500 mt-1">{isBn ? 'আমন্ত্রণ পাওয়া ইমেইলে আটকানো।' : 'Locked to invitation recipient email.'}</p>
+                      <p className="text-[10px] text-slate-500 mt-1">{isBn ? 'ইনভাইট পাওয়া ইমেইলে আটকানো।' : 'Locked to invitation recipient email.'}</p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -615,7 +615,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
 
                       <div>
                         <label className="block text-xs font-semibold text-slate-300 mb-1">
-                          {isBn ? 'পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm Password'}
+                          {isBn ? 'পাসওয়ার্ড কনফার্ম করুন' : 'Confirm Password'}
                         </label>
                         <div className="relative">
                           <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -710,7 +710,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
 
         {/* Footer Note */}
         <p className="text-center text-[11px] text-slate-500">
-          {isBn ? 'TeamStock ক্লাউড ব্যবস্থাপনায় চালিত। নিরাপদ একবার ব্যবহারের আমন্ত্রণ।' : 'Powered by TeamStock Cloud Management. Secure single-use invitation.'}
+          {isBn ? 'TeamStock ক্লাউড ম্যানেজমেন্টয় চালিত। নিরাপদ একবার ব্যবহারের ইনভাইট।' : 'Powered by TeamStock Cloud Management. Secure single-use invitation.'}
         </p>
       </div>
     </div>

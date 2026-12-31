@@ -17,7 +17,7 @@ export const SettingsView: React.FC = () => {
   };
   const collectionLabel = (name: string) =>
     isBn
-      ? ({ products: 'পণ্য', categories: 'শ্রেণি', brands: 'ব্র্যান্ড', customers: 'কাস্টমার', suppliers: 'সরবরাহকারী', expenses: 'খরচ', sales: 'বিক্রয়', purchases: 'ক্রয়', investments: 'বিনিয়োগ', capital_withdrawals: 'মূলধন উত্তোলন', team_members: 'টিম সদস্য', devices: 'ডিভাইস', employees: 'কর্মচারী', payroll_payments: 'বেতন পরিশোধ', salary_adjustments: 'বেতন সমন্বয়', audit_logs: 'অডিট লগ', loyalty_settings: 'লয়্যালটি সেটিংস', online_products: 'অনলাইন পণ্য', online_orders: 'অনলাইন অর্ডার', online_customers: 'অনলাইন কাস্টমার', personal_contacts: 'ব্যক্তিগত যোগাযোগ', personal_transactions: 'ব্যক্তিগত লেনদেন', read_notifs: 'পড়া বিজ্ঞপ্তি' } as Record<string, string>)[name] || name
+      ? ({ products: 'প্রোডাক্ট', categories: 'ক্যাটাগরি', brands: 'ব্র্যান্ড', customers: 'কাস্টমার', suppliers: 'সাপ্লায়ার', expenses: 'খরচ', sales: 'বিক্রি', purchases: 'পারচেজ', investments: 'ইনভেস্টমেন্ট', capital_withdrawals: 'ক্যাপিটাল উত্তোলন', team_members: 'টিম মেম্বার', devices: 'ডিভাইস', employees: 'এমপ্লয়ি', payroll_payments: 'বেতন পরিশোধ', salary_adjustments: 'বেতন সমন্বয়', audit_logs: 'অডিট লগ', loyalty_settings: 'লয়্যালটি সেটিংস', online_products: 'অনলাইন প্রোডাক্ট', online_orders: 'অনলাইন অর্ডার', online_customers: 'অনলাইন কাস্টমার', personal_contacts: 'পার্সোনাল কন্টাক্ট', personal_transactions: 'পার্সোনাল লেনদেন', read_notifs: 'পড়া নোটিফিকেশন' } as Record<string, string>)[name] || name
       : name;
 
   // The old default receipt footer carried a fake support number
@@ -145,11 +145,11 @@ export const SettingsView: React.FC = () => {
     // Schema validation before anything is written.
     const manifest = parsed?.manifest;
     if (!manifest || manifest.kind !== BACKUP_KIND || typeof manifest.version !== 'number') {
-      setBackupError(isBn ? 'ফাইলটি YearInvo অ্যাকাউন্টের ব্যাকআপ নয় (তালিকা নেই বা ভুল)। কিছুই বদলানো হয়নি।' : 'That file is not a YearInvo account backup (missing or invalid manifest). Nothing was changed.');
+      setBackupError(isBn ? 'ফাইলটি YearInvo অ্যাকাউন্টের ব্যাকআপ নয় (লিস্ট নেই বা ভুল)। কিছুই বদলানো হয়নি।' : 'That file is not a YearInvo account backup (missing or invalid manifest). Nothing was changed.');
       return;
     }
     if (manifest.version > BACKUP_VERSION) {
-      setBackupError(isBn ? `এই ব্যাকআপের ধরনের সংস্করণ ${manifest.version}, যা এই অ্যাপ সংস্করণ এখনো ফিরিয়ে আনতে পারে না। কিছুই বদলানো হয়নি।` : `This backup uses format version ${manifest.version}, which this app version cannot restore yet. Nothing was changed.`);
+      setBackupError(isBn ? `এই ব্যাকআপের টাইপের ভার্সন ${manifest.version}, যা এই অ্যাপ ভার্সন এখনো ফিরিয়ে আনতে পারে না। কিছুই বদলানো হয়নি।` : `This backup uses format version ${manifest.version}, which this app version cannot restore yet. Nothing was changed.`);
       return;
     }
     if (!parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
@@ -181,7 +181,7 @@ export const SettingsView: React.FC = () => {
       isBn
         ? `এই ব্যাকআপটি আপনার বর্তমান অ্যাকাউন্টে ফিরিয়ে আনবেন?\n\n` +
           `রপ্তানির সময়: ${manifest.exportedAt || 'অজানা তারিখ'}\n` +
-          (otherAccount ? `সতর্কতা: এই ব্যাকআপটি অন্য স্টোর থেকে রপ্তানি করা (${manifest.accountEmail || backupStoreId})।\n` : '') +
+          (otherAccount ? `অ্যালার্ট: এই ব্যাকআপটি অন্য স্টোর থেকে রপ্তানি করা (${manifest.accountEmail || backupStoreId})।\n` : '') +
           `সংগ্রহ: ${summary || 'শুধু সেটিংস'}\n` +
           (rejected.length ? `বাদ দেওয়া হয়েছে (ফিরিয়ে আনা যাবে না): ${rejected.map(collectionLabel).join(', ')}\n` : '') +
           `\nএতে এই ডিভাইসে আপনার স্টোরের মিল থাকা স্থানীয় তথ্য বদলে যাবে। ফিরিয়ে আনার পর অ্যাপ আবার লোড হবে।`
@@ -220,7 +220,7 @@ export const SettingsView: React.FC = () => {
             {tr('settingsTitle', 'ব্যবসা ও সিস্টেম সেটিংস', 'Business & System Settings')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {isBn ? 'স্টোর প্রোফাইল, মুদ্রা, রসিদের শিরোনাম, করের হার ও কর্মীদের অনুমতি সাজান।' : 'Configure store profile, currency, receipt headers, tax percentages, and staff permissions.'}
+            {isBn ? 'স্টোর প্রোফাইল, মুদ্রা, রসিদের শিরোনাম, করের হার ও স্টাফদের পারমিশন সাজান।' : 'Configure store profile, currency, receipt headers, tax percentages, and staff permissions.'}
           </p>
         </div>
 
@@ -285,7 +285,7 @@ export const SettingsView: React.FC = () => {
           </div>
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {isBn ? 'দোকানের পিওএসের পাশাপাশি পূর্ণ অনলাইন বাণিজ্যের সুবিধা চালু করে। এতে অর্ডার সম্পন্নের ধাপ, কুরিয়ার অনুসরণ, ক্যাশ অন ডেলিভারির পাওনা ও ডেলিভারি ভাড়ার নিয়ম আছে।' : 'Enables full online commerce capabilities alongside your existing in-store POS. Includes order fulfillment pipelines, courier tracking, cash-on-delivery (COD) receivables, and delivery rate rules.'}
+            {isBn ? 'দোকানের POSের পাশাপাশি পূর্ণ অনলাইন বাণিজ্যের সুবিধা চালু করে। এতে অর্ডার কমপ্লিটের ধাপ, কুরিয়ার অনুসরণ, ক্যাশ অন ডেলিভারির পাওনা ও ডেলিভারি ভাড়ার নিয়ম আছে।' : 'Enables full online commerce capabilities alongside your existing in-store POS. Includes order fulfillment pipelines, courier tracking, cash-on-delivery (COD) receivables, and delivery rate rules.'}
           </p>
 
           {formData.onlineBusiness?.enabled ? (
@@ -294,9 +294,9 @@ export const SettingsView: React.FC = () => {
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-indigo-600" />
                   <div className="text-xs">
-                    <span className="font-bold text-slate-900 dark:text-white">{isBn ? 'অনলাইন ব্যবসা স্তর সক্রিয়: ' : 'Online Business Layer Active: '}</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{isBn ? 'অনলাইন ব্যবসা স্তর অ্যাক্টিভ: ' : 'Online Business Layer Active: '}</span>
                     <span className="text-slate-600 dark:text-slate-300">
-                      {isBn ? 'সাধারণ ব্যবসার পিওএস ও মজুদ শতভাগ সক্রিয় থাকবে, অনলাইন বিক্রয় নির্বিঘ্নে মিলে যাবে।' : 'Normal business POS & inventory remain 100% active, with online sales synced seamlessly.'}
+                      {isBn ? 'সাধারণ ব্যবসার POS ও স্টক শতভাগ অ্যাক্টিভ থাকবে, অনলাইন বিক্রি নির্বিঘ্নে মিলে যাবে।' : 'Normal business POS & inventory remain 100% active, with online sales synced seamlessly.'}
                     </span>
                   </div>
                 </div>
@@ -513,7 +513,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('businessType', 'ব্যবসার ধরন', 'Business Type')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('businessType', 'ব্যবসার টাইপ', 'Business Type')}</label>
               <input
                 type="text"
                 value={formData.businessType}
@@ -528,7 +528,7 @@ export const SettingsView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4">
           <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Receipt className="w-4 h-4 text-purple-600" />
-            {isBn ? 'থার্মাল পিওএস রসিদ ব্র্যান্ডিং' : 'Thermal POS Receipt Branding'}
+            {isBn ? 'থার্মাল POS রসিদ ব্র্যান্ডিং' : 'Thermal POS Receipt Branding'}
           </h3>
 
           {/* Auto Print toggle: per store/device, saved immediately */}
@@ -583,7 +583,7 @@ export const SettingsView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="font-bold text-xs text-slate-800 dark:text-slate-200">{isBn ? 'আমার অ্যাকাউন্টের ব্যাকআপ রপ্তানি করুন' : 'Export My Account Backup'}</p>
-              <p className="text-[11px] text-slate-500">{isBn ? 'শুধু এই ডিভাইসে থাকা বর্তমান অ্যাকাউন্টের তথ্যের জেসন ব্যাকআপ নামান (তালিকা ও সংস্করণসহ)। এনক্রিপ্ট করা নয় — ফাইলটি গোপন রাখুন।' : "Download a JSON backup of your current account's data on this device only (with a manifest and version). Not encrypted — keep the file private."}</p>
+              <p className="text-[11px] text-slate-500">{isBn ? 'শুধু এই ডিভাইসে থাকা বর্তমান অ্যাকাউন্টের তথ্যের জেসন ব্যাকআপ নামান (লিস্ট ও ভার্সনসহ)। এনক্রিপ্ট করা নয় — ফাইলটি গোপন রাখুন।' : "Download a JSON backup of your current account's data on this device only (with a manifest and version). Not encrypted — keep the file private."}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -624,13 +624,13 @@ export const SettingsView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div>
               <p className="font-bold text-xs text-slate-800 dark:text-slate-200">{isBn ? 'সিস্টেমের হিসাব ও তথ্য ০০-তে ফিরিয়ে নিন' : 'Reset System Metrics & Data to 00'}</p>
-              <p className="text-[11px] text-slate-500">{isBn ? 'নতুন করে শুরু করতে সব বিক্রয়, খরচ ও মোট হিসাব ০০-তে ফিরিয়ে নিন।' : 'Reset all sales, expenses, and totals to 00 for a fresh start.'}</p>
+              <p className="text-[11px] text-slate-500">{isBn ? 'নতুন করে শুরু করতে সব বিক্রি, খরচ ও মোট হিসাব ০০-তে ফিরিয়ে নিন।' : 'Reset all sales, expenses, and totals to 00 for a fresh start.'}</p>
             </div>
 
             <button
               type="button"
               onClick={() => {
-                if (confirm(isBn ? 'আপনি কি নিশ্চিত যে সব হিসাব, বিক্রয় ও মোট ০০-তে ফিরিয়ে নিতে চান?' : 'Are you sure you want to reset all metrics, sales, and totals to 00?')) {
+                if (confirm(isBn ? 'আপনি কি নিশ্চিত যে সব হিসাব, বিক্রি ও মোট ০০-তে ফিরিয়ে নিতে চান?' : 'Are you sure you want to reset all metrics, sales, and totals to 00?')) {
                   resetAllDataToZero();
                 }
               }}
@@ -649,7 +649,7 @@ export const SettingsView: React.FC = () => {
             className="flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/30 transition-all"
           >
             <Save className="w-4 h-4" />
-            <span>{tr('saveSettings', 'সেটিংস সংরক্ষণ করুন', 'Save Settings')}</span>
+            <span>{tr('saveSettings', 'সেটিংস সেভ করুন', 'Save Settings')}</span>
           </button>
         </div>
       </form>

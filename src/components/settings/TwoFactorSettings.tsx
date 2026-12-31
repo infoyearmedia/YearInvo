@@ -332,7 +332,7 @@ export const TwoFactorSettings: React.FC<{
             </li>
             <li>
               {isBn
-                ? 'নিচের কিউআর কোডটি স্ক্যান করুন (না পারলে গোপন চাবিটি হাতে লিখুন)।'
+                ? 'নিচের QR কোডটি স্ক্যান করুন (না পারলে গোপন চাবিটি হাতে লিখুন)।'
                 : 'Scan the QR code below (or type the secret key manually).'}
             </li>
             <li>
@@ -346,13 +346,13 @@ export const TwoFactorSettings: React.FC<{
             {enrollment.qrDataUrl && (
               <img
                 src={enrollment.qrDataUrl}
-                alt={isBn ? 'দুই-ধাপ যাচাইয়ের কিউআর কোড' : '2FA QR code'}
+                alt={isBn ? 'দুই-ধাপ যাচাইয়ের QR কোড' : '2FA QR code'}
                 className="w-44 h-44 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white p-2 shrink-0"
               />
             )}
             <div className="space-y-2 min-w-0">
               <p className="text-[11px] font-bold text-slate-500">
-                {isBn ? 'গোপন চাবি (কিউআর স্ক্যান না হলে)' : 'Secret key (if you cannot scan)'}
+                {isBn ? 'গোপন চাবি (QR স্ক্যান না হলে)' : 'Secret key (if you cannot scan)'}
               </p>
               <div className="flex items-center gap-2">
                 <code className="text-xs font-bold break-all bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">

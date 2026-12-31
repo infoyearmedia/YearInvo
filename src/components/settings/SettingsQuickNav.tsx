@@ -21,7 +21,7 @@ export const SettingsQuickNav: React.FC<{
 
   const tabs = [
     { id: 'settings', label: tr('settings', 'স্টোর সেটিংস', 'Store Settings'), icon: Settings },
-    { id: 'profile', label: tr('profile', 'ব্যবহারকারীর প্রোফাইল', 'User Profile'), icon: User },
+    { id: 'profile', label: tr('profile', 'ইউজারর প্রোফাইল', 'User Profile'), icon: User },
     { id: 'branding', label: tr('storeBranding', 'স্টোর ব্র্যান্ডিং', 'Store Branding'), icon: Store },
     { id: 'customize-dashboard', label: tr('customizeDashboard', 'ড্যাশবোর্ড কাস্টমাইজ করুন', 'Customize Dashboard'), icon: SlidersHorizontal },
   ] as const;
