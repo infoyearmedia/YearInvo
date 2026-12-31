@@ -15,12 +15,14 @@ export interface StoreSetupFields {
   storeAddress?: string | null;
   storeOwnerId?: string | null;
   role?: string | null;
+  storeSetupComplete?: boolean | null;
 }
 
 export function isStoreSetupComplete(user: StoreSetupFields | null | undefined): boolean {
   if (!user) return true;
   if (user.storeOwnerId) return true; // team member of a set-up store
   if (user.role === 'PlatformOwner') return true;
+  if (user.storeSetupComplete) return true; // saved once, never re-ask
   const brand = (user.brandName || '').trim().toLowerCase();
   const type = (user.businessType || '').trim().toLowerCase();
   return (

@@ -676,6 +676,7 @@ export interface UserProfile {
   previousPlan?: SubscriptionPlan;
   status?: 'active' | 'suspended' | 'blocked' | 'deleted';
   storeAddress?: string;
+  storeSetupComplete?: boolean;
   affiliateCode?: string;
   affiliateProgram?: string;
   avatarUrl?: string;

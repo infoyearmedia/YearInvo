@@ -1111,6 +1111,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         (isAdmin ? 'Admin Owner' : 'Store Owner');
       const effectiveBrandName =
         storeData?.brand_name ||
+        ownStoreSettings.profile?.brandName ||
         meta.brand_name ||
         signupFields.brandName ||
         'My Store';
@@ -1129,10 +1130,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ownerName: fullName,
         fullName,
         name: fullName,
-        mobile: uData?.phone || meta.phone || signupFields.mobile || '',
+        mobile: uData?.phone || ownStoreSettings.profile?.mobile || meta.phone || signupFields.mobile || '',
         email: userEmail,
         businessType:
-          storeData?.business_type || meta.business_type || signupFields.businessType || 'General Retail & Grocery',
+          storeData?.business_type || ownStoreSettings.profile?.businessType || meta.business_type || signupFields.businessType || 'General Retail & Grocery',
         country:
           ownStoreSettings.profile?.country || signupFields.country || meta.country || 'Bangladesh',
         preferredLanguage:
@@ -1158,6 +1159,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         status: uData?.status || 'active',
         storeAddress:
           ownStoreSettings.profile?.storeAddress || signupFields.storeAddress || '',
+        storeSetupComplete: Boolean(ownStoreSettings.profile?.storeSetupComplete || signupFields.storeSetupComplete),
         affiliateCode: signupFields.affiliateCode || '',
         photoUrl: ownStoreSettings.profile?.photoUrl || undefined,
         avatarUrl: ownStoreSettings.profile?.photoUrl || undefined,
@@ -4173,31 +4175,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Persist profile fields to Supabase. A staff member's brand
     // name is the store's, so it is never written to their own
     // (shadow) users row — it goes through store settings below.
-    updateSupabaseUserProfile(user.id, {
+    const setupComplete = Boolean(
+      updated.brandName?.trim() && !['my store','your store name'].includes(updated.brandName.trim().toLowerCase()) &&
+      updated.businessType?.trim() && updated.businessType.trim().toLowerCase() !== 'general retail & grocery' &&
+      updated.mobile?.trim() && updated.storeAddress?.trim()
+    );
+    if (setupComplete) updated.storeSetupComplete = true;
+    setUser({ ...updated });
+    cacheProfile(updated);
+    const profileOk = await updateSupabaseUserProfile(user.id, {
       ownerName: data.ownerName,
       brandName: user.storeOwnerId ? undefined : data.brandName,
       mobile: data.mobile,
       email: data.email,
       businessType: data.businessType,
-    })
-      .then((ok) => {
-        if (!ok) reportCloudError('Saving profile');
-      })
-      .catch((err) => reportCloudError('Saving profile', err));
+    }).catch(() => false);
+    if (!profileOk) reportCloudError('Saving profile');
     if (data.brandName && user.storeOwnerId) {
       updateSettings({ brandName: data.brandName });
     }
-    updateSupabaseStoreSettings(user.id, {
+    // Awaited + mirrored: refresh/relogin must never re-ask Store
+    // Setup after it was completed once (Boss 2026-12-31). The
+    // mirror also survives a column write landing late.
+    const settingsOk = await updateSupabaseStoreSettings(user.id, {
       profile: {
+        ...(data.ownerName ? { ownerName: data.ownerName } : {}),
+        ...(data.brandName ? { brandName: data.brandName } : {}),
+        ...(data.businessType ? { businessType: data.businessType } : {}),
+        ...(data.mobile ? { mobile: data.mobile } : {}),
         ...(data.country ? { country: data.country } : {}),
         ...(data.timeZone ? { timeZone: data.timeZone } : {}),
         ...(data.storeAddress !== undefined ? { storeAddress: data.storeAddress } : {}),
         ...(data.preferredLanguage ? { preferredLanguage: data.preferredLanguage } : {}),
+        ...(setupComplete ? { storeSetupComplete: true } : {}),
         ...(processedData.photoUrl && processedData.photoUrl.length < 200000
           ? { photoUrl: processedData.photoUrl }
           : {}),
       },
-    });
+    }).catch(() => false);
+    if (!settingsOk) reportCloudError('Saving profile settings');
+    if (!profileOk && !settingsOk) throw new Error('Could not save profile');
     logActivity('Updated Profile', 'প্রোফাইল আপডেট করা হয়েছে');
   };
 
@@ -4245,35 +4262,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return next;
       });
     }
-    updateSupabaseUserProfile(user.id, {
+    const setupComplete = Boolean(
+      updated.brandName?.trim() && !['my store','your store name'].includes(updated.brandName.trim().toLowerCase()) &&
+      updated.businessType?.trim() && updated.businessType.trim().toLowerCase() !== 'general retail & grocery' &&
+      updated.mobile?.trim() && updated.storeAddress?.trim()
+    );
+    if (setupComplete) updated.storeSetupComplete = true;
+    setUser({ ...updated });
+    cacheProfile(updated);
+    const profileOk = await updateSupabaseUserProfile(user.id, {
       ownerName: data.ownerName,
       brandName: user.storeOwnerId ? undefined : data.brandName,
       mobile: data.mobile,
       email: data.email,
       businessType: data.businessType,
-    })
-      .then((ok) => {
-        if (!ok) reportCloudError('Saving profile');
-      })
-      .catch((err) => reportCloudError('Saving profile', err));
+    }).catch(() => false);
+    if (!profileOk) reportCloudError('Saving profile');
     if (data.brandName && user.storeOwnerId) {
       updateSettings({ brandName: data.brandName });
     }
-    updateSupabaseStoreSettings(user.id, {
+    // Awaited + mirrored: refresh/relogin must never re-ask Store
+    // Setup after it was completed once (Boss 2026-12-31). The
+    // mirror also survives a column write landing late.
+    const settingsOk = await updateSupabaseStoreSettings(user.id, {
       profile: {
+        ...(data.ownerName ? { ownerName: data.ownerName } : {}),
+        ...(data.brandName ? { brandName: data.brandName } : {}),
+        ...(data.businessType ? { businessType: data.businessType } : {}),
+        ...(data.mobile ? { mobile: data.mobile } : {}),
         ...(data.country ? { country: data.country } : {}),
         ...(data.timeZone ? { timeZone: data.timeZone } : {}),
         ...(data.storeAddress !== undefined ? { storeAddress: data.storeAddress } : {}),
         ...(data.preferredLanguage ? { preferredLanguage: data.preferredLanguage } : {}),
+        ...(setupComplete ? { storeSetupComplete: true } : {}),
         ...(processedData.photoUrl && processedData.photoUrl.length < 200000
           ? { photoUrl: processedData.photoUrl }
           : {}),
       },
-    })
-      .then((ok) => {
-        if (!ok) reportCloudError('Saving profile settings');
-      })
-      .catch((err) => reportCloudError('Saving profile settings', err));
+    }).catch(() => false);
+    if (!settingsOk) reportCloudError('Saving profile settings');
+    if (!profileOk && !settingsOk) throw new Error('Could not save profile');
   };
 
   const uploadProfilePhoto = async (photoInput: string | File | Blob): Promise<void> => {

@@ -24,3 +24,13 @@ test('store setup gate: new Google users prompted, completed stores unaffected',
   }
   assert.match(modal, /updateProfile/);
 });
+
+test('completed setup persists: awaited save, mirror + flag, never re-ask', () => {
+  const ctx = read('src/context/AppContext.tsx');
+  assert.match(ctx, /storeSetupComplete: true/);
+  assert.match(ctx, /await updateSupabaseStoreSettings\(user\.id/);
+  assert.match(ctx, /ownStoreSettings\.profile\?\.storeSetupComplete/);
+  assert.match(ctx, /cacheProfile\(updated\)/);
+  const util = read('src/utils/storeSetup.ts');
+  assert.match(util, /user\.storeSetupComplete/);
+});
