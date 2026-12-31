@@ -7,7 +7,8 @@ import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
 import { MobileNav } from './components/layout/MobileNav';
 
-import { BusinessTypeSetupModal } from './components/common/BusinessTypeSetupModal';
+import { StoreSetupModal } from './components/common/StoreSetupModal';
+import { needsStoreSetup } from './utils/storeSetup';
 import { MfaGate } from './components/auth/MfaGate';
 import { PremiumFeatureGuard } from './components/common/PremiumFeatureGuard';
 import { ShoppingCart, BookOpen, QrCode, ShieldCheck, ShieldAlert, Banknote, RefreshCw, Award, Activity } from 'lucide-react';
@@ -117,11 +118,20 @@ const MainLayout: React.FC = () => {
     window.addEventListener('yearinvo:update-available', onUpdate);
     return () => window.removeEventListener('yearinvo:update-available', onUpdate);
   }, []);
-  const [showFirstTimeBizModal, setShowFirstTimeBizModal] = useState(() => {
-    if (!user) return false;
-    const hasPrompted = localStorage.getItem(`biz_type_prompted_${user.id}`);
-    return !user.businessType && !hasPrompted;
-  });
+  // Store Setup (Boss 2026-12-31): new Google sign-ins must answer
+  // the normal signup questions. Popup opens first; until setup is
+  // complete a prominent Store Setup banner stays on top and its
+  // button reopens the setup popup. Completed stores: no banner.
+  const storeSetupNeeded = needsStoreSetup(user, isDemoMode);
+  const [showStoreSetup, setShowStoreSetup] = useState(false);
+  const storeSetupPromptedRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (storeSetupNeeded && user && storeSetupPromptedRef.current !== user.id) {
+      storeSetupPromptedRef.current = user.id;
+      setShowStoreSetup(true);
+    }
+    if (!storeSetupNeeded) setShowStoreSetup(false);
+  }, [storeSetupNeeded, user?.id]);
 
   // Check URL parameters for Live Customer Due or Live Invoice View
   const [urlParams, setUrlParams] = useState(() => new URLSearchParams(window.location.search));
@@ -541,6 +551,18 @@ const MainLayout: React.FC = () => {
         </div>
       )}
 
+      {storeSetupNeeded && (
+        <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[#ff5c01] px-4 py-2.5 text-center text-xs font-bold text-white">
+          <span>{language === 'bn' ? '⚠️ Store Setup বাকি আছে — দোকানের নাম ও ধরন দিলেই সব ফিচার পুরোপুরি চালু হবে।' : '⚠️ Store Setup is incomplete — add your store name and category to unlock everything fully.'}</span>
+          <button
+            onClick={() => setShowStoreSetup(true)}
+            className="px-4 py-1.5 rounded-lg bg-white text-[#e05100] text-[11px] font-black hover:bg-orange-50 transition-colors cursor-pointer"
+          >
+            Store Setup
+          </button>
+        </div>
+      )}
+
       {/* Top Header Navigation */}
       <Header onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
 
@@ -555,17 +577,8 @@ const MainLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* First-time Business Type Selection Modal */}
-      {showFirstTimeBizModal && (
-        <BusinessTypeSetupModal
-          isOpen={showFirstTimeBizModal}
-          onClose={() => {
-            if (user) {
-              localStorage.setItem(`biz_type_prompted_${user.id}`, 'true');
-            }
-            setShowFirstTimeBizModal(false);
-          }}
-        />
+      {showStoreSetup && storeSetupNeeded && (
+        <StoreSetupModal isOpen={showStoreSetup} onClose={() => setShowStoreSetup(false)} />
       )}
 
       {/* Mobile Bottom Navigation */}
