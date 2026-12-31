@@ -82,11 +82,11 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
     let msg = '';
 
     if (netBalance > 0) {
-      msg = isBn ? `আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(netBalance)}।\nধন্যবাদ।` : `Hello ${contact.name},\nAccording to the personal ledger, the current amount receivable from you is ${formatCurrency(netBalance)}.\nThank you.`;
+      msg = isBn ? `আসসালামু আলাইকুম ${contact.name},\nপার্সোনাল লেজারের হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(netBalance)}।\nধন্যবাদ।` : `Hello ${contact.name},\nAccording to the personal ledger, the current amount receivable from you is ${formatCurrency(netBalance)}.\nThank you.`;
     } else if (netBalance < 0) {
-      msg = isBn ? `আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(netBalance))}।\nধন্যবাদ।` : `Hello ${contact.name},\nAccording to the personal ledger, your outstanding payable is ${formatCurrency(Math.abs(netBalance))}.\nThank you.`;
+      msg = isBn ? `আসসালামু আলাইকুম ${contact.name},\nপার্সোনাল লেজারের হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(netBalance))}।\nধন্যবাদ।` : `Hello ${contact.name},\nAccording to the personal ledger, your outstanding payable is ${formatCurrency(Math.abs(netBalance))}.\nThank you.`;
     } else {
-      msg = isBn ? `আসসালামু আলাইকুম ${contact.name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ${formatCurrency(0)})।\nধন্যবাদ।` : `Hello ${contact.name},\nAccording to the personal ledger, there is no outstanding balance between us (settled ${formatCurrency(0)}).\nThank you.`;
+      msg = isBn ? `আসসালামু আলাইকুম ${contact.name},\nপার্সোনাল লেজারের হিসাব অনুযায়ী আমাদের মধ্যে কোনো বাকি নেই (হিসাব পরিষ্কার ${formatCurrency(0)})।\nধন্যবাদ।` : `Hello ${contact.name},\nAccording to the personal ledger, there is no outstanding balance between us (settled ${formatCurrency(0)}).\nThank you.`;
     }
 
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
@@ -128,7 +128,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
             )}
             <button
               onClick={handlePrint}
-              title={isBn ? 'হিসাব বিবরণী ছাপুন' : 'Print Statement'}
+              title={isBn ? 'হিসাব স্টেটমেন্ট ছাপুন' : 'Print Statement'}
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               <Printer className="w-4 h-4" />
@@ -147,8 +147,8 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
         <div className="hidden print:block p-6 border-b border-gray-200">
           <div className="flex justify-between items-start">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{isBn ? 'ব্যক্তিগত খাতার হিসাব বিবরণী' : 'Personal Ledger Statement'}</h1>
-              <p className="text-sm text-gray-600">{isBn ? 'ব্যক্তিগত ঋণ প্রদান ও গ্রহণের হিসাব' : 'Personal lending and borrowing statement'}</p>
+              <h1 className="text-2xl font-bold text-gray-900">{isBn ? 'পার্সোনাল লেজারের হিসাব স্টেটমেন্ট' : 'Personal Ledger Statement'}</h1>
+              <p className="text-sm text-gray-600">{isBn ? 'পার্সোনাল ঋণ প্রদান ও গ্রহণের হিসাব' : 'Personal lending and borrowing statement'}</p>
             </div>
             <div className="text-right text-xs text-gray-500">
               <p>{isBn ? 'তারিখ' : 'Date'}: {new Date().toLocaleDateString(isBn ? 'bn-BD' : 'en-GB')}</p>
@@ -230,7 +230,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
           <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
             <h4 className="text-sm font-bold text-white flex items-center gap-2">
               <Calendar className="w-4 h-4 text-orange-400" />
-              <span>{isBn ? 'লেনদেনের বিবরণী' : 'Transaction Statement'} ({formatNumber(contactTxs.length)})</span>
+              <span>{isBn ? 'লেনদেনের স্টেটমেন্ট' : 'Transaction Statement'} ({formatNumber(contactTxs.length)})</span>
             </h4>
             <div className="flex items-center gap-2">
               {Math.abs(netBalance) > 0 && (
@@ -259,7 +259,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
               <thead>
                 <tr className="bg-slate-950/60 border-b border-slate-800 text-slate-400 font-semibold print:bg-gray-100 print:text-gray-700 print:border-gray-300">
                   <th className="py-2.5 px-3">{isBn ? 'তারিখ' : 'Date'}</th>
-                  <th className="py-2.5 px-3">{isBn ? 'লেনদেনের বিবরণ' : 'Transaction Details'}</th>
+                  <th className="py-2.5 px-3">{isBn ? 'লেনদেনের ডিটেইলস' : 'Transaction Details'}</th>
                   <th className="py-2.5 px-3">{isBn ? 'মাধ্যম' : 'Method'}</th>
                   <th className="py-2.5 px-3 text-right">{isBn ? 'আমি পাব / আদায়' : 'I Will Receive / Collected'}</th>
                   <th className="py-2.5 px-3 text-right">{isBn ? 'আমি দেব / পরিশোধ' : 'I Will Pay / Paid'}</th>
@@ -352,7 +352,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
                           {!isPayableTx && !isSettlePaid && <span className="text-slate-600">-</span>}
                         </td>
                         <td className="py-2.5 px-3 text-center print:hidden whitespace-nowrap">
-                          <button aria-label={isBn ? 'লেনদেন মুছুন' : 'Delete Transaction'}
+                          <button aria-label={isBn ? 'লেনদেন ডিলিট করুন' : 'Delete Transaction'}
                             type="button"
                             onClick={() => {
                               if (window.confirm(isBn ? 'এই লেনদেনটি মুছে ফেলতে চান?' : 'Do you want to delete this transaction?')) {
@@ -360,7 +360,7 @@ export const PersonalContactStatementModal: React.FC<PersonalContactStatementMod
                               }
                             }}
                             className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
-                            title={isBn ? 'লেনদেন মুছুন' : 'Delete Transaction'}
+                            title={isBn ? 'লেনদেন ডিলিট করুন' : 'Delete Transaction'}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

@@ -119,11 +119,11 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
     const cleanPhone = phone.replace(/[^0-9]/g, '');
     let msg = '';
     if (balance > 0) {
-      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(balance)}।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, the current amount receivable from you is ${formatCurrency(balance)}.\nThank you.`;
+      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nপার্সোনাল লেজারের হিসাব অনুযায়ী আপনার কাছে বর্তমান পাওনা রয়েছে ${formatCurrency(balance)}।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, the current amount receivable from you is ${formatCurrency(balance)}.\nThank you.`;
     } else if (balance < 0) {
-      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(balance))}।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, your outstanding payable is ${formatCurrency(Math.abs(balance))}.\nThank you.`;
+      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nপার্সোনাল লেজারের হিসাব অনুযায়ী আপনার দেনা রয়েছে ${formatCurrency(Math.abs(balance))}।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, your outstanding payable is ${formatCurrency(Math.abs(balance))}.\nThank you.`;
     } else {
-      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nব্যক্তিগত খাতার হিসাব অনুযায়ী আমাদের মধ্যে কোনো বকেয়া নেই (হিসাব পরিষ্কার ${formatCurrency(0)})।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, there is no outstanding balance between us (settled ${formatCurrency(0)}).\nThank you.`;
+      msg = language === 'bn' ? `আসসালামু আলাইকুম ${name},\nপার্সোনাল লেজারের হিসাব অনুযায়ী আমাদের মধ্যে কোনো বাকি নেই (হিসাব পরিষ্কার ${formatCurrency(0)})।\nধন্যবাদ।` : `Hello ${name},\nAccording to the personal ledger, there is no outstanding balance between us (settled ${formatCurrency(0)}).\nThank you.`;
     }
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
@@ -217,7 +217,7 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
             </h4>
             <p className="text-xs text-slate-400 max-w-sm mx-auto mb-4">
               {language === 'bn'
-                ? 'ব্যক্তিগত খাতার পরিচিতি যোগ করতে উপরের বোতামে ক্লিক করুন।'
+                ? 'পার্সোনাল লেজারের পরিচিতি যোগ করতে উপরের বোতামে ক্লিক করুন।'
                 : 'Click the button below to add your first personal ledger contact.'}
             </p>
             <button
@@ -292,10 +292,10 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button aria-label={language === 'bn' ? 'ব্যক্তি মুছুন' : 'Delete Person'}
+                      <button aria-label={language === 'bn' ? 'ব্যক্তি ডিলিট করুন' : 'Delete Person'}
                         type="button"
                         onClick={() => handleDelete(contact.id, contact.name)}
-                        title={language === 'bn' ? 'ব্যক্তি মুছুন' : 'Delete Person'}
+                        title={language === 'bn' ? 'ব্যক্তি ডিলিট করুন' : 'Delete Person'}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -371,11 +371,11 @@ export const PersonalLedgerContactsList: React.FC<PersonalLedgerContactsListProp
                     <span>{language === 'bn' ? 'লেনদেন যোগ করুন' : 'Add Transaction'}</span>
                   </button>
 
-                  <button aria-label={language === 'bn' ? 'খতিয়ান / বিবরণী' : 'Ledger / Statement'}
+                  <button aria-label={language === 'bn' ? 'খতিয়ান / স্টেটমেন্ট' : 'Ledger / Statement'}
                     type="button"
                     onClick={() => onOpenStatement(contact)}
                     className="py-2 px-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white text-xs font-bold transition-colors"
-                    title={language === 'bn' ? 'খতিয়ান / বিবরণী' : 'Ledger / Statement'}
+                    title={language === 'bn' ? 'খতিয়ান / স্টেটমেন্ট' : 'Ledger / Statement'}
                   >
                     <FileText className="w-3.5 h-3.5" />
                   </button>

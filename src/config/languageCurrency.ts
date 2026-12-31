@@ -349,27 +349,27 @@ export interface StoreTypeOption {
 
 const BD_STORE_TYPES: StoreTypeOption[] = [
   { value: 'Grocery', label: 'Grocery & Mudi Dokan', labelBn: 'মুদি দোকান ও গ্রোসারি', description: 'Daily food items, staples, expiry tracking & fast POS.', descriptionBn: 'নিত্যপ্রয়োজনীয় খাবার, মেয়াদ ট্র্যাকিং ও দ্রুত POS।' },
-  { value: 'Retail Shop', label: 'Retail & Departmental Store', labelBn: 'খুচরা ও ডিপার্টমেন্টাল স্টোর', description: 'General merchandise, stationery, departmental stores, and mini marts.', descriptionBn: 'সাধারণ পণ্য, স্টেশনারি, ডিপার্টমেন্টাল স্টোর ও মিনি মার্ট।' },
-  { value: 'Pharmacy', label: 'Pharmacy & Medicine Shop', labelBn: 'ফার্মেসি ও ঔষধের দোকান', description: 'Medicine batches, strict expiry date management & quick search.', descriptionBn: 'ঔষধের ব্যাচ, মেয়াদের তারিখ ব্যবস্থাপনা ও দ্রুত খোঁজ।' },
+  { value: 'Retail Shop', label: 'Retail & Departmental Store', labelBn: 'খুচরা ও ডিপার্টমেন্টাল স্টোর', description: 'General merchandise, stationery, departmental stores, and mini marts.', descriptionBn: 'সাধারণ প্রোডাক্ট, স্টেশনারি, ডিপার্টমেন্টাল স্টোর ও মিনি মার্ট।' },
+  { value: 'Pharmacy', label: 'Pharmacy & Medicine Shop', labelBn: 'ফার্মেসি ও ঔষধের দোকান', description: 'Medicine batches, strict expiry date management & quick search.', descriptionBn: 'ঔষধের ব্যাচ, মেয়াদের তারিখ ম্যানেজমেন্ট ও দ্রুত খোঁজ।' },
   { value: 'Clothing', label: 'Clothing & Fashion Shop', labelBn: 'পোশাক ও ফ্যাশন শপ', description: 'Apparel, shoes, fabrics, barcode tags & size varieties.', descriptionBn: 'পোশাক, জুতা, কাপড়, বারকোড ট্যাগ ও সাইজের ভ্যারাইটি।' },
-  { value: 'Hardware', label: 'Hardware & Sanitary Shop', labelBn: 'হার্ডওয়্যার ও স্যানিটারি দোকান', description: 'Construction tools, sanitary ware, supplier ledgers & customer dues.', descriptionBn: 'নির্মাণ সরঞ্জাম, স্যানিটারি পণ্য, সাপ্লায়ার খাতা ও বকেয়া।' },
+  { value: 'Hardware', label: 'Hardware & Sanitary Shop', labelBn: 'হার্ডওয়্যার ও স্যানিটারি দোকান', description: 'Construction tools, sanitary ware, supplier ledgers & customer dues.', descriptionBn: 'নির্মাণ সরঞ্জাম, স্যানিটারি প্রোডাক্ট, সাপ্লায়ার খাতা ও বাকি।' },
   { value: 'Electronics', label: 'Electronics & Mobile Shop', labelBn: 'ইলেকট্রনিক্স ও মোবাইল শপ', description: 'Mobile phones, appliances, accessories & serial tracking.', descriptionBn: 'মোবাইল ফোন, ইলেকট্রনিক্স, অ্যাক্সেসরিজ ও সিরিয়াল ট্র্যাকিং।' },
   { value: 'Restaurant / Food', label: 'Restaurant, Hotel & Cafe', labelBn: 'রেস্টুরেন্ট, হোটেল ও ক্যাফে', description: 'Fast kitchen orders, table billing, recipe stock & instant receipts.', descriptionBn: 'দ্রুত কিচেন অর্ডার, টেবিল বিলিং, রেসিপি স্টক ও রসিদ।' },
   { value: 'Beauty / Salon', label: 'Beauty Parlour & Salon', labelBn: 'বিউটি পার্লার ও সেলুন', description: 'Service packages, appointment billing & loyalty points.', descriptionBn: 'সার্ভিস প্যাকেজ, অ্যাপয়েন্টমেন্ট বিলিং ও লয়ালটি পয়েন্ট।' },
-  { value: 'Service Business', label: 'Service & Repair Business', labelBn: 'সার্ভিস ও মেরামত ব্যবসা', description: 'Agencies, consultants, repair shops, invoices & dues.', descriptionBn: 'এজেন্সি, কনসালট্যান্ট, মেরামত দোকান, ইনভয়েস ও বকেয়া।' },
+  { value: 'Service Business', label: 'Service & Repair Business', labelBn: 'সার্ভিস ও মেরামত ব্যবসা', description: 'Agencies, consultants, repair shops, invoices & dues.', descriptionBn: 'এজেন্সি, কনসালট্যান্ট, মেরামত দোকান, ইনভয়েস ও বাকি।' },
   { value: 'Other', label: 'Other Business Type', labelBn: 'অন্যান্য ব্যবসা', description: 'Custom configuration with all modules ready to tune as you grow.', descriptionBn: 'সব মডিউলসহ কাস্টম সেটআপ, ব্যবসা বাড়লে সাজিয়ে নিন।' },
 ];
 
 const GENERAL_STORE_TYPES: StoreTypeOption[] = [
-  { value: 'Retail Shop', label: 'Retail Store', labelBn: 'খুচরা দোকান / রিটেইল শপ', description: 'General merchandise, convenience stores, and mini marts.', descriptionBn: 'সাধারণ পণ্য, কনভেনিয়েন্স স্টোর ও মিনি মার্ট।' },
+  { value: 'Retail Shop', label: 'Retail Store', labelBn: 'খুচরা দোকান / রিটেইল শপ', description: 'General merchandise, convenience stores, and mini marts.', descriptionBn: 'সাধারণ প্রোডাক্ট, কনভেনিয়েন্স স্টোর ও মিনি মার্ট।' },
   { value: 'Grocery', label: 'Grocery & Supermarket', labelBn: 'মুদি দোকান ও সুপারশপ', description: 'Daily food items, staples, perishable goods, expiry tracking & fast POS.', descriptionBn: 'নিত্যপ্রয়োজনীয় খাবার, মেয়াদ ট্র্যাকিং ও দ্রুত POS।' },
   { value: 'Clothing', label: 'Clothing & Fashion', labelBn: 'পোশাক ও ফ্যাশন শপ', description: 'Apparel, shoes, fabrics, barcode tags, customer loyalty & size varieties.', descriptionBn: 'পোশাক, জুতা, কাপড়, বারকোড ট্যাগ ও সাইজের ভ্যারাইটি।' },
   { value: 'Electronics', label: 'Electronics & Gadgets', labelBn: 'ইলেকট্রনিক্স ও গ্যাজেট', description: 'Mobile phones, appliances, accessories, serial tracking & supplier dues.', descriptionBn: 'মোবাইল ফোন, ইলেকট্রনিক্স, অ্যাক্সেসরিজ ও সিরিয়াল ট্র্যাকিং।' },
-  { value: 'Pharmacy', label: 'Pharmacy & Healthcare', labelBn: 'ফার্মেসি ও ঔষধের দোকান', description: 'Medicine batches, strict expiry date management & quick search.', descriptionBn: 'ঔষধের ব্যাচ, মেয়াদের তারিখ ব্যবস্থাপনা ও দ্রুত খোঁজ।' },
+  { value: 'Pharmacy', label: 'Pharmacy & Healthcare', labelBn: 'ফার্মেসি ও ঔষধের দোকান', description: 'Medicine batches, strict expiry date management & quick search.', descriptionBn: 'ঔষধের ব্যাচ, মেয়াদের তারিখ ম্যানেজমেন্ট ও দ্রুত খোঁজ।' },
   { value: 'Restaurant / Food', label: 'Restaurant / Cafe / Food Court', labelBn: 'রেস্টুরেন্ট ও ক্যাফে', description: 'Fast kitchen orders, table billing, recipe stock & instant receipts.', descriptionBn: 'দ্রুত কিচেন অর্ডার, টেবিল বিলিং, রেসিপি স্টক ও রসিদ।' },
-  { value: 'Hardware', label: 'Hardware & Building Supplies', labelBn: 'হার্ডওয়্যার ও স্যানিটারি', description: 'Construction tools, building supplies, supplier ledgers & customer dues.', descriptionBn: 'নির্মাণ সরঞ্জাম, সাপ্লায়ার খাতা ও বকেয়া।' },
+  { value: 'Hardware', label: 'Hardware & Building Supplies', labelBn: 'হার্ডওয়্যার ও স্যানিটারি', description: 'Construction tools, building supplies, supplier ledgers & customer dues.', descriptionBn: 'নির্মাণ সরঞ্জাম, সাপ্লায়ার খাতা ও বাকি।' },
   { value: 'Beauty / Salon', label: 'Beauty / Salon / Spa', labelBn: 'বিউটি পার্লার ও সেলুন', description: 'Service packages, appointment billing, loyalty points & staff commissions.', descriptionBn: 'সার্ভিস প্যাকেজ, অ্যাপয়েন্টমেন্ট বিলিং ও লয়ালটি পয়েন্ট।' },
-  { value: 'Service Business', label: 'Service Business', labelBn: 'সার্ভিস ও সেবা ব্যবসা', description: 'Agencies, consultants, repair shops, invoices, dues & expense tracking.', descriptionBn: 'এজেন্সি, কনসালট্যান্ট, মেরামত দোকান, ইনভয়েস ও বকেয়া।' },
+  { value: 'Service Business', label: 'Service Business', labelBn: 'সার্ভিস ও সেবা ব্যবসা', description: 'Agencies, consultants, repair shops, invoices, dues & expense tracking.', descriptionBn: 'এজেন্সি, কনসালট্যান্ট, মেরামত দোকান, ইনভয়েস ও বাকি।' },
   { value: 'Other', label: 'Other Business Type', labelBn: 'অন্যান্য ব্যবসা', description: 'Custom configuration with all modules ready to tune as you grow.', descriptionBn: 'সব মডিউলসহ কাস্টম সেটআপ, ব্যবসা বাড়লে সাজিয়ে নিন।' },
 ];
 

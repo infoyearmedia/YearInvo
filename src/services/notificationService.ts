@@ -64,21 +64,21 @@ const NOTIF_STRINGS: Record<
       low_stock: 'কম স্টক',
       expiring_soon: 'মেয়াদ শেষ হওয়ার পথে',
       expired: 'মেয়াদ শেষ',
-      pending_due: 'বকেয়া পেমেন্ট',
-      overdue_due: 'মেয়াদোত্তীর্ণ বকেয়া',
+      pending_due: 'বাকি পেমেন্ট',
+      overdue_due: 'এক্সপায়ার্ড বাকি',
       subscription: 'সাবস্ক্রিপশন বার্তা',
       system: 'সিস্টেম বার্তা',
       report: 'বিজনেস রিপোর্ট',
-      due: 'বকেয়া পেমেন্ট',
+      due: 'বাকি পেমেন্ট',
     },
     types: {
       critical: 'জরুরি',
-      warning: 'সতর্কতা',
+      warning: 'অ্যালার্ট',
       info: 'তথ্য',
     },
     priorities: {
       critical: 'জরুরি',
-      warning: 'সতর্কতা',
+      warning: 'অ্যালার্ট',
       info: 'তথ্য',
     },
   },
@@ -247,7 +247,7 @@ export function getNotificationContent(
   switch (notif.type) {
     case 'out_of_stock':
       if (lang === 'bn') {
-        message = `"${productName}" পণ্যটির স্টক শেষ হয়ে গেছে।`;
+        message = `"${productName}" প্রোডাক্টটির স্টক শেষ হয়ে গেছে।`;
       } else if (lang === 'hi') {
         message = `उत्पाद "${productName}" का स्टॉक खत्म हो गया है।`;
       } else if (lang === 'ar') {
@@ -303,7 +303,7 @@ export function getNotificationContent(
 
     case 'expired':
       if (lang === 'bn') {
-        message = `"${productName}" পণ্যটির মেয়াদ ${expiryDate} তারিখে শেষ হয়েছে।`;
+        message = `"${productName}" প্রোডাক্টটির মেয়াদ ${expiryDate} তারিখে শেষ হয়েছে।`;
       } else if (lang === 'hi') {
         message = `उत्पाद "${productName}" ${expiryDate} को समाप्त हो चुका है।`;
       } else if (lang === 'ar') {
@@ -322,7 +322,7 @@ export function getNotificationContent(
     case 'pending_due':
     case 'due':
       if (lang === 'bn') {
-        message = `গ্রাহক "${customerName}" এর ${formattedDue} বকেয়া রয়েছে।`;
+        message = `কাস্টমার "${customerName}" এর ${formattedDue} বকেয়া রয়েছে।`;
       } else if (lang === 'hi') {
         message = `ग्राहक "${customerName}" का ${formattedDue} भुगतान लंबित है।`;
       } else if (lang === 'ar') {
@@ -340,7 +340,7 @@ export function getNotificationContent(
 
     case 'overdue_due':
       if (lang === 'bn') {
-        message = `গ্রাহক "${customerName}" এর ${formattedDue} বকেয়ার মেয়াদ উত্তীর্ণ হয়েছে।`;
+        message = `কাস্টমার "${customerName}" এর ${formattedDue} বাকির মেয়াদ উত্তীর্ণ হয়েছে।`;
       } else if (lang === 'hi') {
         message = `ग्राहक "${customerName}" का ${formattedDue} अतिदेय भुगतान है।`;
       } else if (lang === 'ar') {
@@ -432,7 +432,7 @@ export function generateSystemNotifications({
         title: 'Out of Stock',
         titleBn: 'স্টক শেষ',
         message: `Product "${p.name}" is out of stock.`,
-        messageBn: `"${p.name}" পণ্যটির স্টক শেষ হয়ে গেছে।`,
+        messageBn: `"${p.name}" প্রোডাক্টটির স্টক শেষ হয়ে গেছে।`,
         date: todayIsoDate,
         createdAt: p.createdAt || today.toISOString(),
         read: isRead,
@@ -500,7 +500,7 @@ export function generateSystemNotifications({
               title: 'Expired Product',
               titleBn: 'মেয়াদ শেষ',
               message: `Product "${p.name}" has expired on ${p.expiryDate}.`,
-              messageBn: `"${p.name}" পণ্যটির মেয়াদ ${p.expiryDate} তারিখে শেষ হয়েছে।`,
+              messageBn: `"${p.name}" প্রোডাক্টটির মেয়াদ ${p.expiryDate} তারিখে শেষ হয়েছে।`,
               date: todayIsoDate,
               createdAt: p.createdAt || today.toISOString(),
               read: isRead,
@@ -584,9 +584,9 @@ export function generateSystemNotifications({
         type: 'overdue_due',
         priority: 'critical',
         title: 'Overdue Payment',
-        titleBn: 'মেয়াদোত্তীর্ণ বকেয়া',
+        titleBn: 'এক্সপায়ার্ড বাকি',
         message: `Customer "${c.name}" has an overdue payment of ${formattedAmount}.`,
-        messageBn: `গ্রাহক "${c.name}" এর ${formattedAmount} বকেয়ার মেয়াদ উত্তীর্ণ হয়েছে।`,
+        messageBn: `কাস্টমার "${c.name}" এর ${formattedAmount} বাকির মেয়াদ উত্তীর্ণ হয়েছে।`,
         date: todayIsoDate,
         createdAt: c.createdAt || today.toISOString(),
         read: isRead,
@@ -610,9 +610,9 @@ export function generateSystemNotifications({
         type: 'pending_due',
         priority: 'info',
         title: 'Pending Payment',
-        titleBn: 'বকেয়া পেমেন্ট',
+        titleBn: 'বাকি পেমেন্ট',
         message: `Customer "${c.name}" has a pending payment of ${formattedAmount}.`,
-        messageBn: `গ্রাহক "${c.name}" এর ${formattedAmount} বকেয়া রয়েছে।`,
+        messageBn: `কাস্টমার "${c.name}" এর ${formattedAmount} বকেয়া রয়েছে।`,
         date: todayIsoDate,
         createdAt: c.createdAt || today.toISOString(),
         read: isRead,

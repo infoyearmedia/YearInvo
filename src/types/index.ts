@@ -1294,7 +1294,7 @@ export interface BusinessSettings {
 }
 
 // ==========================================
-// PERSONAL LEDGER ("ব্যক্তিগত খাতা") TYPES
+// PERSONAL LEDGER ("পার্সোনাল লেজার") TYPES
 // Completely isolated from business accounting
 // ==========================================
 

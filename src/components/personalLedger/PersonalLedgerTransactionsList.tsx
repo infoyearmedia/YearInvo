@@ -83,7 +83,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               language === 'bn'
-                ? 'ব্যক্তির নাম, বিবরণ বা মাধ্যম খুঁজুন...'
+                ? 'ব্যক্তির নাম, ডিটেইলস বা মাধ্যম খুঁজুন...'
                 : 'Search transactions by name, note or method...'
             }
             className="w-full bg-slate-900 border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500"
@@ -182,7 +182,7 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
               }}
               className="text-orange-400 hover:text-orange-300 font-bold"
             >
-              {language === 'bn' ? 'মুছে ফেলুন' : 'Clear'}
+              {language === 'bn' ? 'ডিলিট করুন' : 'Clear'}
             </button>
           )}
         </div>
@@ -196,11 +196,11 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
               <tr className="bg-slate-950/60 border-b border-slate-800 text-slate-400 font-semibold">
                 <th className="py-3 px-4">{language === 'bn' ? 'তারিখ' : 'Date'}</th>
                 <th className="py-3 px-4">{language === 'bn' ? 'ব্যক্তি' : 'Person'}</th>
-                <th className="py-3 px-4">{language === 'bn' ? 'লেনদেনের ধরন' : 'Transaction Type'}</th>
-                <th className="py-3 px-4">{language === 'bn' ? 'বিবরণ / মন্তব্য' : 'Description / Note'}</th>
+                <th className="py-3 px-4">{language === 'bn' ? 'লেনদেনের টাইপ' : 'Transaction Type'}</th>
+                <th className="py-3 px-4">{language === 'bn' ? 'ডিটেইলস / মন্তব্য' : 'Description / Note'}</th>
                 <th className="py-3 px-4">{language === 'bn' ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
-                <th className="py-3 px-4 text-right">{language === 'bn' ? 'পরিমাণ' : 'Amount'}</th>
-                <th className="py-3 px-4 text-center">{language === 'bn' ? 'মুছুন' : 'Delete'}</th>
+                <th className="py-3 px-4 text-right">{language === 'bn' ? 'অ্যামাউন্ট' : 'Amount'}</th>
+                <th className="py-3 px-4 text-center">{language === 'bn' ? 'ডিলিট করুন' : 'Delete'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -301,11 +301,11 @@ export const PersonalLedgerTransactionsList: React.FC<PersonalLedgerTransactions
                       </td>
 
                       <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <button aria-label={language === 'bn' ? 'মুছুন' : 'Delete'}
+                        <button aria-label={language === 'bn' ? 'ডিলিট করুন' : 'Delete'}
                           type="button"
                           onClick={() => handleDelete(tx.id)}
                           className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                          title={language === 'bn' ? 'মুছুন' : 'Delete'}
+                          title={language === 'bn' ? 'ডিলিট করুন' : 'Delete'}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>

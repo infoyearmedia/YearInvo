@@ -149,7 +149,7 @@ test('barcode protections: label copies <= stock, double-scan guard (2026-12-27)
 test('offline-first: precache all chunks + queue all collection saves (2026-12-28)', () => {
   const sw = read('public/sw.js');
   assert.match(sw, /precache-manifest\.json/);
-  assert.match(sw, /yearinvo-v26/);
+  assert.match(sw, /yearinvo-v27/);
   const vite = read('vite.config.ts');
   assert.match(vite, /precache-manifest\.json/);
   const queue = read('src/services/syncQueueService.ts');
@@ -234,15 +234,15 @@ test('online business visible to everyone, explainer when off (2026-12-28)', () 
   // Sidebar/mobile always show the entry for sales users, even when OFF.
   assert.match(sidebar, /isOnlineVisible = perm\.sales/);
   assert.doesNotMatch(sidebar, /isOnlineModeEnabled && \(\s*<div className="pt-0\.5/);
-  assert.match(sidebar, /অনলাইন সেবা/);
-  assert.match(mobile, /অনলাইন সেবা/);
+  assert.match(sidebar, /অনলাইন বিজনেস/);
+  assert.match(mobile, /অনলাইন বিজনেস/);
   assert.match(mobile, /id: 'online-business'/);
   // Settings card: Bangla+English heading, correct eligibility check.
   assert.match(settings, /অনলাইন ব্যবসা মোড/);
   assert.match(settings, /isOnlineBusinessEligible\(user \|\| null\)\.eligible/);
   // Explainer page with direct enable + upgrade path.
   assert.match(mod, /toggleOnlineBusinessMode\(true\)/);
-  assert.match(mod, /অনলাইন সেবা চালু করুন/);
+  assert.match(mod, /অনলাইন বিজনেস চালু করুন/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
 
@@ -274,10 +274,10 @@ test('separate online price + clear delivery/courier labels (2026-12-28)', () =>
   // Order picker: online overlay price wins over shop price.
   assert.match(read('src/components/online/OnlineOrdersView.tsx'), /sellingPrice: Number\(p\.sellingPrice\) \|\| \(existing \? existing\.sellingPrice : 0\)/);
   const orders = read('src/components/online/OnlineOrdersView.tsx');
-  assert.match(orders, /গ্রাহকের কাছ থেকে ডেলিভারি চার্জ/);
+  assert.match(orders, /কাস্টমারের কাছ থেকে ডেলিভারি চার্জ/);
   assert.match(orders, /কুরিয়ারকে দিতে হবে/);
   assert.match(orders, /দুটো আলাদা হিসাব/);
-  assert.match(read('src/components/online/OnlineOrderStatusView.tsx'), /গ্রাহকের কাছ থেকে ডেলিভারি চার্জ/);
+  assert.match(read('src/components/online/OnlineOrderStatusView.tsx'), /কাস্টমারের কাছ থেকে ডেলিভারি চার্জ/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
 
@@ -355,7 +355,7 @@ test('modal fits viewport + Hind Siliguri everywhere (2026-12-28)', () => {
     assert.equal(Buffer.from(m[1], 'base64').subarray(0, 4).toString(), 'wOF2');
   }
   assert.doesNotMatch(read('index.html'), /family=Hind\+Siliguri/);
-  assert.match(read('public/sw.js'), /yearinvo-v26/);
+  assert.match(read('public/sw.js'), /yearinvo-v27/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
 

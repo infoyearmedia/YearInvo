@@ -90,11 +90,11 @@ export const PersonalLedgerModule: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {language === 'bn' ? 'ব্যক্তিগত খাতা' : 'Personal Ledger'}
+                {language === 'bn' ? 'পার্সোনাল লেজার' : 'Personal Ledger'}
               </h1>
               <p className="text-xs text-slate-400">
                 {language === 'bn'
-                  ? 'ব্যক্তিগত ঋণ প্রদান ও গ্রহণের সম্পূর্ণ স্বাধীন খাতা'
+                  ? 'পার্সোনাল ঋণ প্রদান ও গ্রহণের সম্পূর্ণ স্বাধীন খাতা'
                   : 'Personal money-lending and borrowing tracker, isolated from business'}
               </p>
             </div>

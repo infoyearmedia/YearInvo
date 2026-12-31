@@ -496,7 +496,7 @@ interface AppContextType {
   createOnlineCustomer: (customerData: Partial<OnlineCustomer>) => Promise<OnlineCustomer>;
   updateOnlineCustomer: (customerId: string, updates: Partial<OnlineCustomer>) => Promise<void>;
 
-  // Personal Ledger ("ব্যক্তিগত খাতা" - Completely Isolated from Business Metrics)
+  // Personal Ledger ("পার্সোনাল লেজার" - Completely Isolated from Business Metrics)
   personalContacts: PersonalContact[];
   personalTransactions: PersonalTransaction[];
   addPersonalContact: (contact: Omit<PersonalContact, 'id' | 'createdAt'>) => Promise<PersonalContact>;
@@ -2604,7 +2604,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             'Sign-in could not be completed. Your account may be suspended/blocked, or your profile could not be loaded. Please try again or contact support.',
         };
       }
-      logActivity('User Logged In', 'ব্যবহারকারী লগইন করেছে', cleanEmail);
+      logActivity('User Logged In', 'ইউজার লগইন করেছে', cleanEmail);
       return { success: true };
     } catch (error: any) {
       console.warn('[Supabase Auth Notice] Login notice:', error?.message || error);
@@ -2708,7 +2708,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           success: true,
           requiresEmailVerification: true,
           message:
-            'ইমেইলে কনফার্মেশন লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স (স্প্যাম ফোল্ডারসহ) চেক করে লিংকে ক্লিক করে অ্যাকাউন্টটি নিশ্চিত করুন, তারপর লগইন করুন।',
+            'ইমেইলে কনফার্মেশন লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স (স্প্যাম ফোল্ডারসহ) চেক করে লিংকে ক্লিক করে অ্যাকাউন্টটি কনফার্ম করুন, তারপর লগইন করুন।',
         };
       }
 
@@ -2966,7 +2966,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Every biz_* key goes (audit 6): the next account on this
     // browser must not inherit anything from this one.
     clearAllBizStorage();
-    logActivity('User Logged Out', 'ব্যবহারকারী লগআউট করেছে');
+    logActivity('User Logged Out', 'ইউজার লগআউট করেছে');
   };
 
   // Demo Mode: guest preview of the real dashboard with sample data.
@@ -3027,7 +3027,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!ok) reportCloudError('Saving user role');
       })
       .catch((e) => reportCloudError('Saving user role', e));
-    logActivity('Updated User Role', 'ব্যবহারকারীর রোল পরিবর্তন করা হয়েছে', `${userId} -> ${newRole}`);
+    logActivity('Updated User Role', 'ইউজারর রোল পরিবর্তন করা হয়েছে', `${userId} -> ${newRole}`);
   };
 
   const sendSupabasePasswordReset = async (emailInput: string): Promise<{ success: boolean; message?: string }> => {
@@ -3101,7 +3101,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       supabase.auth.signOut().catch(() => {});
       setUser(null);
     }
-    logActivity('Suspended User Account', 'ব্যবহারকারী স্থগিত করা হয়েছে', userId);
+    logActivity('Suspended User Account', 'ইউজার স্থগিত করা হয়েছে', userId);
   };
 
   const activateUser = async (userId: string) => {
@@ -3117,7 +3117,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (user && user.id === userId) {
       setAccountBlocked(null);
     }
-    logActivity('Activated User Account', 'ব্যবহারকারী সক্রিয় করা হয়েছে', userId);
+    logActivity('Activated User Account', 'ইউজার সক্রিয় করা হয়েছে', userId);
   };
 
   const blockUser = async (userId: string) => {
@@ -3135,7 +3135,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       supabase.auth.signOut().catch(() => {});
       setUser(null);
     }
-    logActivity('Blocked User Account', 'ব্যবহারকারীর অ্যাকাউন্ট ব্লক করা হয়েছে', userId);
+    logActivity('Blocked User Account', 'ইউজারর অ্যাকাউন্ট ব্লক করা হয়েছে', userId);
   };
 
   const unblockUser = async (userId: string) => {
@@ -3217,7 +3217,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!ok) reportCloudError('Saving user profile');
       })
       .catch((e) => reportCloudError('Saving user profile', e));
-    logActivity('Updated User Profile', 'ব্যবহারকারীর তথ্য পরিবর্তন করা হয়েছে', userId);
+    logActivity('Updated User Profile', 'ইউজারর তথ্য পরিবর্তন করা হয়েছে', userId);
   };
 
   const refreshUsers = async (): Promise<void> => {
@@ -3407,7 +3407,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ownedPlans: newOwnedPlans,
       });
     }
-    logActivity('Directly Updated User Plan', 'ব্যবহারকারীর প্ল্যান রেনু/আপগ্রেড করা হয়েছে', `${userId} -> ${newPlan}`);
+    logActivity('Directly Updated User Plan', 'ইউজারর প্ল্যান রেনু/আপগ্রেড করা হয়েছে', `${userId} -> ${newPlan}`);
   };
 
   const activateUserSubscription = async (params: {
@@ -3645,7 +3645,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: 'Subscription Request Pending',
       titleBn: 'সাবস্ক্রিপশন আবেদন পেন্ডিং রয়েছে',
       message: `Your request for the ${requestedPlan} Plan has been submitted and is pending approval by the platform owner.`,
-      messageBn: `আপনার ${requestedPlan} প্ল্যানের আবেদনটি সফলভাবে জমা হয়েছে এবং ওনার প্যানেলের অনুমোদনের অপেক্ষায় পেন্ডিং রয়েছে।`,
+      messageBn: `আপনার ${requestedPlan} প্ল্যানের আবেদনটি সফলভাবে জমা হয়েছে এবং ওনার প্যানেলের অ্যাপ্রুভালের অপেক্ষায় পেন্ডিং রয়েছে।`,
       type: 'subscription',
       priority: 'info',
       date: new Date().toISOString().split('T')[0],
@@ -3768,7 +3768,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       title: 'Subscription Plan Activated!',
       titleBn: 'সাবস্ক্রিপশন প্ল্যান সক্রিয় হয়েছে!',
       message: `Your request for the ${requestedPlan} Plan has been reviewed and APPROVED by the owner.`,
-      messageBn: `আপনার ${requestedPlan} প্ল্যানের আবেদনটি ওনার প্যানেল থেকে অনুমোদন করা হয়েছে এবং ফিচারগুলো সক্রিয় করা হয়েছে!`,
+      messageBn: `আপনার ${requestedPlan} প্ল্যানের আবেদনটি ওনার প্যানেল থেকে অ্যাপ্রুভাল করা হয়েছে এবং ফিচারগুলো সক্রিয় করা হয়েছে!`,
       type: 'subscription',
       priority: 'info',
       date: new Date().toISOString().split('T')[0],
@@ -3776,7 +3776,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       linkTab: 'subscription',
     };
     notifyUser(targetId, notif);
-    logActivity('Approved Subscription Request', 'সাবস্ক্রিপশন আবেদন অনুমোদন করা হয়েছে', req.userEmail || req.userId);
+    logActivity('Approved Subscription Request', 'সাবস্ক্রিপশন আবেদন অ্যাপ্রুভাল করা হয়েছে', req.userEmail || req.userId);
   };
 
   /** Shared revoke: paid plan removed, back to Free/cancelled,
@@ -4543,14 +4543,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const expiryDate = current?.expiryDate ?? item.product.expiryDate;
       if (expiryDate && expiryDate <= todayStr) {
         const name = current?.name || item.product.name;
-        alert(`মেয়াদোত্তীর্ণ পণ্য (${name}) বিক্রি করা যাবে না।`);
+        alert(`এক্সপায়ার্ড প্রোডাক্ট (${name}) বিক্রি করা যাবে না।`);
         throw new Error('This product has expired and cannot be sold.');
       }
       const wanted = cartQtyById.get(item.product.id) || 0;
       const available = current ? Number(current.currentStock) || 0 : 0;
       if (wanted > available) {
         const name = current?.name || item.product.name;
-        const msg = `স্টক যথেষ্ট নয়: "${name}"-এর বর্তমান স্টক ${available}টি, কিন্তু কার্টে ${wanted}টি আছে। পরিমাণ কমিয়ে আবার চেষ্টা করুন। বিক্রি বন্ধ করা হয়েছে।`;
+        const msg = `স্টক যথেষ্ট নয়: "${name}"-এর বর্তমান স্টক ${available}টি, কিন্তু কার্টে ${wanted}টি আছে। অ্যামাউন্ট কমিয়ে আবার চেষ্টা করুন। বিক্রি বন্ধ করা হয়েছে।`;
         alert(msg);
         throw new Error(msg);
       }
@@ -4702,7 +4702,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     clearCart();
-    logActivity('Completed POS Sale', 'নতুন বিক্রয় ইনভয়েস সম্পন্ন', `${invoiceNo} - Total: ${formatCurrency(grandTotal)}`);
+    logActivity('Completed POS Sale', 'নতুন বিক্রি ইনভয়েস কমপ্লিট', `${invoiceNo} - Total: ${formatCurrency(grandTotal)}`);
 
     if (uid) {
       setLastCheckoutSyncStatus('PENDING_SYNC');
@@ -4861,7 +4861,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
     } catch (e) {}
 
-    logActivity('Added New Product', 'নতুন পণ্য যোগ করা হয়েছে', data.name);
+    logActivity('Added New Product', 'নতুন প্রোডাক্ট যোগ করা হয়েছে', data.name);
     return newProd;
   };
 
@@ -4904,7 +4904,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
     } catch (e) {}
 
-    logActivity('Updated Product', 'পণ্য এডিট করা হয়েছে', `ID: ${id}`);
+    logActivity('Updated Product', 'প্রোডাক্ট এডিট করা হয়েছে', `ID: ${id}`);
   };
 
   const deleteProduct = async (id: string): Promise<void> => {
@@ -4923,7 +4923,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_products_${uid}`, JSON.stringify(nextProducts));
     } catch (e) {}
 
-    logActivity('Deleted Product', 'পণ্য মুছে ফেলা হয়েছে', `ID: ${id}`);
+    logActivity('Deleted Product', 'প্রোডাক্ট মুছে ফেলা হয়েছে', `ID: ${id}`);
   };
 
   const clearAllProducts = async (): Promise<void> => {
@@ -5020,7 +5020,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
     } catch (e) {}
 
-    logActivity('Added Customer', 'নতুন গ্রাহক যোগ করা হয়েছে', custData.name);
+    logActivity('Added Customer', 'নতুন কাস্টমার যোগ করা হয়েছে', custData.name);
     return newCust;
   };
 
@@ -5038,7 +5038,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
     } catch (e) {}
 
-    logActivity('Updated Customer', 'গ্রাহকের তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
+    logActivity('Updated Customer', 'কাস্টমারের তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
   };
 
   const deleteCustomer = async (id: string): Promise<void> => {
@@ -5055,7 +5055,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_customers_${uid}`, JSON.stringify(nextCustomers));
     } catch (e) {}
 
-    logActivity('Deleted Customer', 'গ্রাহক মুছে ফেলা হয়েছে', `ID: ${id}`);
+    logActivity('Deleted Customer', 'কাস্টমার মুছে ফেলা হয়েছে', `ID: ${id}`);
   };
 
   const addSupplier = async (suppData: Omit<Supplier, 'id' | 'createdAt' | 'dueAmount' | 'totalPurchasesCount'>): Promise<Supplier> => {
@@ -5079,7 +5079,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
     } catch (e) {}
 
-    logActivity('Added Supplier', 'নতুন সরবরাহকারী যোগ করা হয়েছে', suppData.name);
+    logActivity('Added Supplier', 'নতুন সাপ্লায়ার যোগ করা হয়েছে', suppData.name);
     return newSupp;
   };
 
@@ -5097,7 +5097,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
     } catch (e) {}
 
-    logActivity('Updated Supplier', 'সরবরাহকারী তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
+    logActivity('Updated Supplier', 'সাপ্লায়ার তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
   };
 
   const deleteSupplier = async (id: string): Promise<void> => {
@@ -5114,7 +5114,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_suppliers_${uid}`, JSON.stringify(nextSuppliers));
     } catch (e) {}
 
-    logActivity('Deleted Supplier', 'সরবরাহকারী মুছে ফেলা হয়েছে', `ID: ${id}`);
+    logActivity('Deleted Supplier', 'সাপ্লায়ার মুছে ফেলা হয়েছে', `ID: ${id}`);
   };
 
   const resetAllDataToZero = async (): Promise<void> => {
@@ -5588,7 +5588,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       scopedSet('biz_customers', JSON.stringify(nextCustomers));
       scopedSet('biz_sales', JSON.stringify(nextSales));
       scopedSet('biz_due_collections', JSON.stringify(nextDueCollections));
-      logActivity('Collected Customer Due', 'গ্রাহকের বকেয়া আদায় করা হয়েছে', `${target.name}: ${formatCurrency(appliedAmount)}`);
+      logActivity('Collected Customer Due', 'কাস্টমারের বাকি আদায় করা হয়েছে', `${target.name}: ${formatCurrency(appliedAmount)}`);
       return record;
     } else {
       const target = suppliers.find((sup) => sup.id === data.entityId);
@@ -5656,7 +5656,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       scopedSet('biz_suppliers', JSON.stringify(nextSuppliers));
       scopedSet('biz_purchases', JSON.stringify(nextPurchases));
       scopedSet('biz_due_collections', JSON.stringify(nextDueCollections));
-      logActivity('Paid Supplier Due', 'সরবরাহকারীকে বকেয়া পরিশোধ', `${target.name}: ${formatCurrency(appliedAmount)}`);
+      logActivity('Paid Supplier Due', 'সাপ্লায়ারকে বাকি পরিশোধ', `${target.name}: ${formatCurrency(appliedAmount)}`);
       return record;
     }
   };
@@ -5682,7 +5682,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_investments_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
-    logActivity('Added Investment', 'নতুন বিনিয়োগ যোগ করা হয়েছে', `${invData.investorName}: ${formatCurrency(invData.amount)}`);
+    logActivity('Added Investment', 'নতুন ইনভেস্টমেন্ট যোগ করা হয়েছে', `${invData.investorName}: ${formatCurrency(invData.amount)}`);
     return newInv;
   };
 
@@ -5702,7 +5702,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_investments_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
-    logActivity('Updated Investment', 'বিনিয়োগ তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
+    logActivity('Updated Investment', 'ইনভেস্টমেন্ট তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
   };
 
   const deleteInvestment = async (id: string): Promise<void> => {
@@ -5719,7 +5719,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_investments_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
-    logActivity('Deleted Investment', 'বিনিয়োগ রেকর্ড মুছে ফেলা হয়েছে', `ID: ${id}`);
+    logActivity('Deleted Investment', 'ইনভেস্টমেন্ট রেকর্ড মুছে ফেলা হয়েছে', `ID: ${id}`);
   };
 
   const addCapitalWithdrawal = async (
@@ -5744,7 +5744,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_capital_withdrawals_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
-    logActivity('Withdrew Capital', 'মূলধন উত্তোলন রেকর্ড করা হয়েছে', `${formatCurrency(wData.amount)} - ${wData.reason}`);
+    logActivity('Withdrew Capital', 'ক্যাপিটাল উত্তোলন রেকর্ড করা হয়েছে', `${formatCurrency(wData.amount)} - ${wData.reason}`);
     return newWithdrawal;
   };
 
@@ -5764,7 +5764,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_capital_withdrawals_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
-    logActivity('Updated Capital Withdrawal', 'মূলধন উত্তোলন তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
+    logActivity('Updated Capital Withdrawal', 'ক্যাপিটাল উত্তোলন তথ্য আপডেট করা হয়েছে', `ID: ${id}`);
   };
 
   const deleteCapitalWithdrawal = async (id: string): Promise<void> => {
@@ -5781,7 +5781,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (uid) localStorage.setItem(`biz_capital_withdrawals_${uid}`, JSON.stringify(next));
     } catch (e) {}
 
-    logActivity('Deleted Capital Withdrawal', 'মূলধন উত্তোলন রেকর্ড মুছে ফেলা হয়েছে', `ID: ${id}`);
+    logActivity('Deleted Capital Withdrawal', 'ক্যাপিটাল উত্তোলন রেকর্ড মুছে ফেলা হয়েছে', `ID: ${id}`);
   };
 
   // Notifications
@@ -6168,7 +6168,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(`biz_devices_${uid}`, JSON.stringify(nextDevices));
       await persistCollection(uid, 'devices', { items: nextDevices });
     }
-    logActivity('Approved Device Access', 'ডিভাইস অ্যাক্সেস অনুমোদন করা হয়েছে', deviceIdToApprove);
+    logActivity('Approved Device Access', 'ডিভাইস অ্যাক্সেস অ্যাপ্রুভাল করা হয়েছে', deviceIdToApprove);
   };
 
   const revokeDevice = async (deviceIdToRevoke: string, reason?: string): Promise<void> => {
