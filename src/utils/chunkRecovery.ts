@@ -12,8 +12,17 @@
 import { markPendingRestore } from './viewState';
 
 const RELOAD_KEY = 'yearinvo_chunk_reload_at';
-/** At most one auto-reload per window; a later deploy can recover again. */
-const RELOAD_WINDOW_MS = 2 * 60 * 1000;
+/**
+ * Reload guard (Boss crash 2026-12-31): deploys can land a minute
+ * apart (v15->v16->v17->v18 in one evening). The old guard allowed
+ * ONE auto-reload per 2 minutes, so the second stale-chunk hit in
+ * that window threw straight to the "Something went wrong" boundary.
+ * Allow a few recoveries per window instead — still loop-proof,
+ * because a genuinely broken build exhausts the budget and stops.
+ */
+const RELOAD_WINDOW_MS = 5 * 60 * 1000;
+const RELOAD_MAX_IN_WINDOW = 3;
+const RELOAD_MIN_GAP_MS = 8 * 1000;
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!error) return false;
@@ -28,7 +37,15 @@ export function isChunkLoadError(error: unknown): boolean {
     /loading css chunk/i.test(message) ||
     // Deleted hashed asset served as HTML (SPA fallback) -> MIME error.
     /failed to load module script.*mime/i.test(message) ||
-    /expected a javascript.*module script/i.test(message)
+    /expected a javascript.*module script/i.test(message) ||
+    // HTML error page parsed as JS, and other browsers' fetch failures.
+    /unexpected token '<'/i.test(message) ||
+    /networkerror when attempting to fetch/i.test(message) ||
+    /^load failed$/i.test(message.trim()) ||
+    // Stale lazy chunk resolved to a module without the expected
+    // export (mixed old/new build): React reports an invalid type.
+    /element type is invalid/i.test(message) ||
+    /cannot read properties of undefined \(reading 'default'\)/i.test(message)
   );
 }
 
@@ -38,9 +55,14 @@ export function isChunkLoadError(error: unknown): boolean {
  */
 export function reloadOnceForChunkError(): boolean {
   try {
-    const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
-    if (Date.now() - last < RELOAD_WINDOW_MS) return false;
-    sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+    const now = Date.now();
+    const parsed = JSON.parse(sessionStorage.getItem(RELOAD_KEY) || '[]');
+    const history = (Array.isArray(parsed) ? parsed : [parsed] as number[])
+      .filter((t) => typeof t === 'number' && now - t < RELOAD_WINDOW_MS);
+    if (history.length >= RELOAD_MAX_IN_WINDOW) return false;
+    if (history.length && now - history[history.length - 1] < RELOAD_MIN_GAP_MS) return false;
+    history.push(now);
+    sessionStorage.setItem(RELOAD_KEY, JSON.stringify(history));
   } catch {
     // sessionStorage unavailable: still reload — a fresh build is the fix,
     // and the error boundary remains as the fallback if it recurs.

@@ -5,7 +5,7 @@
  * Navigations are network-first so users can never get trapped on a
  * stale version; the cached shell is only an offline fallback.
  */
-const CACHE_VERSION = 'yearinvo-v21';
+const CACHE_VERSION = 'yearinvo-v22';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
   '/',
@@ -46,13 +46,27 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(
+      .then((keys) => {
+        // Keep the previous build's cache too (Boss crash 2026-12-31):
+        // a tab still running the old build lazy-loads its hashed
+        // chunks from cache; deleting them on activate made those
+        // imports 404 and crash the open tab. Keep current + newest
+        // older yearinvo cache, delete only anything older.
+        const versionOf = (key) => {
+          const m = /^yearinvo-v(\d+)-static$/.exec(key);
+          return m ? Number(m[1]) : -1;
+        };
+        const keep = new Set(
           keys
-            .filter((key) => key !== STATIC_CACHE)
-            .map((key) => caches.delete(key))
-        )
-      )
+            .filter((key) => versionOf(key) >= 0)
+            .sort((a, b) => versionOf(b) - versionOf(a))
+            .slice(0, 2)
+        );
+        keep.add(STATIC_CACHE);
+        return Promise.all(
+          keys.filter((key) => !keep.has(key)).map((key) => caches.delete(key))
+        );
+      })
       .then(() => self.clients.claim())
   );
 });

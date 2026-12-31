@@ -35,8 +35,13 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || swReloaded) return;
     try {
-      if (sessionStorage.getItem('yearinvo_sw_reload')) return;
-      sessionStorage.setItem('yearinvo_sw_reload', '1');
+      // Per-deploy, not once-per-session (Boss crash 2026-12-31):
+      // several deploys in one evening each need their update
+      // banner/reload, or the tab silently runs stale code whose
+      // lazy chunks no longer exist. 30s gap still prevents loops.
+      const last = Number(sessionStorage.getItem('yearinvo_sw_reload') || 0);
+      if (Date.now() - last < 30_000) return;
+      sessionStorage.setItem('yearinvo_sw_reload', String(Date.now()));
     } catch {
       /* fall through to the in-memory guard */
     }

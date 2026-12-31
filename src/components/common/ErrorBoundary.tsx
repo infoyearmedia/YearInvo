@@ -54,12 +54,17 @@ export class ErrorBoundary extends React.Component<
           <p className="mt-2 text-sm text-slate-400">
             {isBn ? 'YearInvo-তে অপ্রত্যাশিত ত্রুটি হয়েছে। আপনার সংরক্ষিত তথ্যের কোনো ক্ষতি হয়নি — চালিয়ে যেতে অ্যাপটি আবার লোড করুন।' : 'YearInvo hit an unexpected error. Your saved data is not affected — reload the app to continue.'}
           </p>
+          {/* Small diagnostic line: a screenshot of this screen then
+              shows the actual cause instead of only the generic text. */}
+          <p className="mt-3 text-[11px] leading-relaxed text-slate-500 break-words">
+            {this.state.error.name}: {String(this.state.error.message || '').slice(0, 180)}
+          </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
             className="mt-6 px-5 py-2.5 rounded-xl bg-[#ff5c01] text-white text-sm font-bold hover:bg-[#e65200] transition-colors cursor-pointer"
           >
-            Reload YearInvo
+            {isBn ? 'YearInvo আবার লোড করুন' : 'Reload YearInvo'}
           </button>
         </div>
       </div>
