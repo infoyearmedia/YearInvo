@@ -80,7 +80,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
     e.preventDefault();
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      setError(language === 'bn' ? 'সঠিক টাকার পরিমাণ লিখুন' : 'Please enter a valid amount');
+      setError(language === 'bn' ? 'সঠিক টাকার অ্যামাউন্ট লিখুন' : 'Please enter a valid amount');
       return;
     }
 
@@ -134,7 +134,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
       onSuccess?.(createdTx);
       onClose();
     } catch (err: any) {
-      setError(language === 'bn' ? 'লেনদেন সংরক্ষণ করা যায়নি' : err?.message || 'Failed to save transaction');
+      setError(language === 'bn' ? 'লেনদেন সেভ করা যায়নি' : err?.message || 'Failed to save transaction');
     } finally {
       setIsSubmitting(false);
     }
@@ -147,11 +147,11 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
         <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
           <div>
             <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <span>{language === 'bn' ? 'ব্যক্তিগত খাতার নতুন লেনদেন' : 'New Personal Transaction'}</span>
+              <span>{language === 'bn' ? 'পার্সোনাল লেজারের নতুন লেনদেন' : 'New Personal Transaction'}</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               {language === 'bn'
-                ? 'ব্যক্তিগত ঋণ প্রদান, গ্রহণ বা পরিশোধ হিসাব'
+                ? 'পার্সোনাল ঋণ প্রদান, গ্রহণ বা পরিশোধ হিসাব'
                 : 'Lending, borrowing, or repayment record'}
             </p>
           </div>
@@ -174,7 +174,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
           {/* Transaction Type Selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-2">
-              {language === 'bn' ? 'লেনদেনের ধরন বাছুন *' : 'Transaction Nature *'}
+              {language === 'bn' ? 'লেনদেনের টাইপ বাছুন *' : 'Transaction Nature *'}
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -277,7 +277,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
                 >
                   {isCreatingNewContact
                     ? language === 'bn'
-                      ? 'তালিকা থেকে বাছুন'
+                      ? 'লিস্ট থেকে বাছুন'
                       : 'Choose from list'
                     : language === 'bn'
                     ? '+ নতুন ব্যক্তি লিখুন'
@@ -326,7 +326,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                {language === 'bn' ? 'টাকার পরিমাণ *' : 'Amount *'}
+                {language === 'bn' ? 'টাকার অ্যামাউন্ট *' : 'Amount *'}
               </label>
               <div className="relative">
                 <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
@@ -404,7 +404,7 @@ export const AddPersonalTransactionModal: React.FC<AddPersonalTransactionModalPr
           {/* Notes */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {language === 'bn' ? 'লেনদেনের বিবরণ / মন্তব্য (ঐচ্ছিক)' : 'Transaction Note (Optional)'}
+              {language === 'bn' ? 'লেনদেনের ডিটেইলস / মন্তব্য (ঐচ্ছিক)' : 'Transaction Note (Optional)'}
             </label>
             <div className="relative">
               <FileText className="w-4 h-4 absolute left-3.5 top-3 text-slate-500" />

@@ -54,7 +54,7 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
     e.preventDefault();
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      setError(language === 'bn' ? 'সঠিক টাকার পরিমাণ লিখুন' : 'Please enter valid amount');
+      setError(language === 'bn' ? 'সঠিক টাকার অ্যামাউন্ট লিখুন' : 'Please enter valid amount');
       return;
     }
 
@@ -147,7 +147,7 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {language === 'bn' ? 'আদায় / পরিশোধের পরিমাণ *' : 'Settlement Amount *'}
+              {language === 'bn' ? 'আদায় / পরিশোধের অ্যামাউন্ট *' : 'Settlement Amount *'}
             </label>
             <div className="relative">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">
@@ -236,10 +236,10 @@ export const SettlePersonalDueModal: React.FC<SettlePersonalDueModalProps> = ({
               <span>
                 {isSubmitting
                   ? language === 'bn'
-                    ? 'সংরক্ষণ হচ্ছে...'
+                    ? 'সেভ হচ্ছে...'
                     : 'Saving...'
                   : language === 'bn'
-                  ? 'নিশ্চিত করুন'
+                  ? 'কনফার্ম করুন'
                   : 'Confirm Settlement'}
               </span>
             </button>

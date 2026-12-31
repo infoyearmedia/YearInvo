@@ -189,10 +189,10 @@ export const OnlineReportsView: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
             <BarChart3 className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-            <span>{isBn ? 'অনলাইন সেবার বিশ্লেষণ ও প্রতিবেদন' : 'Online Business Analytics & Reports'}</span>
+            <span>{isBn ? 'অনলাইন বিজনেসের অ্যানালাইসিস ও রিপোর্ট' : 'Online Business Analytics & Reports'}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {isBn ? 'অনলাইন বিক্রির পরিমাণ, ডেলিভারি খরচ, কুরিয়ারের সফল ডেলিভারির হার ও সেরা পণ্য বিশ্লেষণ করুন।' : 'Analyze online sales volume, shipping expenses, courier fulfillment rates, and top products.'}
+            {isBn ? 'অনলাইন বিক্রির অ্যামাউন্ট, ডেলিভারি খরচ, কুরিয়ারের সফল ডেলিভারির হার ও সেরা প্রোডাক্ট অ্যানালাইসিস করুন।' : 'Analyze online sales volume, shipping expenses, courier fulfillment rates, and top products.'}
           </p>
         </div>
 
@@ -224,10 +224,10 @@ export const OnlineReportsView: React.FC = () => {
             {formatCurrency(report.recognizedRevenue)}
           </div>
           <span className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
-            {isBn ? `শুধু ডেলিভারি ও পেমেন্ট সম্পন্ন • ${report.totalOrders}টি অনলাইন অর্ডার` : <>Delivered &amp; paid only • {report.totalOrders} online orders</>}
+            {isBn ? `শুধু ডেলিভারি ও পেমেন্ট কমপ্লিট • ${report.totalOrders}টি অনলাইন অর্ডার` : <>Delivered &amp; paid only • {report.totalOrders} online orders</>}
           </span>
           <span className="block text-[11px] text-slate-400">
-            {isBn ? `মোট অর্ডারের মূল্য ${formatCurrency(report.grossOrderValue)} (বাতিল/ফেরত বাদে)` : <>Gross order value {formatCurrency(report.grossOrderValue)} (excl. cancelled/returned)</>}
+            {isBn ? `মোট অর্ডারের দাম ${formatCurrency(report.grossOrderValue)} (বাতিল/ফেরত বাদে)` : <>Gross order value {formatCurrency(report.grossOrderValue)} (excl. cancelled/returned)</>}
           </span>
         </div>
 
@@ -245,12 +245,12 @@ export const OnlineReportsView: React.FC = () => {
 
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            {isBn ? 'গ্রাহকের কাছ থেকে নেওয়া ডেলিভারি চার্জ' : 'Shipping Billed To Customer'}
+            {isBn ? 'কাস্টমারের কাছ থেকে নেওয়া ডেলিভারি চার্জ' : 'Shipping Billed To Customer'}
           </span>
           <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
             {formatCurrency(report.shippingBilledToCustomer)}
           </div>
-          <span className="text-xs text-slate-400">{isBn ? 'গ্রাহক ডেলিভারি চার্জ দিয়েছেন' : 'Customer paid shipping'}</span>
+          <span className="text-xs text-slate-400">{isBn ? 'কাস্টমার ডেলিভারি চার্জ দিয়েছেন' : 'Customer paid shipping'}</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
@@ -265,7 +265,7 @@ export const OnlineReportsView: React.FC = () => {
       </div>
 
       <p className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
-        {isBn ? `আয়ে শুধু ডেলিভারি ও পেমেন্ট সম্পন্ন অর্ডার ধরা হয়। বাদ দেওয়া হয়েছে: ${report.cancelledCount}টি বাতিল + ${report.returnedCount}টি ফেরত (${formatCurrency(report.excludedValue)}), আর ডেলিভারি হলেও পেমেন্ট বাকি থাকা ${report.unpaidDeliveredCount}টি অর্ডারের ${formatCurrency(report.unpaidDeliveredValue)} এখনো পাওনা আছে।` : <>Revenue counts delivered &amp; paid orders only. Excluded:{' '}{report.cancelledCount} cancelled + {report.returnedCount} returned ({formatCurrency(report.excludedValue)}), and {report.unpaidDeliveredCount} delivered but unpaid order(s) worth {formatCurrency(report.unpaidDeliveredValue)} still receivable.</>}
+        {isBn ? `আয়ে শুধু ডেলিভারি ও পেমেন্ট কমপ্লিট অর্ডার ধরা হয়। বাদ দেওয়া হয়েছে: ${report.cancelledCount}টি বাতিল + ${report.returnedCount}টি ফেরত (${formatCurrency(report.excludedValue)}), আর ডেলিভারি হলেও পেমেন্ট বাকি থাকা ${report.unpaidDeliveredCount}টি অর্ডারের ${formatCurrency(report.unpaidDeliveredValue)} এখনো পাওনা আছে।` : <>Revenue counts delivered &amp; paid orders only. Excluded:{' '}{report.cancelledCount} cancelled + {report.returnedCount} returned ({formatCurrency(report.excludedValue)}), and {report.unpaidDeliveredCount} delivered but unpaid order(s) worth {formatCurrency(report.unpaidDeliveredValue)} still receivable.</>}
       </p>
 
       {/* Detailed Tables Grid */}
@@ -284,7 +284,7 @@ export const OnlineReportsView: React.FC = () => {
                   <th className="pb-2">{isBn ? 'কুরিয়ার' : 'Courier'}</th>
                   <th className="pb-2 text-center">{isBn ? 'অর্ডার' : 'Orders'}</th>
                   <th className="pb-2 text-center">{isBn ? 'ডেলিভারি হয়েছে' : 'Delivered'}</th>
-                  <th className="pb-2 text-right">{isBn ? 'পরিমাণ' : 'Volume'}</th>
+                  <th className="pb-2 text-right">{isBn ? 'অ্যামাউন্ট' : 'Volume'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
@@ -314,12 +314,12 @@ export const OnlineReportsView: React.FC = () => {
         <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <Package className="w-4 h-4 text-emerald-600" />
-            <span>{isBn ? 'অনলাইনে সবচেয়ে বেশি বিক্রিত পণ্য' : 'Top Selling Products Online'}</span>
+            <span>{isBn ? 'অনলাইনে সবচেয়ে বেশি বিক্রিত প্রোডাক্ট' : 'Top Selling Products Online'}</span>
           </h3>
 
           {report.topProducts.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-400">
-              {isBn ? 'এই সময়ে কোনো পণ্য বিক্রি হয়নি।' : 'No product sales in this timeframe.'}
+              {isBn ? 'এই সময়ে কোনো প্রোডাক্ট বিক্রি হয়নি।' : 'No product sales in this timeframe.'}
             </div>
           ) : (
             <div className="space-y-3">

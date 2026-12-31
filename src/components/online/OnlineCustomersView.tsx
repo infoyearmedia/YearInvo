@@ -77,7 +77,7 @@ export const OnlineCustomersView: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
             <Users className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-            <span>{isBn ? 'অনলাইন গ্রাহকের তালিকা' : 'Online Customers Directory'}</span>
+            <span>{isBn ? 'অনলাইন কাস্টমারের লিস্ট' : 'Online Customers Directory'}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {isBn ? 'প্রোফাইল, ডেলিভারির ঠিকানা, অর্ডারের ইতিহাস ও সর্বমোট অনলাইন কেনাকাটা।' : 'Profiles, shipping addresses, order histories, and lifetime online spending.'}
@@ -91,7 +91,7 @@ export const OnlineCustomersView: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>{isBn ? '+ অনলাইন গ্রাহক যোগ করুন' : '+ Add Online Customer'}</span>
+            <span>{isBn ? '+ অনলাইন কাস্টমার যোগ করুন' : '+ Add Online Customer'}</span>
           </button>
         </div>
       </div>
@@ -101,7 +101,7 @@ export const OnlineCustomersView: React.FC = () => {
         <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
         <input
           type="text"
-          placeholder={isBn ? 'গ্রাহকের নাম, ফোন নম্বর বা ঠিকানা দিয়ে খুঁজুন...' : 'Search by customer name, phone number, address...'}
+          placeholder={isBn ? 'কাস্টমারের নাম, ফোন নম্বর বা ঠিকানা দিয়ে খুঁজুন...' : 'Search by customer name, phone number, address...'}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500"
@@ -115,9 +115,9 @@ export const OnlineCustomersView: React.FC = () => {
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
               <Users className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white">{isBn ? 'কোনো অনলাইন গ্রাহক পাওয়া যায়নি' : 'No online customers found'}</h4>
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">{isBn ? 'কোনো অনলাইন কাস্টমার পাওয়া যায়নি' : 'No online customers found'}</h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-              {isBn ? 'অনলাইন অর্ডার তৈরি হলেই গ্রাহক নিজে থেকে তালিকায় যোগ হয়ে যান।' : 'Customers are automatically catalogued when online orders are created.'}
+              {isBn ? 'অনলাইন অর্ডার তৈরি হলেই কাস্টমার নিজে থেকে লিস্টয় যোগ হয়ে যান।' : 'Customers are automatically catalogued when online orders are created.'}
             </p>
           </div>
         ) : (
@@ -125,7 +125,7 @@ export const OnlineCustomersView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
-                  <th className="px-4 py-3.5">{isBn ? 'গ্রাহক' : 'Customer'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'যোগাযোগ' : 'Contact'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'ডেলিভারির ঠিকানা' : 'Delivery Address'}</th>
                   <th className="px-4 py-3.5 text-center">{isBn ? 'মোট অর্ডার' : 'Total Orders'}</th>
@@ -184,7 +184,7 @@ export const OnlineCustomersView: React.FC = () => {
           <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {isBn ? 'অনলাইন গ্রাহক যোগ করুন' : 'Add Online Customer'}
+                {isBn ? 'অনলাইন কাস্টমার যোগ করুন' : 'Add Online Customer'}
               </h3>
               <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 type="button"
@@ -198,7 +198,7 @@ export const OnlineCustomersView: React.FC = () => {
             <form onSubmit={handleAddCustomer} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  {isBn ? 'গ্রাহকের নাম *' : 'Customer Name *'}
+                  {isBn ? 'কাস্টমারের নাম *' : 'Customer Name *'}
                 </label>
                 <input
                   type="text"
@@ -262,7 +262,7 @@ export const OnlineCustomersView: React.FC = () => {
                   type="submit"
                   className="px-4 py-2 font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow"
                 >
-                  {isBn ? 'গ্রাহক সংরক্ষণ করুন' : 'Save Customer'}
+                  {isBn ? 'কাস্টমার সেভ করুন' : 'Save Customer'}
                 </button>
               </div>
             </form>

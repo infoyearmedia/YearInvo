@@ -49,21 +49,21 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
                 {isBn ? 'শুধু প্রো ও প্রিমিয়াম প্ল্যানের সুবিধা' : 'Exclusive Pro & Premium Feature'}
               </span>
               <h3 className="text-xl font-bold">
-                {isExpired ? (isBn ? 'সাবস্ক্রিপশনের মেয়াদ শেষ' : 'Subscription Expired') : (isBn ? 'অনলাইন সেবা চালু করুন' : 'Unlock Online Business Mode')}
+                {isExpired ? (isBn ? 'সাবস্ক্রিপশনের মেয়াদ শেষ' : 'Subscription Expired') : (isBn ? 'অনলাইন বিজনেস চালু করুন' : 'Unlock Online Business Mode')}
               </h3>
             </div>
           </div>
           <p className="text-sm text-sky-100 mt-1 leading-relaxed">
             {isExpired
-              ? (isBn ? 'আপনার প্রো/প্রিমিয়াম সাবস্ক্রিপশনের মেয়াদ শেষ হয়েছে। অনলাইন দোকান, অর্ডার, কুরিয়ার ট্র্যাকিং ও সিওডি ব্যবস্থাপনা আবার চালু করতে আজই রিনিউ করুন।' : 'Your Pro/Premium subscription has expired. Renew today to re-activate your online storefront, orders, courier tracking, and COD management.')
-              : (isBn ? 'অনলাইন সেবা চালু করলে আপনার খুচরা দোকান অনলাইন অর্ডার নিতে, কুরিয়ার পরিচালনা করতে, সিওডির পাওনা হিসাব রাখতে ও ডেলিভারি চার্জ নিয়ন্ত্রণ করতে পারবে।' : 'Online Business Mode empowers your retail store to accept online orders, manage couriers, track COD receivables, and control delivery charges.')}
+              ? (isBn ? 'আপনার প্রো/প্রিমিয়াম সাবস্ক্রিপশনের মেয়াদ শেষ হয়েছে। অনলাইন দোকান, অর্ডার, কুরিয়ার ট্র্যাকিং ও COD ম্যানেজমেন্ট আবার চালু করতে আজই রিনিউ করুন।' : 'Your Pro/Premium subscription has expired. Renew today to re-activate your online storefront, orders, courier tracking, and COD management.')
+              : (isBn ? 'অনলাইন বিজনেস চালু করলে আপনার খুচরা দোকান অনলাইন অর্ডার নিতে, কুরিয়ার ম্যানেজমেন্ট করতে, CODর পাওনা হিসাব রাখতে ও ডেলিভারি চার্জ কন্ট্রোল করতে পারবে।' : 'Online Business Mode empowers your retail store to accept online orders, manage couriers, track COD receivables, and control delivery charges.')}
           </p>
         </div>
 
         {/* Feature Highlights */}
         <div className="p-6 space-y-4">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {isBn ? 'অনলাইন সেবায় যা যা আছে:' : "What's included with Online Business:"}
+            {isBn ? 'অনলাইন বিজনেসে যা যা আছে:' : "What's included with Online Business:"}
           </h4>
 
           <div className="grid grid-cols-1 gap-3">
@@ -76,7 +76,7 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
                   {isBn ? 'অর্ডারের পুরো যাত্রা ও ধাপ' : 'Full Order Lifecycle & Pipeline'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isBn ? 'অপেক্ষমাণ → নিশ্চিত → প্রক্রিয়াকরণ → পাঠানো হয়েছে → ডেলিভারি সম্পন্ন — সব ধাপে অর্ডার দেখুন।' : 'Track orders from Pending → Confirmed → Processing → Shipped → Delivered.'}
+                  {isBn ? 'অপেক্ষমাণ → নিশ্চিত → প্রক্রিয়াকরণ → পাঠানো হয়েছে → ডেলিভারি কমপ্লিট — সব ধাপে অর্ডার দেখুন।' : 'Track orders from Pending → Confirmed → Processing → Shipped → Delivered.'}
                 </p>
               </div>
             </div>
@@ -90,7 +90,7 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
                   {isBn ? 'নমনীয় ডেলিভারি ও চার্জের নিয়ম' : 'Flexible Delivery & Charge Rules'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isBn ? 'শহরের ভেতরে/বাইরে চার্জ সাজান এবং ডেলিভারির খরচ গ্রাহক দেবেন নাকি মালিক দেবেন তা বেছে নিন।' : 'Configure Inside/Outside City charges and choose whether Customer or Owner pays delivery.'}
+                  {isBn ? 'শহরের ভেতরে/বাইরে চার্জ সাজান এবং ডেলিভারির খরচ কাস্টমার দেবেন নাকি মালিক দেবেন তা বেছে নিন।' : 'Configure Inside/Outside City charges and choose whether Customer or Owner pays delivery.'}
                 </p>
               </div>
             </div>
@@ -101,10 +101,10 @@ export const OnlineUpgradeModal: React.FC<OnlineUpgradeModalProps> = ({
               </div>
               <div>
                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  {isBn ? 'কুরিয়ার ট্র্যাকিং ও সিওডি আদায়' : 'Courier Tracking & COD Collection'}
+                  {isBn ? 'কুরিয়ার ট্র্যাকিং ও COD আদায়' : 'Courier Tracking & COD Collection'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isBn ? 'Pathao, Steadfast, RedX কুরিয়ারে পার্সেল দেওয়ার কাজ পরিচালনা করুন এবং ক্যাশ অন ডেলিভারির টাকা পাওয়ার হিসাব রাখুন।' : 'Manage Pathao, Steadfast, RedX courier assignments and track cash-on-delivery payouts.'}
+                  {isBn ? 'Pathao, Steadfast, RedX কুরিয়ারে পার্সেল দেওয়ার কাজ ম্যানেজ করুন এবং ক্যাশ অন ডেলিভারির টাকা পাওয়ার হিসাব রাখুন।' : 'Manage Pathao, Steadfast, RedX courier assignments and track cash-on-delivery payouts.'}
                 </p>
               </div>
             </div>

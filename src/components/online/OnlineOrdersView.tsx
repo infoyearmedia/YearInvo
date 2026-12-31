@@ -67,10 +67,10 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
     language,
   } = useApp();
   const isBn = language === 'bn';
-  const statusLabel = (st: string) => !isBn ? st : ({ All: 'সব অর্ডার', Pending: 'অপেক্ষমাণ', Confirmed: 'নিশ্চিত', Processing: 'প্রক্রিয়াকরণ চলছে', Shipped: 'পাঠানো হয়েছে', Delivered: 'ডেলিভারি সম্পন্ন', Cancelled: 'বাতিল', Returned: 'ফেরত' } as Record<string,string>)[st] || st;
+  const statusLabel = (st: string) => !isBn ? st : ({ All: 'সব অর্ডার', Pending: 'অপেক্ষমাণ', Confirmed: 'নিশ্চিত', Processing: 'প্রক্রিয়াকরণ চলছে', Shipped: 'পাঠানো হয়েছে', Delivered: 'ডেলিভারি কমপ্লিট', Cancelled: 'বাতিল', Returned: 'ফেরত' } as Record<string,string>)[st] || st;
   const cityLabel = (c?: string) => !isBn ? c : c === 'Inside City' ? 'শহরের ভেতরে' : c === 'Outside City' ? 'শহরের বাইরে' : c;
   const courierLabel = (n?: string) => !n ? (isBn ? 'নিজস্ব' : 'In-House') : isBn && (n === 'In-House' || n === 'In-House Courier') ? 'নিজস্ব কুরিয়ার' : n;
-  const payLabel = (m?: string) => !isBn ? m : ({ COD: 'সিওডি', Card: 'কার্ড', 'Bank Transfer': 'ব্যাংক স্থানান্তর', Prepaid: 'আগাম পরিশোধ', Cash: 'নগদ' } as Record<string,string>)[m || ''] || m;
+  const payLabel = (m?: string) => !isBn ? m : ({ COD: 'COD', Card: 'কার্ড', 'Bank Transfer': 'ব্যাংক স্থানান্তর', Prepaid: 'আগাম পরিশোধ', Cash: 'নগদ' } as Record<string,string>)[m || ''] || m;
   const payStatusLabel = (m?: string) => !isBn ? m : ({ Paid: 'পরিশোধিত', Unpaid: 'অপরিশোধিত', 'Partially Paid': 'আংশিক পরিশোধিত', Pending: 'অপেক্ষমাণ', Cancelled: 'বাতিল', Refunded: 'ফেরত দেওয়া হয়েছে', Due: 'বাকি' } as Record<string,string>)[m || ''] || m;
 
   const availableProducts = useMemo(() => {
@@ -319,11 +319,11 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
 
     // Required Field Validations
     if (!customerName.trim()) {
-      setOrderFormError(isBn ? 'অনুগ্রহ করে গ্রাহকের নাম লিখুন।' : 'Please enter the customer name.');
+      setOrderFormError(isBn ? 'অনুগ্রহ করে কাস্টমারের নাম লিখুন।' : 'Please enter the customer name.');
       return;
     }
     if (!customerPhone.trim()) {
-      setOrderFormError(isBn ? 'অনুগ্রহ করে গ্রাহকের ফোন নম্বর লিখুন।' : 'Please enter the customer phone number.');
+      setOrderFormError(isBn ? 'অনুগ্রহ করে কাস্টমারের ফোন নম্বর লিখুন।' : 'Please enter the customer phone number.');
       return;
     }
     if (!deliveryAddress.trim()) {
@@ -331,7 +331,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
       return;
     }
     if (currentItems.length === 0) {
-      setOrderFormError(isBn ? 'অনুগ্রহ করে অর্ডারে অন্তত একটি পণ্য বেছে যোগ করুন।' : 'Please select and add at least one product to the order.');
+      setOrderFormError(isBn ? 'অনুগ্রহ করে অর্ডারে অন্তত একটি প্রোডাক্ট বেছে যোগ করুন।' : 'Please select and add at least one product to the order.');
       return;
     }
 
@@ -473,7 +473,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
             <CheckCircle2 className="w-3 h-3" />
-            <span>{isBn ? 'ডেলিভারি সম্পন্ন' : 'Delivered'}</span>
+            <span>{isBn ? 'ডেলিভারি কমপ্লিট' : 'Delivered'}</span>
           </span>
         );
       case 'Cancelled':
@@ -551,7 +551,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
             <span>{isBn ? 'অনলাইন অর্ডার' : 'Online Orders'}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {isBn ? 'আসা অনলাইন অর্ডার, গ্রাহক তালিকার সংযোগ, ডেলিভারি চার্জ ও কুরিয়ার ট্র্যাকিং পরিচালনা করুন।' : 'Manage incoming online orders, customer directory linkage, delivery charges, and courier tracking.'}
+            {isBn ? 'আসা অনলাইন অর্ডার, কাস্টমার লিস্টের সংযোগ, ডেলিভারি চার্জ ও কুরিয়ার ট্র্যাকিং ম্যানেজ করুন।' : 'Manage incoming online orders, customer directory linkage, delivery charges, and courier tracking.'}
           </p>
         </div>
 
@@ -579,7 +579,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
           { id: 'Confirmed', label: isBn ? 'নিশ্চিত' : 'Confirmed', count: counts.Confirmed, color: 'text-blue-600' },
           { id: 'Processing', label: isBn ? 'প্রক্রিয়াকরণ চলছে' : 'Processing', count: counts.Processing, color: 'text-indigo-600' },
           { id: 'Shipped', label: isBn ? 'পাঠানো হয়েছে' : 'Shipped', count: counts.Shipped, color: 'text-purple-600' },
-          { id: 'Delivered', label: isBn ? 'ডেলিভারি সম্পন্ন' : 'Delivered', count: counts.Delivered, color: 'text-emerald-600' },
+          { id: 'Delivered', label: isBn ? 'ডেলিভারি কমপ্লিট' : 'Delivered', count: counts.Delivered, color: 'text-emerald-600' },
           { id: 'Cancelled', label: isBn ? 'বাতিল' : 'Cancelled', count: counts.Cancelled, color: 'text-rose-600' },
           { id: 'Returned', label: isBn ? 'ফেরত' : 'Returned', count: counts.Returned, color: 'text-slate-600' },
         ].map((tab) => {
@@ -615,13 +615,13 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
           <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
           <input
             type="text"
-            placeholder={isBn ? 'অর্ডার নম্বর, গ্রাহকের নাম, ফোন, কুরিয়ার বা ট্র্যাকিং নম্বর দিয়ে খুঁজুন...' : 'Search by order #, customer name, phone, courier or tracking #...'}
+            placeholder={isBn ? 'অর্ডার নম্বর, কাস্টমারের নাম, ফোন, কুরিয়ার বা ট্র্যাকিং নম্বর দিয়ে খুঁজুন...' : 'Search by order #, customer name, phone, courier or tracking #...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500"
           />
           {searchTerm && (
-            <button aria-label={isBn ? 'খোঁজা মুছুন' : 'Clear search'}
+            <button aria-label={isBn ? 'খোঁজা ডিলিট করুন' : 'Clear search'}
               type="button"
               onClick={() => setSearchTerm('')}
               className="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-600"
@@ -650,8 +650,8 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-3.5">{isBn ? 'অর্ডারের তথ্য' : 'Order Info'}</th>
-                  <th className="px-4 py-3.5">{isBn ? 'গ্রাহক' : 'Customer'}</th>
-                  <th className="px-4 py-3.5">{isBn ? 'পণ্য' : 'Items'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'প্রোডাক্ট' : 'Items'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'ডেলিভারি চার্জ' : 'Delivery Fee'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'সর্বমোট' : 'Grand Total'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'অবস্থা' : 'Status'}</th>
@@ -709,7 +709,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                       <td className="px-4 py-3.5">
                         <div className="flex flex-col">
                           <span className="font-semibold">
-                            {isBn ? `${itemCount}টি পণ্য` : `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+                            {isBn ? `${itemCount}টি প্রোডাক্ট` : `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
                           </span>
                           <span className="text-[11px] text-slate-400 truncate max-w-[160px]">
                             {order.items.map((i) => `${i.productName} (${isBn ? '×' : 'x'}${i.quantity})`).join(', ')}
@@ -730,7 +730,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                                 : 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
                             }`}
                           >
-                            {order.deliveryPayer === 'Owner' ? (isBn ? 'ফ্রি (মালিক দিয়েছেন)' : 'Free (Owner Pays)') : (isBn ? 'গ্রাহক দিয়েছেন' : 'Paid by Customer')}
+                            {order.deliveryPayer === 'Owner' ? (isBn ? 'ফ্রি (মালিক দিয়েছেন)' : 'Free (Owner Pays)') : (isBn ? 'কাস্টমার দিয়েছেন' : 'Paid by Customer')}
                           </span>
                         </div>
                       </td>
@@ -770,7 +770,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                                 onClick={() => handleOpenStatusModal(order, 'Confirmed')}
                                 className="px-2.5 py-1 text-xs font-semibold text-blue-600 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 rounded-lg transition-colors"
                               >
-                                {isBn ? 'অনুমোদন করুন' : 'Approve'}
+                                {isBn ? 'অ্যাপ্রুভাল করুন' : 'Approve'}
                               </button>
                               <button
                                 type="button"
@@ -828,7 +828,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                                 title={isBn ? 'ডেলিভারি সফল' : 'Delivery Successful'}
                                 className="px-2 py-1 text-xs font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-lg transition-colors"
                               >
-                                {isBn ? 'ডেলিভারি সম্পন্ন' : 'Delivered'}
+                                {isBn ? 'ডেলিভারি কমপ্লিট' : 'Delivered'}
                               </button>
                               <button
                                 type="button"
@@ -870,10 +870,10 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                           </button>
 
                           {/* Detail Button */}
-                          <button aria-label={isBn ? 'অর্ডারের বিবরণ দেখুন' : 'View Order Details'}
+                          <button aria-label={isBn ? 'অর্ডারের ডিটেইলস দেখুন' : 'View Order Details'}
                             type="button"
                             onClick={() => setSelectedOrderForDetail(order)}
-                            title={isBn ? 'অর্ডারের বিবরণ দেখুন' : 'View Order Details'}
+                            title={isBn ? 'অর্ডারের ডিটেইলস দেখুন' : 'View Order Details'}
                             className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                           >
                             <Eye className="w-4 h-4" />
@@ -903,7 +903,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                     {isBn ? 'নতুন অনলাইন অর্ডার তৈরি করুন' : 'Create New Online Order'}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {isBn ? 'তালিকা থেকে গ্রাহক বেছে নিন বা নতুন যোগ করুন, ডেলিভারি চার্জ ও পণ্য সাজান।' : 'Select customer from directory or add new, configure delivery charge and items.'}
+                    {isBn ? 'লিস্ট থেকে কাস্টমার বেছে নিন বা নতুন যোগ করুন, ডেলিভারি চার্জ ও প্রোডাক্ট সাজান।' : 'Select customer from directory or add new, configure delivery charge and items.'}
                   </p>
                 </div>
               </div>
@@ -944,7 +944,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white">
                     <Users className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                    <span>{isBn ? 'গ্রাহক নির্বাচন (অনলাইন তালিকা)' : 'Customer Selection (Online Directory)'}</span>
+                    <span>{isBn ? 'কাস্টমার সিলেক্ট (অনলাইন লিস্ট)' : 'Customer Selection (Online Directory)'}</span>
                   </div>
                   {selectedCustomerId ? (
                     <button
@@ -952,11 +952,11 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                       onClick={handleClearSelectedCustomer}
                       className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
                     >
-                      {isBn ? 'গ্রাহক বদলান' : 'Change Customer'}
+                      {isBn ? 'কাস্টমার বদলান' : 'Change Customer'}
                     </button>
                   ) : (
                     <span className="text-[11px] text-slate-500">
-                      {isBn ? 'আগের গ্রাহক খুঁজুন অথবা নিচে বিবরণ লিখুন' : 'Search existing or type details below'}
+                      {isBn ? 'আগের কাস্টমার খুঁজুন অথবা নিচে ডিটেইলস লিখুন' : 'Search existing or type details below'}
                     </span>
                   )}
                 </div>
@@ -967,7 +967,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                       <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
                       <input
                         type="text"
-                        placeholder={isBn ? 'নাম, ফোন নম্বর, গ্রাহকের আইডি বা ঠিকানা দিয়ে গ্রাহক খুঁজুন...' : 'Search customer by name, phone number, customer ID or address...'}
+                        placeholder={isBn ? 'নাম, ফোন নম্বর, কাস্টমারের আইডি বা ঠিকানা দিয়ে কাস্টমার খুঁজুন...' : 'Search customer by name, phone number, customer ID or address...'}
                         value={customerSearchQuery}
                         onFocus={() => setIsCustomerDropdownOpen(true)}
                         onChange={(e) => {
@@ -977,7 +977,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                         className="w-full pl-9 pr-8 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500"
                       />
                       {customerSearchQuery && (
-                        <button aria-label={isBn ? 'গ্রাহক খোঁজা মুছুন' : 'Clear customer search'}
+                        <button aria-label={isBn ? 'কাস্টমার খোঁজা ডিলিট করুন' : 'Clear customer search'}
                           type="button"
                           onClick={() => setCustomerSearchQuery('')}
                           className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
@@ -992,7 +992,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                       <div className="absolute z-20 top-full left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl divide-y divide-slate-100 dark:divide-slate-800">
                         {filteredCustomerList.length === 0 ? (
                           <div className="p-3 text-center text-slate-400">
-                            {isBn ? 'মিলে যাওয়া কোনো গ্রাহক পাওয়া যায়নি। নতুন তৈরি করতে নিচে নিজে বিবরণ লিখুন।' : 'No matching customer found. Enter details manually below to create new.'}
+                            {isBn ? 'মিলে যাওয়া কোনো কাস্টমার পাওয়া যায়নি। নতুন তৈরি করতে নিচে নিজে ডিটেইলস লিখুন।' : 'No matching customer found. Enter details manually below to create new.'}
                           </div>
                         ) : (
                           filteredCustomerList.map((cust) => (
@@ -1030,7 +1030,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                             onClick={() => setIsCustomerDropdownOpen(false)}
                             className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline"
                           >
-                            {isBn ? 'খোঁজার তালিকা বন্ধ করুন' : 'Close Search Dropdown'}
+                            {isBn ? 'খোঁজার লিস্ট বন্ধ করুন' : 'Close Search Dropdown'}
                           </button>
                         </div>
                       </div>
@@ -1060,7 +1060,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                       onClick={handleClearSelectedCustomer}
                       className="px-2.5 py-1 text-xs font-semibold text-rose-600 bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 rounded-lg hover:bg-rose-50"
                     >
-                      {isBn ? 'গ্রাহক মুছুন' : 'Clear Customer'}
+                      {isBn ? 'কাস্টমার ডিলিট করুন' : 'Clear Customer'}
                     </button>
                   </div>
                 )}
@@ -1069,7 +1069,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                      {isBn ? 'গ্রাহকের নাম *' : 'Customer Name *'}
+                      {isBn ? 'কাস্টমারের নাম *' : 'Customer Name *'}
                     </label>
                     <input
                       type="text"
@@ -1145,7 +1145,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                     {t('addProductToOrder') || 'Add Products To Order'}
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    {isBn ? `${availableProducts.length}টি পণ্য পাওয়া যাচ্ছে` : `${availableProducts.length} products available`}
+                    {isBn ? `${availableProducts.length}টি প্রোডাক্ট পাওয়া যাচ্ছে` : `${availableProducts.length} products available`}
                   </span>
                 </div>
 
@@ -1177,7 +1177,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                     disabled={!itemSelectProductId}
                     className="px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-xl transition-colors"
                   >
-                    {isBn ? '+ পণ্য যোগ করুন' : '+ Add Item'}
+                    {isBn ? '+ প্রোডাক্ট যোগ করুন' : '+ Add Item'}
                   </button>
                 </div>
 
@@ -1185,7 +1185,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 {selectedItems.length > 0 ? (
                   <div className="border-t border-slate-200 dark:border-slate-700 pt-2.5 space-y-2">
                     <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                      {isBn ? 'অর্ডারের পণ্য' : 'Order Items'} ({selectedItems.length})
+                      {isBn ? 'অর্ডারের প্রোডাক্ট' : 'Order Items'} ({selectedItems.length})
                     </div>
                     {selectedItems.map((item) => (
                       <div
@@ -1197,13 +1197,13 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                             {item.productName}
                           </span>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {isBn ? 'একক দাম:' : 'Unit Price:'} <strong>{formatCurrency(item.sellingPrice)}</strong>
+                            {isBn ? 'ইউনিট দাম:' : 'Unit Price:'} <strong>{formatCurrency(item.sellingPrice)}</strong>
                           </span>
                         </div>
 
                         {/* Quantity Stepper */}
                         <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
-                          <button aria-label={isBn ? 'পরিমাণ কমান' : 'Decrease quantity'}
+                          <button aria-label={isBn ? 'অ্যামাউন্ট কমান' : 'Decrease quantity'}
                             type="button"
                             onClick={() => handleUpdateItemQty(item.productId, item.quantity - 1)}
                             disabled={item.quantity <= 1}
@@ -1218,7 +1218,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                             onChange={(e) => handleUpdateItemQty(item.productId, Number(e.target.value) || 1)}
                             className="w-10 text-center text-xs font-bold bg-transparent border-0 text-slate-900 dark:text-white p-0 focus:ring-0"
                           />
-                          <button aria-label={isBn ? 'পরিমাণ বাড়ান' : 'Increase quantity'}
+                          <button aria-label={isBn ? 'অ্যামাউন্ট বাড়ান' : 'Increase quantity'}
                             type="button"
                             onClick={() => handleUpdateItemQty(item.productId, item.quantity + 1)}
                             className="w-6 h-6 flex items-center justify-center rounded bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-200 transition-colors"
@@ -1231,10 +1231,10 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                           <span className="font-bold text-sm text-indigo-600 dark:text-indigo-400 min-w-[60px] text-right">
                             {formatCurrency(item.total)}
                           </span>
-                          <button aria-label={isBn ? 'পণ্য সরান' : 'Remove Item'}
+                          <button aria-label={isBn ? 'প্রোডাক্ট সরান' : 'Remove Item'}
                             type="button"
                             onClick={() => handleRemoveItemFromOrder(item.productId)}
-                            title={isBn ? 'পণ্য সরান' : 'Remove Item'}
+                            title={isBn ? 'প্রোডাক্ট সরান' : 'Remove Item'}
                             className="p-1 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1245,7 +1245,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
 
                     {/* Quick Subtotal Indicator */}
                     <div className="flex justify-between items-center px-1 pt-1 text-xs">
-                      <span className="font-medium text-slate-500">{isBn ? 'পণ্যের উপমোট:' : 'Products Subtotal:'}</span>
+                      <span className="font-medium text-slate-500">{isBn ? 'প্রোডাক্টের উপমোট:' : 'Products Subtotal:'}</span>
                       <span className="font-bold text-slate-900 dark:text-white">
                         {formatCurrency(itemsSubtotal)}
                       </span>
@@ -1253,7 +1253,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   </div>
                 ) : (
                   <div className="p-3 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-400">
-                    {isBn ? 'এখনো কোনো পণ্য যোগ করা হয়নি। এই অর্ডারে যোগ করতে ওপরে একটি পণ্য বেছে নিন।' : 'No products added yet. Select a product above to add to this order.'}
+                    {isBn ? 'এখনো কোনো প্রোডাক্ট যোগ করা হয়নি। এই অর্ডারে যোগ করতে ওপরে একটি প্রোডাক্ট বেছে নিন।' : 'No products added yet. Select a product above to add to this order.'}
                   </div>
                 )}
               </div>
@@ -1273,7 +1273,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                         onChange={() => setDeliveryPayer('Customer')}
                         className="text-indigo-600 focus:ring-indigo-500"
                       />
-                      <span className="font-medium text-slate-800 dark:text-slate-200">{isBn ? 'গ্রাহক দেবেন' : 'Customer Pays'}</span>
+                      <span className="font-medium text-slate-800 dark:text-slate-200">{isBn ? 'কাস্টমার দেবেন' : 'Customer Pays'}</span>
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -1293,7 +1293,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                      {isBn ? 'গ্রাহকের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({settings.currency})
+                      {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({settings.currency})
                     </label>
                     <input
                       type="number"
@@ -1336,7 +1336,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                       onChange={(e) => setPaymentMethod(e.target.value as any)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                     >
-                      <option value="COD">{isBn ? 'ক্যাশ অন ডেলিভারি (সিওডি)' : 'Cash On Delivery (COD)'}</option>
+                      <option value="COD">{isBn ? 'ক্যাশ অন ডেলিভারি (COD)' : 'Cash On Delivery (COD)'}</option>
                       <option value="bKash">bKash</option>
                       <option value="Nagad">Nagad</option>
                       <option value="Card">{isBn ? 'ক্রেডিট/ডেবিট কার্ড' : 'Credit/Debit Card'}</option>
@@ -1346,17 +1346,17 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   </div>
                 </div>
 
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">{isBn ? 'একটা গ্রাহকের কাছ থেকে নেওয়া হয়, আরেকটা কুরিয়ার কোম্পানিকে দেওয়া হয় — দুটো আলাদা হিসাব।' : 'One is charged to the customer, the other is paid to the courier company.'}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">{isBn ? 'একটা কাস্টমারের কাছ থেকে নেওয়া হয়, আরেকটা কুরিয়ার কোম্পানিকে দেওয়া হয় — দুটো আলাদা হিসাব।' : 'One is charged to the customer, the other is paid to the courier company.'}</p>
 
                 {/* Clear Live Calculation Breakdown Card */}
                 <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/80 space-y-2">
                   <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-300">
-                    <span>{isBn ? 'পণ্যের উপমোট:' : 'Products Subtotal:'}</span>
+                    <span>{isBn ? 'প্রোডাক্টের উপমোট:' : 'Products Subtotal:'}</span>
                     <span className="font-semibold text-slate-900 dark:text-white">{formatCurrency(itemsSubtotal)}</span>
                   </div>
                   <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-300">
                     <span>
-                      {isBn ? 'গ্রাহকের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({deliveryPayer === 'Customer' ? (isBn ? 'গ্রাহক' : 'Customer') : (isBn ? 'দোকানের ফ্রি ডেলিভারি' : 'Store Free Delivery')}):
+                      {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({deliveryPayer === 'Customer' ? (isBn ? 'কাস্টমার' : 'Customer') : (isBn ? 'দোকানের ফ্রি ডেলিভারি' : 'Store Free Delivery')}):
                     </span>
                     <span className="font-semibold text-slate-900 dark:text-white">
                       {deliveryPayer === 'Customer' ? `+ ${formatCurrency(deliveryCharge)}` : `(${isBn ? 'দোকান দিয়েছে' : 'Store Paid'}: ${formatCurrency(deliveryCharge)})`}
@@ -1427,7 +1427,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               {/* Notes */}
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  {isBn ? 'গ্রাহক / ডেলিভারির নোট' : 'Customer / Delivery Notes'}
+                  {isBn ? 'কাস্টমার / ডেলিভারির নোট' : 'Customer / Delivery Notes'}
                 </label>
                 <input
                   type="text"
@@ -1445,15 +1445,15 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   {selectedItems.length > 0 ? (
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                       <Check className="w-3.5 h-3.5" />
-                      {isBn ? `অর্ডারে ${selectedItems.length}টি পণ্য যোগ হয়েছে` : `${selectedItems.length} ${selectedItems.length === 1 ? 'item' : 'items'} added to order`}
+                      {isBn ? `অর্ডারে ${selectedItems.length}টি প্রোডাক্ট যোগ হয়েছে` : `${selectedItems.length} ${selectedItems.length === 1 ? 'item' : 'items'} added to order`}
                     </span>
                   ) : itemSelectProductId ? (
                     <span className="text-indigo-600 dark:text-indigo-400 font-medium">
-                      {isBn ? 'অর্ডার তৈরি করুন-এ ক্লিক করলেই বেছে নেওয়া পণ্যটি নিজে থেকে যোগ হবে' : 'Selected product will be automatically added when you click Create Order'}
+                      {isBn ? 'অর্ডার তৈরি করুন-এ ক্লিক করলেই বেছে নেওয়া প্রোডাক্টটি নিজে থেকে যোগ হবে' : 'Selected product will be automatically added when you click Create Order'}
                     </span>
                   ) : (
                     <span className="text-slate-400">
-                      {isBn ? 'ওপরে অন্তত ১টি পণ্য বেছে যোগ করুন' : 'Select and add at least 1 product above'}
+                      {isBn ? 'ওপরে অন্তত ১টি প্রোডাক্ট বেছে যোগ করুন' : 'Select and add at least 1 product above'}
                     </span>
                   )}
                 </div>
@@ -1499,7 +1499,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
           <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {isBn ? 'অর্ডারের অবস্থা হালনাগাদ করুন:' : 'Update Order Status:'} #{statusUpdateModalOrder.orderNo}
+                {isBn ? 'অর্ডারের অবস্থা আপডেট করুন:' : 'Update Order Status:'} #{statusUpdateModalOrder.orderNo}
               </h3>
               <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 type="button"
@@ -1512,7 +1512,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
 
             <div className="text-xs space-y-3">
               <p className="text-slate-600 dark:text-slate-400">
-                {isBn ? 'গ্রাহক:' : 'Customer:'} <strong>{statusUpdateModalOrder.customerName}</strong> ({statusUpdateModalOrder.customerPhone})
+                {isBn ? 'কাস্টমার:' : 'Customer:'} <strong>{statusUpdateModalOrder.customerName}</strong> ({statusUpdateModalOrder.customerPhone})
               </p>
 
               <div>
@@ -1547,7 +1547,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                     </label>
                     <input
                       type="text"
-                      placeholder={isBn ? 'যেমন গ্রাহক ডেলিভারি নিতে অস্বীকার করেছেন, ভুল ফোন নম্বর, অর্ডার বাতিল...' : 'e.g. Customer refused delivery, wrong phone number, order cancelled...'}
+                      placeholder={isBn ? 'যেমন কাস্টমার ডেলিভারি নিতে অস্বীকার করেছেন, ভুল ফোন নম্বর, অর্ডার বাতিল...' : 'e.g. Customer refused delivery, wrong phone number, order cancelled...'}
                       value={statusNoteOrReason}
                       onChange={(e) => setStatusNoteOrReason(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-xl border border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -1557,9 +1557,9 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   {/* Quick Reason Suggestions */}
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {(isBn ? [
-                      'গ্রাহক অর্ডার বাতিল করেছেন',
-                      'দরজায় গ্রাহক নিতে অস্বীকার করেছেন',
-                      'গ্রাহকের ফোনে যোগাযোগ করা যাচ্ছে না',
+                      'কাস্টমার অর্ডার বাতিল করেছেন',
+                      'দরজায় কাস্টমার নিতে অস্বীকার করেছেন',
+                      'কাস্টমারের ফোনে যোগাযোগ করা যাচ্ছে না',
                       'ভুল ডেলিভারি ঠিকানা',
                       'পথে ক্ষতিগ্রস্ত হয়েছে',
                     ] : [
@@ -1598,7 +1598,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   </div>
 
                   <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
-                    {isBn ? '✓ অর্ডার করা পণ্য নিজে থেকে আপনার দোকানের মজুতে ফিরে যাবে।' : '✓ Ordered items will be automatically restocked into your store inventory.'}
+                    {isBn ? '✓ অর্ডার করা প্রোডাক্ট নিজে থেকে আপনার দোকানের স্টকে ফিরে যাবে।' : '✓ Ordered items will be automatically restocked into your store inventory.'}
                   </p>
                 </div>
               )}
@@ -1617,7 +1617,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 onClick={handleConfirmStatusUpdate}
                 className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow"
               >
-                {isBn ? 'হালনাগাদ নিশ্চিত করুন' : 'Confirm Update'}
+                {isBn ? 'আপডেট কনফার্ম করুন' : 'Confirm Update'}
               </button>
             </div>
           </div>
@@ -1666,7 +1666,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               {/* Customer Delivery Info */}
               <div className="p-3 bg-slate-50 rounded-xl space-y-1">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">{isBn ? 'গ্রাহক:' : 'Customer:'}</span>
+                  <span className="text-slate-500">{isBn ? 'কাস্টমার:' : 'Customer:'}</span>
                   <span className="font-bold">{selectedOrderForInvoice.customerName}</span>
                 </div>
                 <div className="flex justify-between">
@@ -1694,8 +1694,8 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               <table className="w-full text-left">
                 <thead className="border-b border-slate-300 text-slate-500 uppercase text-[11px]">
                   <tr>
-                    <th className="py-1.5">{isBn ? 'পণ্য' : 'Item'}</th>
-                    <th className="py-1.5 text-center">{isBn ? 'পরিমাণ' : 'Qty'}</th>
+                    <th className="py-1.5">{isBn ? 'প্রোডাক্ট' : 'Item'}</th>
+                    <th className="py-1.5 text-center">{isBn ? 'অ্যামাউন্ট' : 'Qty'}</th>
                     <th className="py-1.5 text-right">{isBn ? 'দাম' : 'Price'}</th>
                     <th className="py-1.5 text-right">{isBn ? 'মোট' : 'Total'}</th>
                   </tr>
@@ -1722,7 +1722,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>
-                    {isBn ? 'গ্রাহকের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({selectedOrderForInvoice.deliveryPayer === 'Owner' ? (isBn ? 'দোকান দিয়েছে' : 'Paid by Store') : (isBn ? 'গ্রাহক' : 'Customer')}):
+                    {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({selectedOrderForInvoice.deliveryPayer === 'Owner' ? (isBn ? 'দোকান দিয়েছে' : 'Paid by Store') : (isBn ? 'কাস্টমার' : 'Customer')}):
                   </span>
                   <span>{formatCurrency(selectedOrderForInvoice.deliveryCharge)}</span>
                 </div>
@@ -1760,7 +1760,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  {isBn ? 'অর্ডারের বিবরণ' : 'Order Details'} #{selectedOrderForDetail.orderNo}
+                  {isBn ? 'অর্ডারের ডিটেইলস' : 'Order Details'} #{selectedOrderForDetail.orderNo}
                 </h3>
                 <span className="text-xs text-slate-400">
                   {isBn ? 'অর্ডারের তারিখ' : 'Placed on'} {formatDate(selectedOrderForDetail.createdAt)}
@@ -1801,7 +1801,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
 
               <div className="space-y-1.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">{isBn ? 'গ্রাহক:' : 'Customer:'}</span>
+                  <span className="text-slate-500">{isBn ? 'কাস্টমার:' : 'Customer:'}</span>
                   <span className="font-bold text-slate-900 dark:text-white">
                     {selectedOrderForDetail.customerName}
                   </span>
@@ -1834,7 +1834,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
 
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 space-y-1.5">
                 <span className="font-bold text-slate-900 dark:text-white block mb-1">
-                  {isBn ? 'অর্ডার করা পণ্য' : 'Ordered Items'} ({selectedOrderForDetail.items.length})
+                  {isBn ? 'অর্ডার করা প্রোডাক্ট' : 'Ordered Items'} ({selectedOrderForDetail.items.length})
                 </span>
                 {selectedOrderForDetail.items.map((i, idx) => (
                   <div key={idx} className="flex justify-between text-xs">
@@ -1853,10 +1853,10 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 </div>
                 <div className="flex justify-between text-slate-600 dark:text-slate-400">
                   <span>
-                    {isBn ? 'গ্রাহকের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} (
+                    {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} (
                     {selectedOrderForDetail.deliveryPayer === 'Owner'
                       ? (isBn ? 'দোকান দিয়েছে' : 'Paid by Store')
-                      : (isBn ? 'গ্রাহক দিয়েছেন' : 'Paid by Customer')}
+                      : (isBn ? 'কাস্টমার দিয়েছেন' : 'Paid by Customer')}
                     ):
                   </span>
                   <span>{formatCurrency(selectedOrderForDetail.deliveryCharge)}</span>

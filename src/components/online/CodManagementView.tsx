@@ -101,7 +101,7 @@ export const CodManagementView: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
             <DollarSign className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-            <span>{isBn ? 'ক্যাশ অন ডেলিভারি (সিওডি) ব্যবস্থাপনা' : 'Cash On Delivery (COD) Management'}</span>
+            <span>{isBn ? 'ক্যাশ অন ডেলিভারি (COD) ম্যানেজমেন্ট' : 'Cash On Delivery (COD) Management'}</span>
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {isBn ? 'কুরিয়ারের নগদ আদায়, বাকি থাকা টাকা পাঠানো ও নিষ্পত্তির রেকর্ড দেখুন।' : 'Track courier cash collections, pending remittances, and settlement records.'}
@@ -113,7 +113,7 @@ export const CodManagementView: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            {isBn ? 'বাকি থাকা সিওডি আদায়' : 'Pending COD Collections'}
+            {isBn ? 'বাকি থাকা COD আদায়' : 'Pending COD Collections'}
           </span>
           <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
             {formatCurrency(summary.pendingAmount)}
@@ -125,7 +125,7 @@ export const CodManagementView: React.FC = () => {
 
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            {isBn ? 'নিষ্পত্তি হওয়া / পাওয়া সিওডি' : 'Settled / Received COD'}
+            {isBn ? 'নিষ্পত্তি হওয়া / পাওয়া COD' : 'Settled / Received COD'}
           </span>
           <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
             {formatCurrency(summary.collectedAmount)}
@@ -137,13 +137,13 @@ export const CodManagementView: React.FC = () => {
 
         <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-1">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            {isBn ? 'মোট সিওডির পরিমাণ' : 'Total COD Volume'}
+            {isBn ? 'মোট CODর অ্যামাউন্ট' : 'Total COD Volume'}
           </span>
           <div className="text-2xl font-black text-slate-900 dark:text-white">
             {formatCurrency(summary.totalCodAmount)}
           </div>
           <span className="text-xs text-slate-400">
-            {isBn ? `সর্বমোট ${codOrders.length}টি সিওডি অর্ডার` : `${codOrders.length} lifetime COD orders`}
+            {isBn ? `সর্বমোট ${codOrders.length}টি COD অর্ডার` : `${codOrders.length} lifetime COD orders`}
           </span>
         </div>
       </div>
@@ -161,7 +161,7 @@ export const CodManagementView: React.FC = () => {
                   : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 border border-slate-200 dark:border-slate-800'
               }`}
             >
-              {tab === 'Pending' ? (isBn ? 'টাকা পাঠানো বাকি' : 'Pending Remittance') : tab === 'Collected' ? (isBn ? 'আদায় / নিষ্পত্তি হয়েছে' : 'Collected / Settled') : (isBn ? 'সব সিওডি অর্ডার' : 'All COD Orders')}
+              {tab === 'Pending' ? (isBn ? 'টাকা পাঠানো বাকি' : 'Pending Remittance') : tab === 'Collected' ? (isBn ? 'আদায় / নিষ্পত্তি হয়েছে' : 'Collected / Settled') : (isBn ? 'সব COD অর্ডার' : 'All COD Orders')}
             </button>
           ))}
         </div>
@@ -170,7 +170,7 @@ export const CodManagementView: React.FC = () => {
           <Search className="absolute left-3.5 top-3 w-4 h-4 text-slate-400" />
           <input
             type="text"
-            placeholder={isBn ? 'অর্ডার নম্বর, গ্রাহক বা কুরিয়ার খুঁজুন...' : 'Search order #, customer, courier...'}
+            placeholder={isBn ? 'অর্ডার নম্বর, কাস্টমার বা কুরিয়ার খুঁজুন...' : 'Search order #, customer, courier...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500"
@@ -182,7 +182,7 @@ export const CodManagementView: React.FC = () => {
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
         {filteredOrders.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-400">
-            {isBn ? 'এই শর্তে কোনো সিওডি অর্ডার পাওয়া যায়নি।' : 'No COD orders found for this criteria.'}
+            {isBn ? 'এই শর্তে কোনো COD অর্ডার পাওয়া যায়নি।' : 'No COD orders found for this criteria.'}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -190,9 +190,9 @@ export const CodManagementView: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-3.5">{isBn ? 'অর্ডার' : 'Order'}</th>
-                  <th className="px-4 py-3.5">{isBn ? 'গ্রাহক' : 'Customer'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'কুরিয়ার ও ট্র্যাকিং' : 'Courier & Tracking'}</th>
-                  <th className="px-4 py-3.5">{isBn ? 'সিওডির টাকা' : 'COD Amount'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'CODর টাকা' : 'COD Amount'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'অবস্থা' : 'Status'}</th>
                   <th className="px-4 py-3.5 text-right">{isBn ? 'কাজ' : 'Action'}</th>
                 </tr>
@@ -281,7 +281,7 @@ export const CodManagementView: React.FC = () => {
           <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {isBn ? 'কুরিয়ারের সিওডির টাকা পাওয়ার রেকর্ড করুন' : 'Record Courier COD Remittance'}
+                {isBn ? 'কুরিয়ারের CODর টাকা পাওয়ার রেকর্ড করুন' : 'Record Courier COD Remittance'}
               </h3>
               <button aria-label={isBn ? 'বন্ধ করুন' : 'Close'}
                 type="button"
@@ -299,7 +299,7 @@ export const CodManagementView: React.FC = () => {
                   <span className="font-bold text-indigo-600">#{selectedOrderToCollect.orderNo}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">{isBn ? 'গ্রাহক:' : 'Customer:'}</span>
+                  <span className="text-slate-500">{isBn ? 'কাস্টমার:' : 'Customer:'}</span>
                   <span className="font-semibold">{selectedOrderToCollect.customerName}</span>
                 </div>
                 <div className="flex justify-between">
@@ -348,7 +348,7 @@ export const CodManagementView: React.FC = () => {
                 onClick={handleConfirmCollection}
                 className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow"
               >
-                {isBn ? 'নিষ্পত্তি নিশ্চিত করুন' : 'Confirm Settlement'}
+                {isBn ? 'নিষ্পত্তি কনফার্ম করুন' : 'Confirm Settlement'}
               </button>
             </div>
           </div>

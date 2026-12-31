@@ -130,7 +130,7 @@ export const DeliverySettingsView: React.FC = () => {
             className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-md shadow-indigo-600/20 transition-all hover:scale-[1.01]"
           >
             {isSaved ? <CheckCircle2 className="w-4 h-4 text-emerald-300" /> : <Save className="w-4 h-4" />}
-            <span>{isSaved ? (isBn ? 'সফলভাবে সংরক্ষিত হয়েছে!' : 'Saved Successfully!') : (isBn ? 'সেটিংস সংরক্ষণ করুন' : 'Save Settings')}</span>
+            <span>{isSaved ? (isBn ? 'সফলভাবে সংরক্ষিত হয়েছে!' : 'Saved Successfully!') : (isBn ? 'সেটিংস সেভ করুন' : 'Save Settings')}</span>
           </button>
         </div>
       </div>
@@ -155,7 +155,7 @@ export const DeliverySettingsView: React.FC = () => {
                   {isBn ? 'ডেলিভারি চার্জ কে দেবেন?' : 'Who Pays Delivery Charge?'}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isBn ? 'ডেলিভারি চার্জ গ্রাহকের কাছ থেকে নেওয়া হবে, নাকি অফারের খরচ হিসেবে দোকানের মালিক বহন করবেন তা বেছে নিন।' : 'Select whether shipping fee is billed to the customer or absorbed by the store owner as a promotional expense.'}
+                  {isBn ? 'ডেলিভারি চার্জ কাস্টমারের কাছ থেকে নেওয়া হবে, নাকি অফারের খরচ হিসেবে দোকানের মালিক বহন করবেন তা বেছে নিন।' : 'Select whether shipping fee is billed to the customer or absorbed by the store owner as a promotional expense.'}
                 </p>
               </div>
             </div>
@@ -186,10 +186,10 @@ export const DeliverySettingsView: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      {isBn ? 'গ্রাহক দেবেন (সাধারণ)' : 'Customer Pays (Standard)'}
+                      {isBn ? 'কাস্টমার দেবেন (সাধারণ)' : 'Customer Pays (Standard)'}
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      {isBn ? 'অর্ডারের উপমোটের সঙ্গে ডেলিভারি চার্জ যোগ হয়। ডেলিভারির খরচ গ্রাহক দেন।' : 'Delivery charge is added to order subtotal. Customer pays for shipping.'}
+                      {isBn ? 'অর্ডারের উপমোটের সঙ্গে ডেলিভারি চার্জ যোগ হয়। ডেলিভারির খরচ কাস্টমার দেন।' : 'Delivery charge is added to order subtotal. Customer pays for shipping.'}
                     </p>
                   </div>
                 </div>
@@ -197,7 +197,7 @@ export const DeliverySettingsView: React.FC = () => {
 
               <div className="mt-4 p-3 rounded-lg bg-slate-100/70 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 font-mono space-y-1">
                 <div className="flex justify-between">
-                  <span>{isBn ? 'পণ্যের দাম:' : 'Product Price:'}</span>
+                  <span>{isBn ? 'প্রোডাক্টের দাম:' : 'Product Price:'}</span>
                   <span>{formatCurrency(500)}</span>
                 </div>
                 <div className="flex justify-between">
@@ -205,7 +205,7 @@ export const DeliverySettingsView: React.FC = () => {
                   <span>{formatCurrency(formState.delivery.defaultInsideCityCharge || 80)}</span>
                 </div>
                 <div className="flex justify-between font-bold border-t border-slate-200 dark:border-slate-700 pt-1 text-indigo-600 dark:text-indigo-400">
-                  <span>{isBn ? 'গ্রাহকের মোট:' : 'Customer Total:'}</span>
+                  <span>{isBn ? 'কাস্টমারের মোট:' : 'Customer Total:'}</span>
                   <span>
                     {formatCurrency(500 + Number(formState.delivery.defaultInsideCityCharge || 80))}
                   </span>
@@ -237,10 +237,10 @@ export const DeliverySettingsView: React.FC = () => {
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      {isBn ? 'মালিক দেবেন (গ্রাহকের জন্য ফ্রি ডেলিভারি)' : 'Owner Pays (Free Delivery to Customer)'}
+                      {isBn ? 'মালিক দেবেন (কাস্টমারের জন্য ফ্রি ডেলিভারি)' : 'Owner Pays (Free Delivery to Customer)'}
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                      {isBn ? 'গ্রাহক শুধু পণ্যের দাম দেন। ডেলিভারির খরচ মালিকের খরচ হিসেবে রেকর্ড হয়।' : 'Customer pays only product price. Shipping cost is recorded as owner expense.'}
+                      {isBn ? 'কাস্টমার শুধু প্রোডাক্টের দাম দেন। ডেলিভারির খরচ মালিকের খরচ হিসেবে রেকর্ড হয়।' : 'Customer pays only product price. Shipping cost is recorded as owner expense.'}
                     </p>
                   </div>
                 </div>
@@ -248,7 +248,7 @@ export const DeliverySettingsView: React.FC = () => {
 
               <div className="mt-4 p-3 rounded-lg bg-slate-100/70 dark:bg-slate-800/60 text-xs text-slate-600 dark:text-slate-300 font-mono space-y-1">
                 <div className="flex justify-between">
-                  <span>{isBn ? 'পণ্যের দাম:' : 'Product Price:'}</span>
+                  <span>{isBn ? 'প্রোডাক্টের দাম:' : 'Product Price:'}</span>
                   <span>{formatCurrency(500)}</span>
                 </div>
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
@@ -256,7 +256,7 @@ export const DeliverySettingsView: React.FC = () => {
                   <span>{formatCurrency(formState.delivery.defaultInsideCityCharge || 80)} ({isBn ? 'মালিক দিয়েছেন' : 'Paid by Owner'})</span>
                 </div>
                 <div className="flex justify-between font-bold border-t border-slate-200 dark:border-slate-700 pt-1 text-slate-900 dark:text-white">
-                  <span>{isBn ? 'গ্রাহকের মোট:' : 'Customer Total:'}</span>
+                  <span>{isBn ? 'কাস্টমারের মোট:' : 'Customer Total:'}</span>
                   <span>{formatCurrency(500)}</span>
                 </div>
                 <div className="flex justify-between text-amber-600 dark:text-amber-400 text-[11px]">
@@ -341,7 +341,7 @@ export const DeliverySettingsView: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                {isBn ? 'ফ্রি ডেলিভারির সর্বনিম্ন অর্ডার' : 'Free Delivery Threshold'} ({settings.currency})
+                {isBn ? 'ফ্রি ডেলিভারির মিনিমাম অর্ডার' : 'Free Delivery Threshold'} ({settings.currency})
               </label>
               <div className="relative">
                 <input
@@ -436,10 +436,10 @@ export const DeliverySettingsView: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                {isBn ? 'অর্ডার প্রক্রিয়াকরণ ও মজুতের নিয়ম' : 'Order Processing & Inventory Policies'}
+                {isBn ? 'অর্ডার প্রক্রিয়াকরণ ও স্টকের নিয়ম' : 'Order Processing & Inventory Policies'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {isBn ? 'নিজে থেকে মজুত কমানো ও সিওডির ব্যবস্থা সাজান।' : 'Configure automatic inventory deductions and COD options.'}
+                {isBn ? 'নিজে থেকে স্টক কমানো ও CODর ব্যবস্থা সাজান।' : 'Configure automatic inventory deductions and COD options.'}
               </p>
             </div>
           </div>
@@ -460,10 +460,10 @@ export const DeliverySettingsView: React.FC = () => {
               />
               <div>
                 <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  {isBn ? 'নিজে থেকে মজুত কমানো' : 'Automatic Inventory Deduction'}
+                  {isBn ? 'নিজে থেকে স্টক কমানো' : 'Automatic Inventory Deduction'}
                 </span>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isBn ? 'অনলাইন অর্ডার দেওয়া বা নিশ্চিত হলে অর্ডারের পরিমাণ দোকানের মজুত থেকে নিজে থেকে কমে যাবে। পরে অর্ডার বাতিল বা ফেরত হলে পণ্য আবার মজুতে যোগ হবে।' : 'When an online order is placed or confirmed, automatically deduct ordered quantities from the store inventory. Restocks items if the order is later cancelled or returned.'}
+                  {isBn ? 'অনলাইন অর্ডার দেওয়া বা নিশ্চিত হলে অর্ডারের অ্যামাউন্ট দোকানের স্টক থেকে নিজে থেকে কমে যাবে। পরে অর্ডার বাতিল বা ফেরত হলে প্রোডাক্ট আবার স্টকে যোগ হবে।' : 'When an online order is placed or confirmed, automatically deduct ordered quantities from the store inventory. Restocks items if the order is later cancelled or returned.'}
                 </p>
               </div>
             </label>
@@ -486,10 +486,10 @@ export const DeliverySettingsView: React.FC = () => {
               />
               <div>
                 <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  {isBn ? 'ক্যাশ অন ডেলিভারি (সিওডি) চালু করুন' : 'Enable Cash on Delivery (COD)'}
+                  {isBn ? 'ক্যাশ অন ডেলিভারি (COD) চালু করুন' : 'Enable Cash on Delivery (COD)'}
                 </span>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isBn ? 'ক্যাশ অন ডেলিভারিতে অনলাইন অর্ডার নেওয়ার এবং সিওডি ব্যবস্থাপনায় তার হিসাব রাখার অনুমতি দিন।' : 'Allow online orders to be placed with Cash on Delivery and tracked via COD Management.'}
+                  {isBn ? 'ক্যাশ অন ডেলিভারিতে অনলাইন অর্ডার নেওয়ার এবং COD ম্যানেজমেন্টয় তার হিসাব রাখার পারমিশন দিন।' : 'Allow online orders to be placed with Cash on Delivery and tracked via COD Management.'}
                 </p>
               </div>
             </label>
@@ -503,7 +503,7 @@ export const DeliverySettingsView: React.FC = () => {
             className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-lg shadow-indigo-600/20 transition-all hover:scale-[1.01]"
           >
             <Save className="w-4 h-4" />
-            <span>{isBn ? 'ডেলিভারির সেটিংস সংরক্ষণ করুন' : 'Save Delivery Settings'}</span>
+            <span>{isBn ? 'ডেলিভারির সেটিংস সেভ করুন' : 'Save Delivery Settings'}</span>
           </button>
         </div>
       </form>

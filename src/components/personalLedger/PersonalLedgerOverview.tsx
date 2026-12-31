@@ -113,7 +113,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
           </div>
           <span>
             {language === 'bn'
-              ? 'ব্যক্তিগত খাতা আপনার ব্যবসার বিক্রি, মজুত ও লাভ-ক্ষতি থেকে শতভাগ স্বাধীন ও পৃথক।'
+              ? 'পার্সোনাল লেজার আপনার ব্যবসার বিক্রি, স্টক ও প্রফিট-লস থেকে শতভাগ স্বাধীন ও পৃথক।'
               : 'Personal Ledger is 100% separate from your business sales, stock & accounting metrics.'}
           </span>
         </div>
@@ -212,7 +212,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
 
             <div className="mt-4">
               <span className="text-xs font-medium text-slate-400 block">
-                {language === 'bn' ? 'নিট ব্যক্তিগত অবস্থা' : 'Net Personal Balance'}
+                {language === 'bn' ? 'নিট পার্সোনাল অবস্থা' : 'Net Personal Balance'}
               </span>
               <span
                 className={`text-2xl lg:text-3xl font-black tracking-tight block mt-1 ${
@@ -380,7 +380,7 @@ export const PersonalLedgerOverview: React.FC<PersonalLedgerOverviewProps> = ({
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Clock className="w-4 h-4 text-orange-400" />
-            <span>{language === 'bn' ? 'সাম্প্রতিক ব্যক্তিগত লেনদেন' : 'Recent Personal Transactions'}</span>
+            <span>{language === 'bn' ? 'রিসেন্ট পার্সোনাল লেনদেন' : 'Recent Personal Transactions'}</span>
           </h3>
           <button
             onClick={() => onNavigateTab('history')}
