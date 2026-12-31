@@ -241,13 +241,15 @@ export const SalesHistoryView: React.FC = () => {
               <th className="p-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
               <th className="p-4 text-right">{isBn ? 'পণ্য' : 'Items'}</th>
               <th className="p-4 text-right">{isBn ? 'মোট পরিমাণ' : 'Total Amount'}</th>
+              <th className="p-4 text-right">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
+              <th className="p-4 text-right">{isBn ? 'বাকি' : 'Due'}</th>
               <th className="p-4 text-center">{isBn ? 'রসিদ / বাতিল' : 'Receipt / Reverse'}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium text-slate-700 dark:text-slate-300">
             {finalFilteredSales.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-slate-400">
+                <td colSpan={9} className="p-8 text-center text-slate-400">
                   {isBn ? 'বাছাইকৃত সময়কালে কোনো বিক্রয় তথ্য পাওয়া যায়নি' : 'No transactions recorded for the selected date range.'}
                 </td>
               </tr>
@@ -267,6 +269,12 @@ export const SalesHistoryView: React.FC = () => {
                   <td className="p-4 text-right font-bold">{sale.items.length} {isBn ? 'টি পণ্য' : 'items'}</td>
                   <td className="p-4 text-right font-black text-emerald-600 dark:text-emerald-400">
                     {formatCurrency((sale.total || 0))}
+                  </td>
+                  <td className="p-4 text-right font-bold text-sky-600 dark:text-sky-400">
+                    {formatCurrency((sale.paidAmount || 0))}
+                  </td>
+                  <td className={`p-4 text-right font-bold ${(sale.dueAmount || 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}`}>
+                    {formatCurrency((sale.dueAmount || 0))}
                   </td>
                   <td className="p-4 text-center">
                     <div className="flex items-center justify-center gap-1.5">

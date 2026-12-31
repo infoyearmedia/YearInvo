@@ -17,3 +17,10 @@ test('sales calendar shows per-day due given and collected', () => {
   assert.match(v, /বাকি:/);
   assert.match(v, /আদায়:/);
 });
+test('sales history shows paid and due per sale', () => {
+  const v = read('src/components/sales/SalesHistoryView.tsx');
+  assert.match(v, /পরিশোধিত/);
+  assert.match(v, /sale\.paidAmount/);
+  assert.match(v, /sale\.dueAmount/);
+  assert.match(v, /colSpan=\{9\}/);
+});
