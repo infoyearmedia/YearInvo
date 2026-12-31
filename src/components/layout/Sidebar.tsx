@@ -195,7 +195,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     }] : []),
     ...(dashboardPreferences?.salesHistory !== false && perm.salesHistory ? [{ id: 'saleshistory', label: t('navSales') || 'Sales History', icon: History }] : []),
     ...(dashboardPreferences?.salesCalendar !== false && perm.salesHistory ? [{ id: 'sales-calendar', label: t('modSalesCalendar') || 'Sales Calendar', icon: Calendar }] : []),
-    ...(dashboardPreferences?.purchases !== false && perm.purchases ? [{ id: 'purchases', label: t('navPurchases') || 'Purchases', icon: ShoppingBag }] : []),
     ...(dashboardPreferences?.customers !== false && perm.customers ? [{ id: 'customers', label: t('navCustomers') || 'Customers', icon: Users }] : []),
     ...(dashboardPreferences?.customerLoyalty !== false && perm.customers ? [{ 
       id: 'loyalty', 
@@ -204,23 +203,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       locked: isLoyaltyLocked,
       badge: isLoyaltyLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined
     }] : []),
-    ...(dashboardPreferences?.suppliers !== false && perm.suppliers ? [{ id: 'suppliers', label: t('navSuppliers') || 'Suppliers', icon: Truck }] : []),
     ...(dashboardPreferences?.dueManagement !== false && perm.customerDue ? [{ id: 'due', label: t('navDue') || 'Due Management', icon: CreditCard }] : []),
-    ...(dashboardPreferences?.personalLedger !== false ? [{ 
-      id: 'personal-ledger', 
-      label: t('navPersonalLedger') || (language === 'bn' ? 'ব্যক্তিগত খাতা' : 'Personal Ledger'), 
-      icon: BookOpen,
-      locked: isPersonalLedgerLocked,
-      badge: isPersonalLedgerLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined
-    }] : []),
-    ...(dashboardPreferences?.expenses !== false && perm.expenses ? [{ id: 'expenses', label: t('navExpenses') || 'Expenses', icon: Receipt }] : []),
-    ...(dashboardPreferences?.capitalInvestment !== false && perm.capitalInvestment ? [{ id: 'capital-investment', label: t('navCapitalInvestment') || 'Capital & Investment', icon: Coins }] : []),
+    ...(dashboardPreferences?.reports !== false && perm.reports ? [{ id: 'reports', label: t('navProfit') || 'Profit & Loss', icon: TrendingUp }] : []),
+    ...(dashboardPreferences?.expiryManagement !== false && perm.inventory ? [{ id: 'expired', label: t('navExpired') || 'Expired Products', icon: AlertTriangle }] : []),
   ];
 
   // Secondary menu items after the Team & Payroll group
   const secondaryMenuItems = [
-    ...(dashboardPreferences?.reports !== false && perm.reports ? [{ id: 'reports', label: t('navProfit') || 'Profit & Loss', icon: TrendingUp }] : []),
-    ...(dashboardPreferences?.expiryManagement !== false && perm.inventory ? [{ id: 'expired', label: t('navExpired') || 'Expired Products', icon: AlertTriangle }] : []),
     ...(dashboardPreferences?.barcode !== false && perm.products ? [{ 
       id: 'barcode', 
       label: t('navBarcode') || 'Barcode & QR Code', 
@@ -239,6 +228,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     ...(perm.settings && dashboardPreferences?.storeSettings !== false ? [{ id: 'settings', label: t('navSettings') || t('settings') || 'Settings', icon: Settings }] : []),
     ...(dashboardPreferences?.support !== false ? [{ id: 'help', label: t('navHelp') || 'Help & Support', icon: HelpCircle }] : []),
     { id: 'about', label: t('navAbout') || 'About', icon: Info },
+  ];
+
+
+  // Boss order 2026-12-31: these sit at the very bottom of the menu,
+  // below Settings/Help/About. Profit & Loss + Expired stay prominent above.
+  const bottomMenuItems = [
+    ...(dashboardPreferences?.capitalInvestment !== false && perm.capitalInvestment ? [{ id: 'capital-investment', label: t('navCapitalInvestment') || 'Capital & Investment', icon: Coins }] : []),
+    ...(dashboardPreferences?.expenses !== false && perm.expenses ? [{ id: 'expenses', label: t('navExpenses') || 'Expenses', icon: Receipt }] : []),
+    ...(dashboardPreferences?.personalLedger !== false ? [{ 
+      id: 'personal-ledger', 
+      label: t('navPersonalLedger') || (language === 'bn' ? 'ব্যক্তিগত খাতা' : 'Personal Ledger'), 
+      icon: BookOpen,
+      locked: isPersonalLedgerLocked,
+      badge: isPersonalLedgerLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined
+    }] : []),
+    ...(dashboardPreferences?.suppliers !== false && perm.suppliers ? [{ id: 'suppliers', label: t('navSuppliers') || 'Suppliers', icon: Truck }] : []),
+    ...(dashboardPreferences?.purchases !== false && perm.purchases ? [{ id: 'purchases', label: t('navPurchases') || 'Purchases', icon: ShoppingBag }] : []),
   ];
 
   return (
@@ -492,6 +498,34 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 <div className="flex items-center gap-3">
                   <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} />
                   <span>{item.label}</span>
+                </div>
+              </button>
+            );
+          })}
+
+          {/* Very bottom items (Boss order) */}
+          {bottomMenuItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => { setActiveTab(item.id); onClose(); }}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer group ${
+                  isActive ? 'bg-gradient-to-r from-[#ff5c01] to-amber-500 text-white shadow-md shadow-[#ff5c01]/25 font-bold' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <Icon className={`w-4 h-4 transition-colors ${isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} />
+                  <span>{item.label}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {item.locked && <Lock className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-amber-400'}`} />}
+                  {item.badge && (
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${isActive ? 'bg-white text-[#ff5c01]' : 'bg-[#ff5c01] text-white'}`}>{item.badge}</span>
+                  )}
                 </div>
               </button>
             );

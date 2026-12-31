@@ -186,6 +186,26 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
+        ...(dashboardPreferences?.reports !== false && perm.reports
+          ? [
+              {
+                id: 'reports',
+                name: t('navProfit') || 'Reports & Profit',
+                icon: TrendingUp,
+                color: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
+              },
+            ]
+          : []),
+        ...(dashboardPreferences?.expiryManagement !== false && perm.inventory
+          ? [
+              {
+                id: 'expired',
+                name: t('navExpired') || 'Expired Products',
+                icon: AlertTriangle,
+                color: 'bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400',
+              },
+            ]
+          : []),
       ],
     },
     ...(perm.sales
@@ -289,16 +309,6 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.purchases !== false && perm.purchases
-          ? [
-              {
-                id: 'purchases',
-                name: t('navPurchases') || 'Purchases',
-                icon: ShoppingBag,
-                color: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
-              },
-            ]
-          : []),
         ...(dashboardPreferences?.barcode !== false && perm.products
           ? [
               {
@@ -306,16 +316,6 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
                 name: t('navBarcode') || 'Barcode & QR',
                 icon: QrCode,
                 color: 'bg-[#ff5c01]/10 text-[#ff5c01] dark:bg-[#ff5c01]/20',
-              },
-            ]
-          : []),
-        ...(dashboardPreferences?.expiryManagement !== false && perm.inventory
-          ? [
-              {
-                id: 'expired',
-                name: t('navExpired') || 'Expired Products',
-                icon: AlertTriangle,
-                color: 'bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400',
               },
             ]
           : []),
@@ -334,17 +334,6 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.personalLedger !== false
-          ? [
-              {
-                id: 'personal-ledger',
-                name: t('navPersonalLedger') || 'Personal Ledger',
-                desc: language === 'bn' ? 'ব্যক্তিগত খাতা (স্বাধীন ঋণ ও দেনা-পাওনা)' : 'Personal ledger (separate loans and dues)',
-                icon: BookOpen,
-                color: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
-              },
-            ]
-          : []),
         ...(dashboardPreferences?.customerLoyalty !== false && perm.customers
           ? [
               {
@@ -355,51 +344,11 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               },
             ]
           : []),
-        ...(dashboardPreferences?.suppliers !== false && perm.suppliers
-          ? [
-              {
-                id: 'suppliers',
-                name: t('navSuppliers') || 'Suppliers',
-                icon: Truck,
-                color: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
-              },
-            ]
-          : []),
       ],
     },
     {
       title: t('financeAnalytics') || 'Finance & Analytics',
       items: [
-        ...(dashboardPreferences?.expenses !== false && perm.expenses
-          ? [
-              {
-                id: 'expenses',
-                name: t('navExpenses') || 'Expenses',
-                icon: Receipt,
-                color: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400',
-              },
-            ]
-          : []),
-        ...(dashboardPreferences?.capitalInvestment !== false && perm.capitalInvestment
-          ? [
-              {
-                id: 'capital-investment',
-                name: t('navCapitalInvestment') || 'Capital & Investment',
-                icon: Coins,
-                color: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
-              },
-            ]
-          : []),
-        ...(dashboardPreferences?.reports !== false && perm.reports
-          ? [
-              {
-                id: 'reports',
-                name: t('navProfit') || 'Reports & Profit',
-                icon: TrendingUp,
-                color: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
-              },
-            ]
-          : []),
         ...(dashboardPreferences?.aiAssistant !== false
           ? [
               {
@@ -456,6 +405,61 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
   ].filter((cat) => cat.items.length > 0);
 
   const featureCategories = rawFeatureCategories;
+
+  // Boss order 2026-12-31: very bottom of mobile menu, below Team group.
+  const bottomMenuItems = [
+        ...(dashboardPreferences?.capitalInvestment !== false && perm.capitalInvestment
+          ? [
+              {
+                id: 'capital-investment',
+                name: t('navCapitalInvestment') || 'Capital & Investment',
+                icon: Coins,
+                color: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
+              },
+            ]
+          : []),
+        ...(dashboardPreferences?.expenses !== false && perm.expenses
+          ? [
+              {
+                id: 'expenses',
+                name: t('navExpenses') || 'Expenses',
+                icon: Receipt,
+                color: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400',
+              },
+            ]
+          : []),
+        ...(dashboardPreferences?.personalLedger !== false
+          ? [
+              {
+                id: 'personal-ledger',
+                name: t('navPersonalLedger') || 'Personal Ledger',
+                desc: language === 'bn' ? 'ব্যক্তিগত খাতা (স্বাধীন ঋণ ও দেনা-পাওনা)' : 'Personal ledger (separate loans and dues)',
+                icon: BookOpen,
+                color: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
+              },
+            ]
+          : []),
+        ...(dashboardPreferences?.suppliers !== false && perm.suppliers
+          ? [
+              {
+                id: 'suppliers',
+                name: t('navSuppliers') || 'Suppliers',
+                icon: Truck,
+                color: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
+              },
+            ]
+          : []),
+        ...(dashboardPreferences?.purchases !== false && perm.purchases
+          ? [
+              {
+                id: 'purchases',
+                name: t('navPurchases') || 'Purchases',
+                icon: ShoppingBag,
+                color: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
+              },
+            ]
+          : []),
+  ];
 
   return (
     <>
@@ -733,6 +737,40 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
                 </div>
               )}
             </div>
+
+
+              {/* Very bottom items (Boss order) */}
+              {bottomMenuItems.length > 0 && (
+                <div className="space-y-2.5 pt-1">
+                  <h4 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                    {t('financeAnalytics') || 'Finance & Analytics'}
+                  </h4>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {bottomMenuItems.map((item) => {
+                      const Icon = item.icon;
+                      const isItemActive = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => handleSelectTab(item.id)}
+                          className={`flex items-center gap-2.5 p-2.5 rounded-2xl border transition-all active:scale-[0.97] text-left cursor-pointer ${
+                            isItemActive
+                              ? 'bg-[#ff5c01]/10 dark:bg-[#ff5c01]/20 border-[#ff5c01]/40 text-[#ff5c01] font-bold'
+                              : 'bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-800/80 text-slate-800 dark:text-slate-100'
+                          }`}
+                        >
+                          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                            <Icon className="w-4.5 h-4.5" />
+                          </div>
+                          <span className={`block text-xs font-bold leading-snug truncate ${isItemActive ? 'text-[#ff5c01]' : 'text-slate-800 dark:text-slate-100'}`}>
+                            {item.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
             {/* Bottom Close Button */}
             <div className="pt-2">
