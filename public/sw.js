@@ -5,7 +5,7 @@
  * Navigations are network-first so users can never get trapped on a
  * stale version; the cached shell is only an offline fallback.
  */
-const CACHE_VERSION = 'yearinvo-v24';
+const CACHE_VERSION = 'yearinvo-v25';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PRECACHE_URLS = [
   '/',
@@ -148,4 +148,17 @@ self.addEventListener('fetch', (event) => {
 // Allow the page to activate a waiting worker immediately on update.
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+// Tapping a device notification opens/focuses YearInvo.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ('focus' in client) return client.focus();
+      }
+      return clients.openWindow('/');
+    })
+  );
 });

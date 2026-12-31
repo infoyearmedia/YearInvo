@@ -149,7 +149,7 @@ test('barcode protections: label copies <= stock, double-scan guard (2026-12-27)
 test('offline-first: precache all chunks + queue all collection saves (2026-12-28)', () => {
   const sw = read('public/sw.js');
   assert.match(sw, /precache-manifest\.json/);
-  assert.match(sw, /yearinvo-v24/);
+  assert.match(sw, /yearinvo-v25/);
   const vite = read('vite.config.ts');
   assert.match(vite, /precache-manifest\.json/);
   const queue = read('src/services/syncQueueService.ts');
@@ -355,7 +355,7 @@ test('modal fits viewport + Hind Siliguri everywhere (2026-12-28)', () => {
     assert.equal(Buffer.from(m[1], 'base64').subarray(0, 4).toString(), 'wOF2');
   }
   assert.doesNotMatch(read('index.html'), /family=Hind\+Siliguri/);
-  assert.match(read('public/sw.js'), /yearinvo-v24/);
+  assert.match(read('public/sw.js'), /yearinvo-v25/);
   assert.match(read('src/config/paymentProviders.ts'), /01915181309/);
 });
 

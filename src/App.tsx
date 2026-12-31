@@ -94,6 +94,7 @@ const MainLayout: React.FC = () => {
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e);
+      (window as any).__yearinvoInstallPrompt = e;
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);

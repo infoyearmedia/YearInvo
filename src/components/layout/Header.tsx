@@ -1,10 +1,8 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { Language, AppNotification } from '../../types';
-import { SUPPORTED_LANGUAGE_CURRENCY_PAIRS } from '../../config/languageCurrency';
 import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
-import { LanguageSelector } from '../common/LanguageSelector';
 import { getNotificationContent } from '../../services/notificationService';
 import { getUserDisplayName } from '../../utils/user';
 import {
@@ -12,7 +10,6 @@ import {
   Bell,
   Sun,
   Moon,
-  Globe,
   User,
   LogOut,
   CheckCircle2,
@@ -30,7 +27,6 @@ import {
   Settings,
   SlidersHorizontal,
   MoreVertical,
-  Coins,
   Monitor,
   X,
   ChevronRight,
@@ -39,8 +35,18 @@ import {
   CreditCard,
   Package,
   PackageX,
+  Download,
 } from 'lucide-react';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
+import {
+  deviceNotificationPermission,
+  requestDeviceNotificationPermission,
+  selectDeviceAlerts,
+  loadSeenDeviceNotifIds,
+  rememberDeviceNotifIds,
+  showDeviceNotification,
+  type DeviceNotifPermission,
+} from '../../utils/deviceNotifications';
 
 /**
  * Notification icon by source (Boss, 2026-12-27): a subscription notice
@@ -158,7 +164,6 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
     settings,
     updateSettings,
     language,
-    setLanguage,
     theme,
     setTheme,
     toggleTheme,
@@ -192,17 +197,79 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
     return (role && roles[role]) || role || 'মালিক';
   };
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const [deviceNotifPermission, setDeviceNotifPermission] = useState<DeviceNotifPermission>(() => deviceNotificationPermission());
+  const [installHint, setInstallHint] = useState<string | null>(null);
+
+  // Real phone/browser notifications for new stock/expiry/due alerts.
+  useEffect(() => {
+    if (deviceNotifPermission !== 'granted') return;
+    const alerts = selectDeviceAlerts(notifications, loadSeenDeviceNotifIds());
+    if (!alerts.length) return;
+    rememberDeviceNotifIds(alerts.map((n) => n.id));
+    alerts.forEach((n) => {
+      const content = getNotificationContent(n, language, (amt) => formatCurrency(amt));
+      void showDeviceNotification(`YearInvo — ${content.title}`, content.message, n.id);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notifications, deviceNotifPermission]);
+
+  const enableDeviceNotifications = async () => {
+    const result = await requestDeviceNotificationPermission();
+    setDeviceNotifPermission(result);
+    if (result === 'granted') {
+      // Mark current backlog seen so enabling does not buzz old alerts;
+      // only alerts arriving from now on will notify.
+      rememberDeviceNotifIds(notifications.map((n) => n.id));
+      void showDeviceNotification(
+        isBn ? 'YearInvo নোটিফিকেশন চালু হয়েছে' : 'YearInvo notifications are on',
+        isBn ? 'স্টক কমলে, মেয়াদ শেষ হলে বা বাকি জমলে এখানে জানানো হবে।' : 'Low stock, expiry and due alerts will appear here.',
+        'yearinvo-notifications-enabled',
+      );
+    }
+  };
+
+  const deviceNotifButton = deviceNotifPermission === 'default' ? (
+    <button
+      type="button"
+      onClick={enableDeviceNotifications}
+      className="mx-3 mt-2 mb-1 w-[calc(100%-1.5rem)] py-2.5 px-3 rounded-2xl bg-[#ff5c01] text-white font-bold text-xs hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer"
+    >
+      <Bell className="w-4 h-4" />
+      <span>{isBn ? 'ফোনে নোটিফিকেশন চালু করুন' : 'Turn on phone notifications'}</span>
+    </button>
+  ) : deviceNotifPermission === 'denied' ? (
+    <p className="mx-3 mt-2 mb-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+      {isBn ? 'ফোনের নোটিফিকেশন বন্ধ আছে — ব্রাউজারের সেটিংস থেকে YearInvo-র নোটিফিকেশন অনুমতি দিন।' : 'Phone notifications are blocked — allow notifications for YearInvo in browser settings.'}
+    </p>
+  ) : null;
+
+  // অ্যাপস ডাউনলোড করুন: real PWA install prompt when the browser
+  // offers one; otherwise honest add-to-home-screen instructions.
+  const downloadApp = async () => {
+    const promptEvent = (window as any).__yearinvoInstallPrompt;
+    if (promptEvent) {
+      try {
+        promptEvent.prompt();
+        await promptEvent.userChoice.catch(() => null);
+        (window as any).__yearinvoInstallPrompt = null;
+        setShowMobileThreeDotModal(false);
+        return;
+      } catch { /* fall through to instructions */ }
+    }
+    const ua = navigator.userAgent || '';
+    const isIos = /iphone|ipad|ipod/i.test(ua);
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
+    setInstallHint(
+      standalone
+        ? (isBn ? 'অ্যাপটি ইতিমধ্যে ইনস্টল করা আছে।' : 'The app is already installed.')
+        : isIos
+          ? (isBn ? 'Safari-র Share বাটনে চাপ দিয়ে “Add to Home Screen” বেছে নিন — YearInvo অ্যাপ হয়ে যাবে।' : 'Tap Share in Safari, then “Add to Home Screen” to install YearInvo.')
+          : (isBn ? 'ব্রাউজারের থ্রি-ডট মেনু থেকে “Install app” / “Add to Home screen” বেছে নিন — YearInvo অ্যাপ হয়ে যাবে।' : 'Choose “Install app” / “Add to Home screen” from the browser menu to install YearInvo.'),
+    );
+  };
   const storeDisplayName = settings.brandName || user?.brandName || (isBn ? 'আমার দোকান' : 'My Store');
   const userDisplayName = getUserDisplayName(user);
   const userAvatar = user?.photoUrl || user?.avatarUrl || user?.profilePhotoUrl;
-
-  const handleLanguageChange = (newLang: Language) => {
-    setLanguage(newLang);
-  };
-
-  const handleCurrencyChange = (newCurrency: string) => {
-    updateSettings({ currency: newCurrency });
-  };
 
   const handleSetTheme = (selectedTheme: 'light' | 'dark' | 'system') => {
     if (selectedTheme === 'system') {
@@ -309,28 +376,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
       {/* DESKTOP / TABLET RIGHT SIDE ACTION CONTROLS (sm:flex)                     */}
       {/* ========================================================================= */}
       <div className="hidden sm:flex items-center gap-1 sm:gap-2 shrink-0">
-        {/* Currency & Language - Desktop / Tablet Only */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Currency Selector Dropdown */}
-          <div className="relative">
-            <select
-              value={settings.currency || '৳'}
-              onChange={(e) => handleCurrencyChange(e.target.value)}
-              className="w-auto bg-[#fbf9f4] dark:bg-[#121829] hover:bg-white dark:hover:bg-[#182035] text-slate-800 dark:text-white text-xs font-bold py-1.5 px-2.5 rounded-xl border border-[#d9d4c7] dark:border-white/15 focus:outline-none focus:border-[#ff5c01] cursor-pointer shadow-xs truncate"
-              aria-label={isBn ? 'দোকানের মুদ্রা বেছে নিন' : 'Select Store Currency'} title={isBn ? 'দোকানের মুদ্রা বেছে নিন' : 'Select Store Currency'}
-            >
-              {SUPPORTED_LANGUAGE_CURRENCY_PAIRS.map((pair) => (
-                <option key={pair.currency} value={pair.currency} className="bg-white dark:bg-[#0a0e1a] text-slate-900 dark:text-white">
-                  {pair.currencyLabel}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Multi-Language Selector Dropdown */}
-          <LanguageSelector variant="dropdown" />
-        </div>
-
+        {/* Language & currency live in Settings only (Boss 2026-12-31) */}
         {/* Theme Toggle Button */}
         <button
           onClick={toggleTheme}
@@ -384,6 +430,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                 )}
               </div>
 
+              {deviceNotifButton}
               <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-white/10 custom-scrollbar">
                 {notifications.length === 0 ? (
                   <div className="px-4 py-10 text-center flex flex-col items-center justify-center">
@@ -678,6 +725,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               </div>
             </div>
 
+            {deviceNotifButton}
             <div className="max-h-[65vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 custom-scrollbar">
               {notifications.length === 0 ? (
                 <div className="px-4 py-10 text-center flex flex-col items-center justify-center">
@@ -936,73 +984,8 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               </button>
             </div>
 
-            {/* 1. Language Selection */}
-            <div className="space-y-2">
-              <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <Globe className="w-3.5 h-3.5 text-[#ff5c01]" />
-                <span>{isBn ? 'ভাষা' : 'Language'}</span>
-              </label>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { id: 'en', label: 'English (EN)' },
-                  { id: 'bn', label: 'বাংলা (BN)' },
-                  { id: 'hi', label: 'हिंदी (HI)' },
-                  { id: 'ar', label: 'عربي (AR)' },
-                  { id: 'ur', label: 'اردو (UR)' },
-                  { id: 'fr', label: 'Français (FR)' },
-                  { id: 'de', label: 'Deutsch (DE)' },
-                  { id: 'es', label: 'Español (ES)' },
-                  { id: 'zh', label: '中文 (ZH)' },
-                  { id: 'ja', label: '日本語 (JA)' },
-                ].map((langItem) => {
-                  const isSelected = language === langItem.id;
-                  return (
-                    <button
-                      key={langItem.id}
-                      type="button"
-                      onClick={() => handleLanguageChange(langItem.id as Language)}
-                      className={`py-2 px-2.5 rounded-xl text-[11px] font-bold transition-all border text-left flex items-center justify-between cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#ff5c01] text-white border-[#ff5c01] shadow-2xs'
-                          : 'bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                      }`}
-                    >
-                      <span className="truncate">{langItem.label}</span>
-                      {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-white shrink-0 ml-1" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 2. Currency Selection */}
-            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-              <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <Coins className="w-3.5 h-3.5 text-[#ff5c01]" />
-                <span>{isBn ? 'মুদ্রা' : 'Currency'}</span>
-              </label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {SUPPORTED_LANGUAGE_CURRENCY_PAIRS.map((pair) => {
-                  const isSelected = (settings.currency || '৳') === pair.currency;
-                  return (
-                    <button
-                      key={pair.currency}
-                      type="button"
-                      onClick={() => handleCurrencyChange(pair.currency)}
-                      className={`py-2 px-1.5 rounded-xl text-[11px] font-bold transition-all border text-center truncate cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#ff5c01] text-white border-[#ff5c01] shadow-2xs'
-                          : 'bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                      }`}
-                    >
-                      {pair.currencyLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3. Appearance Selection */}
+            {/* Language & currency: Settings only (Boss 2026-12-31) */}
+            {/* Appearance Selection */}
             <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
                 <Palette className="w-3.5 h-3.5 text-[#ff5c01]" />
@@ -1044,6 +1027,21 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   <span>{isBn ? 'সিস্টেম' : 'System'}</span>
                 </button>
               </div>
+            </div>
+
+            {/* 4. Download app — always at the very bottom (Boss) */}
+            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800 mt-auto">
+              <button
+                type="button"
+                onClick={downloadApp}
+                className="w-full py-3 px-3 rounded-2xl bg-[#ff5c01] text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              >
+                <Download className="w-4.5 h-4.5" />
+                <span>{isBn ? 'অ্যাপস ডাউনলোড করুন' : 'Download the app'}</span>
+              </button>
+              {installHint && (
+                <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{installHint}</p>
+              )}
             </div>
           </div>
         </div>,
