@@ -12,7 +12,7 @@ test('modals fit below banners/header, never under them', () => {
   assert.match(app, /ResizeObserver/);
   const css = read('src/index.css');
   assert.match(css, /top: var\(--app-top-offset, 0px\) !important/);
-  assert.match(css, /height: calc\(100dvh - var\(--app-top-offset, 0px\)\) !important/);
+  assert.match(css, /height: calc\(100dvh - var\(--app-top-offset, 0px\) - var\(--app-bottom-offset, 0px\)\) !important/);
   assert.match(css, /\.fixed\.inset-0\.z-50/);
   assert.match(css, /max-height: 100% !important/);
   assert.match(css, /overflow-y: auto !important/);
@@ -34,7 +34,7 @@ test('product modal Save footer pinned, placeholder professional', () => {
 });
 test('all modals stay inside mobile frame', () => {
   const css = read('src/index.css');
-  assert.match(css, /max-height: calc\(100dvh - var\(--app-top-offset, 0px\) - 9rem\) !important/);
+  assert.match(css, /max-height: calc\(100dvh - var\(--app-top-offset, 0px\) - var\(--app-bottom-offset, 0px\) - 9rem\) !important/);
   assert.match(css, /max-width: calc\(100vw - 1rem\)/);
 });
 test('product image: no URL input, brand hidden on mobile', () => {
@@ -43,4 +43,14 @@ test('product image: no URL input, brand hidden on mobile', () => {
   assert.match(pm, /uploadFromDevice/);
   assert.match(pm, /My Image Drive/);
   assert.match(pm, /hidden p-4 rounded-2xl sm:block/);
+});
+
+test('modals end above mobile bottom Home nav', () => {
+  const nav = read('src/components/layout/MobileNav.tsx');
+  assert.match(nav, /--app-bottom-offset/);
+  assert.match(nav, /bottomBarRef/);
+  assert.match(nav, /offsetHeight/);
+  assert.match(nav, /window\.innerWidth < 1024/);
+  const css = read('src/index.css');
+  assert.match(css, /bottom: var\(--app-bottom-offset, 0px\) !important/);
 });

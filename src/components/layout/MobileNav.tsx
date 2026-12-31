@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { getEffectivePermissions, isPlatformOwnerUser } from '../common/permissions';
 import { SyncStatusIndicator } from '../common/SyncStatusIndicator';
@@ -43,6 +43,31 @@ import {
 export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSidebar }) => {
   const { activeTab, setActiveTab, user, t, dashboardPreferences, settings, language } = useApp();
   const [showAllMenuSheet, setShowAllMenuSheet] = useState(false);
+
+  // Publish bottom-nav height as --app-bottom-offset so every modal
+  // overlay (index.css) ends ABOVE this bar instead of sliding its
+  // pinned footer under the Home nav (Boss 2026-12-31). +24px covers
+  // the raised Quick Sale button (-mt-6) protruding above the bar.
+  const bottomBarRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = bottomBarRef.current;
+    const publish = () => {
+      const h = el && window.innerWidth < 1024 ? el.offsetHeight : 0;
+      document.documentElement.style.setProperty(
+        '--app-bottom-offset',
+        h > 0 ? `${h + 24}px` : '0px',
+      );
+    };
+    publish();
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(publish) : null;
+    if (el && ro) ro.observe(el);
+    window.addEventListener('resize', publish);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', publish);
+      document.documentElement.style.setProperty('--app-bottom-offset', '0px');
+    };
+  }, []);
 
   const handleSelectTab = (tabId: string) => {
     setActiveTab(tabId);
@@ -464,7 +489,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
   return (
     <>
       {/* Bottom Bar for Mobile - Strict 5-Column Grid ensuring Quick Sale is always 100% centered */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-white/95 dark:bg-[#0c0c0e]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-1 py-1.5 grid grid-cols-5 items-center shadow-2xl">
+      <div ref={bottomBarRef} className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-white/95 dark:bg-[#0c0c0e]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-1 py-1.5 grid grid-cols-5 items-center shadow-2xl">
         {/* 1. Home */}
         <button
           onClick={() => handleSelectTab('dashboard')}

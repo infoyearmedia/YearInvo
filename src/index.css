@@ -418,8 +418,12 @@ input, button, select, textarea {
   .fixed.inset-0.z-\[70\],
   .fixed.inset-0.z-\[100\] {
     top: var(--app-top-offset, 0px) !important;
-    height: calc(100dvh - var(--app-top-offset, 0px)) !important;
-    max-height: calc(100dvh - var(--app-top-offset, 0px)) !important;
+    /* End above the mobile bottom Home nav (MobileNav publishes its
+       height + raised-button protrusion as --app-bottom-offset), so a
+       pinned modal footer never slides under it (Boss 2026-12-31). */
+    bottom: var(--app-bottom-offset, 0px) !important;
+    height: calc(100dvh - var(--app-top-offset, 0px) - var(--app-bottom-offset, 0px)) !important;
+    max-height: calc(100dvh - var(--app-top-offset, 0px) - var(--app-bottom-offset, 0px)) !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
@@ -462,7 +466,7 @@ input, button, select, textarea {
   .fixed.inset-0.z-\[60\] [class*="max-h-["],
   .fixed.inset-0.z-\[70\] [class*="max-h-["],
   .fixed.inset-0.z-\[100\] [class*="max-h-["] {
-    max-height: calc(100dvh - var(--app-top-offset, 0px) - 9rem) !important;
+    max-height: calc(100dvh - var(--app-top-offset, 0px) - var(--app-bottom-offset, 0px) - 9rem) !important;
   }
   .fixed.inset-0.z-50 > *,
   .fixed.inset-0.z-60 > *,
