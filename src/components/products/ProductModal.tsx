@@ -16,7 +16,6 @@ import {
   Barcode,
   Building2,
   HardDrive,
-  Link as LinkIcon,
 } from 'lucide-react';
 
 interface ProductModalProps {
@@ -26,20 +25,6 @@ interface ProductModalProps {
 }
 
 const USER_DRIVE_STORAGE_KEY = 'biz_user_uploaded_images';
-
-// Helper to normalize image links (e.g. Google Drive view URLs, Dropbox, direct web images)
-const normalizeImageUrl = (url: string): string => {
-  const trimmed = url.trim();
-  if (!trimmed) return '';
-  const gDriveMatch = trimmed.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (gDriveMatch && gDriveMatch[1]) {
-    return `https://drive.google.com/uc?export=view&id=${gDriveMatch[1]}`;
-  }
-  if (trimmed.includes('dropbox.com')) {
-    return trimmed.replace(/[?&]dl=0/, '?raw=1');
-  }
-  return trimmed;
-};
 
 export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, productToEdit }) => {
   const { addProduct, updateProduct, addCategory, addBrand, categories, brands, settings, t, products, storeOwnerId, isDemoMode, language } = useApp();
@@ -65,8 +50,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
 
   // Image Drive & Custom Link States (NO preset gallery by default)
   const [isDriveModalOpen, setIsDriveModalOpen] = useState(false);
-  const [isUrlInputOpen, setIsUrlInputOpen] = useState(false);
-  const [customUrlInput, setCustomUrlInput] = useState('');
   const [userDriveImages, setUserDriveImages] = useState<string[]>([]);
 
   // Modals inside Product Form
@@ -142,8 +125,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
 
     // Reset every piece of form/sub-modal state for a clean open.
     setIsDriveModalOpen(false);
-    setIsUrlInputOpen(false);
-    setCustomUrlInput('');
     setIsCreateCategoryModalOpen(false);
     setNewCategoryInput('');
     setIsCreateBrandModalOpen(false);
@@ -220,17 +201,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
       } catch (err) {
         console.warn('Product image upload error:', err);
       }
-    }
-  };
-
-  const handleApplyCustomUrl = (e: React.FormEvent) => {
-    e.preventDefault();
-    const normalized = normalizeImageUrl(customUrlInput);
-    if (normalized) {
-      setImageUrl(normalized);
-      saveToUserDrive(normalized);
-      setCustomUrlInput('');
-      setIsUrlInputOpen(false);
     }
   };
 
@@ -339,10 +309,10 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-6 animate-in fade-in zoom-in-95 duration-150">
+      <div className="modal-flex-card relative flex max-h-full w-full max-w-2xl flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+        <div className="flex shrink-0 items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-[#ff5c01]/10 text-[#ff5c01] flex items-center justify-center">
               <Tag className="w-4 h-4" />
@@ -367,7 +337,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto custom-scrollbar">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6 custom-scrollbar">
           
           {/* Error Banner */}
           {formError && (
@@ -436,18 +407,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     className="hidden"
                   />
                 </label>
-
-                {/* 2. Paste Image / Drive URL */}
-                <button
-                  type="button"
-                  onClick={() => setIsUrlInputOpen(!isUrlInputOpen)}
-                  className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-all cursor-pointer"
-                >
-                  <LinkIcon className="w-4 h-4 text-indigo-500" />
-                  <span>{isBn ? 'ছবি / ড্রাইভ লিংক' : 'Image / Drive Link'}</span>
-                </button>
-
-                {/* 3. My Uploaded Images / Drive (if any personal files exist) */}
+                {/* 2. My Uploaded Images / Drive (if any personal files exist) */}
                 <button
                   type="button"
                   onClick={() => {
@@ -461,37 +421,6 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 </button>
               </div>
             </div>
-
-            {/* Expandable Image / Drive URL input */}
-            {isUrlInputOpen && (
-              <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 animate-in fade-in duration-150">
-                <form onSubmit={handleApplyCustomUrl} className="flex gap-2">
-                  <input
-                    type="url"
-                    value={customUrlInput}
-                    onChange={(e) => setCustomUrlInput(e.target.value)}
-                    placeholder={isBn ? 'ছবির লিংক বা Google Drive লিংক বসান (যেমন: https://...)' : 'Paste image URL or Google Drive link (e.g. https://...)'}
-                    className="flex-1 px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100 font-medium"
-                  />
-                  <button
-                    type="submit"
-                    className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-all cursor-pointer"
-                  >
-                    {isBn ? 'প্রয়োগ করুন' : 'Apply'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomUrlInput('');
-                      setIsUrlInputOpen(false);
-                    }}
-                    className="px-2.5 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl cursor-pointer"
-                  >
-                    {isBn ? 'বাতিল করুন' : 'Cancel'}
-                  </button>
-                </form>
-              </div>
-            )}
           </div>
 
           {/* 2. Product Name */}
@@ -507,7 +436,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 setName(e.target.value);
                 if (formError) setFormError('');
               }}
-              placeholder={isBn ? 'যেমন: খাঁটি মধুর জার ৫০০ গ্রাম' : 'e.g. Organic Honey Jar 500g'}
+              placeholder={isBn ? 'প্রোডাক্টের নাম লিখুন' : 'Enter product name'}
               className="w-full px-4 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-hidden focus:border-[#ff5c01] text-slate-800 dark:text-slate-100 font-medium placeholder-slate-400"
             />
           </div>
@@ -548,8 +477,8 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
             </div>
           </div>
 
-          {/* 4. Manufacturer Brand Section with ON/OFF Toggle */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-3">
+          {/* 4. Manufacturer Brand Section with ON/OFF Toggle (hidden on mobile, Boss) */}
+          <div className="hidden p-4 rounded-2xl sm:block bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-[#ff5c01]" />
@@ -871,8 +800,11 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
             />
           </div>
 
-          {/* Footer Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+          </div>
+
+          {/* Footer Action Buttons — pinned below the scroll area so
+              Save is always visible on mobile (Boss 2026-12-31) */}
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-slate-100 bg-white px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900 sm:px-6">
             <button
               type="button"
               onClick={onClose}

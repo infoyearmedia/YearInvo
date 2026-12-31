@@ -422,6 +422,7 @@ input, button, select, textarea {
     max-height: calc(100dvh - var(--app-top-offset, 0px)) !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
   .fixed.inset-0.z-50:not(.flex-col),
   .fixed.inset-0.z-60:not(.flex-col),
@@ -446,5 +447,34 @@ input, button, select, textarea {
   .fixed.inset-0.z-\[100\]:not(.flex-col) > * {
     margin-top: auto !important;
     margin-bottom: auto !important;
+  }
+  /* Cards with a pinned footer (ProductModal, StoreSetupModal): the
+     card itself must not scroll — header/footer stay fixed and only
+     the inner body scrolls, so the Save button is never hidden
+     below the fold on mobile (Boss 2026-12-31). */
+  /* ANY add/modal on mobile must stay inside the frame (Boss
+     2026-12-31): inner vh-sized scroll areas (max-h-[80vh] etc.)
+     plus a header/footer overflowed the card and hid the last
+     button. Cap them to the space actually left below the
+     banners/header, leaving room for header + footer. */
+  .fixed.inset-0.z-50 [class*="max-h-["],
+  .fixed.inset-0.z-60 [class*="max-h-["],
+  .fixed.inset-0.z-\[60\] [class*="max-h-["],
+  .fixed.inset-0.z-\[70\] [class*="max-h-["],
+  .fixed.inset-0.z-\[100\] [class*="max-h-["] {
+    max-height: calc(100dvh - var(--app-top-offset, 0px) - 9rem) !important;
+  }
+  .fixed.inset-0.z-50 > *,
+  .fixed.inset-0.z-60 > *,
+  .fixed.inset-0.z-\[60\] > *,
+  .fixed.inset-0.z-\[70\] > *,
+  .fixed.inset-0.z-\[100\] > * {
+    box-sizing: border-box;
+    max-width: calc(100vw - 1rem);
+  }
+  .fixed.inset-0 > .modal-flex-card {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
   }
 }

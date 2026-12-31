@@ -70,8 +70,8 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-[#f7f5ef] dark:bg-slate-900 border border-[#d9d4c7] dark:border-slate-800 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl my-auto">
-        <div className="p-6 border-b border-[#d9d4c7] dark:border-slate-800 flex items-start justify-between bg-[#101c36]">
+      <div className="modal-flex-card flex max-h-full flex-col bg-[#f7f5ef] dark:bg-slate-900 border border-[#d9d4c7] dark:border-slate-800 rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl my-auto">
+        <div className="p-6 shrink-0 border-b border-[#d9d4c7] dark:border-slate-800 flex items-start justify-between bg-[#101c36]">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5c01] bg-[#ff5c01]/10 px-2 py-0.5 rounded-full">
               Store Setup
@@ -95,7 +95,8 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[70vh] overflow-y-auto custom-scrollbar">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6 custom-scrollbar">
           {error && (
             <div className="text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl px-3.5 py-2.5">{error}</div>
           )}
@@ -144,6 +145,8 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
               <input className={inputCls} value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} placeholder={isBn ? 'যেমন: মিরপুর ১০, ঢাকা' : 'e.g. 12 Main Street'} required />
             </div>
           </div>
+          </div>
+          <div className="shrink-0 border-t border-[#d9d4c7] px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] dark:border-slate-800">
           <button
             type="submit"
             disabled={saving}
@@ -152,6 +155,7 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
             <span>{saving ? (isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : isBn ? 'Store Setup সম্পন্ন করুন' : 'Complete Store Setup'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
+          </div>
         </form>
       </div>
     </div>
