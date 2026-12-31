@@ -119,11 +119,15 @@ const MainLayout: React.FC = () => {
     return () => window.removeEventListener('yearinvo:update-available', onUpdate);
   }, []);
   // Store Setup (Boss 2026-12-31): new Google sign-ins must answer
-  // the normal signup questions. Popup opens first; until setup is
-  // complete a prominent Store Setup banner stays on top and its
+  // the normal signup questions. Popup opens first, so NO top banner
+  // while it is open (or before it opens). Only if the user skips /
+  // closes the popup does the prominent banner stay on top, and its
   // button reopens the setup popup. Completed stores: no banner.
   const storeSetupNeeded = needsStoreSetup(user, isDemoMode);
   const [showStoreSetup, setShowStoreSetup] = useState(false);
+  const [storeSetupSkippedFor, setStoreSetupSkippedFor] = useState<string | null>(null);
+  const showStoreSetupBanner =
+    storeSetupNeeded && !showStoreSetup && !!user && storeSetupSkippedFor === user.id;
   const storeSetupPromptedRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (storeSetupNeeded && user && storeSetupPromptedRef.current !== user.id) {
@@ -574,7 +578,7 @@ const MainLayout: React.FC = () => {
         </div>
       )}
 
-      {storeSetupNeeded && (
+      {showStoreSetupBanner && (
         <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[#ff5c01] px-4 py-2.5 text-center text-xs font-bold text-white">
           <span>{language === 'bn' ? '⚠️ Store Setup বাকি আছে — দোকানের নাম ও ধরন দিলেই সব ফিচার পুরোপুরি চালু হবে।' : '⚠️ Store Setup is incomplete — add your store name and category to unlock everything fully.'}</span>
           <button
@@ -602,7 +606,13 @@ const MainLayout: React.FC = () => {
       </div>
 
       {showStoreSetup && storeSetupNeeded && (
-        <StoreSetupModal isOpen={showStoreSetup} onClose={() => setShowStoreSetup(false)} />
+        <StoreSetupModal
+          isOpen={showStoreSetup}
+          onClose={() => {
+            setShowStoreSetup(false);
+            if (user) setStoreSetupSkippedFor(user.id);
+          }}
+        />
       )}
 
       {/* Mobile Bottom Navigation */}

@@ -34,3 +34,12 @@ test('completed setup persists: awaited save, mirror + flag, never re-ask', () =
   const util = read('src/utils/storeSetup.ts');
   assert.match(util, /user\.storeSetupComplete/);
 });
+
+test('banner hidden while popup open, only after skip/close', () => {
+  const app = read('src/App.tsx');
+  assert.match(app, /storeSetupNeeded && !showStoreSetup/);
+  assert.match(app, /storeSetupSkippedFor === user\.id/);
+  assert.match(app, /\{showStoreSetupBanner && \(/);
+  assert.doesNotMatch(app, /\{storeSetupNeeded && \(\s*\n\s*<div className="relative z-20[^"]*bg-\[#ff5c01\]/);
+  assert.match(app, /setStoreSetupSkippedFor\(user\.id\)/);
+});
