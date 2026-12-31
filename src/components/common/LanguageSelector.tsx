@@ -92,7 +92,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2 bg-[#121829] hover:bg-[#182035] text-white text-xs font-bold py-1.5 px-3 rounded-xl border border-white/15 focus:outline-none transition-colors cursor-pointer shadow-xs"
-        aria-label={isBn ? 'ভাষা নির্বাচন করুন' : 'Select Language'} title={isBn ? 'ভাষা নির্বাচন করুন' : 'Select Language'}
+        aria-label={isBn ? 'ভাষা সিলেক্ট করুন' : 'Select Language'} title={isBn ? 'ভাষা সিলেক্ট করুন' : 'Select Language'}
       >
         <Globe className="w-4 h-4 text-[#ff5c01]" />
         <span className="text-sm leading-none">{currentLangInfo.flag}</span>
@@ -104,7 +104,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         <div className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-48 bg-[#0c101c] rounded-2xl shadow-2xl border border-white/15 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
           <div className="px-3 py-1.5 border-b border-white/10 mb-1">
             <p className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-              {isBn ? 'ভাষা নির্বাচন করুন' : 'Select Language'}
+              {isBn ? 'ভাষা সিলেক্ট করুন' : 'Select Language'}
             </p>
           </div>
           <div className="max-h-60 overflow-y-auto py-0.5 custom-scrollbar">

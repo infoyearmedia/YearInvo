@@ -277,7 +277,7 @@ const MainLayout: React.FC = () => {
             featureNameEn="Point of Sale (POS) Register"
             featureNameBn="পয়েন্ট অব সেল (POS) কাউন্টার"
             descriptionEn="Full counter POS terminal with barcode scanning, custom discounts, cash register, and receipt printing."
-            descriptionBn="বারকোড স্ক্যানিং, কাস্টম ডিসকাউন্ট ও ক্যাশ রসিদ প্রিন্টিংসহ সম্পূর্ণ পিওএস ক্যাশ কাউন্টার।"
+            descriptionBn="বারকোড স্ক্যানিং, কাস্টম ডিসকাউন্ট ও ক্যাশ রসিদ প্রিন্টিংসহ সম্পূর্ণ POS ক্যাশ কাউন্টার।"
             icon={ShoppingCart}
           >
             <SalesModule initialSubTab="pos" />
@@ -320,7 +320,7 @@ const MainLayout: React.FC = () => {
             featureNameEn="Customer Loyalty & Rewards"
             featureNameBn="কাস্টমার লয়ালটি ও পয়েন্ট প্রোগ্রাম"
             descriptionEn="Build customer retention with automatic points accumulation, redemption rules, and tier rewards."
-            descriptionBn="গ্রাহকদের জন্য পয়েন্ট রিওয়ার্ড প্রোগ্রাম, ক্যাশব্যাক ও বিশেষ মেম্বারশিপ সুবিধা।"
+            descriptionBn="কাস্টমারদের জন্য পয়েন্ট রিওয়ার্ড প্রোগ্রাম, ক্যাশব্যাক ও বিশেষ মেম্বারশিপ সুবিধা।"
             icon={Award}
           >
             <CustomerLoyaltyView />
@@ -338,9 +338,9 @@ const MainLayout: React.FC = () => {
           <PremiumFeatureGuard
             featureKey="isPersonalLedgerAllowed"
             featureNameEn="Personal Ledger"
-            featureNameBn="ব্যক্তিগত খাতা"
+            featureNameBn="পার্সোনাল লেজার"
             descriptionEn="Isolated digital ledger for managing personal loans, borrowing, and friends/family dues."
-            descriptionBn="ব্যবসায়িক হিসাবের বাইরে ব্যক্তিগত ধার-দেনা ও ঋণের সম্পূর্ণ পৃথক হিসাব খাতা।"
+            descriptionBn="ব্যবসায়িক হিসাবের বাইরে পার্সোনাল ধার-দেনা ও ঋণের সম্পূর্ণ পৃথক হিসাব খাতা।"
             icon={BookOpen}
           >
             <PersonalLedgerModule />
@@ -436,7 +436,7 @@ const MainLayout: React.FC = () => {
             featureNameEn="Team Member Management & Roles"
             featureNameBn="টিম ম্যানেজমেন্ট ও রোলস"
             descriptionEn="Invite staff members, create custom roles, assign branches, and manage permissions."
-            descriptionBn="কর্মী নিয়োগ, কাস্টম রোল তৈরি, ব্রাঞ্চ অ্যাসাইন ও সিকিউরিটি পারমিশন নিয়ন্ত্রণ।"
+            descriptionBn="স্টাফ নিয়োগ, কাস্টম রোল তৈরি, ব্রাঞ্চ অ্যাসাইন ও সিকিউরিটি পারমিশন নিয়ন্ত্রণ।"
             icon={ShieldCheck}
           >
             <TeamManagementView />
@@ -448,9 +448,9 @@ const MainLayout: React.FC = () => {
           <PremiumFeatureGuard
             featureKey="isPayrollAllowed"
             featureNameEn="Employee Payroll & Salaries"
-            featureNameBn="কর্মচারী বেতন ও পে-রোল"
+            featureNameBn="এমপ্লয়ি বেতন ও পে-রোল"
             descriptionEn="Manage staff salaries, overtime, bonuses, advance pay adjustments, and print salary slips."
-            descriptionBn="কর্মচারীদের মাসিক বেতন, বোনাস, অগ্রিম কর্তন ও পে-স্লিপ জেনারেট করার সুবিধা।"
+            descriptionBn="এমপ্লয়িদের মাসিক বেতন, বোনাস, অগ্রিম কর্তন ও পে-স্লিপ জেনারেট করার সুবিধা।"
             icon={Banknote}
           >
             <PayrollView />
@@ -465,7 +465,7 @@ const MainLayout: React.FC = () => {
             featureNameEn="Audit Log & Security Tracking"
             featureNameBn="অডিট লগ ও সিস্টেম অ্যাক্টিভিটি"
             descriptionEn="Real-time activity audit trail tracking every staff action, stock modification, and financial edit."
-            descriptionBn="স্টাফদের প্রতিটি কার্যকলাপ, স্টক পরিবর্তন ও আর্থিক লেনদেন পরিবর্তনের বিস্তারিত লগ।"
+            descriptionBn="স্টাফদের প্রতিটি অ্যাক্টিভিটি, স্টক পরিবর্তন ও আর্থিক লেনদেন পরিবর্তনের বিস্তারিত লগ।"
             icon={Activity}
           >
             <AuditLogView />
@@ -481,9 +481,9 @@ const MainLayout: React.FC = () => {
           <PremiumFeatureGuard
             featureKey="isQrBarcodeAllowed"
             featureNameEn="Barcode & QR Code Generator"
-            featureNameBn="বারকোড ও কিউআর কোড জেনারেটর"
+            featureNameBn="বারকোড ও QR কোড জেনারেটর"
             descriptionEn="Design custom barcode and QR code stickers, configure layout sizes, and print in multi-label thermal or A4 sheets."
-            descriptionBn="কাস্টম বারকোড ও কিউআর লেবেল জেনারেটর এবং থার্মাল রোল ও A4 পেপারে প্রিন্টিং।"
+            descriptionBn="কাস্টম বারকোড ও QR লেবেল জেনারেটর এবং থার্মাল রোল ও A4 পেপারে প্রিন্টিং।"
             icon={QrCode}
           >
             <BarcodeGeneratorView />
@@ -543,12 +543,12 @@ const MainLayout: React.FC = () => {
 
       {updateAvailable && (
         <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-emerald-600 px-4 py-2 text-center text-xs font-bold text-white">
-          <span>{language === 'bn' ? 'নতুন সংস্করণ এসেছে — আপনার কাজ ও কার্ট ঠিক থাকবে, একই পেজে ফিরবেন।' : 'A new version is available — your work and cart will stay, and you will return to the same page.'}</span>
+          <span>{language === 'bn' ? 'নতুন ভার্সন এসেছে — আপনার কাজ ও কার্ট ঠিক থাকবে, একই পেজে ফিরবেন।' : 'A new version is available — your work and cart will stay, and you will return to the same page.'}</span>
           <button
             onClick={() => { markPendingRestore(); window.location.reload(); }}
             className="px-3 py-1 rounded-lg bg-white text-emerald-700 text-[11px] font-black hover:bg-emerald-50 transition-colors cursor-pointer"
           >
-            {language === 'bn' ? 'হালনাগাদ করুন' : 'Update'}
+            {language === 'bn' ? 'আপডেট করুন' : 'Update'}
           </button>
           <button onClick={() => setUpdateAvailable(false)} className="px-2 py-1 text-[11px] font-bold text-emerald-100 hover:text-white cursor-pointer">{language === 'bn' ? 'পরে' : 'Later'}</button>
         </div>
@@ -581,7 +581,7 @@ const MainLayout: React.FC = () => {
 
       {showStoreSetupBanner && (
         <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[#ff5c01] px-4 py-2.5 text-center text-xs font-bold text-white">
-          <span>{language === 'bn' ? '⚠️ Store Setup বাকি আছে — দোকানের নাম ও ধরন দিলেই সব ফিচার পুরোপুরি চালু হবে।' : '⚠️ Store Setup is incomplete — add your store name and category to unlock everything fully.'}</span>
+          <span>{language === 'bn' ? '⚠️ Store Setup বাকি আছে — দোকানের নাম ও টাইপ দিলেই সব ফিচার পুরোপুরি চালু হবে।' : '⚠️ Store Setup is incomplete — add your store name and category to unlock everything fully.'}</span>
           <button
             onClick={() => setShowStoreSetup(true)}
             className="px-4 py-1.5 rounded-lg bg-white text-[#e05100] text-[11px] font-black hover:bg-orange-50 transition-colors cursor-pointer"

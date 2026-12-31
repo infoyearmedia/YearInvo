@@ -41,35 +41,35 @@ export const ALL_PREMIUM_FEATURES = [
   {
     key: 'isPosAllowed',
     nameEn: 'POS & Sell',
-    nameBn: 'পিওএস ও ক্যাশ কাউন্টার বিলিং',
+    nameBn: 'POS ও ক্যাশ কাউন্টার বিলিং',
     descEn: 'Full counter register with quick barcode scanning, discounts & instant thermal receipt printing.',
     descBn: 'দ্রুত বারকোড স্ক্যানিং, ডিসকাউন্ট ও রসিদ প্রিন্টিংসহ ফুল ক্যাশ কাউন্টার।',
   },
   {
     key: 'isPersonalLedgerAllowed',
     nameEn: 'Personal Ledger',
-    nameBn: 'ব্যক্তিগত খাতা',
+    nameBn: 'পার্সোনাল লেজার',
     descEn: 'Independent digital ledger for personal loans and borrowing, isolated from business accounts.',
-    descBn: 'ব্যক্তিগত লেনদেন ও ধার-দেনার সম্পূর্ণ স্বাধীন ডিজিটাল হিসাব খাতা।',
+    descBn: 'পার্সোনাল লেনদেন ও ধার-দেনার সম্পূর্ণ স্বাধীন ডিজিটাল হিসাব খাতা।',
   },
   {
     key: 'isQrBarcodeAllowed',
     nameEn: 'Barcode & QR Code Generator',
-    nameBn: 'বারকোড ও কিউআর জেনারেটর',
+    nameBn: 'বারকোড ও QR জেনারেটর',
     descEn: 'Generate custom product barcodes, QR labels, and print in multi-format A4 sheets & thermal rolls.',
-    descBn: 'পণ্যভিত্তিক কাস্টম বারকোড ও কিউআর লেবেল জেনারেটর এবং প্রিন্ট সুবিধা।',
+    descBn: 'প্রোডাক্টভিত্তিক কাস্টম বারকোড ও QR লেবেল জেনারেটর এবং প্রিন্ট সুবিধা।',
   },
   {
     key: 'isTeamManagementAllowed',
     nameEn: 'Team Management',
     nameBn: 'টিম মেম্বার ম্যানেজমেন্ট',
     descEn: 'Invite staff members, assign branches, and manage team access seamlessly.',
-    descBn: 'দোকানের কর্মী ও স্টাফ যুক্ত করুন এবং ব্রাঞ্চ অনুযায়ী দায়িত্ব বণ্টন করুন।',
+    descBn: 'দোকানের স্টাফ ও স্টাফ যুক্ত করুন এবং ব্রাঞ্চ অনুযায়ী দায়িত্ব বণ্টন করুন।',
   },
   {
     key: 'isPayrollAllowed',
     nameEn: 'Employee Payroll & Salaries',
-    nameBn: 'কর্মচারী বেতন ও পে-রোল',
+    nameBn: 'এমপ্লয়ি বেতন ও পে-রোল',
     descEn: 'Calculate monthly wages, bonuses, deductions, and print salary slips.',
     descBn: 'মাসিক বেতন হিসাব, বোনাস, কর্তন ও স্যালারি স্লিপ তৈরির সুবিধা।',
   },
@@ -85,14 +85,14 @@ export const ALL_PREMIUM_FEATURES = [
     nameEn: 'Customer Loyalty & Points',
     nameBn: 'কাস্টমার লয়ালটি ও পয়েন্ট প্রোগ্রাম',
     descEn: 'Reward regular buyers with points, discounts, and tiered customer retention programs.',
-    descBn: 'গ্রাহক ধরে রাখতে রিওয়ার্ড পয়েন্ট ও ডিসকাউন্ট পলিসি।',
+    descBn: 'কাস্টমার ধরে রাখতে রিওয়ার্ড পয়েন্ট ও ডিসকাউন্ট পলিসি।',
   },
   {
     key: 'isAuditLogAllowed',
     nameEn: 'Audit Log & Activity Tracking',
     nameBn: 'অডিট লগ ও সিস্টেম অ্যাক্টিভিটি',
     descEn: 'Complete tamper-evident log of all system edits, deletions, and staff operations.',
-    descBn: 'সকল ইউজার ও স্টাফদের প্রতিটি কার্যকলাপের বিস্তারিত লগ রেকর্ড।',
+    descBn: 'সকল ইউজার ও স্টাফদের প্রতিটি অ্যাক্টিভিটিের বিস্তারিত লগ রেকর্ড।',
   },
   {
     key: 'isAdvancedPermissionsAllowed',
@@ -123,7 +123,7 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
 
   const isBn = language === 'bn';
   const planLabel = (n: string) => !isBn ? n : ({ Premium: 'প্রিমিয়াম', Pro: 'প্রো', Free: 'ফ্রি', Lifetime: 'লাইফটাইম' } as Record<string,string>)[n] || n;
-  const cleanBn = (s?: string) => (s || '').replace(/\bPOS\b/g, 'পিওএস').replace(/\bQR\b/g, 'কিউআর').replace(/\bAI\b/g, 'এআই');
+  const cleanBn = (s?: string) => (s || '').replace(/\bPOS\b/g, 'POS').replace(/\bQR\b/g, 'QR').replace(/\bAI\b/g, 'AI');
   const email = (user?.email || '').toLowerCase();
   const isSuperAdmin = isTeamStockAdmin(email) || user?.role === 'PlatformOwner';
 
@@ -215,15 +215,15 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
                   <Crown className="w-6 h-6 animate-pulse" />
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  {isBn ? `${cleanBn(featureNameBn)} (অনুমোদনের অপেক্ষায়)` : `${featureNameEn} (Pending Approval)`}
+                  {isBn ? `${cleanBn(featureNameBn)} (অ্যাপ্রুভালের অপেক্ষায়)` : `${featureNameEn} (Pending Approval)`}
                 </h1>
               </div>
 
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
                 {isBn
                   ? pendingUnlocksFeature
-                    ? `আপনার ${planLabel(pendingPlanName)} প্ল্যানে আপগ্রেড করার আবেদনটি জমা দেওয়া হয়েছে এবং বর্তমানে পেন্ডিং রয়েছে। প্ল্যাটফর্মের মালিকের প্যানেল থেকে এটি চালু/অনুমোদন করার সাথে সাথে এই প্যানেলটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।`
-                    : `আপনার ${planLabel(pendingPlanName)} প্ল্যানের আবেদনটি পেন্ডিং রয়েছে, কিন্তু এই ফিচারটি শুধুমাত্র প্রিমিয়াম প্ল্যানে আছে — ${planLabel(pendingPlanName)} অনুমোদিত হলেও এটি আনলক হবে না। প্রিমিয়ামে আপগ্রেড করতে হবে।`
+                    ? `আপনার ${planLabel(pendingPlanName)} প্ল্যানে আপগ্রেড করার আবেদনটি জমা দেওয়া হয়েছে এবং বর্তমানে পেন্ডিং রয়েছে। প্ল্যাটফর্মের মালিকের প্যানেল থেকে এটি চালু/অ্যাপ্রুভাল করার সাথে সাথে এই প্যানেলটি স্বয়ংক্রিয়ভাবে সক্রিয় হয়ে যাবে।`
+                    : `আপনার ${planLabel(pendingPlanName)} প্ল্যানের আবেদনটি পেন্ডিং রয়েছে, কিন্তু এই ফিচারটি শুধুমাত্র প্রিমিয়াম প্ল্যানে আছে — ${planLabel(pendingPlanName)} অ্যাপ্রুভড হলেও এটি আনলক হবে না। প্রিমিয়ামে আপগ্রেড করতে হবে।`
                   : pendingUnlocksFeature
                     ? `Your request to upgrade to the ${pendingPlanName} Plan has been submitted and is pending review. As soon as the platform owner approves it from the Owner Panel, this feature and panel will be activated automatically.`
                     : `Your ${pendingPlanName} Plan request is pending review, but this feature is Premium-only — approving ${pendingPlanName} will not unlock it. You need the Premium Plan for this feature.`}
@@ -295,7 +295,7 @@ export const PremiumFeatureGuard: React.FC<PremiumFeatureGuardProps> = ({
                   ? isExpired
                     ? `আপনার ${planLabel(basePlanName)}-এর মেয়াদ শেষ হয়ে গেছে, তাই এই ফিচারটি বন্ধ আছে। প্রিমিয়াম রিনিউ করলেই এটি আবার চালু হবে।`
                     : cleanBn(descriptionBn) ||
-                      `এই ফিচারটি শুধুমাত্র প্রিমিয়াম সাবস্ক্রিপশন প্ল্যানের অন্তর্ভুক্ত। আপনার বর্তমান প্ল্যানে (${planLabel(currentPlanName)}) এটি উপলব্ধ নয়।`
+                      `এই ফিচারটি শুধুমাত্র প্রিমিয়াম সাবস্ক্রিপশন প্ল্যানের অন্তর্ভুক্ত। আপনার বর্তমান প্ল্যানে (${planLabel(currentPlanName)}) এটি অ্যাভেইলেবল নয়।`
                   : isExpired
                     ? `Your ${basePlanName} has expired, so this feature is switched off. Renew Premium to turn it back on.`
                     : descriptionEn ||

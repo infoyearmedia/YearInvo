@@ -217,7 +217,7 @@ export const LoginView: React.FC = () => {
       setNotice(
         res.message ||
           (isBn
-            ? 'ইমেইলে নিশ্চিতকরণ লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স দেখে লিংকে ক্লিক করে অ্যাকাউন্টটি নিশ্চিত করুন, তারপর লগইন করুন।'
+            ? 'ইমেইলে কনফার্মেশন লিংক পাঠানো হয়েছে। দয়া করে আপনার ইমেইল ইনবক্স দেখে লিংকে ক্লিক করে অ্যাকাউন্টটি কনফার্ম করুন, তারপর লগইন করুন।'
             : 'A confirmation link has been sent to your email. Please check your inbox, click the link to confirm your account, then sign in.')
       );
       setMode('login');
@@ -265,7 +265,7 @@ export const LoginView: React.FC = () => {
                   <h2 className="text-2xl font-black text-slate-900 dark:text-white">{isBn ? 'আবার স্বাগতম' : 'Welcome Back'}</h2>
                   <p className="text-xs text-slate-400 mt-1">
                     {isBn
-                      ? 'আপনার স্টোর পরিচালনা করতে লগইন করুন'
+                      ? 'আপনার স্টোর ম্যানেজমেন্ট করতে লগইন করুন'
                       : 'Enter your login credentials to manage your store'}
                   </p>
                 </div>
@@ -574,7 +574,7 @@ export const LoginView: React.FC = () => {
                     {isBn ? 'আপনার দোকান তৈরি করুন' : 'Create your store'}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
-                    {isBn ? 'কয়েক মিনিটেই POS, ইনভয়েস ও ইনভেন্টরি চালু করুন। আপনার দোকানের ধরন বেছে নিন — আমরা আপনার জন্য উপযোগী সুবিধা সাজিয়ে দেব।' : "Set up POS, invoices, and inventory in minutes. Choose your store type — we'll tailor the tools for you."}
+                    {isBn ? 'কয়েক মিনিটেই POS, ইনভয়েস ও ইনভেন্টরি চালু করুন। আপনার দোকানের টাইপ বেছে নিন — আমরা আপনার জন্য উপযোগী সুবিধা সাজিয়ে দেব।' : "Set up POS, invoices, and inventory in minutes. Choose your store type — we'll tailor the tools for you."}
                   </p>
                 </div>
 
@@ -647,7 +647,7 @@ export const LoginView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        {isBn ? 'আপনার দোকানের ধরন বেছে নিন *' : 'Select Your Store Type *'}
+                        {isBn ? 'আপনার দোকানের টাইপ বেছে নিন *' : 'Select Your Store Type *'}
                       </label>
                       <select
                         value={storeType}
@@ -655,7 +655,7 @@ export const LoginView: React.FC = () => {
                         className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
                         required
                       >
-                        <option value="" disabled>{isBn ? 'দোকানের ধরন বেছে নিন' : 'Select store type'}</option>
+                        <option value="" disabled>{isBn ? 'দোকানের টাইপ বেছে নিন' : 'Select store type'}</option>
                         {getStoreTypesForCountry(signupCountry).map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {isBn ? opt.labelBn : opt.label}
@@ -784,7 +784,7 @@ export const LoginView: React.FC = () => {
                     {affiliateCode.trim().length > 0 && (
                       <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>{isBn ? 'আপনার অ্যাকাউন্টটি স্বয়ংক্রিয়ভাবে Mazbi অ্যাফিলিয়েট প্রোগ্রামের সাথে যুক্ত হবে' : 'Will automatically link your account to the Mazbi Affiliate Program'}</span>
+                        <span>{isBn ? 'আপনার অ্যাকাউন্টটি অটোমেটিকভাবে Mazbi অ্যাফিলিয়েট প্রোগ্রামের সাথে যুক্ত হবে' : 'Will automatically link your account to the Mazbi Affiliate Program'}</span>
                       </p>
                     )}
                   </div>
@@ -822,7 +822,7 @@ export const LoginView: React.FC = () => {
 
       {/* Footer (brand line only — the landing footer already shows the copyright) */}
       <footer className="border-t border-slate-200 dark:border-slate-800/80 py-6 text-center text-xs text-slate-500 space-y-1 mt-auto">
-        <p>{isBn ? 'Year Media-এর YearInvo • আধুনিক POS ও ইনভেন্টরি ব্যবস্থাপনা সিস্টেম' : 'YearInvo by Year Media • Modern POS & Inventory Management System'}</p>
+        <p>{isBn ? 'Year Media-এর YearInvo • আধুনিক POS ও ইনভেন্টরি ম্যানেজমেন্ট সিস্টেম' : 'YearInvo by Year Media • Modern POS & Inventory Management System'}</p>
       </footer>
     </div>
   );

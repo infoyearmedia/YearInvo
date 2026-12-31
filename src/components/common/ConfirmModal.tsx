@@ -23,7 +23,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   danger = true,
 }) => {
   const isBn = (() => { try { return localStorage.getItem('biz_language') === 'bn'; } catch { return false; } })();
-  const confirmLabel = confirmText ? (isBn ? ({ Delete: 'মুছুন', Confirm: 'নিশ্চিত করুন', Yes: 'হ্যাঁ', OK: 'ঠিক আছে' } as Record<string,string>)[confirmText] || confirmText : confirmText) : (isBn ? 'মুছুন' : 'Delete');
+  const confirmLabel = confirmText ? (isBn ? ({ Delete: 'ডিলিট করুন', Confirm: 'কনফার্ম করুন', Yes: 'হ্যাঁ', OK: 'ঠিক আছে' } as Record<string,string>)[confirmText] || confirmText : confirmText) : (isBn ? 'ডিলিট করুন' : 'Delete');
   const cancelLabel = cancelText ? (isBn ? ({ Cancel: 'বাতিল', No: 'না', Close: 'বন্ধ করুন' } as Record<string,string>)[cancelText] || cancelText : cancelText) : (isBn ? 'বাতিল' : 'Cancel');
   if (!isOpen) return null;
 

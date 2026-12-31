@@ -57,7 +57,7 @@ export const SyncStatusIndicator: React.FC<SyncStatusIndicatorProps> = ({
       return isBn ? `${pendingCount}টি সিঙ্ক অপেক্ষমান` : `${pendingCount} pending sync`;
     }
 
-    return isBn ? 'সব সিঙ্ক সম্পন্ন' : 'All changes synced';
+    return isBn ? 'সব সিঙ্ক কমপ্লিট' : 'All changes synced';
   };
 
   // Header compact pill format

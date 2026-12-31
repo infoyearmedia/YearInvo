@@ -32,9 +32,9 @@ export class ErrorBoundary extends React.Component<
         <div className="min-h-screen flex items-center justify-center bg-[#0b0f19] text-slate-200 p-6" role="status">
           <div className="max-w-md w-full text-center bg-slate-900 border border-slate-800 rounded-2xl p-8">
             <div className="mx-auto mb-4 w-8 h-8 rounded-full border-2 border-slate-700 border-t-[#ff5c01] animate-spin" />
-            <h1 className="text-xl font-black text-white">{isBn ? 'YearInvo হালনাগাদ হচ্ছে…' : 'Updating YearInvo…'}</h1>
+            <h1 className="text-xl font-black text-white">{isBn ? 'YearInvo আপডেট হচ্ছে…' : 'Updating YearInvo…'}</h1>
             <p className="mt-2 text-sm text-slate-400">
-              {isBn ? 'নতুন সংস্করণ প্রকাশিত হয়েছে। সেটি চালু করতে আবার লোড করা হচ্ছে — আপনার সংরক্ষিত তথ্য নিরাপদ আছে।' : 'A new version was released. Reloading to load it — your saved data is safe.'}
+              {isBn ? 'নতুন ভার্সন প্রকাশিত হয়েছে। সেটি চালু করতে আবার লোড করা হচ্ছে — আপনার সংরক্ষিত তথ্য নিরাপদ আছে।' : 'A new version was released. Reloading to load it — your saved data is safe.'}
             </p>
             <button
               type="button"
@@ -52,7 +52,7 @@ export class ErrorBoundary extends React.Component<
         <div className="max-w-md w-full text-center bg-slate-900 border border-slate-800 rounded-2xl p-8">
           <h1 className="text-xl font-black text-white">{isBn ? 'কিছু একটা ভুল হয়েছে' : 'Something went wrong'}</h1>
           <p className="mt-2 text-sm text-slate-400">
-            {isBn ? 'YearInvo-তে অপ্রত্যাশিত ত্রুটি হয়েছে। আপনার সংরক্ষিত তথ্যের কোনো ক্ষতি হয়নি — চালিয়ে যেতে অ্যাপটি আবার লোড করুন।' : 'YearInvo hit an unexpected error. Your saved data is not affected — reload the app to continue.'}
+            {isBn ? 'YearInvo-তে অপ্রত্যাশিত এরর হয়েছে। আপনার সংরক্ষিত তথ্যের কোনো ক্ষতি হয়নি — চালিয়ে যেতে অ্যাপটি আবার লোড করুন।' : 'YearInvo hit an unexpected error. Your saved data is not affected — reload the app to continue.'}
           </p>
           {/* Small diagnostic line: a screenshot of this screen then
               shows the actual cause instead of only the generic text. */}

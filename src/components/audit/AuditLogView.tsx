@@ -25,8 +25,8 @@ export const AuditLogView: React.FC = () => {
     language,
   } = useApp();
   const isBn = language === 'bn';
-  const categoryLabel = (c: string) => !isBn ? c : ({ payroll: 'বেতন', team: 'দল', inventory: 'মজুত', sales: 'বিক্রয়', expense: 'খরচ', settings: 'সেটিংস' } as Record<string,string>)[c] || c;
-  const roleLabel = (r?: string) => !isBn ? (r || 'Admin') : ({ Owner: 'মালিক', Admin: 'প্রশাসক', Manager: 'ব্যবস্থাপক', Cashier: 'ক্যাশিয়ার', Accountant: 'হিসাবরক্ষক', 'Inventory Manager': 'মজুত ব্যবস্থাপক', 'Custom Role': 'কাস্টম ভূমিকা', Staff: 'কর্মী' } as Record<string,string>)[r || 'Admin'] || r || 'প্রশাসক';
+  const categoryLabel = (c: string) => !isBn ? c : ({ payroll: 'বেতন', team: 'দল', inventory: 'স্টক', sales: 'বিক্রি', expense: 'খরচ', settings: 'সেটিংস' } as Record<string,string>)[c] || c;
+  const roleLabel = (r?: string) => !isBn ? (r || 'Admin') : ({ Owner: 'মালিক', Admin: 'প্রশাসক', Manager: 'ব্যবস্থাপক', Cashier: 'ক্যাশিয়ার', Accountant: 'অ্যাকাউন্ট্যান্ট', 'Inventory Manager': 'স্টক ব্যবস্থাপক', 'Custom Role': 'কাস্টম রোল', Staff: 'স্টাফ' } as Record<string,string>)[r || 'Admin'] || r || 'প্রশাসক';
 
   // Timestamp (ms) of the last explicit Clear Log. Activity-log entries at or
   // before this time stay cleared: without it the view falls back to
@@ -68,7 +68,7 @@ export const AuditLogView: React.FC = () => {
           : log.action.toLowerCase().includes('expense')
           ? ('expense' as const)
           : ('settings' as const),
-        details: log.details || (isBn ? 'সিস্টেমের কাজ সম্পন্ন হয়েছে' : 'System operation executed'),
+        details: log.details || (isBn ? 'সিস্টেমের কাজ কমপ্লিট হয়েছে' : 'System operation executed'),
         timestamp: log.timestamp,
       }));
 
@@ -94,7 +94,7 @@ export const AuditLogView: React.FC = () => {
   });
 
   const handleExportCSV = () => {
-    const headers = isBn ? ['সময়', 'ব্যবহারকারী', 'ভূমিকা', 'বিভাগ', 'কাজ', 'বিস্তারিত'] : ['Timestamp', 'User', 'Role', 'Category', 'Action', 'Details'];
+    const headers = isBn ? ['সময়', 'ইউজার', 'রোল', 'বিভাগ', 'কাজ', 'বিস্তারিত'] : ['Timestamp', 'User', 'Role', 'Category', 'Action', 'Details'];
     const rows = filteredLogs.map((l) => [
       `"${l.timestamp}"`,
       `"${l.userName}"`,
@@ -115,7 +115,7 @@ export const AuditLogView: React.FC = () => {
   };
 
   const handleClearLogs = () => {
-    if (confirm(isBn ? 'আপনি কি নিশ্চিত যে সব নিরীক্ষা কার্যকলাপের রেকর্ড মুছে ফেলতে চান?' : 'Are you sure you want to clear all audit activity records?')) {
+    if (confirm(isBn ? 'আপনি কি নিশ্চিত যে সব নিরীক্ষা অ্যাক্টিভিটিের রেকর্ড মুছে ফেলতে চান?' : 'Are you sure you want to clear all audit activity records?')) {
       saveAuditLogs([]);
       const now = Date.now();
       setClearedAt(now);
@@ -139,10 +139,10 @@ export const AuditLogView: React.FC = () => {
             </div>
             <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
               <Activity className="w-6 h-6 text-blue-400" />
-              <span>{isBn ? 'নিরীক্ষার ধারা ও কার্যকলাপের লগ' : 'Audit Trail & Activity Log'}</span>
+              <span>{isBn ? 'নিরীক্ষার ধারা ও অ্যাক্টিভিটিের লগ' : 'Audit Trail & Activity Log'}</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              {isBn ? 'এই ডিভাইসে রেকর্ড করা দোকানের কাজের সময়ানুক্রমিক লগ: বেতন প্রদান, কর্মীর অনুমতি পরিবর্তন, মজুত সম্পাদনা ও প্রশাসনিক কাজ। সিঙ্ক নিশ্চিত না হওয়া পর্যন্ত এই লেখাগুলো অন্য ডিভাইসে নাও দেখাতে পারে।' : 'Chronological log of store actions recorded on this device: payroll disbursements, staff permission changes, inventory edits, and administrative operations. Until sync confirms, entries may not appear on another device yet.'}
+              {isBn ? 'এই ডিভাইসে রেকর্ড করা দোকানের কাজের সময়ানুক্রমিক লগ: বেতন প্রদান, স্টাফর পারমিশন পরিবর্তন, স্টক এডিট ও প্রশাসনিক কাজ। সিঙ্ক নিশ্চিত না হওয়া পর্যন্ত এই লেখাগুলো অন্য ডিভাইসে নাও দেখাতে পারে।' : 'Chronological log of store actions recorded on this device: payroll disbursements, staff permission changes, inventory edits, and administrative operations. Until sync confirms, entries may not appear on another device yet.'}
             </p>
           </div>
 
@@ -162,7 +162,7 @@ export const AuditLogView: React.FC = () => {
               className="px-3.5 py-2.5 bg-rose-950/30 hover:bg-rose-900/40 border border-rose-800/40 text-rose-300 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
-              <span>{isBn ? 'লগ মুছুন' : 'Clear Log'}</span>
+              <span>{isBn ? 'লগ ডিলিট করুন' : 'Clear Log'}</span>
             </button>
           </div>
         </div>
@@ -186,7 +186,7 @@ export const AuditLogView: React.FC = () => {
             </p>
           </div>
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
-            <p className="text-[11px] font-semibold text-blue-400">{isBn ? 'বিক্রয় ও মজুত' : 'Sales & Inventory'}</p>
+            <p className="text-[11px] font-semibold text-blue-400">{isBn ? 'বিক্রি ও স্টক' : 'Sales & Inventory'}</p>
             <p className="text-xl font-bold text-blue-400 mt-0.5">
               {auditLogs.filter((l) => l.category === 'sales' || l.category === 'inventory').length}
             </p>
@@ -202,7 +202,7 @@ export const AuditLogView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isBn ? 'কাজ, ব্যবহারকারী বা বিস্তারিত খুঁজুন...' : 'Search action, user, or details...'}
+            placeholder={isBn ? 'কাজ, ইউজার বা বিস্তারিত খুঁজুন...' : 'Search action, user, or details...'}
             className="w-full bg-slate-800 border border-slate-700 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#ff5c01]"
           />
         </div>
@@ -215,8 +215,8 @@ export const AuditLogView: React.FC = () => {
           >
             <option value="all">{isBn ? 'সব ঘটনার বিভাগ' : 'All Event Categories'}</option>
             <option value="payroll">{isBn ? 'বেতন ও মজুরি' : 'Payroll & Salaries'}</option>
-            <option value="inventory">{isBn ? 'মজুত ও পণ্য' : 'Inventory & Products'}</option>
-            <option value="sales">{isBn ? 'বিক্রয় ও পিওএস' : 'Sales & POS'}</option>
+            <option value="inventory">{isBn ? 'স্টক ও প্রোডাক্ট' : 'Inventory & Products'}</option>
+            <option value="sales">{isBn ? 'সেল ও POS' : 'Sales & POS'}</option>
             <option value="expense">{isBn ? 'খরচ' : 'Expenses'}</option>
             <option value="settings">{isBn ? 'সেটিংস ও ব্যাকআপ' : 'Settings & Backup'}</option>
           </select>
@@ -230,7 +230,7 @@ export const AuditLogView: React.FC = () => {
             <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
               <tr>
                 <th className="py-3 px-4">{isBn ? 'সময়' : 'Timestamp'}</th>
-                <th className="py-3 px-4">{isBn ? 'ব্যবহারকারী' : 'User'}</th>
+                <th className="py-3 px-4">{isBn ? 'ইউজার' : 'User'}</th>
                 <th className="py-3 px-4">{isBn ? 'বিভাগ' : 'Category'}</th>
                 <th className="py-3 px-4">{isBn ? 'কাজ' : 'Action'}</th>
                 <th className="py-3 px-4">{isBn ? 'বিস্তারিত' : 'Details'}</th>

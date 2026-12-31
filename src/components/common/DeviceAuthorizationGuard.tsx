@@ -36,9 +36,9 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
     language,
   } = useApp();
   const isBn = language === 'bn';
-  const moduleNameDisplay = isBn ? ({ 'POS & Sales': 'পিওএস ও বিক্রয়', POS: 'পিওএস', 'Quick Sale': 'দ্রুত বিক্রয়' } as Record<string,string>)[moduleName] || moduleName.replace(/\bPOS\b/g,'পিওএস').replace(/Quick Sale/g,'দ্রুত বিক্রয়') : moduleName;
-  const roleLabel = (r?: string) => !isBn ? (r || 'Staff') : ({ Owner: 'মালিক', Manager: 'ব্যবস্থাপক', Admin: 'প্রশাসক', Cashier: 'ক্যাশিয়ার', Staff: 'কর্মী', Accountant: 'হিসাবরক্ষক', 'Inventory Manager': 'মজুত ব্যবস্থাপক', 'Custom Role': 'কাস্টম ভূমিকা' } as Record<string,string>)[r || 'Staff'] || r;
-  const statusLabel = (st?: string) => !isBn ? (st || 'Unregistered') : ({ Approved: 'অনুমোদিত', Pending: 'অনুমোদনের অপেক্ষায়', Revoked: 'বাতিল করা হয়েছে', Rejected: 'প্রত্যাখ্যাত', Unregistered: 'নিবন্ধিত নয়' } as Record<string,string>)[st || 'Unregistered'] || st;
+  const moduleNameDisplay = isBn ? ({ 'POS & Sales': 'POS ও বিক্রি', POS: 'POS', 'Quick Sale': 'কুইক সেল' } as Record<string,string>)[moduleName] || moduleName.replace(/\bPOS\b/g,'POS').replace(/Quick Sale/g,'কুইক সেল') : moduleName;
+  const roleLabel = (r?: string) => !isBn ? (r || 'Staff') : ({ Owner: 'মালিক', Manager: 'ব্যবস্থাপক', Admin: 'প্রশাসক', Cashier: 'ক্যাশিয়ার', Staff: 'স্টাফ', Accountant: 'অ্যাকাউন্ট্যান্ট', 'Inventory Manager': 'স্টক ব্যবস্থাপক', 'Custom Role': 'কাস্টম রোল' } as Record<string,string>)[r || 'Staff'] || r;
+  const statusLabel = (st?: string) => !isBn ? (st || 'Unregistered') : ({ Approved: 'অ্যাপ্রুভড', Pending: 'অ্যাপ্রুভালের অপেক্ষায়', Revoked: 'বাতিল করা হয়েছে', Rejected: 'প্রত্যাখ্যাত', Unregistered: 'নিবন্ধিত নয়' } as Record<string,string>)[st || 'Unregistered'] || st;
 
   const [deviceNameInput, setDeviceNameInput] = useState(
     currentDevice?.deviceName || ''
@@ -133,8 +133,8 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           {isRevoked
             ? (isBn ? 'ডিভাইসের প্রবেশ বাতিল করা হয়েছে' : 'Device Access Revoked')
             : isPending
-            ? (isBn ? 'ডিভাইসের অনুমোদন অপেক্ষমাণ' : 'Device Authorization Pending')
-            : (isBn ? 'ডিভাইসের অনুমোদন প্রয়োজন' : 'Device Authorization Required')}
+            ? (isBn ? 'ডিভাইসের অ্যাপ্রুভাল অপেক্ষমাণ' : 'Device Authorization Pending')
+            : (isBn ? 'ডিভাইসের অ্যাপ্রুভাল প্রয়োজন' : 'Device Authorization Required')}
         </h2>
 
         {/* Subtitle */}
@@ -147,15 +147,15 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
                   {isBn ? 'কারণ' : 'Reason'}: {currentDevice.rejectionReason}
                 </span>
               )}
-              {isBn ? 'পিওএসে আবার প্রবেশ পেতে দোকানের প্রশাসকের সঙ্গে যোগাযোগ করুন।' : 'Please contact your store administrator to restore POS access.'}
+              {isBn ? 'POSে আবার প্রবেশ পেতে দোকানের প্রশাসকের সঙ্গে যোগাযোগ করুন।' : 'Please contact your store administrator to restore POS access.'}
             </>
           ) : isPending ? (
             <>
-              {isBn ? `এই ডিভাইসের অনুমোদনের অনুরোধ দোকানের মালিকের অনুমোদনের অপেক্ষায় আছে। অনুমোদন হলেই ${moduleNameDisplay} নিজে থেকে খুলে যাবে।` : <>Your authorization request for this device is awaiting approval by the Store Owner. Once approved, {moduleName} will automatically unlock.</>}
+              {isBn ? `এই ডিভাইসের অ্যাপ্রুভালের অনুরোধ দোকানের মালিকের অ্যাপ্রুভালের অপেক্ষায় আছে। অ্যাপ্রুভাল হলেই ${moduleNameDisplay} নিজে থেকে খুলে যাবে।` : <>Your authorization request for this device is awaiting approval by the Store Owner. Once approved, {moduleName} will automatically unlock.</>}
             </>
           ) : (
             <>
-              {isBn ? <>দোকানের কাজ ও আর্থিক নিরাপত্তা রক্ষার জন্য দলের সদস্যরা শুধু দোকানের মালিকের নিবন্ধিত অনুমোদিত ডিভাইস থেকেই {moduleNameDisplay}-এ প্রবেশ করতে পারবেন।<span className="block mt-2">অনুমতি থাকলেও পিওএস/দ্রুত বিক্রয়ের জন্য এই ডিভাইসটি মালিককে অনুমোদন করতে হবে। নিচে অনুরোধ পাঠান; মালিক দল ব্যবস্থাপনা → ডিভাইস অনুমোদন থেকে অনুমোদন করলেই এই পাতা নিজে খুলে যাবে (প্রতি ১৫ সেকেন্ডে যাচাই হয়)।</span></> : <>To protect store operations and ensure financial security, team members can only access {moduleName} from authorized devices registered by the store owner.</>}
+              {isBn ? <>দোকানের কাজ ও আর্থিক নিরাপত্তা রক্ষার জন্য দলের মেম্বারেরা শুধু দোকানের মালিকের নিবন্ধিত অ্যাপ্রুভড ডিভাইস থেকেই {moduleNameDisplay}-এ প্রবেশ করতে পারবেন।<span className="block mt-2">পারমিশন থাকলেও POS/কুইক সেলের জন্য এই ডিভাইসটি মালিককে অ্যাপ্রুভাল করতে হবে। নিচে অনুরোধ পাঠান; মালিক দল ম্যানেজমেন্ট → ডিভাইস অ্যাপ্রুভাল থেকে অ্যাপ্রুভাল করলেই এই পাতা নিজে খুলে যাবে (প্রতি ১৫ সেকেন্ডে যাচাই হয়)।</span></> : <>To protect store operations and ensure financial security, team members can only access {moduleName} from authorized devices registered by the store owner.</>}
             </>
           )}
         </p>
@@ -184,9 +184,9 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           </div>
 
           <div className="flex items-center justify-between text-xs sm:text-sm">
-            <span className="text-slate-500 dark:text-slate-400">{isBn ? 'নিবন্ধিত কর্মী:' : 'Registered Staff:'}</span>
+            <span className="text-slate-500 dark:text-slate-400">{isBn ? 'নিবন্ধিত স্টাফ:' : 'Registered Staff:'}</span>
             <span className="font-medium text-slate-800 dark:text-slate-200">
-              {user?.ownerName || user?.fullName || user?.email || (isBn ? 'বর্তমান ব্যবহারকারী' : 'Current User')} ({roleLabel(user?.role)})
+              {user?.ownerName || user?.fullName || user?.email || (isBn ? 'বর্তমান ইউজার' : 'Current User')} ({roleLabel(user?.role)})
             </span>
           </div>
 
@@ -217,7 +217,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
                 type="text"
                 value={deviceNameInput}
                 onChange={(e) => setDeviceNameInput(e.target.value)}
-                placeholder={isBn ? 'যেমন কাউন্টার ১-এর ডেস্কটপ, ক্যাশিয়ারের ট্যাব, পিওএস মোবাইল' : 'e.g. Counter 1 Desktop, Cashier iPad, POS Mobile'}
+                placeholder={isBn ? 'যেমন কাউন্টার ১-এর ডেস্কটপ, ক্যাশিয়ারের ট্যাব, POS মোবাইল' : 'e.g. Counter 1 Desktop, Cashier iPad, POS Mobile'}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
               />
             </div>
@@ -248,8 +248,8 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
                 )}
                 <span>
                   {isPending
-                    ? (isBn ? 'অনুমোদনের অনুরোধ হালনাগাদ করুন' : 'Update Authorization Request')
-                    : (isBn ? 'ডিভাইসের অনুমোদন চান' : 'Request Device Authorization')}
+                    ? (isBn ? 'অ্যাপ্রুভালের অনুরোধ আপডেট করুন' : 'Update Authorization Request')
+                    : (isBn ? 'ডিভাইসের অ্যাপ্রুভাল চান' : 'Request Device Authorization')}
                 </span>
               </button>
             </div>
@@ -265,7 +265,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
           <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs flex items-center justify-center space-x-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
-              {isBn ? 'দোকানের মালিকের কাছে অনুরোধ পাঠানো হয়েছে। দল ও ডিভাইস ব্যবস্থাপনায় অনুমোদন হলেই প্রবেশ সঙ্গে সঙ্গে খুলে যাবে।' : 'Request sent to Store Owner. Once approved in Team & Device Management, access will unlock immediately.'}
+              {isBn ? 'দোকানের মালিকের কাছে অনুরোধ পাঠানো হয়েছে। দল ও ডিভাইস ম্যানেজমেন্টয় অ্যাপ্রুভাল হলেই প্রবেশ সঙ্গে সঙ্গে খুলে যাবে।' : 'Request sent to Store Owner. Once approved in Team & Device Management, access will unlock immediately.'}
             </span>
           </div>
         )}
