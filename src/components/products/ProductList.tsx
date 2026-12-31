@@ -80,7 +80,7 @@ export const ProductList: React.FC = () => {
 
   const handleBulkDelete = async () => {
     if (isBulkDeleting || selectedProductIds.length === 0) return;
-    if (!confirm(isBn ? `আপনি কি নির্বাচিত ${selectedProductIds.length}টি পণ্য মুছে ফেলতে চান?` : `Are you sure you want to delete ${selectedProductIds.length} selected products?`)) return;
+    if (!confirm(isBn ? `আপনি কি সিলেক্ট করা ${selectedProductIds.length}টি প্রোডাক্ট মুছে ফেলতে চান?` : `Are you sure you want to delete ${selectedProductIds.length} selected products?`)) return;
     setIsBulkDeleting(true);
     try {
       // Single filter/update — looping deleteProduct(id) loses all but the
@@ -112,7 +112,7 @@ export const ProductList: React.FC = () => {
       const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
       return `"${safe.replace(/"/g, '""')}"`;
     };
-    const headers = isBn ? 'আইডি,নাম,SKU,বারকোড,ক্যাটাগরি,ব্র্যান্ড,ক্রয়মূল্য,বিক্রয়মূল্য,স্টক,একক\n' : 'ID,Name,SKU,Barcode,Category,Brand,BuyingPrice,SellingPrice,Stock,Unit\n';
+    const headers = isBn ? 'আইডি,নাম,SKU,বারকোড,ক্যাটাগরি,ব্র্যান্ড,কেনা দাম,বিক্রির দাম,স্টক,ইউনিট\n' : 'ID,Name,SKU,Barcode,Category,Brand,BuyingPrice,SellingPrice,Stock,Unit\n';
     const rows = filteredProducts
       .map((p) =>
         [
@@ -150,7 +150,7 @@ export const ProductList: React.FC = () => {
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {language === 'bn'
-              ? 'পণ্য তালিকা নিয়ন্ত্রণ, নতুন আইটেম যোগ এবং স্টকের হিসাব রাখুন'
+              ? 'প্রোডাক্ট লিস্ট নিয়ন্ত্রণ, নতুন আইটেম যোগ এবং স্টকের হিসাব রাখুন'
               : 'Manage product catalog, pricing, SKU codes, barcodes, and inventory alerts.'}
           </p>
         </div>
@@ -162,7 +162,7 @@ export const ProductList: React.FC = () => {
               className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-rose-500 hover:text-rose-600 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 rounded-xl transition-all cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
-              <span>{language === 'bn' ? 'সব প্রোডাক্ট মুছুন' : 'Clear All Products'}</span>
+              <span>{language === 'bn' ? 'সব প্রোডাক্ট ডিলিট করুন' : 'Clear All Products'}</span>
             </button>
           )}
 
@@ -264,7 +264,7 @@ export const ProductList: React.FC = () => {
       {selectedProductIds.length > 0 && (
         <div className="p-3 bg-[#ff5c01]/10 dark:bg-[#ff5c01]/15 border border-[#ff5c01]/30 rounded-2xl flex items-center justify-between gap-4 text-xs font-bold">
           <span className="text-[#ff5c01] flex items-center gap-2">
-            <span>{isBn ? `${filteredProducts.length}টি পণ্যের মধ্যে ${selectedProductIds.length}টি নির্বাচিত` : `Selected ${selectedProductIds.length} of ${filteredProducts.length} products`}</span>
+            <span>{isBn ? `${filteredProducts.length}টি প্রোডাক্টের মধ্যে ${selectedProductIds.length}টি সিলেক্ট করা` : `Selected ${selectedProductIds.length} of ${filteredProducts.length} products`}</span>
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -274,7 +274,7 @@ export const ProductList: React.FC = () => {
               className="px-3 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] text-white rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1"
             >
               {!isPosAllowed && <Lock className="w-3.5 h-3.5" />}
-              {isBn ? 'নির্বাচিত পণ্য POS-এ বিক্রি করুন' : 'Sell Selected in POS'}
+              {isBn ? 'সিলেক্ট করা প্রোডাক্ট POS-এ বিক্রি করুন' : 'Sell Selected in POS'}
             </button>
             <button
               onClick={handleBulkDelete}
@@ -282,7 +282,7 @@ export const ProductList: React.FC = () => {
               className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{isBn ? `নির্বাচিত মুছুন (${selectedProductIds.length})` : `Delete Selected (${selectedProductIds.length})`}</span>
+              <span>{isBn ? `সিলেক্ট করা ডিলিট করুন (${selectedProductIds.length})` : `Delete Selected (${selectedProductIds.length})`}</span>
             </button>
           </div>
         </div>
@@ -296,7 +296,7 @@ export const ProductList: React.FC = () => {
               <th className="p-4 w-10 text-center">
                 <input
                   type="checkbox"
-                  aria-label={language === 'bn' ? 'সব প্রোডাক্ট নির্বাচন করুন' : 'Select all products'}
+                  aria-label={language === 'bn' ? 'সব প্রোডাক্ট সিলেক্ট করুন' : 'Select all products'}
                   checked={selectedProductIds.length === filteredProducts.length && filteredProducts.length > 0}
                   onChange={toggleSelectAll}
                   className="rounded border-slate-300 text-[#ff5c01] focus:ring-[#ff5c01] cursor-pointer"
@@ -334,7 +334,7 @@ export const ProductList: React.FC = () => {
                     <td className="p-4 text-center">
                       <input
                         type="checkbox"
-                        aria-label={`${language === 'bn' ? 'নির্বাচন করুন' : 'Select'} ${p.name}`}
+                        aria-label={`${language === 'bn' ? 'সিলেক্ট করুন' : 'Select'} ${p.name}`}
                         checked={isSelected}
                         onChange={() => toggleSelectProduct(p.id)}
                         className="rounded border-slate-300 text-[#ff5c01] focus:ring-[#ff5c01] cursor-pointer"
@@ -444,13 +444,13 @@ export const ProductList: React.FC = () => {
       {/* Delete Single Product Confirm Modal */}
       <ConfirmModal
         isOpen={!!productToDelete}
-        title={language === 'bn' ? 'প্রোডাক্ট মুছে ফেলুন' : 'Delete Product'}
+        title={language === 'bn' ? 'প্রোডাক্ট ডিলিট করুন' : 'Delete Product'}
         message={
           language === 'bn'
             ? `আপনি কি "${productToDelete?.name}" প্রোডাক্টটি মুছে ফেলতে চান?`
             : `Are you sure you want to delete "${productToDelete?.name}"?`
         }
-        confirmText={language === 'bn' ? 'মুছে ফেলুন' : 'Delete'}
+        confirmText={language === 'bn' ? 'ডিলিট করুন' : 'Delete'}
         cancelText={language === 'bn' ? 'বাতিল' : 'Cancel'}
         onConfirm={() => {
           if (productToDelete) {
@@ -464,13 +464,13 @@ export const ProductList: React.FC = () => {
       {/* Clear All Products Confirm Modal */}
       <ConfirmModal
         isOpen={isClearAllOpen}
-        title={language === 'bn' ? 'সকল প্রোডাক্ট মুছুন' : 'Clear All Products'}
+        title={language === 'bn' ? 'সকল প্রোডাক্ট ডিলিট করুন' : 'Clear All Products'}
         message={
           language === 'bn'
             ? 'আপনি কি নিশ্চিত যে আপনার দোকানের সকল টেস্ট প্রোডাক্ট মুছে ফেলতে চান? এই অ্যাকশনটি ফেরানো যাবে না।'
             : 'Are you sure you want to delete ALL products from your shop inventory? This action cannot be undone.'
         }
-        confirmText={language === 'bn' ? 'হ্যাঁ, সব মুছুন' : 'Yes, Clear All'}
+        confirmText={language === 'bn' ? 'হ্যাঁ, সব ডিলিট করুন' : 'Yes, Clear All'}
         cancelText={language === 'bn' ? 'বাতিল' : 'Cancel'}
         onConfirm={() => {
           clearAllProducts();

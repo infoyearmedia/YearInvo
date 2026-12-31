@@ -193,7 +193,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         playErrorBeep();
         setScannerError(
           isBn
-            ? `এই পণ্যটি অন্য দোকানের। আপনার স্টোর ডাটাবেজে এটি অনুমোদিত নয় (কোড: "${raw}")।`
+            ? `এই প্রোডাক্টটি অন্য দোকানের। আপনার স্টোর ডাটাবেজে এটি অ্যাপ্রুভড নয় (কোড: "${raw}")।`
             : `Product belongs to another store or cannot be verified (Code: "${raw}").`
         );
         setDetectedProduct(null);
@@ -206,7 +206,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         playErrorBeep();
         setScannerError(
           isBn
-            ? `পণ্যটি ডাটাবেজে পাওয়া যায়নি (কোড: "${raw}")। সঠিক বারকোড বা কিউআর কোড স্ক্যান করুন।`
+            ? `প্রোডাক্টটি ডাটাবেজে পাওয়া যায়নি (কোড: "${raw}")। সঠিক বারকোড বা QR কোড স্ক্যান করুন।`
             : `Product not found in your inventory for code: "${raw}".`
         );
         setDetectedProduct(null);
@@ -222,7 +222,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         playErrorBeep();
         setScannerError(
           isBn
-            ? `"${matched.name}" পণ্যের মেয়াদ উত্তীর্ণ হয়েছে এবং এটি বিক্রি করা যাবে না।`
+            ? `"${matched.name}" প্রোডাক্টের মেয়াদ উত্তীর্ণ হয়েছে এবং এটি বিক্রি করা যাবে না।`
             : `Product "${matched.name}" has expired and cannot be sold.`
         );
         setDetectedProduct(null);
@@ -235,7 +235,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         playErrorBeep();
         setScannerError(
           isBn
-            ? `"${matched.name}" পণ্যের স্টক শেষ!`
+            ? `"${matched.name}" প্রোডাক্টের স্টক শেষ!`
             : `Product "${matched.name}" is currently out of stock!`
         );
         setDetectedProduct(null);
@@ -415,14 +415,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>{isBn ? 'পণ্য স্ক্যানার' : 'POS Camera Scanner'}</span>
+                <span>{isBn ? 'প্রোডাক্ট স্ক্যানার' : 'POS Camera Scanner'}</span>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-[#ff5c01] text-white">
-                  {activeMode === 'barcode' ? (isBn ? 'বারকোড' : 'Barcode 1D') : (isBn ? 'কিউআর কোড' : 'QR Code 2D')}
+                  {activeMode === 'barcode' ? (isBn ? 'বারকোড' : 'Barcode 1D') : (isBn ? 'QR কোড' : 'QR Code 2D')}
                 </span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isBn
-                  ? 'একবার স্ক্যান করলেই পণ্যটি সরাসরি কার্টে যোগ হবে'
+                  ? 'একবার স্ক্যান করলেই প্রোডাক্টটি সরাসরি কার্টে যোগ হবে'
                   : 'Point camera at code — scans once and adds to POS cart'}
               </p>
             </div>
@@ -466,7 +466,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               }`}
             >
               <QrCode className="w-4 h-4" />
-              <span>{isBn ? '২. কিউআর কোড স্ক্যানার' : '2. QR Code Scanner'}</span>
+              <span>{isBn ? '২. QR কোড স্ক্যানার' : '2. QR Code Scanner'}</span>
             </button>
           </div>
         </div>
@@ -509,11 +509,11 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                       <CheckCircle2 className="w-6 h-6" />
                     </div>
                     <p className="text-xs font-black text-emerald-400">
-                      {isBn ? 'স্ক্যান সম্পন্ন • ক্যামেরা বন্ধ রয়েছে' : 'Scan Complete • Camera Turned OFF'}
+                      {isBn ? 'স্ক্যান কমপ্লিট • ক্যামেরা বন্ধ রয়েছে' : 'Scan Complete • Camera Turned OFF'}
                     </p>
                     <p className="text-[11px] text-slate-400 max-w-xs">
                       {isBn
-                        ? 'পণ্যটি কার্টে যোগ করা হয়েছে। পরবর্তী পণ্য স্ক্যান করতে "আরেকটি স্ক্যান করুন" চাপুন।'
+                        ? 'প্রোডাক্টটি কার্টে যোগ করা হয়েছে। পরবর্তী প্রোডাক্ট স্ক্যান করতে "আরেকটি স্ক্যান করুন" চাপুন।'
                         : 'Product added to POS checkout. Click "Scan Again" to scan next item.'}
                     </p>
                   </>
@@ -523,11 +523,11 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                       <AlertCircle className="w-6 h-6" />
                     </div>
                     <p className="text-xs font-black text-rose-400">
-                      {isBn ? 'স্ক্যান ত্রুটি • ক্যামেরা বন্ধ' : 'Scan Error • Camera Stopped'}
+                      {isBn ? 'স্ক্যান এরর • ক্যামেরা বন্ধ' : 'Scan Error • Camera Stopped'}
                     </p>
                     <p className="text-[11px] text-slate-400 max-w-xs">
                       {isBn
-                        ? 'সঠিক বারকোড বা কিউআর কোড স্ক্যান করতে "পুনরায় স্ক্যান করুন" চাপুন।'
+                        ? 'সঠিক বারকোড বা QR কোড স্ক্যান করতে "পুনরায় স্ক্যান করুন" চাপুন।'
                         : 'Click "Scan Again" to restart scanner with a valid code.'}
                     </p>
                   </>
@@ -563,7 +563,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                   <div>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-emerald-600 text-white uppercase tracking-wider mb-1">
                       <Check className="w-3 h-3" />
-                      {isBn ? 'কার্টে ১টি পণ্য যোগ হয়েছে' : 'Added to POS Cart (1x)'}
+                      {isBn ? 'কার্টে ১টি প্রোডাক্ট যোগ হয়েছে' : 'Added to POS Cart (1x)'}
                     </span>
                     <h3 className="font-extrabold text-sm text-slate-900 dark:text-white line-clamp-1">
                       {detectedProduct.name}
@@ -579,7 +579,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
                 <div className="text-right">
                   <span className="text-[11px] text-slate-400 uppercase font-bold block">
-                    {isBn ? 'মূল্য' : 'Price'}
+                    {isBn ? 'দাম' : 'Price'}
                   </span>
                   <span className="text-base font-black text-emerald-600 dark:text-emerald-400">
                     {symbol}
@@ -618,7 +618,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                 <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
                 <div className="space-y-1">
                   <h4 className="text-xs font-black text-rose-900 dark:text-rose-200 uppercase tracking-wider">
-                    {isBn ? 'পণ্য শনাক্তকরণ ব্যর্থ' : 'Product Scan Error'}
+                    {isBn ? 'প্রোডাক্ট শনাক্তকরণ ব্যর্থ' : 'Product Scan Error'}
                   </h4>
                   <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">
                     {scannerError}

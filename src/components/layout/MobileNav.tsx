@@ -236,7 +236,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
     ...(perm.sales
       ? [
           {
-            title: language === 'bn' ? 'অনলাইন সেবা' : 'Online Business',
+            title: language === 'bn' ? 'অনলাইন বিজনেস' : 'Online Business',
             items: settings.onlineBusiness?.enabled ? [
               {
                 id: 'online-dashboard',
@@ -283,7 +283,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
             ] : [
               {
                 id: 'online-business',
-                name: language === 'bn' ? 'অনলাইন সেবা চালু করুন' : 'Enable Online Business',
+                name: language === 'bn' ? 'অনলাইন বিজনেস চালু করুন' : 'Enable Online Business',
                 icon: ShoppingBag,
                 color: 'bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400',
               },
@@ -458,7 +458,7 @@ export const MobileNav: React.FC<{ onOpenSidebar: () => void }> = ({ onOpenSideb
               {
                 id: 'personal-ledger',
                 name: t('navPersonalLedger') || 'Personal Ledger',
-                desc: language === 'bn' ? 'ব্যক্তিগত খাতা (স্বাধীন ঋণ ও দেনা-পাওনা)' : 'Personal ledger (separate loans and dues)',
+                desc: language === 'bn' ? 'পার্সোনাল লেজার (স্বাধীন ঋণ ও দেনা-পাওনা)' : 'Personal ledger (separate loans and dues)',
                 icon: BookOpen,
                 color: 'bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400',
               },

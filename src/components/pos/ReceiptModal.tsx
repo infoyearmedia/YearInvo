@@ -43,7 +43,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
   const storeName = isDemoMode ? (rawBrand || (isBn ? 'ডেমো দোকান' : 'Demo Store')) : (getCustomerStoreName(rawBrand) || (rawBrand && !/demo/i.test(rawBrand) ? rawBrand : '') || (isBn ? 'আমার দোকান' : 'My Store'));
   const storePhone = settings.phone || user?.mobile || '';
   const cashierName = sale.cashierName || user?.ownerName || (isBn ? 'ক্যাশিয়ার' : 'Cashier');
-  const customerDisplay = !sale.customerName || ['Walk-in Customer', 'সাধারণ গ্রাহক', 'Valued Customer'].includes(sale.customerName) ? (isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer') : sale.customerName;
+  const customerDisplay = !sale.customerName || ['Walk-in Customer', 'সাধারণ কাস্টমার', 'Valued Customer'].includes(sale.customerName) ? (isBn ? 'সাধারণ কাস্টমার' : 'Walk-in Customer') : sale.customerName;
   const paymentDisplay = isBn ? ({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod : sale.paymentMethod;
 
   return (
@@ -58,7 +58,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               </div>
               <div>
                 <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">
-                  {isBn ? 'অর্ডার সম্পন্ন হয়েছে' : 'Order Completed'}
+                  {isBn ? 'অর্ডার কমপ্লিট হয়েছে' : 'Order Completed'}
                 </h3>
                 <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
                   {isBn ? 'ইনভয়েস' : 'Invoice'} #{sale.invoiceNo}
@@ -115,7 +115,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               {/* Customer & Cashier Info Bar */}
               <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">{isBn ? 'গ্রাহক' : 'Customer'}</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">{isBn ? 'কাস্টমার' : 'Customer'}</span>
                   <span className="font-bold text-slate-800 dark:text-slate-100">
                     {customerDisplay}
                   </span>
@@ -138,15 +138,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
             {/* Product List Table */}
             <div className="space-y-2">
               <h4 className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">
-                {isBn ? 'পণ্যের বিবরণ' : 'Product Details'}
+                {isBn ? 'প্রোডাক্টের ডিটেইলস' : 'Product Details'}
               </h4>
               <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-bold uppercase text-[11px]">
                     <tr>
-                      <th className="p-3">{isBn ? 'পণ্য' : 'Product'}</th>
-                      <th className="p-3 text-center">{isBn ? 'পরিমাণ' : 'Qty'}</th>
-                      <th className="p-3 text-right">{isBn ? 'একক দাম' : 'Unit Price'}</th>
+                      <th className="p-3">{isBn ? 'প্রোডাক্ট' : 'Product'}</th>
+                      <th className="p-3 text-center">{isBn ? 'অ্যামাউন্ট' : 'Qty'}</th>
+                      <th className="p-3 text-right">{isBn ? 'ইউনিট দাম' : 'Unit Price'}</th>
                       <th className="p-3 text-right">{isBn ? 'মোট' : 'Total'}</th>
                     </tr>
                   </thead>
@@ -199,7 +199,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
 
               <div className="pt-2 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-2 text-xs pt-2">
                 <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-extrabold flex justify-between items-center">
-                  <span>{isBn ? 'পরিশোধিত পরিমাণ' : 'Paid Amount'}</span>
+                  <span>{isBn ? 'পরিশোধিত অ্যামাউন্ট' : 'Paid Amount'}</span>
                   <span>{formatCurrency((sale.paidAmount || 0))}</span>
                 </div>
 
@@ -208,7 +208,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                     ? 'bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400'
                     : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                 }`}>
-                  <span>{isBn ? 'বাকির পরিমাণ' : 'Due Amount'}</span>
+                  <span>{isBn ? 'বাকির অ্যামাউন্ট' : 'Due Amount'}</span>
                   <span>{formatCurrency((sale.dueAmount || 0))}</span>
                 </div>
               </div>

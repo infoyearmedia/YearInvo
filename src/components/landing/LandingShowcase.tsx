@@ -31,9 +31,9 @@ export const LandingShowcase: React.FC = () => {
       tile: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400',
       title: isBn ? 'খুচরা দোকান' : 'Retail Shops',
       desc: isBn
-        ? 'ছোট দোকানের জন্য দ্রুত বিলিং, বারকোড প্রিন্ট ও বকেয়া খাতা — সবকিছু এক স্ক্রিনে।'
+        ? 'ছোট দোকানের জন্য দ্রুত বিলিং, বারকোড প্রিন্ট ও বাকি খাতা — সবকিছু এক স্ক্রিনে।'
         : 'Fast billing, barcode printing, and due khata for small shops — everything on one screen.',
-      tags: isBn ? ['POS বিলিং', 'বারকোড', 'বকেয়া খাতা'] : ['POS Billing', 'Barcode', 'Due Khata'],
+      tags: isBn ? ['POS বিলিং', 'বারকোড', 'বাকি খাতা'] : ['POS Billing', 'Barcode', 'Due Khata'],
     },
     {
       icon: Building2,
@@ -49,7 +49,7 @@ export const LandingShowcase: React.FC = () => {
       tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
       title: isBn ? 'পাইকারি ও সাপ্লায়ার' : 'Wholesale & Suppliers',
       desc: isBn
-        ? 'কেনার ইনভয়েস, সাপ্লায়ার বকেয়া ও স্টক ভ্যালুয়েশন — পাইকারি হিসাব নির্ভুল রাখুন।'
+        ? 'কেনার ইনভয়েস, সাপ্লায়ার বাকি ও স্টক ভ্যালুয়েশন — পাইকারি হিসাব নির্ভুল রাখুন।'
         : 'Purchase invoices, supplier balances, and stock valuation — keep wholesale accounts exact.',
       tags: isBn ? ['পারচেজ', 'সাপ্লায়ার লেজার', 'স্টক ভ্যালু'] : ['Purchases', 'Supplier Ledger', 'Stock Value'],
     },
@@ -63,7 +63,7 @@ export const LandingShowcase: React.FC = () => {
         ? 'বারকোড স্ক্যান করুন, ডিসকাউন্ট দিন, ক্যাশ বা বিকাশে পেমেন্ট নিন — রসিদ প্রিন্ট হবে সাথে সাথেই।'
         : 'Scan a barcode, add a discount, take cash or bKash — the receipt prints before the customer blinks.',
       checks: isBn
-        ? ['৩ ক্লিকে সম্পূর্ণ বিল', 'ক্যাশ, কার্ড ও মোবাইল ব্যাংকিং', 'থার্মাল ও A4 রসিদ প্রিন্ট', 'অটো বকেয়া খাতা এন্ট্রি']
+        ? ['৩ ক্লিকে সম্পূর্ণ বিল', 'ক্যাশ, কার্ড ও মোবাইল ব্যাংকিং', 'থার্মাল ও A4 রসিদ প্রিন্ট', 'অটো বাকি খাতা এন্ট্রি']
         : ['Complete a bill in 3 clicks', 'Cash, card & mobile banking', 'Thermal & A4 receipt printing', 'Automatic due khata entry'],
       icon: ShoppingCart,
       mock: 'pos' as const,
@@ -75,19 +75,19 @@ export const LandingShowcase: React.FC = () => {
         ? 'প্রতিটি বিক্রিতে স্টক অটো কমে যায়। কমে গেলে অ্যালার্ট আসে, আর রিস্টক করলেই হিসাব আপডেট।'
         : 'Every sale reduces stock automatically. Low-stock alerts arrive before you run out, and restocking updates the count.',
       checks: isBn
-        ? ['অটো লো-স্টক অ্যালার্ট', 'মেয়াদোত্তীর্ণ প্রোডাক্ট সতর্কতা', 'স্টক ভ্যালুয়েশন রিপোর্ট', 'পারচেজ থেকে অটো রিস্টক']
+        ? ['অটো লো-স্টক অ্যালার্ট', 'এক্সপায়ার্ড প্রোডাক্ট অ্যালার্ট', 'স্টক ভ্যালুয়েশন রিপোর্ট', 'পারচেজ থেকে অটো রিস্টক']
         : ['Automatic low-stock alerts', 'Expired product warnings', 'Stock valuation reports', 'Auto restock from purchases'],
       icon: Boxes,
       mock: 'stock' as const,
     },
     {
-      eyebrow: isBn ? 'বকেয়া খাতা' : 'Due Khata',
+      eyebrow: isBn ? 'বাকি খাতা' : 'Due Khata',
       title: isBn ? 'বাকির প্রতিটি টাকার হিসাব' : 'Every taka of due, tracked',
       desc: isBn
-        ? 'কে কত বাকি, কবে দেবে, কত পরিশোধ করেছে — গ্রাহকের পুরো লেজার এক ক্লিকে দেখুন।'
+        ? 'কে কত বাকি, কবে দেবে, কত পরিশোধ করেছে — কাস্টমারের পুরো লেজার এক ক্লিকে দেখুন।'
         : 'Who owes what, when it is due, and what was paid — the full customer ledger in one click.',
       checks: isBn
-        ? ['গ্রাহকভিত্তিক বকেয়া লেজার', 'আংশিক পেমেন্ট ট্র্যাকিং', 'ডিজিটাল রসিদ পাঠানো', 'সাপ্লায়ার বকেয়াও একই জায়গায়']
+        ? ['কাস্টমারভিত্তিক বাকি লেজার', 'আংশিক পেমেন্ট ট্র্যাকিং', 'ডিজিটাল রসিদ পাঠানো', 'সাপ্লায়ার বাকিও একই জায়গায়']
         : ['Per-customer due ledger', 'Partial payment tracking', 'Send digital receipts', 'Supplier dues in the same place'],
       icon: Users,
       mock: 'due' as const,
@@ -116,7 +116,7 @@ export const LandingShowcase: React.FC = () => {
       icon: TrendingUp,
       title: isBn ? 'বিক্রি করুন ও লাভ দেখুন' : 'Sell and watch profit grow',
       desc: isBn
-        ? 'প্রতিটি বিক্রি, বকেয়া ও লাভের হিসাব ড্যাশবোর্ডে লাইভ দেখুন।'
+        ? 'প্রতিটি বিক্রি, বাকি ও লাভের হিসাব ড্যাশবোর্ডে লাইভ দেখুন।'
         : 'Every sale, due, and profit figure shows live on your dashboard.',
     },
   ];
@@ -139,11 +139,11 @@ export const LandingShowcase: React.FC = () => {
               {isBn ? 'সমাধান' : 'Solutions'}
             </span>
             <h2 className="text-3xl sm:text-[40px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
-              {isBn ? 'আপনার ব্যবসার ধরন অনুযায়ী সাজানো' : 'Built for the way you sell'}
+              {isBn ? 'আপনার ব্যবসার টাইপ অনুযায়ী সাজানো' : 'Built for the way you sell'}
             </h2>
             <p className="text-base text-slate-500 dark:text-slate-400">
               {isBn
-                ? 'এক দোকান হোক বা চেইন শপ — YearInvo আপনার কাজের ধরনে মানিয়ে যায়।'
+                ? 'এক দোকান হোক বা চেইন শপ — YearInvo আপনার কাজের টাইপে মানিয়ে যায়।'
                 : 'One shop or a whole chain — YearInvo fits how your business actually works.'}
             </p>
           </motion.div>

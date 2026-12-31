@@ -25,7 +25,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
   const helpTopics = [
     {
       title: isBn ? 'শুরু করার গাইড' : 'Getting Started Guide',
-      desc: isBn ? 'নতুন দোকান সেটআপ ও ইনভেন্টরি যুক্ত করার নির্দেশিকা।' : 'How to set up your store and add initial product inventory.',
+      desc: isBn ? 'নতুন দোকান সেটআপ ও ইনভেন্টরি যুক্ত করার গাইড।' : 'How to set up your store and add initial product inventory.',
       icon: BookOpen,
     },
     {
@@ -79,7 +79,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'একাধিক ডিভাইস থেকে কি ব্যবহার করা যাবে?' : 'Can I use YearInvo on multiple devices?',
       a: isBn
-        ? 'হ্যাঁ, ক্লাউড সিঙ্কের মাধ্যমে মোবাইল ও পিসি থেকে একই অ্যাকাউন্টে একই স্টোর পরিচালনা করা যায়।'
+        ? 'হ্যাঁ, ক্লাউড সিঙ্কের মাধ্যমে মোবাইল ও পিসি থেকে একই অ্যাকাউন্টে একই স্টোর ম্যানেজমেন্ট করা যায়।'
         : 'Yes, cloud sync lets you run the same store from mobile and PC with the same account; each device loads the latest saved data.',
     },
     {
@@ -109,7 +109,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
     {
       q: isBn ? 'থার্মাল রসিদ কীভাবে প্রিন্ট করব?' : 'How do I print a thermal receipt?',
       a: isBn
-        ? 'POS থেকে বিল সম্পন্ন করে থার্মাল প্রিন্ট বোতামে চাপ দিন। আপনার থার্মাল প্রিন্টারটি ফোন বা পিসির সাথে কানেক্ট থাকতে হবে।'
+        ? 'POS থেকে বিল কমপ্লিট করে থার্মাল প্রিন্ট বোতামে চাপ দিন। আপনার থার্মাল প্রিন্টারটি ফোন বা পিসির সাথে কানেক্ট থাকতে হবে।'
         : 'Finish the bill in POS and tap Thermal Print. Your thermal printer just needs to be connected to your phone or PC.',
     },
     {
@@ -310,7 +310,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
             </a>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {isBn
-                ? 'আপনার দোকানের নাম ও সমস্যার বিবরণ ইমেইলে উল্লেখ করুন।'
+                ? 'আপনার দোকানের নাম ও সমস্যার ডিটেইলস ইমেইলে উল্লেখ করুন।'
                 : 'Please include your store name and a short description of your question in the email.'}
             </p>
           </motion.div>

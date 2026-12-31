@@ -145,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     }
   }, [isTeamActive]);
 
-  // Online Business (অনলাইন সেবা) is ALWAYS visible to sales users so
+  // Online Business (অনলাইন বিজনেস) is ALWAYS visible to sales users so
   // everyone can discover it; when the mode is OFF, clicking opens the
   // explainer/enable page instead of the module children.
   const isOnlineVisible = perm.sales;
@@ -238,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     ...(dashboardPreferences?.expenses !== false && perm.expenses ? [{ id: 'expenses', label: t('navExpenses') || 'Expenses', icon: Receipt }] : []),
     ...(dashboardPreferences?.personalLedger !== false ? [{ 
       id: 'personal-ledger', 
-      label: t('navPersonalLedger') || (language === 'bn' ? 'ব্যক্তিগত খাতা' : 'Personal Ledger'), 
+      label: t('navPersonalLedger') || (language === 'bn' ? 'পার্সোনাল লেজার' : 'Personal Ledger'), 
       icon: BookOpen,
       locked: isPersonalLedgerLocked,
       badge: isPersonalLedgerLocked ? (language === 'bn' ? 'প্রিমিয়াম' : 'PREMIUM') : undefined
@@ -341,7 +341,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             );
           })}
 
-          {/* Online Business / অনলাইন সেবা — always visible */}
+          {/* Online Business / অনলাইন বিজনেস — always visible */}
           {isOnlineVisible && (
             <div className="pt-0.5 pb-0.5">
               <button
@@ -362,7 +362,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <ShoppingBag className={`w-4 h-4 shrink-0 transition-colors ${isOnlineActive ? 'text-white dark:text-indigo-400' : 'text-indigo-300 group-hover:text-white'}`} />
-                  <span className="truncate">{language === 'bn' ? 'অনলাইন সেবা' : 'Online Business'}</span>
+                  <span className="truncate">{language === 'bn' ? 'অনলাইন বিজনেস' : 'Online Business'}</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 pl-1">
                   <span className="text-[9px] px-1.5 py-0.5 rounded-md font-bold bg-indigo-500 text-white uppercase tracking-wider">

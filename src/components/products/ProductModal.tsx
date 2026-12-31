@@ -238,7 +238,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
     }
 
     if (!isSkuUnique(products, finalSku, productToEdit?.id)) {
-      setFormError(isBn ? `SKU "${finalSku}" ইতিমধ্যে অন্য একটি পণ্যে ব্যবহার করা হয়েছে। অনুগ্রহ করে আলাদা SKU ব্যবহার করুন।` : `The SKU "${finalSku}" is already assigned to another product. Please use a unique SKU.`);
+      setFormError(isBn ? `SKU "${finalSku}" ইতিমধ্যে অন্য একটি প্রোডাক্টে ব্যবহার করা হয়েছে। অনুগ্রহ করে আলাদা SKU ব্যবহার করুন।` : `The SKU "${finalSku}" is already assigned to another product. Please use a unique SKU.`);
       return;
     }
 
@@ -253,7 +253,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
     if (barcodeConflict) {
       setFormError(
         isBn
-          ? `বারকোড "${finalBarcode}" ইতিমধ্যে "${barcodeConflict.name}" পণ্যে ব্যবহার করা হয়েছে। অনুগ্রহ করে আলাদা বারকোড ব্যবহার করুন।`
+          ? `বারকোড "${finalBarcode}" ইতিমধ্যে "${barcodeConflict.name}" প্রোডাক্টে ব্যবহার করা হয়েছে। অনুগ্রহ করে আলাদা বারকোড ব্যবহার করুন।`
           : `The barcode "${finalBarcode}" is already assigned to "${barcodeConflict.name}". Please use a unique barcode.`
       );
       return;
@@ -299,7 +299,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
       onClose();
     } catch (err: any) {
       console.error('Failed to save product:', err);
-      alert(isBn ? `পণ্য সংরক্ষণ করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে।'}` : `Failed to save product: ${err?.message || 'Database error occurred.'}`);
+      alert(isBn ? `প্রোডাক্ট সেভ করা যায়নি: ${err?.message || 'ডাটাবেজে এরর হয়েছে।'}` : `Failed to save product: ${err?.message || 'Database error occurred.'}`);
     }
   };
 
@@ -372,7 +372,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                 {imageUrl ? (
                   <img
                     src={imageUrl}
-                    alt={isBn ? 'পণ্যের পূর্বরূপ' : 'Product Preview'}
+                    alt={isBn ? 'প্রোডাক্টের পূর্বরূপ' : 'Product Preview'}
                     className="w-full h-full aspect-square object-cover"
                     onError={(e) => {
                       (e.target as HTMLElement).style.display = 'none';
@@ -668,7 +668,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-400 dark:text-slate-500 block font-normal">
-                    {showSkuBarcode ? (isBn ? 'নিজস্ব SKU কোড ও বারকোড নম্বর' : 'Custom SKU code and barcode number') : (isBn ? 'বন্ধ থাকলে পেছনে স্বয়ংক্রিয়ভাবে তৈরি হবে' : 'Auto-generated in background if disabled')}
+                    {showSkuBarcode ? (isBn ? 'নিজস্ব SKU কোড ও বারকোড নম্বর' : 'Custom SKU code and barcode number') : (isBn ? 'বন্ধ থাকলে পেছনে অটোমেটিকভাবে তৈরি হবে' : 'Auto-generated in background if disabled')}
                   </span>
                 </div>
               </div>
@@ -702,7 +702,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                       type="button"
                       onClick={() => setSku(generateUniqueSku(products))}
                       className="text-[11px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
-                      title={isBn ? 'স্বয়ংক্রিয়ভাবে SKU তৈরি করুন' : 'Auto-generate SKU'} aria-label={isBn ? 'স্বয়ংক্রিয়ভাবে SKU তৈরি করুন' : 'Auto-generate SKU'}
+                      title={isBn ? 'অটোমেটিকভাবে SKU তৈরি করুন' : 'Auto-generate SKU'} aria-label={isBn ? 'অটোমেটিকভাবে SKU তৈরি করুন' : 'Auto-generate SKU'}
                     >
                       <RefreshCw className="w-3 h-3" /> {t('autoSku')}
                     </button>
@@ -726,7 +726,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                       type="button"
                       onClick={() => setBarcode(generateUniqueBarcode(products))}
                       className="text-[11px] font-bold text-[#ff5c01] hover:underline flex items-center gap-1 cursor-pointer"
-                      title={isBn ? 'স্বয়ংক্রিয়ভাবে বারকোড তৈরি করুন' : 'Auto-generate Barcode'} aria-label={isBn ? 'স্বয়ংক্রিয়ভাবে বারকোড তৈরি করুন' : 'Auto-generate Barcode'}
+                      title={isBn ? 'অটোমেটিকভাবে বারকোড তৈরি করুন' : 'Auto-generate Barcode'} aria-label={isBn ? 'অটোমেটিকভাবে বারকোড তৈরি করুন' : 'Auto-generate Barcode'}
                     >
                       <RefreshCw className="w-3 h-3" /> {t('autoBarcode')}
                     </button>
@@ -742,7 +742,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   />
                   {barcodeConflictLive && (
                     <p id="barcode-duplicate-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                      {isBn ? <>ইতিমধ্যে &quot;{barcodeConflictLive.name}&quot; পণ্যে ব্যবহার করা হয়েছে — প্রতিটি বারকোড আলাদা হতে হবে।</> : <>Already used by &quot;{barcodeConflictLive.name}&quot; — barcodes must be unique.</>}
+                      {isBn ? <>ইতিমধ্যে &quot;{barcodeConflictLive.name}&quot; প্রোডাক্টে ব্যবহার করা হয়েছে — প্রতিটি বারকোড আলাদা হতে হবে।</> : <>Already used by &quot;{barcodeConflictLive.name}&quot; — barcodes must be unique.</>}
                     </p>
                   )}
                 </div>
@@ -834,7 +834,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                     {isBn ? 'আমার আপলোড করা ছবির ড্রাইভ' : 'My Uploaded Image Drive'}
                   </h3>
                   <p className="text-[11px] text-slate-400">
-                    {isBn ? 'আপনার নিজের আপলোড করা পণ্যের ছবি' : 'Your personal uploaded product images'}
+                    {isBn ? 'আপনার নিজের আপলোড করা প্রোডাক্টের ছবি' : 'Your personal uploaded product images'}
                   </p>
                 </div>
               </div>
@@ -880,7 +880,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                           deleteFromUserDrive(img);
                         }}
                         className="absolute top-1 right-1 bg-rose-600/90 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-700 cursor-pointer"
-                        title={isBn ? 'ড্রাইভ থেকে মুছুন' : 'Delete from drive'} aria-label={isBn ? 'ড্রাইভ থেকে মুছুন' : 'Delete from drive'}
+                        title={isBn ? 'ড্রাইভ থেকে ডিলিট করুন' : 'Delete from drive'} aria-label={isBn ? 'ড্রাইভ থেকে ডিলিট করুন' : 'Delete from drive'}
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -895,7 +895,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, pro
                   {isBn ? 'আপনার ড্রাইভে এখনো কোনো আপলোড করা ছবি নেই' : 'No uploaded images in your drive yet'}
                 </p>
                 <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
-                  {isBn ? 'ডিভাইস থেকে পণ্যের ছবি আপলোড করলে দ্রুত আবার ব্যবহারের জন্য এখানে সংরক্ষণ করা হবে।' : 'When you upload product photos from your device, they will be saved here for quick reuse.'}
+                  {isBn ? 'ডিভাইস থেকে প্রোডাক্টের ছবি আপলোড করলে দ্রুত আবার ব্যবহারের জন্য এখানে সেভ করা হবে।' : 'When you upload product photos from your device, they will be saved here for quick reuse.'}
                 </p>
               </div>
             )}

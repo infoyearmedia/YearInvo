@@ -83,7 +83,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={(e) => { e.preventDefault(); onNavigateSection('features'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'ফিচারসমূহ' : 'Features'}
+                  {isBn ? 'ফিচার' : 'Features'}
                 </a>
               </li>
               <li>
@@ -180,7 +180,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
         {/* Bottom Copyright Notice */}
         <div className="pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500 dark:text-slate-400">
           <p>
-            © {new Date().getFullYear()} {siteBrandName} {siteSubBrandName}. {isBn ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
+            © {new Date().getFullYear()} {siteBrandName} {siteSubBrandName}. {isBn ? 'অল রাইটস রিজার্ভড।' : 'All rights reserved.'}
           </p>
 
           <p className="flex items-center gap-1">
@@ -211,10 +211,10 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
               <div className="space-y-3 text-xs leading-relaxed font-normal">
                 {isBn ? (
                   <>
-                    <p>Year Media-এর YearInvo-তে আমরা আপনার গোপনীয়তাকে সম্মান করি এবং আপনার ব্যবসার তথ্য, প্রোডাক্টের স্টক ও বিক্রির হিসাব সুরক্ষিত রাখতে প্রতিশ্রুতিবদ্ধ।</p>
-                    <p><strong>১. তথ্য সংগ্রহ:</strong> শুধু সফটওয়্যারের সেবা দেওয়ার জন্য আমরা ব্যবসার প্রোফাইলের তথ্য, ব্যবহারকারীর অ্যাকাউন্টের তথ্য, প্রোডাক্টের তালিকা ও বিক্রির লেনদেনের রেকর্ড সংগ্রহ করি।</p>
+                    <p>Year Media-এর YearInvo-তে আমরা আপনার প্রাইভেসিকে সম্মান করি এবং আপনার ব্যবসার তথ্য, প্রোডাক্টের স্টক ও বিক্রির হিসাব সুরক্ষিত রাখতে প্রতিশ্রুতিবদ্ধ।</p>
+                    <p><strong>১. তথ্য সংগ্রহ:</strong> শুধু সফটওয়্যারের সেবা দেওয়ার জন্য আমরা ব্যবসার প্রোফাইলের তথ্য, ইউজারর অ্যাকাউন্টের তথ্য, প্রোডাক্টের লিস্ট ও বিক্রির লেনদেনের রেকর্ড সংগ্রহ করি।</p>
                     <p><strong>২. নিরাপত্তা:</strong> আপনার তথ্য সুপাবেস ক্লাউড ডাটাবেসের নিয়ম ও সুরক্ষিত সংযোগের মাধ্যমে নিরাপদে সংরক্ষিত থাকে।</p>
-                    <p><strong>৩. তথ্যের মালিকানা:</strong> YearInvo-তে দেওয়া সব গ্রাহকের তথ্য, স্টকের তালিকা ও বিক্রির রেকর্ডের সম্পূর্ণ মালিকানা আপনারই থাকে।</p>
+                    <p><strong>৩. তথ্যের মালিকানা:</strong> YearInvo-তে দেওয়া সব কাস্টমারের তথ্য, স্টকের লিস্ট ও বিক্রির রেকর্ডের সম্পূর্ণ মালিকানা আপনারই থাকে।</p>
                   </>
                 ) : (
                   <>
@@ -231,7 +231,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   <>
                     <p>Year Media-এর YearInvo-তে স্বাগতম। আমাদের ক্লাউড POS ও ইনভেন্টরি প্ল্যাটফর্ম ব্যবহার করলে আপনি এই শর্তাবলীতে সম্মত হচ্ছেন:</p>
                     <p><strong>১. ন্যায্য ব্যবহার:</strong> ফ্রি প্ল্যানে ক্যাটালগের সীমাসহ ৩০ দিনের ট্রায়াল থাকে। Pro ও Premium সাবস্ক্রিপশনে বাড়তি ক্যাটালগ সুবিধা ও ইমেইল সাপোর্ট পাওয়া যায়।</p>
-                    <p><strong>২. সেবার প্রাপ্যতা:</strong> আপনার দৈনন্দিন ব্যবসার জন্য সেবাটি চালু রাখতে আমরা চেষ্টা করি, তবে সফটওয়্যার হালনাগাদ ও ক্লাউড রক্ষণাবেক্ষণের কারণে মাঝে মাঝে সেবা বন্ধ থাকতে পারে।</p>
+                    <p><strong>২. সেবার অ্যাভেইলেবিলিটি:</strong> আপনার দৈনন্দিন ব্যবসার জন্য সেবাটি চালু রাখতে আমরা চেষ্টা করি, তবে সফটওয়্যার আপডেট ও ক্লাউড মেইনটেন্যান্সের কারণে মাঝে মাঝে সেবা বন্ধ থাকতে পারে।</p>
                     <p><strong>৩. নিয়ম মেনে চলা:</strong> ইনভয়েসের নিয়ম মেনে চলা ও প্রোডাক্টের সঠিক দাম দেওয়ার দায়িত্ব ব্যবসায়ীর নিজের।</p>
                   </>
                 ) : (

@@ -22,7 +22,7 @@ import {
 export const HelpSupportView: React.FC = () => {
   const { language, settings } = useApp();
   const isBn = language === 'bn';
-  const catLabel = (c: string) => !isBn ? c : ({ All: 'সব', 'POS & Sales': 'পিওএস ও বিক্রয়', Inventory: 'মজুত', 'Printer & Barcode': 'প্রিন্টার ও বারকোড', 'Subscription & Account': 'সাবস্ক্রিপশন ও অ্যাকাউন্ট', General: 'সাধারণ' } as Record<string,string>)[c] || c;
+  const catLabel = (c: string) => !isBn ? c : ({ All: 'সব', 'POS & Sales': 'POS ও বিক্রি', Inventory: 'স্টক', 'Printer & Barcode': 'প্রিন্টার ও বারকোড', 'Subscription & Account': 'সাবস্ক্রিপশন ও অ্যাকাউন্ট', General: 'সাধারণ' } as Record<string,string>)[c] || c;
   const [activeTab, setActiveTab] = useState<'support' | 'faq' | 'guide' | 'feedback'>('support');
   const [faqCategory, setFaqCategory] = useState<string>('All');
   const [faqSearchQuery, setFaqSearchQuery] = useState<string>('');
@@ -38,33 +38,33 @@ export const HelpSupportView: React.FC = () => {
   const faqs = [
     {
       category: 'POS & Sales',
-      question: isBn ? 'ইউএসবি বা ব্লুটুথ বারকোড স্ক্যানার দিয়ে পণ্য কীভাবে স্ক্যান করব?' : 'How do I scan products using a USB or Bluetooth Barcode Scanner?',
-      answer: isBn ? 'আপনার ইউএসবি বারকোড স্ক্যানারটি কম্পিউটারে লাগান অথবা ব্লুটুথ দিয়ে যুক্ত করুন। পিওএস বা দ্রুত বিক্রয়ের পাতায় থাকলে কোনো লেখার বাক্সে ক্লিক না করলেও YearInvo নিজে থেকেই যন্ত্রের বারকোড স্ক্যান ধরতে পারে।' : 'Simply plug in your USB barcode scanner into your computer or connect via Bluetooth. YearInvo automatically listens for hardware barcode scans when you are on the POS or Quick Sale page without needing to click any text box.',
+      question: isBn ? 'ইউএসবি বা ব্লুটুথ বারকোড স্ক্যানার দিয়ে প্রোডাক্ট কীভাবে স্ক্যান করব?' : 'How do I scan products using a USB or Bluetooth Barcode Scanner?',
+      answer: isBn ? 'আপনার ইউএসবি বারকোড স্ক্যানারটি কম্পিউটারে লাগান অথবা ব্লুটুথ দিয়ে যুক্ত করুন। POS বা কুইক সেলের পাতায় থাকলে কোনো লেখার বাক্সে ক্লিক না করলেও YearInvo নিজে থেকেই যন্ত্রের বারকোড স্ক্যান ধরতে পারে।' : 'Simply plug in your USB barcode scanner into your computer or connect via Bluetooth. YearInvo automatically listens for hardware barcode scans when you are on the POS or Quick Sale page without needing to click any text box.',
     },
     {
       category: 'POS & Sales',
-      question: isBn ? 'পুরো টাকা না নিয়ে গ্রাহকের কাছে বাকিতে বিক্রি করা যাবে কি?' : 'Can I issue due/credit sales to customers without receiving full cash?',
-      answer: isBn ? 'হ্যাঁ! পেমেন্টের মাধ্যম হিসেবে "বাকি" বেছে নিন অথবা "পরিশোধিত টাকা" ঘরে কম পরিমাণ লিখুন। বাকি টাকার হিসাব ব্যবস্থাটি নিজে করবে এবং বাকির খাতা রাখার জন্য গ্রাহক বেছে নিতে বা নতুন গ্রাহকের রেকর্ড তৈরি করতে বলবে।' : 'Yes! Select "Due/Credit" as payment method or enter a lower amount in "Paid Amount". The system will calculate the remaining balance and prompt you to pick or create a customer record to track their due ledger.',
+      question: isBn ? 'পুরো টাকা না নিয়ে কাস্টমারের কাছে বাকিতে বিক্রি করা যাবে কি?' : 'Can I issue due/credit sales to customers without receiving full cash?',
+      answer: isBn ? 'হ্যাঁ! পেমেন্টের মাধ্যম হিসেবে "বাকি" বেছে নিন অথবা "পরিশোধিত টাকা" ঘরে কম অ্যামাউন্ট লিখুন। বাকি টাকার হিসাব ব্যবস্থাটি নিজে করবে এবং বাকির খাতা রাখার জন্য কাস্টমার বেছে নিতে বা নতুন কাস্টমারের রেকর্ড তৈরি করতে বলবে।' : 'Yes! Select "Due/Credit" as payment method or enter a lower amount in "Paid Amount". The system will calculate the remaining balance and prompt you to pick or create a customer record to track their due ledger.',
     },
     {
       category: 'Inventory',
-      question: isBn ? 'কোনো পণ্যের মেয়াদ শেষ হলে কী হয়?' : 'What happens when a product reaches its expiry date?',
-      answer: isBn ? 'যেসব পণ্যের মেয়াদ শেষ হয়েছে বা পেরিয়ে গেছে, মজুতে সেগুলোতে নিজে থেকেই "মেয়াদ শেষ" চিহ্ন দেখাবে। গ্রাহকের নিরাপত্তার জন্য পিওএস কাউন্টার মেয়াদোত্তীর্ণ পণ্য বিক্রি আটকে দেবে।' : 'Products that reach or pass their expiration date will be automatically flagged with an "EXPIRED" badge in inventory. The POS counter will block sales of expired items to protect customer safety.',
+      question: isBn ? 'কোনো প্রোডাক্টের মেয়াদ শেষ হলে কী হয়?' : 'What happens when a product reaches its expiry date?',
+      answer: isBn ? 'যেসব প্রোডাক্টের মেয়াদ শেষ হয়েছে বা পেরিয়ে গেছে, স্টকে সেগুলোতে নিজে থেকেই "মেয়াদ শেষ" চিহ্ন দেখাবে। কাস্টমারের নিরাপত্তার জন্য POS কাউন্টার এক্সপায়ার্ড প্রোডাক্ট বিক্রি আটকে দেবে।' : 'Products that reach or pass their expiration date will be automatically flagged with an "EXPIRED" badge in inventory. The POS counter will block sales of expired items to protect customer safety.',
     },
     {
       category: 'Printer & Barcode',
       question: isBn ? '৫৮ মিমি বা ৮০ মিমি থার্মাল রসিদ ও বারকোড স্টিকার কীভাবে ছাপাব?' : 'How do I print 58mm or 80mm thermal receipts and barcode stickers?',
-      answer: isBn ? '"রসিদ ছাপুন" বা "বারকোড লেবেল ছাপুন"-এ ক্লিক করুন। ব্রাউজারের ছাপানোর জানালায় আপনার যুক্ত পিওএস প্রিন্টারটি (Xprinter, POS-58, Zebra, TSC) বেছে নিন এবং পাতার চারপাশের ফাঁকা জায়গা "কোনোটিই নয়" করে দিন।' : 'Click "Print Receipt" or "Print Barcode Labels". Select your connected POS printer (Xprinter, POS-58, Zebra, TSC) in the browser print dialog and set layout margins to None.',
+      answer: isBn ? '"রসিদ ছাপুন" বা "বারকোড লেবেল ছাপুন"-এ ক্লিক করুন। ব্রাউজারের ছাপানোর জানালায় আপনার যুক্ত POS প্রিন্টারটি (Xprinter, POS-58, Zebra, TSC) বেছে নিন এবং পাতার চারপাশের ফাঁকা জায়গা "কোনোটিই নয়" করে দিন।' : 'Click "Print Receipt" or "Print Barcode Labels". Select your connected POS printer (Xprinter, POS-58, Zebra, TSC) in the browser print dialog and set layout margins to None.',
     },
     {
       category: 'Subscription & Account',
       question: isBn ? 'Free থেকে Pro বা Premium প্ল্যানে কীভাবে আপগ্রেড করব?' : 'How do I upgrade from Free to Pro or Premium Plan?',
-      answer: isBn ? 'পাশের মেনুতে সাবস্ক্রিপশন অংশে যান অথবা "প্ল্যান আপগ্রেড করুন"-এ ক্লিক করুন। পছন্দের প্ল্যান (Pro বা Premium) বেছে নিয়ে bKash, Nagad বা Rocket-এ (সবগুলোই 01915181309 নম্বরে) নিজে পেমেন্ট করুন এবং লেনদেনের আইডি জমা দিন। আমরা পেমেন্ট যাচাই করে অনুমোদনের পর প্ল্যান চালু করি — এটি নিজে থেকে চালু হয় না।' : 'Go to the Subscription menu in the sidebar or click "Upgrade Plan". Select your desired plan (Pro or Premium), pay manually via bKash, Nagad or Rocket (all on 01915181309), and submit your Transaction ID. We verify the payment and activate your plan after approval — activation is not automatic.',
+      answer: isBn ? 'পাশের মেনুতে সাবস্ক্রিপশন অংশে যান অথবা "প্ল্যান আপগ্রেড করুন"-এ ক্লিক করুন। পছন্দের প্ল্যান (Pro বা Premium) বেছে নিয়ে bKash, Nagad বা Rocket-এ (সবগুলোই 01915181309 নম্বরে) নিজে পেমেন্ট করুন এবং লেনদেনের আইডি জমা দিন। আমরা পেমেন্ট যাচাই করে অ্যাপ্রুভালের পর প্ল্যান চালু করি — এটি নিজে থেকে চালু হয় না।' : 'Go to the Subscription menu in the sidebar or click "Upgrade Plan". Select your desired plan (Pro or Premium), pay manually via bKash, Nagad or Rocket (all on 01915181309), and submit your Transaction ID. We verify the payment and activate your plan after approval — activation is not automatic.',
     },
     {
       category: 'General',
       question: isBn ? 'আমার দোকানের বিক্রির তথ্য অফলাইনে নিরাপদে সংরক্ষিত থাকে কি?' : 'Is my store sales data saved safely offline?',
-      answer: isBn ? 'হ্যাঁ! YearInvo আপনার পণ্য, গ্রাহকের খাতা ও লেনদেনের রেকর্ড Supabase-এর মাধ্যমে ক্লাউডে সিঙ্ক করে, আর আপনার ডিভাইসে স্থানীয় ক্যাশ থাকে বলে অফলাইনেও বিক্রি চলতে থাকে এবং অনলাইনে ফিরলেই সিঙ্ক হয়ে যায়।' : 'Yes! YearInvo syncs your product items, customer ledgers, and transaction records to the cloud via Supabase, with a local cache on your device so sales keep working offline and sync when you are back online.',
+      answer: isBn ? 'হ্যাঁ! YearInvo আপনার প্রোডাক্ট, কাস্টমারের খাতা ও লেনদেনের রেকর্ড Supabase-এর মাধ্যমে ক্লাউডে সিঙ্ক করে, আর আপনার ডিভাইসে স্থানীয় ক্যাশ থাকে বলে অফলাইনেও বিক্রি চলতে থাকে এবং অনলাইনে ফিরলেই সিঙ্ক হয়ে যায়।' : 'Yes! YearInvo syncs your product items, customer ledgers, and transaction records to the cloud via Supabase, with a local cache on your device so sales keep working offline and sync when you are back online.',
     },
   ];
 
@@ -91,7 +91,7 @@ export const HelpSupportView: React.FC = () => {
                 <Headphones className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-xs font-bold text-[#ff5c01] uppercase tracking-wider">{isBn ? 'সহায়তা ও সমর্থন কেন্দ্র' : 'Help & Support Hub'}</span>
+                <span className="text-xs font-bold text-[#ff5c01] uppercase tracking-wider">{isBn ? 'সাপোর্ট ও সমর্থন কেন্দ্র' : 'Help & Support Hub'}</span>
                 <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{isBn ? 'আজ আমরা আপনাকে কীভাবে সাহায্য করতে পারি?' : 'How can we help you today?'}</h1>
               </div>
             </div>
@@ -105,16 +105,16 @@ export const HelpSupportView: React.FC = () => {
           </div>
 
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            {isBn ? 'YearInvo সহায়তা কেন্দ্রে স্বাগতম। সাধারণ প্রশ্ন খুঁজুন, নির্দেশিকা পড়ুন, গ্রাহক সহায়তায় যোগাযোগ করুন অথবা নতুন সুবিধার অনুরোধ পাঠান।' : 'Welcome to the YearInvo Support Center. Search FAQs, read documentation, contact customer support, or send a feature request.'}
+            {isBn ? 'YearInvo সাপোর্ট কেন্দ্রে স্বাগতম। সাধারণ প্রশ্ন খুঁজুন, গাইড পড়ুন, কাস্টমার সাপোর্টয় যোগাযোগ করুন অথবা নতুন সুবিধার অনুরোধ পাঠান।' : 'Welcome to the YearInvo Support Center. Search FAQs, read documentation, contact customer support, or send a feature request.'}
           </p>
 
           {/* Navigation Sub-Tabs */}
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
             {[
-              { id: 'support', label: isBn ? 'সহায়তায় যোগাযোগ' : 'Contact Support', icon: Mail },
+              { id: 'support', label: isBn ? 'সাপোর্টয় যোগাযোগ' : 'Contact Support', icon: Mail },
               { id: 'faq', label: isBn ? 'সাধারণ প্রশ্ন ও উত্তর' : 'FAQs & Answers', icon: HelpCircle },
-              { id: 'guide', label: isBn ? 'ব্যবহারের নির্দেশিকা' : 'User Guide & Docs', icon: BookOpen },
-              { id: 'feedback', label: isBn ? 'ত্রুটি ও সুবিধার অনুরোধ' : 'Bug & Feature Request', icon: Bug },
+              { id: 'guide', label: isBn ? 'ব্যবহারের গাইড' : 'User Guide & Docs', icon: BookOpen },
+              { id: 'feedback', label: isBn ? 'এরর ও সুবিধার অনুরোধ' : 'Bug & Feature Request', icon: Bug },
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -149,12 +149,12 @@ export const HelpSupportView: React.FC = () => {
                     <Mail className="w-6 h-6" />
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold text-[11px] uppercase border border-indigo-500/20 flex items-center gap-1">
-                    <Clock className="w-3 h-3" /> {isBn ? 'ইমেইলে সহায়তা' : 'Email Support'}
+                    <Clock className="w-3 h-3" /> {isBn ? 'ইমেইলে সাপোর্ট' : 'Email Support'}
                   </span>
                 </div>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">{isBn ? 'ইমেইলে সহায়তা' : 'Email Support'}</h3>
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">{isBn ? 'ইমেইলে সাপোর্ট' : 'Email Support'}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {isBn ? 'আপনার প্রশ্ন বা ইনভয়েস সংযুক্তির অনুরোধ ইমেইলে পাঠান। আমরা ইমেইলেই উত্তর দিই — অনুগ্রহ করে দোকানের নাম ও সংক্ষিপ্ত বিবরণ দিন।' : 'Send your questions or invoice attachment requests by email. We reply by email — please include your store name and a short description.'}
+                  {isBn ? 'আপনার প্রশ্ন বা ইনভয়েস সংযুক্তির অনুরোধ ইমেইলে পাঠান। আমরা ইমেইলেই উত্তর দিই — অনুগ্রহ করে দোকানের নাম ও সংক্ষিপ্ত ডিটেইলস দিন।' : 'Send your questions or invoice attachment requests by email. We reply by email — please include your store name and a short description.'}
                 </p>
                 <p className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
                   yearinvo@gmail.com
@@ -183,7 +183,7 @@ export const HelpSupportView: React.FC = () => {
                 </div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">{isBn ? 'সাধারণ প্রশ্ন ও উত্তর' : 'FAQs & Answers'}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {isBn ? 'পিওএস, প্রিন্টার, বারকোড ও বাকির খাতা নিয়ে বেশিরভাগ প্রশ্নের উত্তর সাধারণ প্রশ্নের অংশেই দেওয়া আছে।' : 'Most POS, printer, barcode and due-ledger questions are already answered in the FAQ section.'}
+                  {isBn ? 'POS, প্রিন্টার, বারকোড ও বাকির খাতা নিয়ে বেশিরভাগ প্রশ্নের উত্তর সাধারণ প্রশ্নের অংশেই দেওয়া আছে।' : 'Most POS, printer, barcode and due-ledger questions are already answered in the FAQ section.'}
                 </p>
               </div>
 
@@ -204,9 +204,9 @@ export const HelpSupportView: React.FC = () => {
                 <Zap className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-extrabold text-slate-900 dark:text-slate-100">{isBn ? 'ইমেইলে সহায়তা' : 'Email Support'}</h4>
+                <h4 className="font-extrabold text-slate-900 dark:text-slate-100">{isBn ? 'ইমেইলে সাপোর্ট' : 'Email Support'}</h4>
                 <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                  {isBn ? 'সব প্ল্যানের (Free, Pro ও Premium) জন্য সহায়তা ইমেইলে দেওয়া হয়। yearinvo@gmail.com-এ দোকানের নামসহ লিখুন; অনেক উত্তর সাধারণ প্রশ্নের অংশেও আছে।' : 'Support is by email for all plans (Free, Pro and Premium). Write to yearinvo@gmail.com and include your store name; many answers are also in the FAQs.'}
+                  {isBn ? 'সব প্ল্যানের (Free, Pro ও Premium) জন্য সাপোর্ট ইমেইলে দেওয়া হয়। yearinvo@gmail.com-এ দোকানের নামসহ লিখুন; অনেক উত্তর সাধারণ প্রশ্নের অংশেও আছে।' : 'Support is by email for all plans (Free, Pro and Premium). Write to yearinvo@gmail.com and include your store name; many answers are also in the FAQs.'}
                 </p>
               </div>
             </div>
@@ -305,13 +305,13 @@ export const HelpSupportView: React.FC = () => {
                   <Zap className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{isBn ? 'পিওএস কাউন্টার ও দ্রুত বিক্রয়ের নির্দেশিকা' : 'POS Counter & Quick Sale Guide'}</h3>
+                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{isBn ? 'POS কাউন্টার ও কুইক সেলের গাইড' : 'POS Counter & Quick Sale Guide'}</h3>
                   <p className="text-[11px] text-slate-400">{isBn ? 'ক্যাশিয়ার কাউন্টারের ধাপে ধাপে কাজ' : 'Step-by-step cashier counter workflow'}</p>
                 </div>
               </div>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed pt-1">
-                <li>{isBn ? <>ছোট দোকানে দ্রুত বিলের জন্য <strong>দ্রুত বিক্রয়</strong> ব্যবহার করুন।</> : <>Use <strong>Quick Sale</strong> for high-speed small shop checkouts.</>}</li>
-                <li>{isBn ? <>সুপারশপের পূর্ণ রসিদ, বারকোড লেবেল স্ক্যান ও গ্রাহকের বাকি ব্যবস্থাপনার জন্য <strong>পিওএস রেজিস্টার</strong> ব্যবহার করুন।</> : <>Use <strong>POS Register</strong> for full supermarket receipts, barcode label scanning, and customer due management.</>}</li>
+                <li>{isBn ? <>ছোট দোকানে দ্রুত বিলের জন্য <strong>কুইক সেল</strong> ব্যবহার করুন।</> : <>Use <strong>Quick Sale</strong> for high-speed small shop checkouts.</>}</li>
+                <li>{isBn ? <>সুপারশপের পূর্ণ রসিদ, বারকোড লেবেল স্ক্যান ও কাস্টমারের বাকি ম্যানেজমেন্টের জন্য <strong>POS রেজিস্টার</strong> ব্যবহার করুন।</> : <>Use <strong>POS Register</strong> for full supermarket receipts, barcode label scanning, and customer due management.</>}</li>
                 <li>{isBn ? <>যেকোনো মানসম্মত ইউএসবি/ব্লুটুথ বারকোড স্ক্যানার যুক্ত করে সরাসরি স্ক্যান করুন।</> : <>Connect any standard USB/Bluetooth barcode scanner and scan directly.</>}</li>
               </ul>
             </div>
@@ -328,7 +328,7 @@ export const HelpSupportView: React.FC = () => {
                 </div>
               </div>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed pt-1">
-                <li>{isBn ? <><strong>বারকোড ও কিউআর কোড</strong> মেনুতে নিজের মতো ১ডি/২ডি বারকোড তৈরি করুন।</> : <>Generate custom 1D/2D barcodes in <strong>Barcode &amp; QR Code</strong> menu.</>}</li>
+                <li>{isBn ? <><strong>বারকোড ও QR কোড</strong> মেনুতে নিজের মতো ১ডি/২ডি বারকোড তৈরি করুন।</> : <>Generate custom 1D/2D barcodes in <strong>Barcode &amp; QR Code</strong> menu.</>}</li>
                 <li>{isBn ? <>মানসম্মত থার্মাল প্রিন্টার চলে (Xprinter, POS-58, Zebra, Rongta)।</> : <>Supports standard thermal printers (Xprinter, POS-58, Zebra, Rongta).</>}</li>
                 <li>{isBn ? <>ব্রাউজারের ছাপানোর সেটিংসে পাতার মাপ ৫৮ মিমি রোল বা স্টিকার লেবেল অনুযায়ী সাজান।</> : <>Configure page size to 58mm roll or sticker labels in browser print settings.</>}</li>
               </ul>
@@ -341,14 +341,14 @@ export const HelpSupportView: React.FC = () => {
                   <Boxes className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{isBn ? 'মজুত নিরীক্ষা ও মেয়াদ শেষের সতর্কবার্তা' : 'Inventory Audit & Expiry Alert'}</h3>
-                  <p className="text-[11px] text-slate-400">{isBn ? 'মজুত নিরীক্ষা, কেনা দামের মূল্য ও মেয়াদ শেষের তারিখ' : 'Stock audit, cost value & expiration dates'}</p>
+                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{isBn ? 'স্টক নিরীক্ষা ও মেয়াদ শেষের অ্যালার্ট' : 'Inventory Audit & Expiry Alert'}</h3>
+                  <p className="text-[11px] text-slate-400">{isBn ? 'স্টক নিরীক্ষা, কেনা দামের দাম ও মেয়াদ শেষের তারিখ' : 'Stock audit, cost value & expiration dates'}</p>
                 </div>
               </div>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed pt-1">
-                <li>{isBn ? <>নিজে থেকে সতর্কবার্তা পেতে প্রতিটি পণ্যের সর্বনিম্ন মজুতের সীমা বসান।</> : <>Add minimum stock alert threshold per product to trigger automatic warnings.</>}</li>
-                <li>{isBn ? <><strong>মেয়াদোত্তীর্ণ পণ্য</strong> অংশে মেয়াদ শেষ হতে যাওয়া পণ্য দেখুন।</> : <>Monitor expiring items under <strong>Expired Products</strong> view.</>}</li>
-                <li>{isBn ? <>কেনা দাম ও বিক্রির দামের ভিত্তিতে মোট মজুতের মূল্য হিসাব রাখুন।</> : <>Track total inventory valuation based on purchase cost vs selling price.</>}</li>
+                <li>{isBn ? <>নিজে থেকে অ্যালার্ট পেতে প্রতিটি প্রোডাক্টের মিনিমাম স্টক লিমিট বসান।</> : <>Add minimum stock alert threshold per product to trigger automatic warnings.</>}</li>
+                <li>{isBn ? <><strong>এক্সপায়ার্ড প্রোডাক্ট</strong> অংশে মেয়াদ শেষ হতে যাওয়া প্রোডাক্ট দেখুন।</> : <>Monitor expiring items under <strong>Expired Products</strong> view.</>}</li>
+                <li>{isBn ? <>কেনা দাম ও বিক্রির দামের ভিত্তিতে মোট স্টকের দাম হিসাব রাখুন।</> : <>Track total inventory valuation based on purchase cost vs selling price.</>}</li>
               </ul>
             </div>
 
@@ -359,14 +359,14 @@ export const HelpSupportView: React.FC = () => {
                   <CreditCard className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{isBn ? 'গ্রাহকের বাকি ও ধারের খাতা' : 'Customer Due & Credit Ledger'}</h3>
+                  <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">{isBn ? 'কাস্টমারের বাকি ও ধারের খাতা' : 'Customer Due & Credit Ledger'}</h3>
                   <p className="text-[11px] text-slate-400">{isBn ? 'আদায়ের রেকর্ড ও পেমেন্টের রসিদ' : 'Collection records & payment receipts'}</p>
                 </div>
               </div>
               <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed pt-1">
-                <li>{isBn ? <>বাকির হিসাব রাখতে বিক্রি নিবন্ধিত গ্রাহকের প্রোফাইলে যুক্ত করুন।</> : <>Assign sales to registered customer profiles to record due balances.</>}</li>
-                <li>{isBn ? <><strong>বাকি ব্যবস্থাপনা</strong> অংশে আংশিক বা পুরো বাকি আদায় করুন।</> : <>Collect partial or full due payments under <strong>Due Management</strong>.</>}</li>
-                <li>{isBn ? <>গ্রাহকের জন্য বাকি আদায়ের রসিদ ছাপুন।</> : <>Print due collection receipts for customers.</>}</li>
+                <li>{isBn ? <>বাকির হিসাব রাখতে বিক্রি নিবন্ধিত কাস্টমারের প্রোফাইলে যুক্ত করুন।</> : <>Assign sales to registered customer profiles to record due balances.</>}</li>
+                <li>{isBn ? <><strong>বাকি ম্যানেজমেন্ট</strong> অংশে আংশিক বা পুরো বাকি আদায় করুন।</> : <>Collect partial or full due payments under <strong>Due Management</strong>.</>}</li>
+                <li>{isBn ? <>কাস্টমারের জন্য বাকি আদায়ের রসিদ ছাপুন।</> : <>Print due collection receipts for customers.</>}</li>
               </ul>
             </div>
           </div>
@@ -378,8 +378,8 @@ export const HelpSupportView: React.FC = () => {
                 <FileText className="w-6 h-6" />
               </div>
               <div>
-                <h4 className="font-extrabold text-sm text-white">{isBn ? 'এই নির্দেশিকা ছাপুন বা সংরক্ষণ করুন' : 'Print or Save This Guide'}</h4>
-                <p className="text-xs text-slate-300">{isBn ? 'কর্মী ও ক্যাশিয়ারদের জন্য এই পাতা ছাপাতে বা ফাইল হিসেবে সংরক্ষণ করতে ব্রাউজারের ছাপানোর জানালা ব্যবহার করুন। আলাদা পিডিএফ নির্দেশিকা নামানোর ব্যবস্থা নেই।' : 'Use your browser print dialog to print this page or save it as a file for staff & cashiers. There is no separate PDF manual download.'}</p>
+                <h4 className="font-extrabold text-sm text-white">{isBn ? 'এই গাইড ছাপুন বা সেভ করুন' : 'Print or Save This Guide'}</h4>
+                <p className="text-xs text-slate-300">{isBn ? 'স্টাফ ও ক্যাশিয়ারদের জন্য এই পাতা ছাপাতে বা ফাইল হিসেবে সেভ করতে ব্রাউজারের ছাপানোর জানালা ব্যবহার করুন। আলাদা পিডিএফ গাইড নামানোর ব্যবস্থা নেই।' : 'Use your browser print dialog to print this page or save it as a file for staff & cashiers. There is no separate PDF manual download.'}</p>
               </div>
             </div>
 
@@ -387,7 +387,7 @@ export const HelpSupportView: React.FC = () => {
               onClick={() => window.print()}
               className="px-5 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white font-extrabold text-xs rounded-xl shadow-lg transition-all cursor-pointer whitespace-nowrap"
             >
-              {isBn ? 'এই পাতা ছাপুন / সংরক্ষণ করুন' : 'Print / Save This Page'}
+              {isBn ? 'এই পাতা ছাপুন / সেভ করুন' : 'Print / Save This Page'}
             </button>
           </div>
         </div>
@@ -398,7 +398,7 @@ export const HelpSupportView: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 p-6 sm:p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs max-w-2xl mx-auto space-y-6">
           <div className="text-center space-y-1">
             <h3 className="font-black text-xl text-slate-900 dark:text-slate-100">
-              {isBn ? 'ত্রুটি জানান বা নতুন সুবিধার অনুরোধ করুন' : 'Report a Bug or Request a Feature'}
+              {isBn ? 'এরর জানান বা নতুন সুবিধার অনুরোধ করুন' : 'Report a Bug or Request a Feature'}
             </h3>
             <p className="text-xs text-slate-500">
               {isBn ? 'ব্যবসায়ীদের মতামতের ভিত্তিতে আমরা YearInvo নিয়মিত উন্নত করছি।' : 'We continuously improve YearInvo based on merchant feedback.'}
@@ -416,7 +416,7 @@ export const HelpSupportView: React.FC = () => {
                   }`}
                 >
                   <Bug className="w-4 h-4" />
-                  <span>{isBn ? 'ত্রুটি জানান' : 'Report a Bug'}</span>
+                  <span>{isBn ? 'এরর জানান' : 'Report a Bug'}</span>
                 </button>
                 <button
                   type="button"
@@ -433,13 +433,13 @@ export const HelpSupportView: React.FC = () => {
               {/* Title */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {feedbackType === 'bug' ? (isBn ? 'ত্রুটির সারসংক্ষেপ / সমস্যার শিরোনাম *' : 'Bug Summary / Issue Title *') : (isBn ? 'সুবিধার শিরোনাম *' : 'Feature Title *')}
+                  {feedbackType === 'bug' ? (isBn ? 'এররের সারসংক্ষেপ / সমস্যার শিরোনাম *' : 'Bug Summary / Issue Title *') : (isBn ? 'সুবিধার শিরোনাম *' : 'Feature Title *')}
                 </label>
                 <input
                   type="text"
                   value={feedbackTitle}
                   onChange={(e) => setFeedbackTitle(e.target.value)}
-                  placeholder={feedbackType === 'bug' ? (isBn ? 'যেমন থার্মাল রসিদের কিনারা কেটে যাচ্ছে' : 'e.g. Thermal receipt margin cut off') : (isBn ? 'যেমন নতুন ধরনের প্রতিবেদন যোগ করুন' : 'e.g. Add a new report type')}
+                  placeholder={feedbackType === 'bug' ? (isBn ? 'যেমন থার্মাল রসিদের কিনারা কেটে যাচ্ছে' : 'e.g. Thermal receipt margin cut off') : (isBn ? 'যেমন নতুন টাইপের রিপোর্ট যোগ করুন' : 'e.g. Add a new report type')}
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:border-[#ff5c01]"
                 />
               </div>
@@ -465,7 +465,7 @@ export const HelpSupportView: React.FC = () => {
               {/* Description */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {isBn ? 'বিস্তারিত বিবরণ *' : 'Detailed Description *'}
+                  {isBn ? 'বিস্তারিত ডিটেইলস *' : 'Detailed Description *'}
                 </label>
                 <textarea
                   rows={4}
@@ -477,19 +477,19 @@ export const HelpSupportView: React.FC = () => {
               </div>
 
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {isBn ? 'অ্যাপের ভেতরে অনুরোধ পাঠানোর ব্যবস্থা নেই — এতে আপনার মেইল অ্যাপ খুলবে এবং প্রতিবেদনটি yearinvo@gmail.com-এ পাঠানো যাবে।' : 'There is no in-app ticket system — this opens your mail app and sends your report to yearinvo@gmail.com.'}
+                {isBn ? 'অ্যাপের ভেতরে অনুরোধ পাঠানোর ব্যবস্থা নেই — এতে আপনার মেইল অ্যাপ খুলবে এবং রিপোর্টটি yearinvo@gmail.com-এ পাঠানো যাবে।' : 'There is no in-app ticket system — this opens your mail app and sends your report to yearinvo@gmail.com.'}
               </p>
 
               <a
                 href={`mailto:yearinvo@gmail.com?subject=${encodeURIComponent(
-                  `[YearInvo ${feedbackType === 'bug' ? (isBn ? 'ত্রুটি' : 'Bug') : (isBn ? 'সুবিধা' : 'Feature')}] ${feedbackTitle || (isBn ? 'শিরোনামহীন' : 'Untitled')}`
+                  `[YearInvo ${feedbackType === 'bug' ? (isBn ? 'এরর' : 'Bug') : (isBn ? 'সুবিধা' : 'Feature')}] ${feedbackTitle || (isBn ? 'শিরোনামহীন' : 'Untitled')}`
                 )}&body=${encodeURIComponent(
-                  `${feedbackType === 'bug' ? `${isBn ? 'গুরুত্ব' : 'Severity'}: ${isBn ? ({ Low: 'কম', Medium: 'মাঝারি', High: 'বেশি' } as Record<string,string>)[feedbackSeverity] || feedbackSeverity : feedbackSeverity}\n\n` : ''}${feedbackDesc || (isBn ? '(এখনো কোনো বিবরণ দেওয়া হয়নি।)' : '(No description entered yet.)')}`
+                  `${feedbackType === 'bug' ? `${isBn ? 'গুরুত্ব' : 'Severity'}: ${isBn ? ({ Low: 'কম', Medium: 'মাঝারি', High: 'বেশি' } as Record<string,string>)[feedbackSeverity] || feedbackSeverity : feedbackSeverity}\n\n` : ''}${feedbackDesc || (isBn ? '(এখনো কোনো ডিটেইলস দেওয়া হয়নি।)' : '(No description entered yet.)')}`
                 )}`}
                 className="w-full py-3 bg-[#ff5c01] hover:bg-[#e05100] text-white font-extrabold text-xs rounded-xl shadow-lg shadow-[#ff5c01]/25 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <Mail className="w-4 h-4" />
-                <span>{isBn ? 'yearinvo@gmail.com-এ ইমেইলে প্রতিবেদন পাঠান' : 'Email Report to yearinvo@gmail.com'}</span>
+                <span>{isBn ? 'yearinvo@gmail.com-এ ইমেইলে রিপোর্ট পাঠান' : 'Email Report to yearinvo@gmail.com'}</span>
               </a>
             </div>
         </div>

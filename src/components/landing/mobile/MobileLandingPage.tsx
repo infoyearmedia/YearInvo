@@ -112,7 +112,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       id: 'quicksale',
       title: isBn ? 'কুইক সেল ও ক্যাশ কাউন্টার' : 'Quick Sale & Cash Register',
       desc: isBn
-        ? 'মাত্র ৩ ক্লিকে ক্যাশ, কার্ড বা মোবাইল ব্যাংকিংয়ে সেল সম্পন্ন করুন। দ্রুততম ডিজিটাল কাস্টমার রসিদ।'
+        ? 'মাত্র ৩ ক্লিকে ক্যাশ, কার্ড বা মোবাইল ব্যাংকিংয়ে সেল কমপ্লিট করুন। দ্রুততম ডিজিটাল কাস্টমার রসিদ।'
         : 'Process cash, card, or mobile wallet sales in 3 clicks with digital receipt generation.',
       icon: Zap,
       gradient: 'from-indigo-500 to-violet-500',
@@ -169,7 +169,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       id: 'customers',
       title: isBn ? 'কাস্টমার ডিরেক্টরি ও বাকি খাতা' : 'Customer Due Khata Ledger',
       desc: isBn
-        ? 'গ্রাহকদের বকেয়ার হিসাব ও ডিজিটাল পেমেন্ট ট্র্যাকিং।'
+        ? 'কাস্টমারদের বকেয়ার হিসাব ও ডিজিটাল পেমেন্ট ট্র্যাকিং।'
         : 'Track customer ledger, pending due balance, and partial payment history.',
       icon: Users,
       gradient: 'from-teal-500 to-[#10B981]',
@@ -178,7 +178,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       id: 'mobile',
       title: isBn ? '১০০% মোবাইল সাশ ড্যাশবোর্ড' : '100% Mobile SaaS App',
       desc: isBn
-        ? 'স্মার্টফোন থেকে এক হাতেই পুরো দোকান পরিচালনা ও ক্লাউড সিঙ্ক।'
+        ? 'স্মার্টফোন থেকে এক হাতেই পুরো দোকান ম্যানেজমেন্ট ও ক্লাউড সিঙ্ক।'
         : 'Optimized touch interface designed for mobile phones on the go.',
       icon: Smartphone,
       gradient: 'from-violet-500 to-indigo-500',
@@ -246,7 +246,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
       desc: isBn ? 'ছোট ব্যবসার জন্য ৩০ দিনের ফ্রি ট্রায়াল' : 'Perfect for small retail shops with 30-day free trial',
       features: [
         isBn ? '১টি দোকান' : '1 Store',
-        isBn ? 'সর্বোচ্চ ৫টি প্রোডাক্ট' : 'Up to 5 Products',
+        isBn ? 'ম্যাক্সিমাম ৫টি প্রোডাক্ট' : 'Up to 5 Products',
         isBn ? 'কাস্টমার বাকি খাতা' : 'Customer Due Ledger',
         isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
       ],
@@ -265,7 +265,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? 'ক্লাউড সিঙ্ক' : 'Cloud Sync',
         isBn ? 'থার্মাল মেমো ইনভয়েস প্রিন্ট' : 'Thermal Invoice Printing',
         isBn ? 'কাস্টমার ও সাপ্লায়ার বাকি খাতা' : 'Customer & Supplier Ledger',
-        isBn ? 'স্টক ও মেয়াদোত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
+        isBn ? 'স্টক ও এক্সপায়ার্ড অ্যালার্ট' : 'Stock & Expiry Alerts',
       ],
       buttonText: isBn ? 'প্রো প্ল্যানে যোগ দিন' : 'Get Started Pro',
       popular: true,
@@ -284,9 +284,9 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         isBn ? 'হাই-স্পীড বারকোড স্টিকার প্রিন্ট' : 'High-Speed Barcode Label Printing',
         isBn ? 'থার্মাল মেমো ইনভয়েস প্রিন্ট' : 'Thermal Invoice Printing',
         isBn ? 'কাস্টমার ও সাপ্লায়ার বাকি খাতা' : 'Customer & Supplier Ledger',
-        isBn ? 'স্টক ও মেয়াদোত্তীর্ণ অ্যালার্ট' : 'Stock & Expiry Alerts',
+        isBn ? 'স্টক ও এক্সপায়ার্ড অ্যালার্ট' : 'Stock & Expiry Alerts',
         isBn ? 'মাল্টি-স্টাফ ম্যানেজার রোলস' : 'Multi-Staff Manager Roles',
-        isBn ? 'এআই স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Profit & Sales Predictor (coming soon)',
+        isBn ? 'AI স্মার্ট লাভ ও ইনভেন্টরি প্রিডিক্টর (শীঘ্রই আসছে)' : 'AI Profit & Sales Predictor (coming soon)',
         isBn ? 'কাস্টম লোগো ও ইনভয়েস ব্র্যান্ডিং' : 'Custom Logo & Invoice Branding',
         isBn ? 'ইমেইল সাপোর্ট' : 'Email Support',
       ],
@@ -417,7 +417,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                 <p className="font-bold text-white">{isBn ? 'নোটিফিকেশন' : 'Notifications'}</p>
                 <p className="text-[11px] text-slate-400">
                   {isBn
-                    ? 'কোনো নতুন নোটিফিকেশন নেই। স্টোরে লগইন করলে স্টক ও বকেয়া অ্যালার্ট এখানে দেখাবে।'
+                    ? 'কোনো নতুন নোটিফিকেশন নেই। স্টোরে লগইন করলে স্টক ও বাকি অ্যালার্ট এখানে দেখাবে।'
                     : 'No new notifications. Sign in to your store to see stock and due alerts here.'}
                 </p>
               </div>
@@ -492,7 +492,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
                   {[
                     { id: 'home', label: isBn ? 'হোম' : 'Home', icon: Home },
-                    { id: 'features', label: isBn ? 'ফিচারসমূহ' : 'Features', icon: Zap },
+                    { id: 'features', label: isBn ? 'ফিচার' : 'Features', icon: Zap },
                     { id: 'pricing', label: isBn ? 'সাবস্ক্রিপশন প্ল্যান' : 'Subscription', icon: DollarSign },
                     { id: 'about', label: isBn ? 'আমাদের কথা' : 'About', icon: Building2 },
                     { id: 'support', label: isBn ? 'সাপোর্ট ও সাহায্য' : 'Support', icon: HelpCircle },
@@ -575,14 +575,14 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                       ) : (
                         <Sun className="w-4 h-4 text-amber-400" />
                       )}
-                      <span>{theme === 'light' ? (isBn ? 'হালকা থিম' : 'Light Theme') : (isBn ? 'গাঢ় থিম' : 'Dark Theme')}</span>
+                      <span>{theme === 'light' ? (isBn ? 'লাইট থিম' : 'Light Theme') : (isBn ? 'ডার্ক থিম' : 'Dark Theme')}</span>
                     </div>
 
                     <button
                       onClick={toggleTheme}
                       className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-black uppercase cursor-pointer"
                     >
-                      {theme === 'light' ? (isBn ? 'গাঢ় করুন' : 'Switch Dark') : (isBn ? 'হালকা করুন' : 'Switch Light')}
+                      {theme === 'light' ? (isBn ? 'ডার্ক করুন' : 'Switch Dark') : (isBn ? 'লাইট করুন' : 'Switch Light')}
                     </button>
                   </div>
 
@@ -677,7 +677,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
 
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
             {isBn
-              ? 'দ্রুত বিলিং, অটো স্টক অ্যালার্ট, বকেয়া খাতা ট্র্যাকিং ও থার্মাল বারকোড প্রিন্ট — এক হাত দিয়েই মোবাইল থেকে পরিচালনা করুন।'
+              ? 'দ্রুত বিলিং, অটো স্টক অ্যালার্ট, বাকি খাতা ট্র্যাকিং ও থার্মাল বারকোড প্রিন্ট — এক হাত দিয়েই মোবাইল থেকে ম্যানেজ করুন।'
               : 'Fast POS billing, automatic stock alerts, customer due khata, and thermal barcode stickers — accessible from any smartphone.'}
           </p>
         </div>
@@ -736,7 +736,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         
         <div className="space-y-1 text-center">
           <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 text-[11px] font-black uppercase tracking-wider border border-indigo-500/20">
-            {isBn ? 'স্মার্ট ফিচারসমূহ' : 'MOBILE FEATURES'}
+            {isBn ? 'স্মার্ট ফিচার' : 'MOBILE FEATURES'}
           </span>
           <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
             {isBn ? 'দোকানের সবকিছু এক জায়গায়' : 'Everything Needed for Your Store'}
@@ -1078,7 +1078,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
         </div>
 
         <p className="text-[11px] text-slate-400 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">
-          © {new Date().getFullYear()} {siteBrandName}. {isBn ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
+          © {new Date().getFullYear()} {siteBrandName}. {isBn ? 'অল রাইটস রিজার্ভড।' : 'All rights reserved.'}
         </p>
       </footer>
 
@@ -1101,10 +1101,10 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
               <div className="space-y-3 text-xs leading-relaxed font-normal">
                 {isBn ? (
                   <>
-                    <p>Year Media-এর YearInvo-তে আমরা আপনার গোপনীয়তাকে সম্মান করি এবং আপনার ব্যবসার তথ্য, প্রোডাক্টের স্টক ও বিক্রির হিসাব সুরক্ষিত রাখতে প্রতিশ্রুতিবদ্ধ।</p>
-                    <p><strong>১. তথ্য সংগ্রহ:</strong> শুধু সফটওয়্যারের সেবা দেওয়ার জন্য আমরা ব্যবসার প্রোফাইলের তথ্য, ব্যবহারকারীর অ্যাকাউন্টের তথ্য, প্রোডাক্টের তালিকা ও বিক্রির লেনদেনের রেকর্ড সংগ্রহ করি।</p>
+                    <p>Year Media-এর YearInvo-তে আমরা আপনার প্রাইভেসিকে সম্মান করি এবং আপনার ব্যবসার তথ্য, প্রোডাক্টের স্টক ও বিক্রির হিসাব সুরক্ষিত রাখতে প্রতিশ্রুতিবদ্ধ।</p>
+                    <p><strong>১. তথ্য সংগ্রহ:</strong> শুধু সফটওয়্যারের সেবা দেওয়ার জন্য আমরা ব্যবসার প্রোফাইলের তথ্য, ইউজারর অ্যাকাউন্টের তথ্য, প্রোডাক্টের লিস্ট ও বিক্রির লেনদেনের রেকর্ড সংগ্রহ করি।</p>
                     <p><strong>২. নিরাপত্তা:</strong> আপনার তথ্য সুপাবেস ক্লাউড ডাটাবেসের নিয়ম ও সুরক্ষিত সংযোগের মাধ্যমে নিরাপদে সংরক্ষিত থাকে।</p>
-                    <p><strong>৩. তথ্যের মালিকানা:</strong> YearInvo-তে দেওয়া সব গ্রাহকের তথ্য, স্টকের তালিকা ও বিক্রির রেকর্ডের সম্পূর্ণ মালিকানা আপনারই থাকে।</p>
+                    <p><strong>৩. তথ্যের মালিকানা:</strong> YearInvo-তে দেওয়া সব কাস্টমারের তথ্য, স্টকের লিস্ট ও বিক্রির রেকর্ডের সম্পূর্ণ মালিকানা আপনারই থাকে।</p>
                   </>
                 ) : (
                   <>
@@ -1121,7 +1121,7 @@ export const MobileLandingPage: React.FC<MobileLandingPageProps> = ({
                   <>
                     <p>Year Media-এর YearInvo-তে স্বাগতম। আমাদের ক্লাউড POS ও ইনভেন্টরি প্ল্যাটফর্ম ব্যবহার করলে আপনি এই শর্তাবলীতে সম্মত হচ্ছেন:</p>
                     <p><strong>১. ন্যায্য ব্যবহার:</strong> ফ্রি প্ল্যানে ক্যাটালগের সীমাসহ ৩০ দিনের ট্রায়াল থাকে। Pro ও Premium সাবস্ক্রিপশনে বাড়তি ক্যাটালগ সুবিধা ও ইমেইল সাপোর্ট পাওয়া যায়।</p>
-                    <p><strong>২. সেবার প্রাপ্যতা:</strong> আপনার দৈনন্দিন ব্যবসার জন্য সেবাটি চালু রাখতে আমরা চেষ্টা করি, তবে সফটওয়্যার হালনাগাদ ও ক্লাউড রক্ষণাবেক্ষণের কারণে মাঝে মাঝে সেবা বন্ধ থাকতে পারে।</p>
+                    <p><strong>২. সেবার অ্যাভেইলেবিলিটি:</strong> আপনার দৈনন্দিন ব্যবসার জন্য সেবাটি চালু রাখতে আমরা চেষ্টা করি, তবে সফটওয়্যার আপডেট ও ক্লাউড মেইনটেন্যান্সের কারণে মাঝে মাঝে সেবা বন্ধ থাকতে পারে।</p>
                     <p><strong>৩. নিয়ম মেনে চলা:</strong> ইনভয়েসের নিয়ম মেনে চলা ও প্রোডাক্টের সঠিক দাম দেওয়ার দায়িত্ব ব্যবসায়ীর নিজের।</p>
                   </>
                 ) : (

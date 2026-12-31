@@ -68,8 +68,8 @@ function getNotificationVisual(
     </span>
   );
   const critical = badge('Critical', 'জরুরি', 'bg-rose-500 text-white');
-  const warning = badge('Warning', 'সতর্কতা', 'bg-amber-500 text-white');
-  const dueBadge = badge('Due', 'বকেয়া', 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300');
+  const warning = badge('Warning', 'অ্যালার্ট', 'bg-amber-500 text-white');
+  const dueBadge = badge('Due', 'বাকি', 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300');
 
   const rose = 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/60';
   const amber = 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800/60';
@@ -128,28 +128,28 @@ function getNotificationVisual(
   if (has('salary', 'payroll', 'বেতন')) {
     return { iconElement: <Banknote className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
   }
-  if (has('team', 'invitation', 'staff', 'employee', 'টিম', 'কর্মচারী')) {
+  if (has('team', 'invitation', 'staff', 'employee', 'টিম', 'এমপ্লয়ি')) {
     return { iconElement: <Users className={`${cls} text-indigo-600 dark:text-indigo-400`} />, iconBg: indigo, priorityBadge: null };
   }
   if (has('deliver', 'shipped', 'courier', 'ডেলিভারি')) {
     return { iconElement: <Truck className={`${cls} text-indigo-600 dark:text-indigo-400`} />, iconBg: indigo, priorityBadge: null };
   }
-  if (has('order', 'sale', 'sold', 'অর্ডার', 'বিক্রয়')) {
+  if (has('order', 'sale', 'sold', 'অর্ডার', 'বিক্রি')) {
     return { iconElement: <ShoppingBag className={`${cls} text-emerald-600 dark:text-emerald-400`} />, iconBg: emerald, priorityBadge: null };
   }
-  if (has('due', 'বকেয়া', 'বাকি')) {
+  if (has('due', 'বাকি', 'বাকি')) {
     return { iconElement: <Wallet className={`${cls} text-[#ff5c01]`} />, iconBg: orange, priorityBadge: dueBadge };
   }
   if (has('payment', 'paid', 'transaction', 'পেমেন্ট')) {
     return { iconElement: <CreditCard className={`${cls} text-[#ff5c01]`} />, iconBg: orange, priorityBadge: null };
   }
-  if (has('stock', 'inventory', 'product', 'স্টক', 'পণ্য')) {
+  if (has('stock', 'inventory', 'product', 'স্টক', 'প্রোডাক্ট')) {
     return { iconElement: <Package className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
   }
   if (has('report', 'analytics', 'রিপোর্ট')) {
     return { iconElement: <BarChart3 className={`${cls} text-indigo-600 dark:text-indigo-400`} />, iconBg: indigo, priorityBadge: null };
   }
-  if (has('approved', 'success', 'completed', 'সফল', 'অনুমোদিত')) {
+  if (has('approved', 'success', 'completed', 'সফল', 'অ্যাপ্রুভড')) {
     return { iconElement: <CheckCircle2 className={`${cls} text-emerald-600 dark:text-emerald-400`} />, iconBg: emerald, priorityBadge: null };
   }
   if (has('warning', 'alert', 'সতর্ক')) {
@@ -192,7 +192,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
     if (!isBn) return role || 'Owner';
     const roles: Record<string, string> = {
       Owner: 'মালিক', Manager: 'ম্যানেজার', Staff: 'স্টাফ',
-      Accountant: 'হিসাবরক্ষক', PlatformOwner: 'প্ল্যাটফর্ম মালিক',
+      Accountant: 'অ্যাকাউন্ট্যান্ট', PlatformOwner: 'প্ল্যাটফর্ম মালিক',
     };
     return (role && roles[role]) || role || 'মালিক';
   };
@@ -239,7 +239,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
     </button>
   ) : deviceNotifPermission === 'denied' ? (
     <p className="mx-3 mt-2 mb-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-      {isBn ? 'ফোনের নোটিফিকেশন বন্ধ আছে — ব্রাউজারের সেটিংস থেকে YearInvo-র নোটিফিকেশন অনুমতি দিন।' : 'Phone notifications are blocked — allow notifications for YearInvo in browser settings.'}
+      {isBn ? 'ফোনের নোটিফিকেশন বন্ধ আছে — ব্রাউজারের সেটিংস থেকে YearInvo-র নোটিফিকেশন পারমিশন দিন।' : 'Phone notifications are blocked — allow notifications for YearInvo in browser settings.'}
     </p>
   ) : null;
 
@@ -343,7 +343,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             </div>
             {/* Permanent Platform Branding */}
             <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400 leading-none truncate mt-0.5">
-              {isBn ? 'পরিচালনায়' : 'Powered by'} <span className="font-bold text-[#ff5c01]">YearInvo</span>
+              {isBn ? 'ম্যানেজমেন্টয়' : 'Powered by'} <span className="font-bold text-[#ff5c01]">YearInvo</span>
             </span>
           </div>
         </div>
@@ -868,7 +868,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   </div>
                   <div className="text-left truncate">
                     <span className="block font-bold text-slate-900 dark:text-white text-xs truncate">{t('profile') || 'Profile'}</span>
-                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">{isBn ? 'ব্যক্তিগত তথ্য দেখুন ও বদলান' : 'View and edit personal info'}</span>
+                    <span className="block text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">{isBn ? 'পার্সোনাল তথ্য দেখুন ও বদলান' : 'View and edit personal info'}</span>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
@@ -989,7 +989,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <label className="text-[11px] font-extrabold text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
                 <Palette className="w-3.5 h-3.5 text-[#ff5c01]" />
-                <span>{isBn ? 'চেহারা' : 'Appearance'}</span>
+                <span>{isBn ? 'থিম' : 'Appearance'}</span>
               </label>
               <div className="grid grid-cols-3 gap-1.5">
                 <button
@@ -1002,7 +1002,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   }`}
                 >
                   <Sun className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isBn ? 'হালকা' : 'Light'}</span>
+                  <span>{isBn ? 'লাইট' : 'Light'}</span>
                 </button>
 
                 <button
@@ -1015,7 +1015,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                   }`}
                 >
                   <Moon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isBn ? 'গাঢ়' : 'Dark'}</span>
+                  <span>{isBn ? 'ডার্ক' : 'Dark'}</span>
                 </button>
 
                 <button
