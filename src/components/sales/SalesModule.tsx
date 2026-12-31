@@ -100,9 +100,9 @@ export const SalesModule: React.FC<SalesModuleProps> = ({ initialSubTab = 'quick
         <PremiumFeatureGuard
           featureKey="isPosAllowed"
           featureNameEn="Point of Sale (POS) Register"
-          featureNameBn="বিক্রয় কাউন্টার"
+          featureNameBn="বিক্রি কাউন্টার"
           descriptionEn="Full counter POS terminal with barcode scanning, custom discounts, cash register, and receipt printing."
-          descriptionBn="বারকোড স্ক্যানিং, কাস্টম ডিসকাউন্ট ও ক্যাশ রসিদ প্রিন্টিংসহ সম্পূর্ণ পিওএস ক্যাশ কাউন্টার।"
+          descriptionBn="বারকোড স্ক্যানিং, কাস্টম ডিসকাউন্ট ও ক্যাশ রসিদ প্রিন্টিংসহ সম্পূর্ণ POS ক্যাশ কাউন্টার।"
           icon={ShoppingCart}
         >
           <PosSystem />

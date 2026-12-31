@@ -34,7 +34,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 }) => {
   const { customers, sales, dueCollections, settings, user, language, formatCurrency } = useApp();
   const isBn = language === 'bn';
-  const payLabel = (m?: string) => !isBn ? (m === 'bKash/Mobile' ? 'Mobile Banking' : (m || 'Cash')) : ({ Cash: 'নগদ', 'bKash/Mobile': 'মোবাইল ব্যাংকিং', 'Mobile Banking': 'মোবাইল ব্যাংকিং', Card: 'কার্ড', 'Bank Transfer': 'ব্যাংক স্থানান্তর', Due: 'বাকি', 'Due/Credit': 'বাকি', COD: 'সিওডি' } as Record<string,string>)[m || 'Cash'] || m;
+  const payLabel = (m?: string) => !isBn ? (m === 'bKash/Mobile' ? 'Mobile Banking' : (m || 'Cash')) : ({ Cash: 'নগদ', 'bKash/Mobile': 'মোবাইল ব্যাংকিং', 'Mobile Banking': 'মোবাইল ব্যাংকিং', Card: 'কার্ড', 'Bank Transfer': 'ব্যাংক স্থানান্তর', Due: 'বাকি', 'Due/Credit': 'বাকি', COD: 'COD' } as Record<string,string>)[m || 'Cash'] || m;
   const dateLocale = isBn ? 'bn-BD' : undefined;
 
   // Public (logged-out) visitors have empty context data, so fetch the
@@ -105,7 +105,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
         discount: num(pick(r, 'discount')),
         tax: num(pick(r, 'tax')),
         items: (pick(r, 'items', 'lineItems', 'line_items') || []).map((it: any) => ({
-          productName: pick(it, 'productName', 'product_name', 'name') || (isBn ? 'পণ্য' : 'Item'),
+          productName: pick(it, 'productName', 'product_name', 'name') || (isBn ? 'প্রোডাক্ট' : 'Item'),
           quantity: num(pick(it, 'quantity', 'qty')) || 1,
           sellingPrice: num(pick(it, 'sellingPrice', 'selling_price', 'price', 'unitPrice', 'unit_price')),
           total: num(pick(it, 'total', 'lineTotal', 'line_total', 'amount')),
@@ -125,7 +125,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
             const c = pick(root, 'customer') || root;
             setPublicCustomer({
               id: String(pick(c, 'id', 'customerId', 'customer_id') || dueCustomerId),
-              name: pick(c, 'name', 'customerName', 'customer_name') || (isBn ? 'গ্রাহক' : 'Customer'),
+              name: pick(c, 'name', 'customerName', 'customer_name') || (isBn ? 'কাস্টমার' : 'Customer'),
               phone: pick(c, 'phone', 'mobile') || '',
               address: pick(c, 'address') || '',
               dueAmount: num(pick(c, 'dueAmount', 'due_amount', 'totalDue', 'total_due', 'balance', 'outstanding')),
@@ -196,7 +196,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 
   const whatsappStoreUrl = storePhone
     ? `https://api.whatsapp.com/send?phone=${storePhone.replace(/[^0-9]/g, '')}&text=${encodeURIComponent(
-        isBn ? `আসসালামু আলাইকুম ${storeName}, আমি আমার সরাসরি হিসাব বিবরণী দেখছি। আমার বর্তমান বাকি ${formatCurrency(liveDueBalance)}।` : `Hello ${storeName}, I am viewing my live account statement. My current balance is ${formatCurrency(liveDueBalance)}.`
+        isBn ? `আসসালামু আলাইকুম ${storeName}, আমি আমার সরাসরি হিসাব স্টেটমেন্ট দেখছি। আমার বর্তমান বাকি ${formatCurrency(liveDueBalance)}।` : `Hello ${storeName}, I am viewing my live account statement. My current balance is ${formatCurrency(liveDueBalance)}.`
       )}`
     : '#';
 
@@ -228,7 +228,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                 className="px-2.5 py-1 bg-white text-emerald-800 hover:bg-emerald-50 rounded-lg text-[11px] transition-colors flex items-center gap-1 cursor-pointer font-black"
               >
                 <ArrowLeft className="w-3 h-3" />
-                <span>{isBn ? 'দোকান পরিচালনার অ্যাপ' : 'Store Admin App'}</span>
+                <span>{isBn ? 'দোকান ম্যানেজমেন্টের অ্যাপ' : 'Store Admin App'}</span>
               </button>
             )}
           </div>
@@ -266,7 +266,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
               className="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-extrabold text-xs shadow-md hover:opacity-90 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
-              <span>{isBn ? 'বিবরণী ছাপুন' : 'Print Statement'}</span>
+              <span>{isBn ? 'স্টেটমেন্ট ছাপুন' : 'Print Statement'}</span>
             </button>
           </div>
         </div>
@@ -282,9 +282,9 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
             ) : !targetCustomer ? (
               <div className="p-8 text-center bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 rounded-2xl space-y-2">
                 <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-                <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">{isBn ? 'গ্রাহকের বিবরণী পাওয়া যায়নি' : 'Customer Statement Not Found'}</h3>
+                <h3 className="font-bold text-sm text-rose-800 dark:text-rose-200">{isBn ? 'কাস্টমারের স্টেটমেন্ট পাওয়া যায়নি' : 'Customer Statement Not Found'}</h3>
                 <p className="text-xs text-rose-600 dark:text-rose-400">
-                  {isBn ? `চাওয়া সরাসরি গ্রাহকের আইডিটি নেই অথবা সরিয়ে ফেলা হয়ে থাকতে পারে। অনুগ্রহ করে লিংকটি যাচাই করুন বা ${storeName}-এর সঙ্গে যোগাযোগ করুন।` : <>The requested live customer ID does not exist or may have been removed. Please check the link or contact {storeName}.</>}
+                  {isBn ? `চাওয়া সরাসরি কাস্টমারের আইডিটি নেই অথবা সরিয়ে ফেলা হয়ে থাকতে পারে। অনুগ্রহ করে লিংকটি যাচাই করুন বা ${storeName}-এর সঙ্গে যোগাযোগ করুন।` : <>The requested live customer ID does not exist or may have been removed. Please check the link or contact {storeName}.</>}
                 </p>
               </div>
             ) : (
@@ -293,7 +293,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                 <div className="p-6 rounded-3xl bg-slate-900 dark:bg-slate-800 text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                   <div className="space-y-2">
                     <span className="px-3 py-1 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-[#ff5c01] text-white">
-                      {isBn ? 'গ্রাহকের সরাসরি হিসাব' : 'Customer Live Account'}
+                      {isBn ? 'কাস্টমারের সরাসরি হিসাব' : 'Customer Live Account'}
                     </span>
                     <h2 className="text-2xl font-black">{targetCustomer.name}</h2>
                     <p className="text-xs text-slate-300 font-mono">
@@ -304,7 +304,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                   {/* Live Outstanding Due Balance Box */}
                   <div className="p-4 sm:p-5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-right min-w-[220px]">
                     <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">
-                      {isBn ? 'সরাসরি বাকির পরিমাণ' : 'Live Outstanding Balance'}
+                      {isBn ? 'সরাসরি বাকির অ্যামাউন্ট' : 'Live Outstanding Balance'}
                     </span>
                     <h3 className={`text-3xl font-black mt-1 ${liveDueBalance > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                       {formatCurrency(liveDueBalance)}
@@ -353,7 +353,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                           <th className="p-3.5">{isBn ? 'তারিখ ও সময়' : 'Date & Time'}</th>
                           <th className="p-3.5 text-right">{isBn ? 'মোট' : 'Total'}</th>
                           <th className="p-3.5 text-right">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
-                          <th className="p-3.5 text-right">{isBn ? 'বাকির পরিমাণ' : 'Due Balance'}</th>
+                          <th className="p-3.5 text-right">{isBn ? 'বাকির অ্যামাউন্ট' : 'Due Balance'}</th>
                           <th className="p-3.5 text-center">{isBn ? 'অবস্থা' : 'Status'}</th>
                         </tr>
                       </thead>
@@ -361,7 +361,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
                         {customerSales.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="p-6 text-center text-slate-400">
-                              {isBn ? 'এই গ্রাহকের কোনো কেনাকাটার রেকর্ড পাওয়া যায়নি।' : 'No purchase records found for this customer.'}
+                              {isBn ? 'এই কাস্টমারের কোনো কেনাকাটার রেকর্ড পাওয়া যায়নি।' : 'No purchase records found for this customer.'}
                             </td>
                           </tr>
                         ) : (
@@ -465,7 +465,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 
                 {/* Items List */}
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'অর্ডারের পণ্য' : 'Order Items'}</h4>
+                  <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">{isBn ? 'অর্ডারের প্রোডাক্ট' : 'Order Items'}</h4>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800">
                     {targetInvoice.items.map((item, idx) => (
                       <div key={idx} className="py-2.5 flex justify-between items-center text-xs">
@@ -541,7 +541,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
 
         {/* Footer */}
         <div className="p-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-800 text-center text-[11px] text-slate-400 font-medium">
-          {isBn ? <>Year Media-র <strong className="text-slate-700 dark:text-slate-300">YearInvo</strong> দ্বারা পরিচালিত • যাচাইকৃত সরাসরি বিবরণীর পোর্টাল</> : <>Powered by <strong className="text-slate-700 dark:text-slate-300">YearInvo</strong> by Year Media • Verified Live Statement Portal</>}
+          {isBn ? <>Year Media-র <strong className="text-slate-700 dark:text-slate-300">YearInvo</strong> দ্বারা পরিচালিত • যাচাইকৃত সরাসরি স্টেটমেন্টের পোর্টাল</> : <>Powered by <strong className="text-slate-700 dark:text-slate-300">YearInvo</strong> by Year Media • Verified Live Statement Portal</>}
         </div>
       </div>
     </div>

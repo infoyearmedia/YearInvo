@@ -60,14 +60,14 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     name: 'Dashboard',
     nameBn: 'ড্যাশবোর্ড',
     description: 'Main overview dashboard, analytics & KPI metrics summary',
-    descriptionBn: 'মূল সারসংক্ষেপ ড্যাশবোর্ড, বিশ্লেষণ ও প্রধান সূচকের হিসাব',
+    descriptionBn: 'মূল সারসংক্ষেপ ড্যাশবোর্ড, অ্যানালাইসিস ও প্রধান সূচকের হিসাব',
     category: 'core',
     icon: LayoutDashboard,
   },
   {
     key: 'quickSale',
     name: 'Quick Sale',
-    nameBn: 'দ্রুত বিক্রয়',
+    nameBn: 'কুইক সেল',
     description: 'Instant barcode counter checkout and accelerated fast billing',
     descriptionBn: 'বারকোড কাউন্টারে তাৎক্ষণিক চেকআউট ও দ্রুত বিল',
     category: 'sales',
@@ -76,81 +76,81 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'pos',
     name: 'POS & Sell',
-    nameBn: 'পিওএস ও বিক্রয়',
+    nameBn: 'POS ও বিক্রি',
     description: 'Full POS counter terminal with carts, discount, receipts & search',
-    descriptionBn: 'কার্ট, ছাড়, রসিদ ও অনুসন্ধানসহ সম্পূর্ণ পিওএস কাউন্টার',
+    descriptionBn: 'কার্ট, ছাড়, রসিদ ও সার্চসহ সম্পূর্ণ POS কাউন্টার',
     category: 'sales',
     icon: ShoppingCart,
   },
   {
     key: 'products',
     name: 'Products',
-    nameBn: 'পণ্য তালিকা',
+    nameBn: 'প্রোডাক্ট লিস্ট',
     description: 'Product catalog, pricing, buying rates, stock alerts & details',
-    descriptionBn: 'পণ্যের তালিকা, দাম, ক্রয়দর, মজুদ সতর্কতা ও বিবরণ',
+    descriptionBn: 'প্রোডাক্টের লিস্ট, দাম, পারচেজদর, স্টক অ্যালার্ট ও ডিটেইলস',
     category: 'inventory',
     icon: Package,
   },
   {
     key: 'categories',
     name: 'Categories',
-    nameBn: 'শ্রেণি',
+    nameBn: 'ক্যাটাগরি',
     description: 'Product category classification, grouping & brands organization',
-    descriptionBn: 'পণ্যের শ্রেণিবিভাগ, দলবদ্ধকরণ ও ব্র্যান্ড সাজানো',
+    descriptionBn: 'প্রোডাক্টের ক্যাটাগরি, দলবদ্ধকরণ ও ব্র্যান্ড সাজানো',
     category: 'inventory',
     icon: Tags,
   },
   {
     key: 'stockManagement',
     name: 'Stock Management',
-    nameBn: 'মজুদ ব্যবস্থাপনা',
+    nameBn: 'স্টক ম্যানেজমেন্ট',
     description: 'Inventory audit, physical stock adjustments & low-stock warnings',
-    descriptionBn: 'মজুদ নিরীক্ষা, প্রকৃত মজুদ সমন্বয় ও কম মজুদের সতর্কতা',
+    descriptionBn: 'স্টক নিরীক্ষা, প্রকৃত স্টক সমন্বয় ও কম স্টকের অ্যালার্ট',
     category: 'inventory',
     icon: Boxes,
   },
   {
     key: 'smartReorder',
     name: 'Smart Reorder',
-    nameBn: 'স্মার্ট পুনঃক্রয়',
+    nameBn: 'স্মার্ট পুনঃপারচেজ',
     description: 'Intelligent inventory depletion forecasting & reorder recommendations',
-    descriptionBn: 'মজুদ শেষ হওয়ার পূর্বাভাস ও পুনঃক্রয়ের সুপারিশ',
+    descriptionBn: 'স্টক শেষ হওয়ার পূর্বাভাস ও পুনঃপারচেজের সুপারিশ',
     category: 'inventory',
     icon: RefreshCw,
   },
   {
     key: 'salesManagement',
     name: 'Sales Management',
-    nameBn: 'বিক্রয় ব্যবস্থাপনা',
+    nameBn: 'বিক্রি ম্যানেজমেন্ট',
     description: 'Invoice lookup, return authorizations, discount audits & slips',
-    descriptionBn: 'ইনভয়েস খোঁজা, ফেরত অনুমোদন, ছাড় নিরীক্ষা ও স্লিপ',
+    descriptionBn: 'ইনভয়েস খোঁজা, ফেরত অ্যাপ্রুভাল, ছাড় নিরীক্ষা ও স্লিপ',
     category: 'sales',
     icon: ShoppingBag,
   },
   {
     key: 'salesHistory',
     name: 'Sales History',
-    nameBn: 'বিক্রয় ইতিহাস',
+    nameBn: 'সেলস হিস্ট্রি',
     description: 'Complete sales transaction log, receipt printing & customer invoices',
-    descriptionBn: 'বিক্রয় লেনদেনের সম্পূর্ণ লগ, রসিদ ছাপা ও কাস্টমার ইনভয়েস',
+    descriptionBn: 'বিক্রি লেনদেনের সম্পূর্ণ লগ, রসিদ ছাপা ও কাস্টমার ইনভয়েস',
     category: 'sales',
     icon: History,
   },
   {
     key: 'purchases',
     name: 'Purchases',
-    nameBn: 'ক্রয় হিসাব',
+    nameBn: 'পারচেজ হিসাব',
     description: 'Supplier purchase orders, inbound goods receiving & invoices',
-    descriptionBn: 'সরবরাহকারীর ক্রয় আদেশ, পণ্য গ্রহণ ও ইনভয়েস',
+    descriptionBn: 'সাপ্লায়ারের পারচেজ আদেশ, প্রোডাক্ট গ্রহণ ও ইনভয়েস',
     category: 'inventory',
     icon: ShoppingBag,
   },
   {
     key: 'suppliers',
     name: 'Suppliers',
-    nameBn: 'সরবরাহকারী',
+    nameBn: 'সাপ্লায়ার',
     description: 'Vendor contact directory, supplier ledger & purchase records',
-    descriptionBn: 'সরবরাহকারীর যোগাযোগ তালিকা, খাতা ও ক্রয়ের রেকর্ড',
+    descriptionBn: 'সাপ্লায়ারের যোগাযোগ লিস্ট, খাতা ও পারচেজের রেকর্ড',
     category: 'inventory',
     icon: Truck,
   },
@@ -159,7 +159,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     name: 'Customers',
     nameBn: 'কাস্টমার',
     description: 'Customer contact directory, purchase profiles & phone list',
-    descriptionBn: 'কাস্টমারের যোগাযোগ তালিকা, ক্রয় প্রোফাইল ও ফোন তালিকা',
+    descriptionBn: 'কাস্টমারের যোগাযোগ লিস্ট, পারচেজ প্রোফাইল ও ফোন লিস্ট',
     category: 'sales',
     icon: Users,
   },
@@ -177,7 +177,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     name: 'Customer Loyalty',
     nameBn: 'কাস্টমার লয়্যালটি',
     description: 'Customer loyalty points, adjusted manually by the store (no automatic earning or checkout redemption)',
-    descriptionBn: 'কাস্টমার লয়্যালটি পয়েন্ট, স্টোর নিজে হাতে সমন্বয় করে (স্বয়ংক্রিয় অর্জন বা চেকআউটে ব্যবহার নয়)',
+    descriptionBn: 'কাস্টমার লয়্যালটি পয়েন্ট, স্টোর নিজে হাতে সমন্বয় করে (অটো অর্জন বা চেকআউটে ব্যবহার নয়)',
     category: 'sales',
     icon: Award,
   },
@@ -193,72 +193,72 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'reports',
     name: 'Profit & Loss / Reports',
-    nameBn: 'লাভ-ক্ষতি ও রিপোর্ট',
+    nameBn: 'প্রফিট-লস ও রিপোর্ট',
     description: 'Comprehensive P&L analysis, revenue summaries & exportable reports',
-    descriptionBn: 'সম্পূর্ণ লাভ-ক্ষতি বিশ্লেষণ, আয়ের সারসংক্ষেপ ও রপ্তানিযোগ্য রিপোর্ট',
+    descriptionBn: 'সম্পূর্ণ প্রফিট-লস অ্যানালাইসিস, আয়ের সারসংক্ষেপ ও রপ্তানিযোগ্য রিপোর্ট',
     category: 'finance',
     icon: TrendingUp,
   },
   {
     key: 'salesCalendar',
     name: 'Sales Calendar',
-    nameBn: 'বিক্রয় ক্যালেন্ডার',
+    nameBn: 'বিক্রি ক্যালেন্ডার',
     description: 'Interactive day-by-day sales activity view & revenue spikes',
-    descriptionBn: 'দিন অনুযায়ী বিক্রয় কার্যকলাপ ও আয়ের ওঠানামা দেখা',
+    descriptionBn: 'দিন অনুযায়ী বিক্রি অ্যাক্টিভিটি ও আয়ের ওঠানামা দেখা',
     category: 'sales',
     icon: Calendar,
   },
   {
     key: 'notifications',
     name: 'Notifications',
-    nameBn: 'বিজ্ঞপ্তি',
+    nameBn: 'নোটিফিকেশন',
     description: 'In-app alerts for low stock, dues & activity (not email)',
-    descriptionBn: 'কম মজুদ, বকেয়া ও কার্যকলাপের অ্যাপের ভিতরের সতর্কতা (ইমেইল নয়)',
+    descriptionBn: 'কম স্টক, বাকি ও অ্যাক্টিভিটিের অ্যাপের ভিতরের অ্যালার্ট (ইমেইল নয়)',
     category: 'system',
     icon: Bell,
   },
   {
     key: 'teamManagement',
     name: 'Team Management',
-    nameBn: 'টিম ব্যবস্থাপনা',
+    nameBn: 'টিম ম্যানেজমেন্ট',
     description: 'Staff accounts, role permissions, activity logs & access limits',
-    descriptionBn: 'কর্মীদের অ্যাকাউন্ট, ভূমিকার অনুমতি, কার্যকলাপ লগ ও প্রবেশ সীমা',
+    descriptionBn: 'স্টাফদের অ্যাকাউন্ট, রোলের পারমিশন, অ্যাক্টিভিটি লগ ও অ্যাক্সেস লিমিট',
     category: 'management',
     icon: UserCheck,
   },
   {
     key: 'payroll',
     name: 'Employee Payroll',
-    nameBn: 'কর্মচারী বেতন',
+    nameBn: 'এমপ্লয়ি বেতন',
     description: 'Staff payroll, monthly salary vouchers, advances & attendance records',
-    descriptionBn: 'কর্মীদের বেতন, মাসিক বেতনের ভাউচার, অগ্রিম ও উপস্থিতির রেকর্ড',
+    descriptionBn: 'স্টাফদের বেতন, মাসিক বেতনের ভাউচার, অগ্রিম ও উপস্থিতির রেকর্ড',
     category: 'management',
     icon: Coins,
   },
   {
     key: 'capitalInvestment',
     name: 'Capital & Investment',
-    nameBn: 'মূলধন ও বিনিয়োগ',
+    nameBn: 'ক্যাপিটাল ও ইনভেস্টমেন্ট',
     description: 'Owner capital injections, partner shares & pure equity tracking',
-    descriptionBn: 'মালিকের মূলধন জমা, অংশীদারের অংশ ও মালিকানা অনুসরণ',
+    descriptionBn: 'মালিকের ক্যাপিটাল জমা, অংশীদারের অংশ ও মালিকানা অনুসরণ',
     category: 'finance',
     icon: Coins,
   },
   {
     key: 'barcode',
     name: 'Barcode & QR',
-    nameBn: 'বারকোড ও কিউআর',
+    nameBn: 'বারকোড ও QR',
     description: 'Barcode sticker generator, printable labels & product QR codes',
-    descriptionBn: 'বারকোড স্টিকার তৈরি, ছাপার লেবেল ও পণ্যের কিউআর কোড',
+    descriptionBn: 'বারকোড স্টিকার তৈরি, ছাপার লেবেল ও প্রোডাক্টের QR কোড',
     category: 'inventory',
     icon: QrCode,
   },
   {
     key: 'aiAssistant',
     name: 'AI Business Assistant (coming soon)',
-    nameBn: 'এআই ব্যবসা সহকারী (শীঘ্রই আসছে)',
+    nameBn: 'AI ব্যবসা সহকারী (শীঘ্রই আসছে)',
     description: 'Smart automated business recommendations, restocking insights & tips',
-    descriptionBn: 'স্মার্ট স্বয়ংক্রিয় ব্যবসায়িক সুপারিশ, মজুদ পূরণের ধারণা ও পরামর্শ',
+    descriptionBn: 'স্মার্ট অটো ব্যবসায়িক সুপারিশ, স্টক পূরণের ধারণা ও পরামর্শ',
     category: 'core',
     icon: Lightbulb,
   },
@@ -267,7 +267,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     name: 'Audit Log',
     nameBn: 'অডিট লগ',
     description: 'Security operation trails, user logins, edits & deletion archives',
-    descriptionBn: 'নিরাপত্তা কার্যকলাপের ইতিহাস, ব্যবহারকারীর লগইন, সম্পাদনা ও মুছে ফেলার সংরক্ষণ',
+    descriptionBn: 'নিরাপত্তা অ্যাক্টিভিটিের ইতিহাস, ইউজারর লগইন, এডিট ও মুছে ফেলার সেভ',
     category: 'system',
     icon: ShieldCheck,
   },
@@ -305,7 +305,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
   const planLabel = (plan?: string) =>
     isBn ? ({ Free: 'ফ্রি', Pro: 'প্রো', Premium: 'প্রিমিয়াম', Lifetime: 'আজীবন', Business: 'ব্যবসা', Starter: 'শুরু' } as Record<string, string>)[plan || ''] || plan || '' : plan || '';
   const statusLabel = (status?: string) =>
-    isBn ? ({ active: 'সক্রিয়', blocked: 'অবরুদ্ধ', suspended: 'স্থগিত', pending: 'অপেক্ষমাণ' } as Record<string, string>)[status || 'active'] || status || 'সক্রিয়' : status || 'active';
+    isBn ? ({ active: 'অ্যাক্টিভ', blocked: 'অবরুদ্ধ', suspended: 'স্থগিত', pending: 'অপেক্ষমাণ' } as Record<string, string>)[status || 'active'] || status || 'অ্যাক্টিভ' : status || 'active';
 
   // Search & Filter state
   const [userSearch, setUserSearch] = useState('');
@@ -445,16 +445,16 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
         dashboardPreferences: featuresState,
       });
       if (!persisted) {
-        throw new Error(isBn ? 'Supabase-এ অ্যাকাউন্টে সংরক্ষণ করা যায়নি। কিছু বদলানো হয়নি — আবার চেষ্টা করুন।' : 'Could not save to the account in Supabase. Nothing was changed — please retry.');
+        throw new Error(isBn ? 'Supabase-এ অ্যাকাউন্টে সেভ করা যায়নি। কিছু বদলানো হয়নি — আবার চেষ্টা করুন।' : 'Could not save to the account in Supabase. Nothing was changed — please retry.');
       }
       await updateUserData(selectedUser.id, {
         dashboardPreferences: featuresState,
       });
 
       logActivity(
-        isBn ? 'অ্যাকাউন্ট সুবিধা নিয়ন্ত্রণ আপডেট' : 'Updated Account Feature Control',
+        isBn ? 'অ্যাকাউন্ট সুবিধা কন্ট্রোল আপডেট' : 'Updated Account Feature Control',
         isBn
-          ? `অ্যাকাউন্ট সুবিধা নিয়ন্ত্রণ আপডেট করা হয়েছে (${selectedUser.brandName})`
+          ? `অ্যাকাউন্ট সুবিধা কন্ট্রোল আপডেট করা হয়েছে (${selectedUser.brandName})`
           : `Account feature control updated (${selectedUser.brandName})`,
         selectedUser.id
       );
@@ -462,7 +462,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
       setSaveNotification({
         type: 'success',
         message: isBn
-          ? `"${selectedUser.brandName || selectedUser.ownerName}"-এর সুবিধার অনুমতি সংরক্ষিত হয়েছে। ওই অ্যাকাউন্ট পরের বার অ্যাপ খুললে এগুলো কার্যকর হবে।`
+          ? `"${selectedUser.brandName || selectedUser.ownerName}"-এর সুবিধার পারমিশন সংরক্ষিত হয়েছে। ওই অ্যাকাউন্ট পরের বার অ্যাপ খুললে এগুলো কার্যকর হবে।`
           : `Feature permissions saved for "${selectedUser.brandName || selectedUser.ownerName}". They apply the next time that account loads the app.`,
       });
 
@@ -472,7 +472,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
     } catch (err: any) {
       setSaveNotification({
         type: 'error',
-        message: isBn ? (err?.message?.includes('Supabase') ? err.message : 'সুবিধার অনুমতি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।') : err.message || 'Failed to save feature permissions. Please retry.',
+        message: isBn ? (err?.message?.includes('Supabase') ? err.message : 'সুবিধার পারমিশন সেভ করা যায়নি। আবার চেষ্টা করুন।') : err.message || 'Failed to save feature permissions. Please retry.',
       });
     } finally {
       setIsSaving(false);
@@ -500,17 +500,17 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/30 text-purple-300 font-extrabold text-[11px] uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-purple-400" />
-                {isBn ? 'সুবিধা প্রবেশ ব্যবস্থাপনা' : 'Feature Access Management'}
+                {isBn ? 'সুবিধা প্রবেশ ম্যানেজমেন্ট' : 'Feature Access Management'}
               </span>
               <span className="text-xs text-slate-400 font-medium">
-                {isBn ? 'প্রশাসক নিয়ন্ত্রণের স্তর' : 'Admin Control Level'}
+                {isBn ? 'প্রশাসক কন্ট্রোলের স্তর' : 'Admin Control Level'}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
-              <span>{isBn ? 'অ্যাকাউন্ট সুবিধা নিয়ন্ত্রণ' : 'Account Feature Control'}</span>
+              <span>{isBn ? 'অ্যাকাউন্ট সুবিধা কন্ট্রোল' : 'Account Feature Control'}</span>
             </h2>
             <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
-              {isBn ? 'নিবন্ধিত প্রতিটি ব্যবসায়ী অ্যাকাউন্টের জন্য মডিউল অনুমোদন বা সীমিত করুন। বন্ধ সুবিধা ওই অ্যাকাউন্টের নেভিগেশন ও ড্যাশবোর্ড থেকে লুকানো থাকবে; পরিবর্তন তাদের অ্যাকাউন্টে সংরক্ষিত হবে এবং পরের বার অ্যাপ খুললে কার্যকর হবে।' : "Grant or restrict modules for individual registered merchant accounts. Disabled features are hidden from that account's navigation and dashboard; the change is saved to their account and applies when they next load the app."}
+              {isBn ? 'নিবন্ধিত প্রতিটি ব্যবসায়ী অ্যাকাউন্টের জন্য মডিউল অ্যাপ্রুভাল বা সীমিত করুন। বন্ধ সুবিধা ওই অ্যাকাউন্টের নেভিগেশন ও ড্যাশবোর্ড থেকে লুকানো থাকবে; পরিবর্তন তাদের অ্যাকাউন্টে সংরক্ষিত হবে এবং পরের বার অ্যাপ খুললে কার্যকর হবে।' : "Grant or restrict modules for individual registered merchant accounts. Disabled features are hidden from that account's navigation and dashboard; the change is saved to their account and applies when they next load the app."}
             </p>
           </div>
 
@@ -523,12 +523,12 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
               {isSaving ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>{isBn ? 'ক্লাউডে সংরক্ষণ হচ্ছে...' : 'Saving to Cloud...'}</span>
+                  <span>{isBn ? 'ক্লাউডে সেভ হচ্ছে...' : 'Saving to Cloud...'}</span>
                 </>
               ) : (
                 <>
                   <Check className="w-4 h-4" />
-                  <span>{isBn ? 'অনুমতি সংরক্ষণ করুন' : 'Save Permissions'}</span>
+                  <span>{isBn ? 'পারমিশন সেভ করুন' : 'Save Permissions'}</span>
                 </>
               )}
             </button>
@@ -565,7 +565,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                 <span>{isBn ? 'ব্যবসায়িক অ্যাকাউন্ট বেছে নিন' : 'Select Business Account'}</span>
               </h3>
               <span className="px-2 py-0.5 rounded-full bg-purple-950 border border-purple-800/60 text-purple-300 font-mono text-[11px] font-bold">
-                {allUsers.length} {isBn ? 'ব্যবহারকারী' : 'Users'}
+                {allUsers.length} {isBn ? 'ইউজার' : 'Users'}
               </span>
             </div>
 
@@ -696,7 +696,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                 {/* Feature stats counter badge */}
                 <div className="bg-slate-900 px-3.5 py-2 rounded-xl border border-slate-800 text-right shrink-0">
                   <div className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">
-                    {isBn ? 'সক্রিয় সুবিধা' : 'Active Features'}
+                    {isBn ? 'অ্যাক্টিভ সুবিধা' : 'Active Features'}
                   </div>
                   <div className="text-base font-black text-purple-400 flex items-center justify-end gap-1">
                     <span>{enabledCount}</span>
@@ -712,9 +712,9 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                   <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 text-xs">
                     {[
                       { id: 'all', label: isBn ? 'সব সুবিধা' : 'All Features' },
-                      { id: 'core', label: isBn ? 'মূল ও এআই' : 'Core & AI' },
-                      { id: 'sales', label: isBn ? 'পিওএস ও বিক্রয়' : 'POS & Sales' },
-                      { id: 'inventory', label: isBn ? 'মজুদ' : 'Inventory' },
+                      { id: 'core', label: isBn ? 'মূল ও AI' : 'Core & AI' },
+                      { id: 'sales', label: isBn ? 'POS ও বিক্রি' : 'POS & Sales' },
+                      { id: 'inventory', label: isBn ? 'স্টক' : 'Inventory' },
                       { id: 'finance', label: isBn ? 'অর্থ' : 'Finance' },
                       { id: 'management', label: isBn ? 'টিম ও বেতন' : 'Team & Payroll' },
                       { id: 'system', label: isBn ? 'স্টোর ও ব্যবস্থা' : 'Store & System' },
@@ -755,7 +755,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                     <button
                       onClick={handleResetToDefault}
                       className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
-                      title={isBn ? 'মূল ব্যবস্থার অনুমতিতে ফেরত যান' : 'Reset to default system permissions'} aria-label={isBn ? 'মূল ব্যবস্থার অনুমতিতে ফেরত যান' : 'Reset to default system permissions'}
+                      title={isBn ? 'মূল ব্যবস্থার পারমিশনতে ফেরত যান' : 'Reset to default system permissions'} aria-label={isBn ? 'মূল ব্যবস্থার পারমিশনতে ফেরত যান' : 'Reset to default system permissions'}
                     >
                       <RotateCcw className="w-3.5 h-3.5 text-purple-400" />
                       <span>{isBn ? 'রিসেট' : 'Reset'}</span>
@@ -770,7 +770,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                     type="text"
                     value={featureSearch}
                     onChange={(e) => setFeatureSearch(e.target.value)}
-                    placeholder={isBn ? 'নাম বা মূল শব্দ দিয়ে সুবিধার তালিকা ছাঁকুন...' : 'Filter features list by name, keyword...'}
+                    placeholder={isBn ? 'নাম বা মূল শব্দ দিয়ে সুবিধার লিস্ট ছাঁকুন...' : 'Filter features list by name, keyword...'}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3.5 py-2 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-purple-500"
                   />
                 </div>
@@ -845,7 +845,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                   <Shield className="w-4 h-4 text-purple-400" />
                   <span>
                     {isBn ? (
-                      <>নিয়ম: <strong className="text-slate-200">অ্যাকাউন্টে সুবিধা চালু</strong> ∧ <strong className="text-slate-200">প্ল্যানে অনুমোদিত</strong> ∧ <strong className="text-slate-200">ভূমিকার অনুমতি</strong></>
+                      <>নিয়ম: <strong className="text-slate-200">অ্যাকাউন্টে সুবিধা চালু</strong> ∧ <strong className="text-slate-200">প্ল্যানে অ্যাপ্রুভড</strong> ∧ <strong className="text-slate-200">রোলের পারমিশন</strong></>
                     ) : (
                       <>Rule: <strong className="text-slate-200">Account Feature Enabled</strong> ∧ <strong className="text-slate-200">Plan Allows</strong> ∧ <strong className="text-slate-200">Role Permission</strong></>
                     )}
@@ -861,12 +861,12 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
                     {isSaving ? (
                       <>
                         <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                        <span>{isBn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...'}</span>
+                        <span>{isBn ? 'সেভ হচ্ছে...' : 'Saving...'}</span>
                       </>
                     ) : (
                       <>
                         <Check className="w-3.5 h-3.5" />
-                        <span>{isBn ? 'অনুমতি সংরক্ষণ করুন' : 'Save Permissions'}</span>
+                        <span>{isBn ? 'পারমিশন সেভ করুন' : 'Save Permissions'}</span>
                       </>
                     )}
                   </button>
@@ -878,7 +878,7 @@ export const AccountFeatureControl: React.FC<AccountFeatureControlProps> = ({
               <Building className="w-12 h-12 mx-auto opacity-30 text-purple-400" />
               <p className="font-bold text-slate-300">{isBn ? 'কোনো ব্যবসায়িক অ্যাকাউন্ট বাছাই করা হয়নি' : 'No Business Account Selected'}</p>
               <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                {isBn ? 'অ্যাকাউন্টের সুবিধার অনুমতি দেখতে ও সাজাতে বাম তালিকা থেকে একজন নিবন্ধিত ব্যবসায়ী বেছে নিন।' : 'Please select a registered merchant from the left list to view and configure their account feature permissions.'}
+                {isBn ? 'অ্যাকাউন্টের সুবিধার পারমিশন দেখতে ও সাজাতে বাম লিস্ট থেকে একজন নিবন্ধিত ব্যবসায়ী বেছে নিন।' : 'Please select a registered merchant from the left list to view and configure their account feature permissions.'}
               </p>
             </div>
           )}

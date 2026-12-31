@@ -133,7 +133,7 @@ export const SalesHistoryView: React.FC = () => {
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {isBn
-              ? 'বিক্রয়ের ইতিহাস, ফিল্টার এবং সময়কাল অনুযায়ী লাভ/ক্ষতির হিসাব'
+              ? 'বিক্রির ইতিহাস, ফিল্টার এবং সময়কাল অনুযায়ী লাভ/ক্ষতির হিসাব'
               : 'Complete transaction history with period-based revenue and profit/loss calculations.'}
           </p>
         </div>
@@ -172,7 +172,7 @@ export const SalesHistoryView: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isBn ? 'ইনভয়েস বা গ্রাহক খুঁজুন...' : 'Search invoice or customer...'}
+              placeholder={isBn ? 'ইনভয়েস বা কাস্টমার খুঁজুন...' : 'Search invoice or customer...'}
               className="w-full pl-10 pr-4 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-hidden text-slate-800 dark:text-slate-100"
             />
           </div>
@@ -193,7 +193,7 @@ export const SalesHistoryView: React.FC = () => {
               {formatCurrency((totalPeriodSales || 0))}
             </h3>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {rangeFilteredSales.length} {isBn ? 'টি লেনদেন সম্পন্ন হয়েছে' : 'transactions recorded'}
+              {rangeFilteredSales.length} {isBn ? 'টি লেনদেন কমপ্লিট হয়েছে' : 'transactions recorded'}
             </p>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center font-bold shrink-0">
@@ -237,10 +237,10 @@ export const SalesHistoryView: React.FC = () => {
             <tr>
               <th className="p-4">{isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}</th>
               <th className="p-4">{isBn ? 'তারিখ ও সময়' : 'Date & Time'}</th>
-              <th className="p-4">{isBn ? 'গ্রাহক' : 'Customer'}</th>
+              <th className="p-4">{isBn ? 'কাস্টমার' : 'Customer'}</th>
               <th className="p-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
-              <th className="p-4 text-right">{isBn ? 'পণ্য' : 'Items'}</th>
-              <th className="p-4 text-right">{isBn ? 'মোট পরিমাণ' : 'Total Amount'}</th>
+              <th className="p-4 text-right">{isBn ? 'প্রোডাক্ট' : 'Items'}</th>
+              <th className="p-4 text-right">{isBn ? 'মোট অ্যামাউন্ট' : 'Total Amount'}</th>
               <th className="p-4 text-right">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
               <th className="p-4 text-right">{isBn ? 'বাকি' : 'Due'}</th>
               <th className="p-4 text-center">{isBn ? 'রসিদ / বাতিল' : 'Receipt / Reverse'}</th>
@@ -250,7 +250,7 @@ export const SalesHistoryView: React.FC = () => {
             {finalFilteredSales.length === 0 ? (
               <tr>
                 <td colSpan={9} className="p-8 text-center text-slate-400">
-                  {isBn ? 'বাছাইকৃত সময়কালে কোনো বিক্রয় তথ্য পাওয়া যায়নি' : 'No transactions recorded for the selected date range.'}
+                  {isBn ? 'বাছাইকৃত সময়কালে কোনো বিক্রি তথ্য পাওয়া যায়নি' : 'No transactions recorded for the selected date range.'}
                 </td>
               </tr>
             ) : (
@@ -260,13 +260,13 @@ export const SalesHistoryView: React.FC = () => {
                   <td className="p-4 text-slate-500 font-mono text-[11px]">
                     {sale.date ? new Date(sale.date).toLocaleString(isBn ? 'bn-BD' : undefined) : (isBn ? 'নেই' : 'N/A')}
                   </td>
-                  <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{['Walk-in Customer', 'সাধারণ গ্রাহক'].includes(sale.customerName) ? (isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer') : sale.customerName}</td>
+                  <td className="p-4 font-bold text-slate-800 dark:text-slate-200">{['Walk-in Customer', 'সাধারণ কাস্টমার'].includes(sale.customerName) ? (isBn ? 'সাধারণ কাস্টমার' : 'Walk-in Customer') : sale.customerName}</td>
                   <td className="p-4">
                     <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 font-bold text-[11px]">
                       {isBn ? ({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod : sale.paymentMethod}
                     </span>
                   </td>
-                  <td className="p-4 text-right font-bold">{sale.items.length} {isBn ? 'টি পণ্য' : 'items'}</td>
+                  <td className="p-4 text-right font-bold">{sale.items.length} {isBn ? 'টি প্রোডাক্ট' : 'items'}</td>
                   <td className="p-4 text-right font-black text-emerald-600 dark:text-emerald-400">
                     {formatCurrency((sale.total || 0))}
                   </td>
@@ -292,8 +292,8 @@ export const SalesHistoryView: React.FC = () => {
                       <button
                         onClick={() => setSaleToReverse(sale)}
                         className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                        title={isBn ? 'এই বিক্রয় বাতিল / ফেরত করুন' : 'Void / return this sale'}
-                        aria-label={isBn ? `${sale.invoiceNo} বিক্রয় বাতিল বা ফেরত করুন` : `Void or return sale ${sale.invoiceNo}`}
+                        title={isBn ? 'এই বিক্রি বাতিল / ফেরত করুন' : 'Void / return this sale'}
+                        aria-label={isBn ? `${sale.invoiceNo} বিক্রি বাতিল বা ফেরত করুন` : `Void or return sale ${sale.invoiceNo}`}
                       >
                         <Undo2 className="w-4 h-4" />
                       </button>
@@ -311,7 +311,7 @@ export const SalesHistoryView: React.FC = () => {
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
               <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100">
-                {isBn ? 'বিক্রয় বাতিল / রিটার্ন' : 'Void / Return Sale'} — {saleToReverse.invoiceNo}
+                {isBn ? 'বিক্রি বাতিল / রিটার্ন' : 'Void / Return Sale'} — {saleToReverse.invoiceNo}
               </h3>
               <button
                 onClick={() => setSaleToReverse(null)}
@@ -328,20 +328,20 @@ export const SalesHistoryView: React.FC = () => {
                 {isBn ? 'টি' : 'units'}).
               </li>
               <li>
-                {isBn ? 'গ্রাহককে ফেরত দিতে হবে' : 'Refund to customer'}:{' '}
+                {isBn ? 'কাস্টমারকে ফেরত দিতে হবে' : 'Refund to customer'}:{' '}
                 <strong>{formatCurrency(saleToReverse.paidAmount || 0)}</strong>
                 {(saleToReverse.dueAmount || 0) > 0 &&
-                  ` • ${isBn ? 'বকেয়া বাতিল হবে' : 'due cancelled'}: ${formatCurrency(saleToReverse.dueAmount)}`}
+                  ` • ${isBn ? 'বাকি বাতিল হবে' : 'due cancelled'}: ${formatCurrency(saleToReverse.dueAmount)}`}
               </li>
               <li>
                 {isBn
-                  ? 'বিক্রয়ের রেকর্ড মুছে যাবে এবং সব রিপোর্ট থেকে বাদ যাবে। এই কাজ ফেরানো যাবে না।'
+                  ? 'বিক্রির রেকর্ড মুছে যাবে এবং সব রিপোর্ট থেকে বাদ যাবে। এই কাজ ফেরানো যাবে না।'
                   : 'The sale record will be removed from all reports. This cannot be undone.'}
               </li>
               {(saleToReverse.dueAmount || 0) > 0 && (
                 <li>
                   {isBn
-                    ? 'এই বিক্রয়ের বকেয়া আগেই আদায় হয়ে থাকলে, সেই টাকাও গ্রাহককে ফেরত দিতে হবে।'
+                    ? 'এই বিক্রির বাকি আগেই আদায় হয়ে থাকলে, সেই টাকাও কাস্টমারকে ফেরত দিতে হবে।'
                     : 'If this sale’s due was already collected, that money must also be refunded to the customer.'}
                 </li>
               )}
@@ -365,7 +365,7 @@ export const SalesHistoryView: React.FC = () => {
                     ? 'হচ্ছে...'
                     : 'Reversing...'
                   : isBn
-                    ? 'হ্যাঁ, বিক্রয় বাতিল করুন'
+                    ? 'হ্যাঁ, বিক্রি বাতিল করুন'
                     : 'Yes, Void This Sale'}
               </button>
             </div>

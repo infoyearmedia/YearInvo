@@ -231,7 +231,7 @@ export const ProfileView: React.FC = () => {
                       className="text-[11px] font-bold text-rose-500 hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
-                      <span>{language === 'bn' ? 'ছবি মুছুন' : 'Remove'}</span>
+                      <span>{language === 'bn' ? 'ছবি ডিলিট করুন' : 'Remove'}</span>
                     </button>
                   </>
                 )}
@@ -262,7 +262,7 @@ export const ProfileView: React.FC = () => {
       <form onSubmit={handleSubmit} className="p-6 sm:p-8 glass-card rounded-3xl space-y-6">
         <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
           <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-            {language === 'bn' ? 'ব্যক্তিগত ও ব্যবসায়িক প্রোফাইল' : 'Profile & Account Details'}
+            {language === 'bn' ? 'পার্সোনাল ও ব্যবসায়িক প্রোফাইল' : 'Profile & Account Details'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {language === 'bn'
@@ -342,7 +342,7 @@ export const ProfileView: React.FC = () => {
           <div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
               <Briefcase className="w-3.5 h-3.5 text-[#ff5c01]" />
-              <span>{isBn ? 'ব্যবসার ধরন' : 'Business Type'}</span>
+              <span>{isBn ? 'ব্যবসার টাইপ' : 'Business Type'}</span>
             </label>
             <select
               value={formData.businessType}
@@ -397,7 +397,7 @@ export const ProfileView: React.FC = () => {
             {saveSuccess && (
               <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{isBn ? 'প্রোফাইল সফলভাবে হালনাগাদ হয়েছে!' : 'Profile updated successfully!'}</span>
+                <span>{isBn ? 'প্রোফাইল সফলভাবে আপডেট হয়েছে!' : 'Profile updated successfully!'}</span>
               </span>
             )}
           </div>
@@ -408,7 +408,7 @@ export const ProfileView: React.FC = () => {
             className="px-6 py-2.5 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-2xl shadow-md shadow-[#ff5c01]/20 transition-all flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>{isSaving ? tr('saving', 'সংরক্ষণ করা হচ্ছে...', 'Saving...') : tr('saveChanges', 'প্রোফাইল সংরক্ষণ করুন', 'Save Profile')}</span>
+            <span>{isSaving ? tr('saving', 'সেভ করা হচ্ছে...', 'Saving...') : tr('saveChanges', 'প্রোফাইল সেভ করুন', 'Save Profile')}</span>
           </button>
         </div>
       </form>

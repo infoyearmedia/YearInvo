@@ -55,7 +55,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
   const [bkashType, setBkashType] = useState<string>('Personal');
   const [bkashInstructions, setBkashInstructions] = useState<string>(
     isBn
-      ? '১. bKash অ্যাপ খুলুন বা *247# ডায়াল করুন\n২. "সেন্ড মানি" বেছে নিন\n৩. নম্বর ও পরিমাণ দিন\n৪. তথ্যসূত্র হিসেবে স্টোরের নাম দিন\n৫. লেনদেন আইডি কপি করে নিচে জমা দিন'
+      ? '১. bKash অ্যাপ খুলুন বা *247# ডায়াল করুন\n২. "সেন্ড মানি" বেছে নিন\n৩. নম্বর ও অ্যামাউন্ট দিন\n৪. তথ্যসূত্র হিসেবে স্টোরের নাম দিন\n৫. লেনদেন আইডি কপি করে নিচে জমা দিন'
       : '1. Open bKash App or dial *247#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
   const [nagadEnabled, setNagadEnabled] = useState<boolean>(true);
@@ -63,7 +63,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
   const [nagadType, setNagadType] = useState<string>('Personal');
   const [nagadInstructions, setNagadInstructions] = useState<string>(
     isBn
-      ? '১. Nagad অ্যাপ খুলুন বা *167# ডায়াল করুন\n২. "সেন্ড মানি" বেছে নিন\n৩. নম্বর ও পরিমাণ দিন\n৪. তথ্যসূত্র হিসেবে স্টোরের নাম দিন\n৫. লেনদেন আইডি কপি করে নিচে জমা দিন'
+      ? '১. Nagad অ্যাপ খুলুন বা *167# ডায়াল করুন\n২. "সেন্ড মানি" বেছে নিন\n৩. নম্বর ও অ্যামাউন্ট দিন\n৪. তথ্যসূত্র হিসেবে স্টোরের নাম দিন\n৫. লেনদেন আইডি কপি করে নিচে জমা দিন'
       : '1. Open Nagad App or dial *167#\n2. Select "Send Money"\n3. Enter the Number & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
   const [rocketEnabled, setRocketEnabled] = useState<boolean>(true);
@@ -71,7 +71,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
   const [rocketType, setRocketType] = useState<string>('Personal');
   const [rocketInstructions, setRocketInstructions] = useState<string>(
     isBn
-      ? '১. Rocket অ্যাপ খুলুন বা *322# ডায়াল করুন\n২. "সেন্ড মানি" বেছে নিন\n৩. Rocket অ্যাকাউন্ট ও পরিমাণ দিন\n৪. তথ্যসূত্র হিসেবে স্টোরের নাম দিন\n৫. লেনদেন আইডি কপি করে নিচে জমা দিন'
+      ? '১. Rocket অ্যাপ খুলুন বা *322# ডায়াল করুন\n২. "সেন্ড মানি" বেছে নিন\n৩. Rocket অ্যাকাউন্ট ও অ্যামাউন্ট দিন\n৪. তথ্যসূত্র হিসেবে স্টোরের নাম দিন\n৫. লেনদেন আইডি কপি করে নিচে জমা দিন'
       : '1. Open Rocket App or dial *322#\n2. Select "Send Money"\n3. Enter the Rocket Account & Amount\n4. Add Store Name as Reference\n5. Copy TrxID and submit below'
   );
   const [bankEnabled, setBankEnabled] = useState<boolean>(false);
@@ -138,7 +138,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
           // Nothing saved globally yet: start from the confirmed
           // fallback (bKash, Nagad and Rocket on 01915181309).
           applyFallback();
-          setLoadNotice(isBn ? 'এখনও কোনো বৈশ্বিক পেমেন্ট সেটিং সংরক্ষিত নেই। bKash, Nagad ও Rocket 01915181309 নম্বরে চালু দেখানো হচ্ছে — সব কাস্টমারের কাছে এই নম্বর প্রকাশ করতে সংরক্ষণ করুন।' : 'No global payment settings saved yet. Showing bKash, Nagad and Rocket enabled on 01915181309 — save to publish these numbers to all customers.');
+          setLoadNotice(isBn ? 'এখনও কোনো বৈশ্বিক পেমেন্ট সেটিং সংরক্ষিত নেই। bKash, Nagad ও Rocket 01915181309 নম্বরে চালু দেখানো হচ্ছে — সব কাস্টমারের কাছে এই নম্বর প্রকাশ করতে সেভ করুন।' : 'No global payment settings saved yet. Showing bKash, Nagad and Rocket enabled on 01915181309 — save to publish these numbers to all customers.');
           return;
         }
         setLocalPaymentEnabled(bd?.enabled ?? root?.localPaymentEnabled ?? true);
@@ -166,7 +166,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
       } catch {
         if (cancelled) return;
         applyFallback();
-        setLoadNotice(isBn ? 'বৈশ্বিক পেমেন্ট সেটিং লোড করা যায়নি। নিশ্চিত বিকল্প দেখানো হচ্ছে (bKash, Nagad ও Rocket 01915181309 নম্বরে) — সংরক্ষণের আগে সংযোগ যাচাই করুন।' : 'Could not load global payment settings. Showing the confirmed fallback (bKash, Nagad and Rocket on 01915181309) — check your connection before saving.');
+        setLoadNotice(isBn ? 'বৈশ্বিক পেমেন্ট সেটিং লোড করা যায়নি। নিশ্চিত বিকল্প দেখানো হচ্ছে (bKash, Nagad ও Rocket 01915181309 নম্বরে) — সেভের আগে সংযোগ যাচাই করুন।' : 'Could not load global payment settings. Showing the confirmed fallback (bKash, Nagad and Rocket on 01915181309) — check your connection before saving.');
       } finally {
         if (!cancelled) setIsLoadingGlobal(false);
       }
@@ -268,7 +268,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
       if (onSaved) onSaved();
       setTimeout(() => setSavedSuccess(false), 5000);
     } catch (err: any) {
-      setValidationError(isBn ? 'বৈশ্বিক পেমেন্ট সেটিং সংরক্ষণ করা যায়নি। কিছু প্রকাশিত হয়নি — আবার চেষ্টা করুন।' : err?.message || 'Could not save global payment settings. Nothing was published — please try again.');
+      setValidationError(isBn ? 'বৈশ্বিক পেমেন্ট সেটিং সেভ করা যায়নি। কিছু প্রকাশিত হয়নি — আবার চেষ্টা করুন।' : err?.message || 'Could not save global payment settings. Nothing was published — please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -289,14 +289,14 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                   {isBn ? 'বৈশ্বিক পেমেন্ট সেটিং' : 'Global Payment Settings'}
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  {isBn ? 'মালিকের নিয়ন্ত্রণ' : 'Owner Control'}
+                  {isBn ? 'মালিকের কন্ট্রোল' : 'Owner Control'}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
                 {isBn ? 'সাবস্ক্রিপশন চেকআউটে প্রতিটি কাস্টমারকে দেখানো বাংলাদেশের পেমেন্ট মাধ্যম (bKash, Nagad, Rocket, ব্যাংক ট্রান্সফার)।' : 'Bangladesh payment methods (bKash, Nagad, Rocket, Bank Transfer) shown to every customer at subscription checkout.'}
               </p>
               <p className="text-[11px] text-amber-400/90 mt-1">
-                {isBn ? 'এই সেটিং বৈশ্বিক: এখানে সংরক্ষণ করলে সব ডিভাইসে সব কাস্টমারের পেমেন্ট নম্বর বদলে যাবে। bKash, Nagad ও Rocket মূলত 01915181309 নম্বরে চালু; বন্ধ করা মাধ্যম কাস্টমারকে নম্বর ছাড়া “শীঘ্রই আসছে / সাপোর্টে যোগাযোগ করুন” হিসেবে দেখানো হবে। পেমেন্ট হাতে যাচাই করা হয় — স্বয়ংক্রিয় চালু হয় না।' : 'These settings are GLOBAL: saving here updates the payment numbers for all customers on all devices. bKash, Nagad and Rocket are enabled on 01915181309 by default; a method you disable is shown to customers as “Coming soon / contact support” with no number. Payment is verified manually — there is no automatic activation.'}
+                {isBn ? 'এই সেটিং বৈশ্বিক: এখানে সেভ করলে সব ডিভাইসে সব কাস্টমারের পেমেন্ট নম্বর বদলে যাবে। bKash, Nagad ও Rocket মূলত 01915181309 নম্বরে চালু; বন্ধ করা মাধ্যম কাস্টমারকে নম্বর ছাড়া “শীঘ্রই আসছে / সাপোর্টে যোগাযোগ করুন” হিসেবে দেখানো হবে। পেমেন্ট হাতে যাচাই করা হয় — অটো চালু হয় না।' : 'These settings are GLOBAL: saving here updates the payment numbers for all customers on all devices. bKash, Nagad and Rocket are enabled on 01915181309 by default; a method you disable is shown to customers as “Coming soon / contact support” with no number. Payment is verified manually — there is no automatic activation.'}
               </p>
             </div>
           </div>
@@ -304,7 +304,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2.5 px-4 py-2 bg-slate-950 border border-slate-800 rounded-2xl cursor-pointer hover:border-slate-700 transition-all">
               <span className="text-xs font-bold text-slate-300">
-                {localPaymentEnabled ? (isBn ? 'স্থানীয় পেমেন্ট সক্রিয়' : 'Local Payments Active') : (isBn ? 'স্থানীয় পেমেন্ট বন্ধ' : 'Local Payments Disabled')}
+                {localPaymentEnabled ? (isBn ? 'স্থানীয় পেমেন্ট অ্যাক্টিভ' : 'Local Payments Active') : (isBn ? 'স্থানীয় পেমেন্ট বন্ধ' : 'Local Payments Disabled')}
               </span>
               <input
                 type="checkbox"
@@ -349,7 +349,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                 <span>🇧🇩</span> {isBn ? 'সাজানো পেমেন্ট মাধ্যম' : 'Configured Payment Methods'}
               </h4>
               <span className="text-[11px] text-slate-400">
-                {isBn ? 'অ্যাকাউন্ট নম্বর, নির্দেশনা ও প্রাপ্যতা সাজান' : 'Customize account numbers, instructions & availability'}
+                {isBn ? 'অ্যাকাউন্ট নম্বর, নির্দেশনা ও অ্যাভেইলেবিলিটি সাজান' : 'Customize account numbers, instructions & availability'}
               </span>
             </div>
 
@@ -403,14 +403,14 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                       </div>
                       <div>
                         <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                          {isBn ? 'অ্যাকাউন্টের ধরন' : 'Account Type'}
+                          {isBn ? 'অ্যাকাউন্টের টাইপ' : 'Account Type'}
                         </label>
                         <select
                           value={bkashType}
                           onChange={(e) => setBkashType(e.target.value)}
                           className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-pink-500 text-xs font-bold"
                         >
-                          <option value="Personal">{isBn ? 'ব্যক্তিগত (সেন্ড মানি)' : 'Personal (Send Money)'}</option>
+                          <option value="Personal">{isBn ? 'পার্সোনাল (সেন্ড মানি)' : 'Personal (Send Money)'}</option>
                           <option value="Merchant">{isBn ? 'মার্চেন্ট (পেমেন্ট)' : 'Merchant (Payment)'}</option>
                           <option value="Agent">{isBn ? 'এজেন্ট (ক্যাশ ইন)' : 'Agent (Cash In)'}</option>
                         </select>
@@ -482,14 +482,14 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                       </div>
                       <div>
                         <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                          {isBn ? 'অ্যাকাউন্টের ধরন' : 'Account Type'}
+                          {isBn ? 'অ্যাকাউন্টের টাইপ' : 'Account Type'}
                         </label>
                         <select
                           value={nagadType}
                           onChange={(e) => setNagadType(e.target.value)}
                           className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-orange-500 text-xs font-bold"
                         >
-                          <option value="Personal">{isBn ? 'ব্যক্তিগত (সেন্ড মানি)' : 'Personal (Send Money)'}</option>
+                          <option value="Personal">{isBn ? 'পার্সোনাল (সেন্ড মানি)' : 'Personal (Send Money)'}</option>
                           <option value="Merchant">{isBn ? 'মার্চেন্ট (পেমেন্ট)' : 'Merchant (Payment)'}</option>
                           <option value="Agent">{isBn ? 'এজেন্ট (ক্যাশ ইন)' : 'Agent (Cash In)'}</option>
                         </select>
@@ -561,14 +561,14 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
                       </div>
                       <div>
                         <label className="block text-[11px] font-bold text-slate-300 mb-1">
-                          {isBn ? 'অ্যাকাউন্টের ধরন' : 'Account Type'}
+                          {isBn ? 'অ্যাকাউন্টের টাইপ' : 'Account Type'}
                         </label>
                         <select
                           value={rocketType}
                           onChange={(e) => setRocketType(e.target.value)}
                           className="w-full py-2 px-3 bg-slate-900 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-purple-500 text-xs font-bold"
                         >
-                          <option value="Personal">{isBn ? 'ব্যক্তিগত (সেন্ড মানি)' : 'Personal (Send Money)'}</option>
+                          <option value="Personal">{isBn ? 'পার্সোনাল (সেন্ড মানি)' : 'Personal (Send Money)'}</option>
                           <option value="Merchant">{isBn ? 'মার্চেন্ট (পেমেন্ট)' : 'Merchant (Payment)'}</option>
                           <option value="Agent">{isBn ? 'এজেন্ট (ক্যাশ ইন)' : 'Agent (Cash In)'}</option>
                         </select>
@@ -759,7 +759,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
           <div className="p-5 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-xs text-amber-400 uppercase tracking-wider flex items-center gap-2">
-                <Eye className="w-4 h-4" /> {isBn ? 'কাস্টমার চেকআউটের পূর্বরূপ (সংরক্ষণের পর)' : 'Customer Checkout Preview (after saving)'}
+                <Eye className="w-4 h-4" /> {isBn ? 'কাস্টমার চেকআউটের পূর্বরূপ (সেভের পর)' : 'Customer Checkout Preview (after saving)'}
               </span>
               <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
                 {bkashEnabled && (
@@ -897,7 +897,7 @@ export const LocalPaymentManagement: React.FC<LocalPaymentManagementProps> = ({
               className="px-6 py-3 bg-[#ff5c01] hover:bg-[#e05100] disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-[#ff5c01]/25 transition-all flex items-center gap-2 cursor-pointer"
             >
               <Save className="w-4 h-4" />
-              <span>{isSaving ? (isBn ? 'বৈশ্বিকভাবে সংরক্ষণ হচ্ছে…' : 'Saving globally…') : (isBn ? 'বৈশ্বিক পেমেন্ট সেটিং সংরক্ষণ করুন' : 'Save Global Payment Settings')}</span>
+              <span>{isSaving ? (isBn ? 'বৈশ্বিকভাবে সেভ হচ্ছে…' : 'Saving globally…') : (isBn ? 'বৈশ্বিক পেমেন্ট সেটিং সেভ করুন' : 'Save Global Payment Settings')}</span>
             </button>
           </div>
         </form>

@@ -121,11 +121,11 @@ export const OwnerDashboard: React.FC = () => {
       : plan || '';
   const roleLabel = (role?: string) =>
     isBn
-      ? ({ Owner: 'মালিক', Manager: 'ব্যবস্থাপক', Staff: 'কর্মী', Accountant: 'হিসাবরক্ষক', PlatformOwner: 'প্ল্যাটফর্ম মালিক' } as Record<string, string>)[role || ''] || role || ''
+      ? ({ Owner: 'মালিক', Manager: 'ব্যবস্থাপক', Staff: 'স্টাফ', Accountant: 'অ্যাকাউন্ট্যান্ট', PlatformOwner: 'প্ল্যাটফর্ম মালিক' } as Record<string, string>)[role || ''] || role || ''
       : role || '';
   const statusLabel = (status?: string) =>
     isBn
-      ? ({ active: 'সক্রিয়', ACTIVE: 'সক্রিয়', suspended: 'স্থগিত', blocked: 'অবরুদ্ধ', deleted: 'মুছে ফেলা', pending: 'অপেক্ষমাণ', approved: 'অনুমোদিত', cancelled: 'বাতিল', rejected: 'প্রত্যাখ্যাত', expired: 'মেয়াদ শেষ' } as Record<string, string>)[status || 'active'] || status || 'সক্রিয়'
+      ? ({ active: 'অ্যাক্টিভ', ACTIVE: 'অ্যাক্টিভ', suspended: 'স্থগিত', blocked: 'অবরুদ্ধ', deleted: 'মুছে ফেলা', pending: 'অপেক্ষমাণ', approved: 'অ্যাপ্রুভড', cancelled: 'বাতিল', rejected: 'প্রত্যাখ্যাত', expired: 'মেয়াদ শেষ' } as Record<string, string>)[status || 'active'] || status || 'অ্যাক্টিভ'
       : status || 'active';
   const cycleLabel = (cycle?: string) =>
     isBn
@@ -250,7 +250,7 @@ export const OwnerDashboard: React.FC = () => {
           <div className="space-y-1">
             <h3 className="font-extrabold text-xl text-white">{isBn ? 'প্রবেশ সীমিত' : 'Access Restricted'}</h3>
             <p className="text-sm text-slate-400">
-              {isBn ? 'মালিক নিয়ন্ত্রণ কেন্দ্র শুধু প্ল্যাটফর্মের প্রধান প্রশাসকের (yearinvo@gmail.com) জন্য সীমিত।' : 'The Owner Command Center is strictly restricted to Platform Super Admin (yearinvo@gmail.com).'}
+              {isBn ? 'মালিক কন্ট্রোল কেন্দ্র শুধু প্ল্যাটফর্মের প্রধান প্রশাসকের (yearinvo@gmail.com) জন্য সীমিত।' : 'The Owner Command Center is strictly restricted to Platform Super Admin (yearinvo@gmail.com).'}
             </p>
           </div>
         </div>
@@ -463,7 +463,7 @@ export const OwnerDashboard: React.FC = () => {
   const registrationChartData = useMemo(() => {
     const dateMap: Record<string, number> = {};
     countedUsers.forEach((u) => {
-      const d = u.createdAt || (isBn ? 'সাম্প্রতিক' : 'Recent');
+      const d = u.createdAt || (isBn ? 'রিসেন্ট' : 'Recent');
       dateMap[d] = (dateMap[d] || 0) + 1;
     });
     const keys = Object.keys(dateMap).sort().slice(-7);
@@ -528,7 +528,7 @@ export const OwnerDashboard: React.FC = () => {
     e.preventDefault();
     if (!resetModalUser) return;
     resetUserPassword(resetModalUser.id);
-    setResetSuccessMsg(isBn ? `${resetModalUser.email}-এ পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। ব্যবহারকারী ওই ইমেইল থেকে নতুন পাসওয়ার্ড সাজাবেন।` : `Password reset link sent to ${resetModalUser.email}. The user sets their new password from that email.`);
+    setResetSuccessMsg(isBn ? `${resetModalUser.email}-এ পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে। ইউজার ওই ইমেইল থেকে নতুন পাসওয়ার্ড সাজাবেন।` : `Password reset link sent to ${resetModalUser.email}. The user sets their new password from that email.`);
     setTimeout(() => {
       setResetSuccessMsg(null);
       setResetModalUser(null);
@@ -583,7 +583,7 @@ export const OwnerDashboard: React.FC = () => {
       setSettingsSaved(true);
       setTimeout(() => setSettingsSaved(false), 3000);
     } catch (err: any) {
-      setBrandingError(isBn ? 'প্ল্যাটফর্ম ব্র্যান্ডিং সংরক্ষণ করা যায়নি। কিছু প্রকাশিত হয়নি।' : err?.message || 'Could not save platform branding. Nothing was published.');
+      setBrandingError(isBn ? 'প্ল্যাটফর্ম ব্র্যান্ডিং সেভ করা যায়নি। কিছু প্রকাশিত হয়নি।' : err?.message || 'Could not save platform branding. Nothing was published.');
     } finally {
       setIsSavingBranding(false);
     }
@@ -605,7 +605,7 @@ export const OwnerDashboard: React.FC = () => {
       );
       setAnnouncementSuccess(
         isBn
-          ? `${sent} জন নিবন্ধিত ব্যবহারকারীর কাছে ঘোষণা পাঠানো হয়েছে। এটি তাদের অ্যাপের বিজ্ঞপ্তিতে দেখা যাবে।`
+          ? `${sent} জন নিবন্ধিত ইউজারর কাছে ঘোষণা পাঠানো হয়েছে। এটি তাদের অ্যাপের নোটিফিকেশনতে দেখা যাবে।`
           : `Announcement sent to ${sent} registered user${sent === 1 ? '' : 's'}. It appears in their in-app notifications.`
       );
       setAnnouncementTitle('');
@@ -619,7 +619,7 @@ export const OwnerDashboard: React.FC = () => {
 
   // Export User CSV
   const handleExportCSV = () => {
-    const headers = [isBn ? 'ব্যবহারকারী আইডি,মালিকের নাম,স্টোরের নাম,ইমেইল,মোবাইল,ভূমিকা,প্ল্যান,অবস্থা,তৈরির তারিখ' : 'User ID,Owner Name,Store Name,Email,Mobile,Role,Plan,Status,Created At'];
+    const headers = [isBn ? 'ইউজার আইডি,মালিকের নাম,স্টোরের নাম,ইমেইল,মোবাইল,রোল,প্ল্যান,অবস্থা,তৈরির তারিখ' : 'User ID,Owner Name,Store Name,Email,Mobile,Role,Plan,Status,Created At'];
     const rows = filteredUsers.map(
       (u) =>
         `"${u.id}","${u.ownerName}","${u.brandName}","${u.email}","${u.mobile}","${roleLabel(u.role)}","${planLabel(u.subscriptionPlan)}","${
@@ -654,14 +654,14 @@ export const OwnerDashboard: React.FC = () => {
               </span>
               <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-extrabold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {isBn ? "Supabase তথ্য — হালনাগাদ করতে রিফ্রেশ করুন" : "Supabase Data — Refresh to Update"}
+                {isBn ? "Supabase তথ্য — আপডেট করতে রিফ্রেশ করুন" : "Supabase Data — Refresh to Update"}
               </span>
             </div>
             <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight flex items-center gap-3">
-              <span>{isBn ? "মালিক নিয়ন্ত্রণ কেন্দ্র" : "Owner Command Center"}</span>
+              <span>{isBn ? "মালিক কন্ট্রোল কেন্দ্র" : "Owner Command Center"}</span>
             </h1>
             <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
-              {isBn ? "সম্পূর্ণ প্ল্যাটফর্ম নিয়ন্ত্রণ: নিবন্ধিত ব্যবসায়ীদের দেখুন, অনুমতি ব্যবস্থাপনা করুন, অ্যাকাউন্ট স্থগিত/অবরুদ্ধ করুন, আপগ্রেড সাবস্ক্রিপশন অনুমোদন করুন এবং ব্যবস্থার সূচক অনুসরণ করুন।" : "Complete platform control: Monitor registered merchants, manage permissions, suspend/block accounts, approve upgrade subscriptions, and track system metrics."}
+              {isBn ? "সম্পূর্ণ প্ল্যাটফর্ম কন্ট্রোল: নিবন্ধিত ব্যবসায়ীদের দেখুন, পারমিশন ম্যানেজমেন্ট করুন, অ্যাকাউন্ট স্থগিত/অবরুদ্ধ করুন, আপগ্রেড সাবস্ক্রিপশন অ্যাপ্রুভাল করুন এবং ব্যবস্থার সূচক অনুসরণ করুন।" : "Complete platform control: Monitor registered merchants, manage permissions, suspend/block accounts, approve upgrade subscriptions, and track system metrics."}
             </p>
           </div>
 
@@ -672,7 +672,7 @@ export const OwnerDashboard: React.FC = () => {
               className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-purple-400 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span>{isRefreshing ? (isBn ? 'সমলয় হচ্ছে...' : 'Syncing...') : (isBn ? 'ব্যবহারকারী হালনাগাদ করুন' : 'Refresh Users')}</span>
+              <span>{isRefreshing ? (isBn ? 'সমলয় হচ্ছে...' : 'Syncing...') : (isBn ? 'ইউজার আপডেট করুন' : 'Refresh Users')}</span>
             </button>
 
             <button
@@ -680,7 +680,7 @@ export const OwnerDashboard: React.FC = () => {
               className="px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-purple-600/20"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{isBn ? "ব্যবহারকারী রপ্তানি (সিএসভি)" : "Export Users (CSV)"}</span>
+              <span>{isBn ? "ইউজার রপ্তানি (সিএসভি)" : "Export Users (CSV)"}</span>
             </button>
 
             {pendingRequests.length > 0 && (
@@ -689,7 +689,7 @@ export const OwnerDashboard: React.FC = () => {
                 className="px-3.5 py-2 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 rounded-xl font-bold text-xs flex items-center gap-2 shadow-lg transition-all cursor-pointer animate-pulse"
               >
                 <Clock className="w-3.5 h-3.5 text-amber-400" />
-                <span>{pendingRequests.length} {isBn ? 'অনুমোদনের অপেক্ষায়' : 'Pending Approval'}</span>
+                <span>{pendingRequests.length} {isBn ? 'অ্যাপ্রুভালের অপেক্ষায়' : 'Pending Approval'}</span>
               </button>
             )}
           </div>
@@ -699,10 +699,10 @@ export const OwnerDashboard: React.FC = () => {
       {/* Navigation Sub-Tabs */}
       <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 overflow-x-auto custom-scrollbar shadow-inner">
         {[
-          { id: 'overview', label: isBn ? 'ড্যাশবোর্ড ও বিশ্লেষণ' : 'Dashboard & Analytics', icon: BarChart3 },
-          { id: 'users', label: isBn ? `ব্যবহারকারী ও স্টোর (${totalUsers})` : `Users & Stores (${totalUsers})`, icon: Users, badge: todayRegistrations > 0 ? (isBn ? `+${todayRegistrations} আজ` : `+${todayRegistrations} today`) : undefined },
+          { id: 'overview', label: isBn ? 'ড্যাশবোর্ড ও অ্যানালাইসিস' : 'Dashboard & Analytics', icon: BarChart3 },
+          { id: 'users', label: isBn ? `ইউজার ও স্টোর (${totalUsers})` : `Users & Stores (${totalUsers})`, icon: Users, badge: todayRegistrations > 0 ? (isBn ? `+${todayRegistrations} আজ` : `+${todayRegistrations} today`) : undefined },
           { id: 'subscriptions', label: isBn ? `সাবস্ক্রিপশন (${pendingRequests.length})` : `Subscriptions (${pendingRequests.length})`, icon: Award, badge: pendingRequests.length > 0 ? `${pendingRequests.length}` : undefined },
-          { id: 'features', label: isBn ? 'অ্যাকাউন্ট সুবিধা নিয়ন্ত্রণ' : 'Account Feature Control', icon: SlidersHorizontal },
+          { id: 'features', label: isBn ? 'অ্যাকাউন্ট সুবিধা কন্ট্রোল' : 'Account Feature Control', icon: SlidersHorizontal },
           { id: 'announcements', label: isBn ? 'সম্প্রচার বার্তা' : 'Broadcast Message', icon: Bell },
           { id: 'settings', label: isBn ? 'প্ল্যাটফর্ম ব্র্যান্ডিং' : 'Platform Branding', icon: SettingsIcon },
         ].map((tab) => {
@@ -794,7 +794,7 @@ export const OwnerDashboard: React.FC = () => {
               </div>
               <div>
                 <p className="text-3xl font-black text-rose-400 tracking-tight">{formatNumber(blockedUsers)}</p>
-                <p className="text-xs text-slate-400 font-medium mt-1">{isBn ? "প্রবেশ সীমিত ব্যবহারকারী" : "Access restricted users"}</p>
+                <p className="text-xs text-slate-400 font-medium mt-1">{isBn ? "প্রবেশ সীমিত ইউজার" : "Access restricted users"}</p>
               </div>
             </div>
           </div>
@@ -803,11 +803,11 @@ export const OwnerDashboard: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
               <div className="flex items-center justify-between text-slate-400">
-                <span className="text-xs font-bold uppercase">{isBn ? "অনুমোদিত সাবস্ক্রিপশন আয় (টাকা)" : "Approved Subscription Revenue (BDT)"}</span>
+                <span className="text-xs font-bold uppercase">{isBn ? "অ্যাপ্রুভড সাবস্ক্রিপশন আয় (টাকা)" : "Approved Subscription Revenue (BDT)"}</span>
                 <DollarSign className="w-5 h-5 text-emerald-400" />
               </div>
               <p className="text-2xl font-black text-white">{formatCurrency(subscriptionRevenueBdt, { sourceCurrency: 'BDT' })}</p>
-              <p className="text-xs text-slate-400">{isBn ? `${approvedBdtRequests.length}টি অনুমোদিত সাবস্ক্রিপশন পেমেন্ট থেকে (হাতে যাচাই করা)` : `From ${approvedBdtRequests.length} approved subscription payment${approvedBdtRequests.length === 1 ? '' : 's'} (manually verified)`}</p>
+              <p className="text-xs text-slate-400">{isBn ? `${approvedBdtRequests.length}টি অ্যাপ্রুভড সাবস্ক্রিপশন পেমেন্ট থেকে (হাতে যাচাই করা)` : `From ${approvedBdtRequests.length} approved subscription payment${approvedBdtRequests.length === 1 ? '' : 's'} (manually verified)`}</p>
             </div>
 
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-2">
@@ -839,7 +839,7 @@ export const OwnerDashboard: React.FC = () => {
                     <TrendingUp className="w-4 h-4 text-purple-400" />
                     <span>{isBn ? "নিবন্ধন বৃদ্ধির ধারা" : "Registration Growth Trend"}</span>
                   </h3>
-                  <p className="text-xs text-slate-400">{isBn ? "সাম্প্রতিক সময়ে নতুন ব্যবসায়ী নিবন্ধন" : "New merchant signups over recent period"}</p>
+                  <p className="text-xs text-slate-400">{isBn ? "রিসেন্ট সময়ে নতুন ব্যবসায়ী নিবন্ধন" : "New merchant signups over recent period"}</p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-300 text-xs font-bold">
                   {isBn ? 'Supabase থেকে লোড হয়েছে' : 'Loaded from Supabase'}
@@ -861,7 +861,7 @@ export const OwnerDashboard: React.FC = () => {
                     <Tooltip
                       contentStyle={{ backgroundColor: '#0F172A', borderColor: '#334155', borderRadius: '12px', color: '#FFF' }}
                     />
-                    <Area type="monotone" dataKey="users" name={isBn ? 'ব্যবহারকারী' : 'Users'} stroke="#8B5CF6" strokeWidth={3} fillOpacity={1} fill="url(#userGrad)" />
+                    <Area type="monotone" dataKey="users" name={isBn ? 'ইউজার' : 'Users'} stroke="#8B5CF6" strokeWidth={3} fillOpacity={1} fill="url(#userGrad)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -874,7 +874,7 @@ export const OwnerDashboard: React.FC = () => {
                   <Award className="w-4 h-4 text-amber-400" />
                   <span>{isBn ? "সাবস্ক্রিপশন বিভাজন" : "Subscription Breakdown"}</span>
                 </h3>
-                <p className="text-xs text-slate-400">{isBn ? "সক্রিয় স্তরের বণ্টন" : "Active tier distribution"}</p>
+                <p className="text-xs text-slate-400">{isBn ? "অ্যাক্টিভ স্তরের বণ্টন" : "Active tier distribution"}</p>
               </div>
 
               <div className="h-52 w-full flex items-center justify-center">
@@ -923,7 +923,7 @@ export const OwnerDashboard: React.FC = () => {
                 onClick={() => setActiveTab('users')}
                 className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1 cursor-pointer"
               >
-                <span>{isBn ? "সব ব্যবহারকারী দেখুন" : "View All Users"}</span>
+                <span>{isBn ? "সব ইউজার দেখুন" : "View All Users"}</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -969,7 +969,7 @@ export const OwnerDashboard: React.FC = () => {
                       onClick={() => setDetailUser(u)}
                       className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
                     >
-                      {isBn ? "বিবরণ" : "Details"}
+                      {isBn ? "ডিটেইলস" : "Details"}
                     </button>
                   </div>
                 </div>
@@ -995,7 +995,7 @@ export const OwnerDashboard: React.FC = () => {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  placeholder={isBn ? "নাম, ইমেইল, স্টোরের নাম, মোবাইল দিয়ে ব্যবহারকারী খুঁজুন..." : "Search user by name, email, store name, mobile..."}
+                  placeholder={isBn ? "নাম, ইমেইল, স্টোরের নাম, মোবাইল দিয়ে ইউজার খুঁজুন..." : "Search user by name, email, store name, mobile..."}
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
                 />
                 {searchQuery && (
@@ -1016,7 +1016,7 @@ export const OwnerDashboard: React.FC = () => {
                     className={`p-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       viewMode === 'table' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
                     }`}
-                    title={isBn ? "তালিকা দৃশ্য" : "Table View"} aria-label={isBn ? "তালিকা দৃশ্য" : "Table View"}
+                    title={isBn ? "লিস্ট দৃশ্য" : "Table View"} aria-label={isBn ? "লিস্ট দৃশ্য" : "Table View"}
                   >
                     <List className="w-4 h-4" />
                   </button>
@@ -1037,7 +1037,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 text-xs">
               {/* Role Filter */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">{isBn ? "ভূমিকা" : "Role"}</label>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">{isBn ? "রোল" : "Role"}</label>
                 <select
                   value={roleFilter}
                   onChange={(e) => {
@@ -1046,11 +1046,11 @@ export const OwnerDashboard: React.FC = () => {
                   }}
                   className="w-full py-2 px-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-purple-500"
                 >
-                  <option value="all">{isBn ? "সব ভূমিকা" : "All Roles"}</option>
+                  <option value="all">{isBn ? "সব রোল" : "All Roles"}</option>
                   <option value="Owner">{isBn ? "মালিক" : "Owner"}</option>
                   <option value="Manager">{isBn ? "ব্যবস্থাপক" : "Manager"}</option>
-                  <option value="Staff">{isBn ? "কর্মী" : "Staff"}</option>
-                  <option value="Accountant">{isBn ? "হিসাবরক্ষক" : "Accountant"}</option>
+                  <option value="Staff">{isBn ? "স্টাফ" : "Staff"}</option>
+                  <option value="Accountant">{isBn ? "অ্যাকাউন্ট্যান্ট" : "Accountant"}</option>
                 </select>
               </div>
 
@@ -1087,7 +1087,7 @@ export const OwnerDashboard: React.FC = () => {
                   className="w-full py-2 px-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-200 focus:outline-none focus:border-purple-500"
                 >
                   <option value="all">{isBn ? "সব অবস্থা" : "All Statuses"}</option>
-                  <option value="active">{isBn ? "সক্রিয়" : "Active"}</option>
+                  <option value="active">{isBn ? "অ্যাক্টিভ" : "Active"}</option>
                   <option value="suspended">{isBn ? "স্থগিত" : "Suspended"}</option>
                   <option value="blocked">{isBn ? "অবরুদ্ধ" : "Blocked"}</option>
                   <option value="deleted">{isBn ? "মুছে ফেলা" : "Deleted"}</option>
@@ -1114,7 +1114,7 @@ export const OwnerDashboard: React.FC = () => {
 
               {/* Sort By */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">{isBn ? "সাজানোর ধরন" : "Sort By"}</label>
+                <label className="block text-[11px] font-bold text-slate-400 mb-1">{isBn ? "সাজানোর টাইপ" : "Sort By"}</label>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
@@ -1161,10 +1161,10 @@ export const OwnerDashboard: React.FC = () => {
                 <table className="w-full text-left text-xs text-slate-300">
                   <thead className="bg-slate-950 text-slate-400 font-bold uppercase text-[11px] tracking-wider border-b border-slate-800">
                     <tr>
-                      <th className="p-3.5">{isBn ? "ব্যবহারকারী / ব্যবসায়ী" : "User / Merchant"}</th>
+                      <th className="p-3.5">{isBn ? "ইউজার / ব্যবসায়ী" : "User / Merchant"}</th>
                       <th className="p-3.5">{isBn ? "স্টোর / ব্যবসা" : "Store / Business"}</th>
                       <th className="p-3.5">{isBn ? "যোগাযোগের তথ্য" : "Contact Info"}</th>
-                      <th className="p-3.5">{isBn ? "ভূমিকা" : "Role"}</th>
+                      <th className="p-3.5">{isBn ? "রোল" : "Role"}</th>
                       <th className="p-3.5">{isBn ? "সাবস্ক্রিপশন" : "Subscription"}</th>
                       <th className="p-3.5">{isBn ? "অবস্থা" : "Status"}</th>
                       <th className="p-3.5">{isBn ? "নিবন্ধিত" : "Registered"}</th>
@@ -1176,8 +1176,8 @@ export const OwnerDashboard: React.FC = () => {
                       <tr>
                         <td colSpan={8} className="p-8 text-center text-slate-500">
                           <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                          <p className="font-bold text-slate-400">{isBn ? "আপনার শর্তের সঙ্গে কোনো ব্যবহারকারী মেলেনি" : "No users matched your criteria"}</p>
-                          <p className="text-xs">{isBn ? "উপরের অনুসন্ধান বা ছাঁকনি বদলে দেখুন।" : "Try adjusting your search query or filters above."}</p>
+                          <p className="font-bold text-slate-400">{isBn ? "আপনার শর্তের সঙ্গে কোনো ইউজার মেলেনি" : "No users matched your criteria"}</p>
+                          <p className="text-xs">{isBn ? "উপরের সার্চ বা ছাঁকনি বদলে দেখুন।" : "Try adjusting your search query or filters above."}</p>
                         </td>
                       </tr>
                     ) : (
@@ -1279,7 +1279,7 @@ export const OwnerDashboard: React.FC = () => {
                                 <button
                                   onClick={() => setDetailUser(u)}
                                   className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                                  title={isBn ? "সম্পূর্ণ প্রোফাইলের বিবরণ দেখুন" : "View Full Profile Details"} aria-label={isBn ? "সম্পূর্ণ প্রোফাইলের বিবরণ দেখুন" : "View Full Profile Details"}
+                                  title={isBn ? "সম্পূর্ণ প্রোফাইলের ডিটেইলস দেখুন" : "View Full Profile Details"} aria-label={isBn ? "সম্পূর্ণ প্রোফাইলের ডিটেইলস দেখুন" : "View Full Profile Details"}
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
@@ -1287,7 +1287,7 @@ export const OwnerDashboard: React.FC = () => {
                                 <button
                                   onClick={() => handleOpenEditModal(u)}
                                   className="p-1.5 bg-purple-950 hover:bg-purple-900 text-purple-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-800/60"
-                                  title={isBn ? "ব্যবহারকারীর প্রোফাইল সম্পাদনা" : "Edit User Profile"} aria-label={isBn ? "ব্যবহারকারীর প্রোফাইল সম্পাদনা" : "Edit User Profile"}
+                                  title={isBn ? "ইউজারর প্রোফাইল এডিট" : "Edit User Profile"} aria-label={isBn ? "ইউজারর প্রোফাইল এডিট" : "Edit User Profile"}
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
                                 </button>
@@ -1298,7 +1298,7 @@ export const OwnerDashboard: React.FC = () => {
                                     setActiveTab('features');
                                   }}
                                   className="p-1.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-700/60"
-                                  title={isBn ? "অ্যাকাউন্ট সুবিধা নিয়ন্ত্রণ ব্যবস্থাপনা" : "Manage Account Feature Control"} aria-label={isBn ? "অ্যাকাউন্ট সুবিধা নিয়ন্ত্রণ ব্যবস্থাপনা" : "Manage Account Feature Control"}
+                                  title={isBn ? "অ্যাকাউন্ট সুবিধা কন্ট্রোল ম্যানেজমেন্ট" : "Manage Account Feature Control"} aria-label={isBn ? "অ্যাকাউন্ট সুবিধা কন্ট্রোল ম্যানেজমেন্ট" : "Manage Account Feature Control"}
                                 >
                                   <SlidersHorizontal className="w-3.5 h-3.5 text-purple-300" />
                                 </button>
@@ -1352,7 +1352,7 @@ export const OwnerDashboard: React.FC = () => {
                                     <button
                                       onClick={() => setConfirmActionModal({ user: u, action: 'delete' })}
                                       className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-400 rounded-lg text-xs font-bold transition-all cursor-pointer border border-rose-800/40"
-                                      title={isBn ? "অ্যাকাউন্ট মুছুন" : "Delete Account"} aria-label={isBn ? "অ্যাকাউন্ট মুছুন" : "Delete Account"}
+                                      title={isBn ? "অ্যাকাউন্ট ডিলিট করুন" : "Delete Account"} aria-label={isBn ? "অ্যাকাউন্ট ডিলিট করুন" : "Delete Account"}
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
@@ -1376,7 +1376,7 @@ export const OwnerDashboard: React.FC = () => {
               {paginatedUsers.length === 0 ? (
                 <div className="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-slate-500">
                   <Users className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  <p className="font-bold text-slate-400">{isBn ? "আপনার শর্তের সঙ্গে কোনো ব্যবহারকারী মেলেনি" : "No users matched your criteria"}</p>
+                  <p className="font-bold text-slate-400">{isBn ? "আপনার শর্তের সঙ্গে কোনো ইউজার মেলেনি" : "No users matched your criteria"}</p>
                 </div>
               ) : (
                 paginatedUsers.map((u) => {
@@ -1430,7 +1430,7 @@ export const OwnerDashboard: React.FC = () => {
                             <span className="font-mono text-slate-300">{u.mobile || (isBn ? 'নেই' : 'N/A')}</span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-slate-400">{isBn ? 'ভূমিকা ও প্ল্যান:' : 'Role & Plan:'}</span>
+                            <span className="text-slate-400">{isBn ? 'রোল ও প্ল্যান:' : 'Role & Plan:'}</span>
                             <span className="font-bold text-purple-300">
                               {roleLabel(u.role)} • {planLabel(u.subscriptionPlan)}
                             </span>
@@ -1449,13 +1449,13 @@ export const OwnerDashboard: React.FC = () => {
                           className="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>{isBn ? "বিবরণ" : "Details"}</span>
+                          <span>{isBn ? "ডিটেইলস" : "Details"}</span>
                         </button>
 
                         <button
                           onClick={() => handleOpenEditModal(u)}
                           className="p-1.5 bg-purple-950 hover:bg-purple-900 text-purple-300 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-800/60"
-                          title={isBn ? "সম্পাদনা" : "Edit"} aria-label={isBn ? "সম্পাদনা" : "Edit"}
+                          title={isBn ? "এডিট" : "Edit"} aria-label={isBn ? "এডিট" : "Edit"}
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -1466,7 +1466,7 @@ export const OwnerDashboard: React.FC = () => {
                             setActiveTab('features');
                           }}
                           className="p-1.5 bg-purple-900/60 hover:bg-purple-800 text-purple-200 rounded-lg text-xs font-bold transition-all cursor-pointer border border-purple-700/60"
-                          title={isBn ? "সুবিধা প্রবেশ নিয়ন্ত্রণ" : "Feature Access Control"} aria-label={isBn ? "সুবিধা প্রবেশ নিয়ন্ত্রণ" : "Feature Access Control"}
+                          title={isBn ? "সুবিধা প্রবেশ কন্ট্রোল" : "Feature Access Control"} aria-label={isBn ? "সুবিধা প্রবেশ কন্ট্রোল" : "Feature Access Control"}
                         >
                           <SlidersHorizontal className="w-3.5 h-3.5 text-purple-300" />
                         </button>
@@ -1508,7 +1508,7 @@ export const OwnerDashboard: React.FC = () => {
           {totalPages > 1 && (
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 text-slate-400">
-                <span>{isBn ? "প্রতি পৃষ্ঠায় সারি:" : "Rows per page:"}</span>
+                <span>{isBn ? "প্রতি পেজয় সারি:" : "Rows per page:"}</span>
                 <select
                   value={pageSize}
                   onChange={(e) => {
@@ -1526,7 +1526,7 @@ export const OwnerDashboard: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span className="text-slate-400 font-medium">
                   {isBn ? (
-                    <><strong className="text-white">{totalPages}</strong> পৃষ্ঠার মধ্যে <strong className="text-white">{currentPage}</strong> নম্বর পৃষ্ঠা</>
+                    <><strong className="text-white">{totalPages}</strong> পেজর মধ্যে <strong className="text-white">{currentPage}</strong> নম্বর পেজ</>
                   ) : (
                     <>Page <strong className="text-white">{currentPage}</strong> of <strong className="text-white">{totalPages}</strong></>
                   )}
@@ -1584,7 +1584,7 @@ export const OwnerDashboard: React.FC = () => {
                 <CheckCircle2 className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">{isBn ? "সক্রিয় / অনুমোদিত" : "Active / Approved"}</span>
+                <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">{isBn ? "অ্যাক্টিভ / অ্যাপ্রুভড" : "Active / Approved"}</span>
                 <span className="font-extrabold text-lg text-emerald-400">{approvedRequests.length}</span>
               </div>
             </div>
@@ -1605,9 +1605,9 @@ export const OwnerDashboard: React.FC = () => {
               <div>
                 <h3 className="font-extrabold text-base text-white flex items-center gap-2">
                   <Award className="w-5 h-5 text-amber-400" />
-                  <span>{isBn ? "ব্যবসায়ী সাবস্ক্রিপশন ব্যবস্থাপনা ও ইতিহাস" : "Merchant Subscription Management & History"}</span>
+                  <span>{isBn ? "ব্যবসায়ী সাবস্ক্রিপশন ম্যানেজমেন্ট ও ইতিহাস" : "Merchant Subscription Management & History"}</span>
                 </h3>
-                <p className="text-xs text-slate-400">{isBn ? "সম্পূর্ণ অডিট ইতিহাসসহ ব্যবসায়ীর সাবস্ক্রিপশন প্ল্যান পর্যালোচনা, অনুমোদন, বাতিল বা প্রত্যাহার করুন" : "Review, approve, cancel, or revoke merchant subscription plans with complete audit history"}</p>
+                <p className="text-xs text-slate-400">{isBn ? "সম্পূর্ণ অডিট ইতিহাসসহ ব্যবসায়ীর সাবস্ক্রিপশন প্ল্যান পর্যালোচনা, অ্যাপ্রুভাল, বাতিল বা প্রত্যাহার করুন" : "Review, approve, cancel, or revoke merchant subscription plans with complete audit history"}</p>
               </div>
 
               {/* Status Filter Pills */}
@@ -1634,7 +1634,7 @@ export const OwnerDashboard: React.FC = () => {
                     subFilterTab === 'approved' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-emerald-400'
                   }`}
                 >
-                  {isBn ? 'সক্রিয়' : 'Active'} ({approvedRequests.length})
+                  {isBn ? 'অ্যাক্টিভ' : 'Active'} ({approvedRequests.length})
                 </button>
                 <button
                   onClick={() => setSubFilterTab('cancelled')}
@@ -1682,7 +1682,7 @@ export const OwnerDashboard: React.FC = () => {
                           )}
                           {req.status === 'approved' && (
                             <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-[11px]">
-                              ● {isBn ? 'সক্রিয় / অনুমোদিত' : 'Active / Approved'}
+                              ● {isBn ? 'অ্যাক্টিভ / অ্যাপ্রুভড' : 'Active / Approved'}
                             </span>
                           )}
                           {req.status === 'approved' && reqExpired && (
@@ -1707,7 +1707,7 @@ export const OwnerDashboard: React.FC = () => {
                           )}
                         </div>
                         <p className="text-xs text-slate-400 mt-1">
-                          {isBn ? 'আবেদনকারী:' : 'Applicant:'} <strong className="text-slate-200">{req.userName || (isBn ? 'ব্যবসায়ী' : 'Merchant')}</strong> ({req.userEmail}) • {isBn ? 'ব্যবহারকারী আইডি:' : 'UID:'} <span className="font-mono text-slate-400">{req.userId || (isBn ? 'নেই' : 'N/A')}</span>
+                          {isBn ? 'আবেদনকারী:' : 'Applicant:'} <strong className="text-slate-200">{req.userName || (isBn ? 'ব্যবসায়ী' : 'Merchant')}</strong> ({req.userEmail}) • {isBn ? 'ইউজার আইডি:' : 'UID:'} <span className="font-mono text-slate-400">{req.userId || (isBn ? 'নেই' : 'N/A')}</span>
                         </p>
                       </div>
 
@@ -1716,10 +1716,10 @@ export const OwnerDashboard: React.FC = () => {
                         <button
                           onClick={() => setSelectedDetailRequest(req)}
                           className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
-                          title={isBn ? "বিবরণ ও অডিট লগ দেখুন" : "View Details and Audit Log"} aria-label={isBn ? "বিবরণ ও অডিট লগ দেখুন" : "View Details and Audit Log"}
+                          title={isBn ? "ডিটেইলস ও অডিট লগ দেখুন" : "View Details and Audit Log"} aria-label={isBn ? "ডিটেইলস ও অডিট লগ দেখুন" : "View Details and Audit Log"}
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>{isBn ? "বিবরণ" : "Details"}</span>
+                          <span>{isBn ? "ডিটেইলস" : "Details"}</span>
                         </button>
 
                         {req.status === 'pending' && (
@@ -1729,7 +1729,7 @@ export const OwnerDashboard: React.FC = () => {
                               className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-1.5"
                             >
                               <Check className="w-4 h-4" />
-                              <span>{isBn ? "আপগ্রেড অনুমোদন করুন" : "Approve Upgrade"}</span>
+                              <span>{isBn ? "আপগ্রেড অ্যাপ্রুভাল করুন" : "Approve Upgrade"}</span>
                             </button>
 
                             <button
@@ -1780,14 +1780,14 @@ export const OwnerDashboard: React.FC = () => {
                         <span className="font-bold text-slate-200">{providerLabel(req.paymentProvider || req.paymentMethod)}</span>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[11px]">{isBn ? "লেনদেন আইডি ও পরিমাণ" : "Trx ID & Amount"}</span>
+                        <span className="text-slate-500 block text-[11px]">{isBn ? "লেনদেন আইডি ও অ্যামাউন্ট" : "Trx ID & Amount"}</span>
                         <span className="font-mono text-purple-300 font-bold">
                           {req.transactionId || (isBn ? 'হাতে' : 'Manual')} • {req.currency === 'USD' || req.currency === '$' ? '$' : '৳'}{req.amount} ({currencyLabel(req.currency || (req.paymentRegion === 'bangladesh' ? 'BDT' : 'USD'))})
                         </span>
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[11px]">
-                          {req.status === 'approved' ? (isBn ? 'অনুমোদনের তারিখ' : 'Approved Date') : req.status === 'cancelled' ? (isBn ? 'বাতিলের তারিখ' : 'Cancelled Date') : (isBn ? 'জমার তারিখ' : 'Submitted Date')}
+                          {req.status === 'approved' ? (isBn ? 'অ্যাপ্রুভালের তারিখ' : 'Approved Date') : req.status === 'cancelled' ? (isBn ? 'বাতিলের তারিখ' : 'Cancelled Date') : (isBn ? 'জমার তারিখ' : 'Submitted Date')}
                         </span>
                         <span className="font-bold text-slate-300">
                           {req.status === 'approved' && req.reviewedDate
@@ -1830,7 +1830,7 @@ export const OwnerDashboard: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-white">{isBn ? "ঘোষণা সম্প্রচার" : "Broadcast Announcement"}</h3>
-                <p className="text-xs text-slate-400">{isBn ? `সব ${totalUsers} জন নিবন্ধিত ব্যবহারকারীর কাছে অ্যাপের ভিতরে বিজ্ঞপ্তি পাঠান। পরের বার অ্যাপ খুললে এটি তাদের বিজ্ঞপ্তি তালিকায় দেখা যাবে — এটি ইমেইল নয়।` : `Send an in-app notification to all ${totalUsers} registered users. It appears in their notification list when they next load the app — it is not an email.`}</p>
+                <p className="text-xs text-slate-400">{isBn ? `সব ${totalUsers} জন নিবন্ধিত ইউজারর কাছে অ্যাপের ভিতরে নোটিফিকেশন পাঠান। পরের বার অ্যাপ খুললে এটি তাদের নোটিফিকেশন লিস্টয় দেখা যাবে — এটি ইমেইল নয়।` : `Send an in-app notification to all ${totalUsers} registered users. It appears in their notification list when they next load the app — it is not an email.`}</p>
               </div>
             </div>
 
@@ -1855,7 +1855,7 @@ export const OwnerDashboard: React.FC = () => {
                   required
                   value={announcementTitle}
                   onChange={(e) => setAnnouncementTitle(e.target.value)}
-                  placeholder={isBn ? "যেমন: রবিবার রাত ২টায় নির্ধারিত ব্যবস্থা রক্ষণাবেক্ষণ" : "e.g. Scheduled System Maintenance on Sunday 2:00 AM"}
+                  placeholder={isBn ? "যেমন: রবিবার রাত ২টায় নির্ধারিত ব্যবস্থা মেইনটেন্যান্স" : "e.g. Scheduled System Maintenance on Sunday 2:00 AM"}
                   className="w-full py-2.5 px-3.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
                 />
               </div>
@@ -1867,7 +1867,7 @@ export const OwnerDashboard: React.FC = () => {
                   required
                   value={announcementMsg}
                   onChange={(e) => setAnnouncementMsg(e.target.value)}
-                  placeholder={isBn ? "হালনাগাদ বা ঘোষণার সম্পূর্ণ বিবরণ দিন..." : "Provide full description of update or announcement..."}
+                  placeholder={isBn ? "আপডেট বা ঘোষণার সম্পূর্ণ ডিটেইলস দিন..." : "Provide full description of update or announcement..."}
                   className="w-full py-2.5 px-3.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-500"
                 />
               </div>
@@ -1878,7 +1878,7 @@ export const OwnerDashboard: React.FC = () => {
                 className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center gap-2"
               >
                 <Megaphone className="w-4 h-4" />
-                <span>{isBroadcasting ? (isBn ? 'পাঠানো হচ্ছে…' : 'Sending…') : (isBn ? `${totalUsers} জন ব্যবহারকারীর কাছে সম্প্রচার করুন` : `Broadcast to ${totalUsers} Users`)}</span>
+                <span>{isBroadcasting ? (isBn ? 'পাঠানো হচ্ছে…' : 'Sending…') : (isBn ? `${totalUsers} জন ইউজারর কাছে সম্প্রচার করুন` : `Broadcast to ${totalUsers} Users`)}</span>
               </button>
             </form>
           </div>
@@ -1981,7 +1981,7 @@ export const OwnerDashboard: React.FC = () => {
                   disabled={isSavingBranding}
                   className="px-6 py-2.5 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer"
                 >
-                  {isSavingBranding ? (isBn ? 'সংরক্ষণ হচ্ছে…' : 'Saving…') : (isBn ? 'ব্র্যান্ডিং সেটিং সংরক্ষণ করুন' : 'Save Branding Settings')}
+                  {isSavingBranding ? (isBn ? 'সেভ হচ্ছে…' : 'Saving…') : (isBn ? 'ব্র্যান্ডিং সেটিং সেভ করুন' : 'Save Branding Settings')}
                 </button>
               </form>
             </div>
@@ -2030,7 +2030,7 @@ export const OwnerDashboard: React.FC = () => {
                 <h4 className="font-extrabold text-purple-400 uppercase text-[11px]">{isBn ? "ব্যবসায়ীর প্রোফাইল" : "Merchant Profile"}</h4>
                 <div className="space-y-1 text-slate-300">
                   <p><strong>{isBn ? "স্টোরের নাম:" : "Store Name:"}</strong> {detailUser.brandName}</p>
-                  <p><strong>{isBn ? "ব্যবসার ধরন:" : "Business Type:"}</strong> {businessTypeLabel(detailUser.businessType)}</p>
+                  <p><strong>{isBn ? "ব্যবসার টাইপ:" : "Business Type:"}</strong> {businessTypeLabel(detailUser.businessType)}</p>
                   <p><strong>{isBn ? "মোবাইল:" : "Mobile:"}</strong> {detailUser.mobile || (isBn ? 'নেই' : 'N/A')}</p>
                   <p><strong>{isBn ? "দেশ:" : "Country:"}</strong> {isBn && (!detailUser.country || detailUser.country === 'Bangladesh') ? 'বাংলাদেশ' : detailUser.country || 'Bangladesh'}</p>
                   <p><strong>{isBn ? "ঠিকানা:" : "Address:"}</strong> {detailUser.storeAddress || (isBn ? 'নেই' : 'N/A')}</p>
@@ -2040,8 +2040,8 @@ export const OwnerDashboard: React.FC = () => {
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
                 <h4 className="font-extrabold text-amber-400 uppercase text-[11px]">{isBn ? 'অ্যাকাউন্ট ও নিরাপত্তা' : 'Account & Security'}</h4>
                 <div className="space-y-1 text-slate-300">
-                  <p><strong>{isBn ? "ব্যবহারকারী আইডি:" : "User ID:"}</strong> <span className="font-mono text-[11px] text-purple-300">{detailUser.id}</span></p>
-                  <p><strong>{isBn ? "ভূমিকা:" : "Role:"}</strong> {roleLabel(detailUser.role)}</p>
+                  <p><strong>{isBn ? "ইউজার আইডি:" : "User ID:"}</strong> <span className="font-mono text-[11px] text-purple-300">{detailUser.id}</span></p>
+                  <p><strong>{isBn ? "রোল:" : "Role:"}</strong> {roleLabel(detailUser.role)}</p>
                   <p><strong>{isBn ? "প্ল্যান:" : "Plan:"}</strong> {planLabel(detailUser.subscriptionPlan)}</p>
                   <p><strong>{isBn ? "অবস্থা:" : "Status:"}</strong> <span className="uppercase font-bold">{statusLabel(detailUser.status)}</span></p>
                   <p><strong>{isBn ? "নিবন্ধনের তারিখ:" : "Registered Date:"}</strong> {detailUser.createdAt}</p>
@@ -2068,7 +2068,7 @@ export const OwnerDashboard: React.FC = () => {
                 className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>{isBn ? "সুবিধা ব্যবস্থাপনা" : "Manage Features"}</span>
+                <span>{isBn ? "সুবিধা ম্যানেজমেন্ট" : "Manage Features"}</span>
               </button>
               <button
                 onClick={() => {
@@ -2078,7 +2078,7 @@ export const OwnerDashboard: React.FC = () => {
                 }}
                 className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl cursor-pointer"
               >
-                {isBn ? 'ব্যবহারকারীর তথ্য সম্পাদনা' : 'Edit User Data'}
+                {isBn ? 'ইউজারর তথ্য এডিট' : 'Edit User Data'}
               </button>
               <button
                 onClick={() => setDetailUser(null)}
@@ -2098,7 +2098,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="font-extrabold text-base text-white flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-purple-400" />
-                <span>{isBn ? "ব্যবহারকারীর প্রোফাইলের বিবরণ সম্পাদনা" : "Edit User Profile Details"}</span>
+                <span>{isBn ? "ইউজারর প্রোফাইলের ডিটেইলস এডিট" : "Edit User Profile Details"}</span>
               </h3>
               <button
                 onClick={() => setEditUserModal(null)}
@@ -2154,15 +2154,15 @@ export const OwnerDashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">{isBn ? "ব্যবহারকারীর ভূমিকা" : "User Role"}</label>
+                  <label className="block font-bold text-slate-300 mb-1">{isBn ? "ইউজারর রোল" : "User Role"}</label>
                   <select
                     value={editForm.role}
                     onChange={(e) => setEditForm({ ...editForm, role: e.target.value as UserRole })}
                     className="w-full py-2 px-3 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-purple-500"
                   >
                     <option value="Manager">{isBn ? "ব্যবস্থাপক" : "Manager"}</option>
-                    <option value="Staff">{isBn ? "কর্মী" : "Staff"}</option>
-                    <option value="Accountant">{isBn ? "হিসাবরক্ষক" : "Accountant"}</option>
+                    <option value="Staff">{isBn ? "স্টাফ" : "Staff"}</option>
+                    <option value="Accountant">{isBn ? "অ্যাকাউন্ট্যান্ট" : "Accountant"}</option>
                     <option value="Owner">{isBn ? "প্ল্যাটফর্ম মালিক" : "Platform Owner"}</option>
                   </select>
                 </div>
@@ -2190,7 +2190,7 @@ export const OwnerDashboard: React.FC = () => {
                     onChange={(e) => setEditForm({ ...editForm, status: e.target.value as any })}
                     className="w-full py-2 px-3 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-purple-500"
                   >
-                    <option value="active">{isBn ? "সক্রিয়" : "Active"}</option>
+                    <option value="active">{isBn ? "অ্যাক্টিভ" : "Active"}</option>
                     <option value="suspended">{isBn ? "স্থগিত" : "Suspended"}</option>
                     <option value="blocked">{isBn ? "অবরুদ্ধ" : "Blocked"}</option>
                     <option value="deleted">{isBn ? "মুছে ফেলা" : "Deleted"}</option>
@@ -2204,7 +2204,7 @@ export const OwnerDashboard: React.FC = () => {
                   rows={2}
                   value={editForm.notes}
                   onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
-                  placeholder={isBn ? "এই ব্যবহারকারী অ্যাকাউন্ট সম্পর্কে ঐচ্ছিক নোট..." : "Optional notes regarding this user account..."}
+                  placeholder={isBn ? "এই ইউজার অ্যাকাউন্ট সম্পর্কে ঐচ্ছিক নোট..." : "Optional notes regarding this user account..."}
                   className="w-full py-2 px-3 bg-slate-950 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-purple-500"
                 />
               </div>
@@ -2221,7 +2221,7 @@ export const OwnerDashboard: React.FC = () => {
                   type="submit"
                   className="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl shadow-lg cursor-pointer"
                 >
-                  {isBn ? "পরিবর্তন সংরক্ষণ করুন" : "Save Changes"}
+                  {isBn ? "পরিবর্তন সেভ করুন" : "Save Changes"}
                 </button>
               </div>
             </form>
@@ -2260,7 +2260,7 @@ export const OwnerDashboard: React.FC = () => {
             <form onSubmit={handleDirectPasswordReset} className="space-y-4">
               <div className="p-3.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs text-indigo-200 leading-relaxed">
                 {isBn ? (
-                  <><strong className="text-white">{resetModalUser.email}</strong>-এ পাসওয়ার্ড রিসেট লিংক ইমেইল করা হবে। ব্যবহারকারী লিংক খুলে নিজের নতুন পাসওয়ার্ড বেছে নেবেন — মালিক সরাসরি তাদের পাসওয়ার্ড সাজাতে পারেন না।</>
+                  <><strong className="text-white">{resetModalUser.email}</strong>-এ পাসওয়ার্ড রিসেট লিংক ইমেইল করা হবে। ইউজার লিংক খুলে নিজের নতুন পাসওয়ার্ড বেছে নেবেন — মালিক সরাসরি তাদের পাসওয়ার্ড সাজাতে পারেন না।</>
                 ) : (
                   <>A password-reset link will be emailed to <strong className="text-white">{resetModalUser.email}</strong>. The user opens the link and chooses their own new password — the owner cannot set a password for them directly.</>
                 )}
@@ -2304,7 +2304,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="space-y-1">
               <h3 className="font-extrabold text-lg text-white capitalize">
                 {isBn
-                  ? `অ্যাকাউন্ট ${{ suspend: 'স্থগিত', activate: 'চালু', block: 'অবরুদ্ধ', unblock: 'অবরোধ তোলা', delete: 'মুছে ফেলা' }[confirmActionModal.action]} নিশ্চিত করুন`
+                  ? `অ্যাকাউন্ট ${{ suspend: 'স্থগিত', activate: 'চালু', block: 'অবরুদ্ধ', unblock: 'অবরোধ তোলা', delete: 'মুছে ফেলা' }[confirmActionModal.action]} কনফার্ম করুন`
                   : `Confirm ${confirmActionModal.action} Account`}
               </h3>
               <p className="text-xs text-slate-300">
@@ -2332,7 +2332,7 @@ export const OwnerDashboard: React.FC = () => {
                     : 'bg-emerald-600 hover:bg-emerald-500'
                 }`}
               >
-                {isBn ? 'হ্যাঁ, নিশ্চিত করুন' : `Yes, ${confirmActionModal.action} User`}
+                {isBn ? 'হ্যাঁ, কনফার্ম করুন' : `Yes, ${confirmActionModal.action} User`}
               </button>
             </div>
           </div>
@@ -2388,10 +2388,10 @@ export const OwnerDashboard: React.FC = () => {
               </div>
               <div className="space-y-1 min-w-0">
                 <h3 className="font-extrabold text-lg text-white">
-                  {isBn ? 'সাবস্ক্রিপশন বাতিল নিশ্চিত করুন' : 'Confirm Subscription Cancellation'}
+                  {isBn ? 'সাবস্ক্রিপশন বাতিল কনফার্ম করুন' : 'Confirm Subscription Cancellation'}
                 </h3>
                 <p className="text-xs text-slate-300">
-                  {isBn ? 'আপনি কি নিশ্চিত এই সক্রিয় সাবস্ক্রিপশন প্ল্যান বাতিল / প্রত্যাহার করতে চান?' : 'Are you sure you want to cancel / revoke this active subscription plan?'}
+                  {isBn ? 'আপনি কি নিশ্চিত এই অ্যাক্টিভ সাবস্ক্রিপশন প্ল্যান বাতিল / প্রত্যাহার করতে চান?' : 'Are you sure you want to cancel / revoke this active subscription plan?'}
                 </p>
               </div>
             </div>
@@ -2404,7 +2404,7 @@ export const OwnerDashboard: React.FC = () => {
               </p>
               <p className="text-[11px] text-amber-200/80 leading-relaxed">
                 {isBn ? (
-                  <>এই সাবস্ক্রিপশন বাতিল করলে ব্যবসায়ীর স্টোর প্ল্যান <strong>ফ্রি প্ল্যানে</strong> ফিরে যাবে। ব্যবসায়ীর ব্যবহারকারী অ্যাকাউন্ট, স্টোরের পণ্য, বিক্রয় ইতিহাস, কাস্টমার তথ্য ও মজুদ রেকর্ড <strong>মুছে ফেলা বা বদলানো হবে না</strong>।</>
+                  <>এই সাবস্ক্রিপশন বাতিল করলে ব্যবসায়ীর স্টোর প্ল্যান <strong>ফ্রি প্ল্যানে</strong> ফিরে যাবে। ব্যবসায়ীর ইউজার অ্যাকাউন্ট, স্টোরের প্রোডাক্ট, সেলস হিস্ট্রি, কাস্টমার তথ্য ও স্টক রেকর্ড <strong>মুছে ফেলা বা বদলানো হবে না</strong>।</>
                 ) : (
                   <>Cancelling this subscription will revert the merchant's store plan to the <strong>Free Plan</strong>. The merchant's user account, store products, sales history, customer databases, and inventory records will <strong>NOT be deleted or altered</strong>.</>
                 )}
@@ -2456,7 +2456,7 @@ export const OwnerDashboard: React.FC = () => {
                 }}
                 className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl cursor-pointer"
               >
-                {isBn ? 'সক্রিয় রাখুন' : 'Keep Active'}
+                {isBn ? 'অ্যাক্টিভ রাখুন' : 'Keep Active'}
               </button>
 
               <button
@@ -2464,7 +2464,7 @@ export const OwnerDashboard: React.FC = () => {
                 className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer flex items-center gap-2"
               >
                 <XCircle className="w-4 h-4" />
-                <span>{isBn ? "বাতিল নিশ্চিত করুন" : "Confirm Cancellation"}</span>
+                <span>{isBn ? "বাতিল কনফার্ম করুন" : "Confirm Cancellation"}</span>
               </button>
             </div>
           </div>
@@ -2480,14 +2480,14 @@ export const OwnerDashboard: React.FC = () => {
                 <Crown className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-base text-white">{isBn ? "বিদ্যমান সক্রিয় সাবস্ক্রিপশন পাওয়া গেছে" : "Existing Active Subscription Found"}</h3>
-                <p className="text-xs text-slate-400">{isBn ? "প্ল্যান আপগ্রেড বদল নিশ্চিত করুন" : "Confirm plan upgrade replacement"}</p>
+                <h3 className="font-extrabold text-base text-white">{isBn ? "বিদ্যমান অ্যাক্টিভ সাবস্ক্রিপশন পাওয়া গেছে" : "Existing Active Subscription Found"}</h3>
+                <p className="text-xs text-slate-400">{isBn ? "প্ল্যান আপগ্রেড বদল কনফার্ম করুন" : "Confirm plan upgrade replacement"}</p>
               </div>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
               {isBn ? (
-                <>ব্যবসায়ী <strong className="text-white">{approveConfirmModal.brandName}</strong> ({approveConfirmModal.userEmail})-এর এখন একটি সক্রিয় সাবস্ক্রিপশন আছে।</>
+                <>ব্যবসায়ী <strong className="text-white">{approveConfirmModal.brandName}</strong> ({approveConfirmModal.userEmail})-এর এখন একটি অ্যাক্টিভ সাবস্ক্রিপশন আছে।</>
               ) : (
                 <>Merchant <strong className="text-white">{approveConfirmModal.brandName}</strong> ({approveConfirmModal.userEmail}) currently has an active subscription.</>
               )}
@@ -2496,7 +2496,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="p-3.5 bg-purple-950/40 border border-purple-800/60 rounded-xl text-xs space-y-1">
               <p className="text-purple-300">
                 {isBn ? (
-                  <>এই আবেদন অনুমোদন করলে তাদের বর্তমান প্ল্যান <strong>{planLabel(approveConfirmModal.requestedPlan)} প্ল্যান</strong> ({cycleLabel(approveConfirmModal.billingCycle)}) দিয়ে বদলে যাবে।</>
+                  <>এই আবেদন অ্যাপ্রুভাল করলে তাদের বর্তমান প্ল্যান <strong>{planLabel(approveConfirmModal.requestedPlan)} প্ল্যান</strong> ({cycleLabel(approveConfirmModal.billingCycle)}) দিয়ে বদলে যাবে।</>
                 ) : (
                   <>Approving this request will replace their current plan with the <strong>{approveConfirmModal.requestedPlan} Plan</strong> ({approveConfirmModal.billingCycle}).</>
                 )}
@@ -2518,7 +2518,7 @@ export const OwnerDashboard: React.FC = () => {
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4" />
-                <span>{isBn ? "অনুমোদন করে বদলে দিন" : "Approve & Supersede"}</span>
+                <span>{isBn ? "অ্যাপ্রুভাল করে বদলে দিন" : "Approve & Supersede"}</span>
               </button>
             </div>
           </div>
@@ -2532,7 +2532,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-purple-400" />
-                <h3 className="font-extrabold text-base text-white">{isBn ? "সাবস্ক্রিপশন অডিটের বিবরণ" : "Subscription Audit Details"}</h3>
+                <h3 className="font-extrabold text-base text-white">{isBn ? "সাবস্ক্রিপশন অডিটের ডিটেইলস" : "Subscription Audit Details"}</h3>
               </div>
               <button
                 onClick={() => setSelectedDetailRequest(null)}
@@ -2562,7 +2562,7 @@ export const OwnerDashboard: React.FC = () => {
                   <span className="font-mono text-purple-300 text-[11px]">{selectedDetailRequest.userEmail}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[11px]">{isBn ? "ব্যবহারকারী আইডি" : "User ID (UID)"}</span>
+                  <span className="text-slate-500 block text-[11px]">{isBn ? "ইউজার আইডি" : "User ID (UID)"}</span>
                   <span className="font-mono text-slate-400 text-[11px] truncate block">{selectedDetailRequest.userId || (isBn ? 'নেই' : 'N/A')}</span>
                 </div>
               </div>
@@ -2572,7 +2572,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="space-y-3">
               <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
                 <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{isBn ? "প্ল্যান ও পেমেন্টের বিবরণ" : "Plan & Payment Details"}</span>
+                <span>{isBn ? "প্ল্যান ও পেমেন্টের ডিটেইলস" : "Plan & Payment Details"}</span>
               </h4>
               <div className="grid grid-cols-2 gap-3 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs">
                 <div>
@@ -2602,7 +2602,7 @@ export const OwnerDashboard: React.FC = () => {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block text-[11px]">{isBn ? "পেমেন্টের পরিমাণ" : "Payment Amount"}</span>
+                  <span className="text-slate-500 block text-[11px]">{isBn ? "পেমেন্টের অ্যামাউন্ট" : "Payment Amount"}</span>
                   <span className="font-extrabold text-emerald-400">
                     {selectedDetailRequest.currency === 'USD' || selectedDetailRequest.currency === '$' ? '$' : '৳'}{selectedDetailRequest.amount} ({currencyLabel(selectedDetailRequest.currency || (selectedDetailRequest.paymentRegion === 'bangladesh' ? 'BDT' : 'USD'))})
                   </span>
@@ -2653,7 +2653,7 @@ export const OwnerDashboard: React.FC = () => {
                 )}
                 {selectedDetailRequest.paddlePriceId && (
                   <div>
-                    <span className="text-slate-500 block text-[11px]">{isBn ? "Paddle মূল্য আইডি" : "Paddle Price ID"}</span>
+                    <span className="text-slate-500 block text-[11px]">{isBn ? "Paddle দাম আইডি" : "Paddle Price ID"}</span>
                     <span className="font-mono text-indigo-300 font-bold">{selectedDetailRequest.paddlePriceId}</span>
                   </div>
                 )}
@@ -2679,7 +2679,7 @@ export const OwnerDashboard: React.FC = () => {
                   <div className="flex items-center justify-between border-t border-slate-800/80 pt-2">
                     <span className="text-slate-400 flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{isBn ? "অনুমোদনের তারিখ:" : "Approved On:"}</span>
+                      <span>{isBn ? "অ্যাপ্রুভালের তারিখ:" : "Approved On:"}</span>
                     </span>
                     <span className="font-bold text-emerald-400">
                       {formatDate(selectedDetailRequest.reviewedDate)} {selectedDetailRequest.approvedBy ? (isBn ? `(${selectedDetailRequest.approvedBy} দ্বারা)` : `(by ${selectedDetailRequest.approvedBy})`) : ''}

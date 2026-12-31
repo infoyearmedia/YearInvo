@@ -144,15 +144,15 @@ export const SalesCalendarView: React.FC = () => {
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff5c01] bg-[#ff5c01]/10 px-2 py-0.5 rounded-full flex items-center gap-1">
                 <CalendarIcon className="w-3 h-3" />
-                <span>{isBn ? 'বিক্রয়ের সময়সূচি ও ধারাবাহিকতা' : 'Sales Schedule & Timeline'}</span>
+                <span>{isBn ? 'বিক্রির সময়সূচি ও ধারাবাহিকতা' : 'Sales Schedule & Timeline'}</span>
               </span>
             </div>
             <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
               <CalendarIcon className="w-6 h-6 text-[#ff5c01]" />
-              <span>{isBn ? 'বিক্রয় ক্যালেন্ডার' : 'Sales Calendar'}</span>
+              <span>{isBn ? 'বিক্রি ক্যালেন্ডার' : 'Sales Calendar'}</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1 max-w-xl">
-              {isBn ? 'মাসিক ক্যালেন্ডারে প্রতিদিনের লেনদেনের পরিমাণ, আয়ের ওঠানামা ও অর্ডারের ইতিহাস দেখুন।' : 'Inspect daily transaction volume, revenue spikes, and order histories on an interactive monthly calendar.'}
+              {isBn ? 'মাসিক ক্যালেন্ডারে প্রতিদিনের লেনদেনের অ্যামাউন্ট, আয়ের ওঠানামা ও অর্ডারের ইতিহাস দেখুন।' : 'Inspect daily transaction volume, revenue spikes, and order histories on an interactive monthly calendar.'}
             </p>
           </div>
 
@@ -290,7 +290,7 @@ export const SalesCalendarView: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <div className="mt-2 text-[11px] text-slate-600 text-right">{isBn ? 'কোনো বিক্রয় নেই' : 'No sales'}</div>
+                  <div className="mt-2 text-[11px] text-slate-600 text-right">{isBn ? 'কোনো বিক্রি নেই' : 'No sales'}</div>
                 )}
               </div>
             );
@@ -366,10 +366,10 @@ export const SalesCalendarView: React.FC = () => {
                       </span>
                     </div>
                     <p className="text-xs text-slate-300 mt-0.5">
-                      {isBn ? 'গ্রাহক:' : 'Customer:'} {!sale.customerName || ['Walk-in Customer', 'সাধারণ গ্রাহক'].includes(sale.customerName) ? (isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer') : sale.customerName}
+                      {isBn ? 'কাস্টমার:' : 'Customer:'} {!sale.customerName || ['Walk-in Customer', 'সাধারণ কাস্টমার'].includes(sale.customerName) ? (isBn ? 'সাধারণ কাস্টমার' : 'Walk-in Customer') : sale.customerName}
                     </p>
                     <p className="text-[11px] text-slate-400">
-                      {sale.items?.length || 0} {isBn ? 'টি পণ্য' : 'items'} ({sale.items?.map((i) => i.productName).join(', ')})
+                      {sale.items?.length || 0} {isBn ? 'টি প্রোডাক্ট' : 'items'} ({sale.items?.map((i) => i.productName).join(', ')})
                     </p>
                   </div>
 

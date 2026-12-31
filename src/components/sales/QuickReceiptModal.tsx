@@ -48,7 +48,7 @@ export const QuickReceiptModal: React.FC<QuickReceiptModalProps> = ({ sale, isOp
 
   const rawBrand = settings.brandName || user?.brandName || '';
   const storeName = getCustomerStoreName(rawBrand) || rawBrand || (isBn ? 'আমাদের দোকান' : 'Our Store');
-  const customerDisplay = !sale.customerName || ['Walk-in Customer', 'সাধারণ গ্রাহক', 'Valued Customer'].includes(sale.customerName) ? (isBn ? 'সম্মানিত গ্রাহক' : 'Valued Customer') : sale.customerName;
+  const customerDisplay = !sale.customerName || ['Walk-in Customer', 'সাধারণ কাস্টমার', 'Valued Customer'].includes(sale.customerName) ? (isBn ? 'সম্মানিত কাস্টমার' : 'Valued Customer') : sale.customerName;
   const paymentDisplay = isBn ? ({ Cash: 'নগদ', Card: 'কার্ড', 'bKash/Mobile': 'bKash/মোবাইল ব্যাংকিং', 'Due/Credit': 'বাকি', Split: 'ভাগ করে পরিশোধ', Nagad: 'Nagad', Rocket: 'Rocket', Bank: 'ব্যাংক' } as Record<string, string>)[sale.paymentMethod] || sale.paymentMethod : sale.paymentMethod;
   const storePhone = settings.phone || user?.mobile || '';
   const currentUrl = publicInvoiceUrl(sale);
@@ -59,15 +59,15 @@ export const QuickReceiptModal: React.FC<QuickReceiptModalProps> = ({ sale, isOp
 ----------------------------------
 ${isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}: ${sale.invoiceNo}
 ${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleDateString(isBn ? 'bn-BD' : undefined)} ${new Date(sale.date).toLocaleTimeString(isBn ? 'bn-BD' : [], { hour: '2-digit', minute: '2-digit' })}
-${isBn ? 'গ্রাহক' : 'Customer'}: ${customerDisplay}
+${isBn ? 'কাস্টমার' : 'Customer'}: ${customerDisplay}
 
-${isBn ? 'পণ্যসমূহ' : 'ITEMS'}:
+${isBn ? 'প্রোডাক্ট' : 'ITEMS'}:
 ${sale.items.map((item) => `- ${item.productName} x${item.quantity} = ${formatCurrency((item.total || 0))}`).join('\n')}
 
 ${isBn ? 'উপমোট' : 'Subtotal'}: ${formatCurrency((sale.subtotal || 0))}
 ${(sale.discount || 0) > 0 ? `${isBn ? 'ছাড়' : 'Discount'}: -${formatCurrency((sale.discount || 0))}\n` : ''}${(sale.tax || 0) > 0 ? `${isBn ? 'কর' : 'Tax'}: +${formatCurrency((sale.tax || 0))}\n` : ''}${isBn ? 'সর্বমোট' : 'GRAND TOTAL'}: ${formatCurrency((sale.total || 0))}
-${isBn ? 'পরিশোধিত পরিমাণ' : 'Paid Amount'}: ${formatCurrency((sale.paidAmount || 0))}
-${(sale.dueAmount || 0) > 0 ? `${isBn ? 'বাকির পরিমাণ' : 'DUE AMOUNT'}: ${formatCurrency((sale.dueAmount || 0))} (${isBn ? 'আংশিক পরিশোধিত' : 'Partially Paid'})\n` : `${isBn ? 'অবস্থা: সম্পূর্ণ পরিশোধিত' : 'STATUS: Fully Paid'}\n`}${isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}: ${paymentDisplay}
+${isBn ? 'পরিশোধিত অ্যামাউন্ট' : 'Paid Amount'}: ${formatCurrency((sale.paidAmount || 0))}
+${(sale.dueAmount || 0) > 0 ? `${isBn ? 'বাকির অ্যামাউন্ট' : 'DUE AMOUNT'}: ${formatCurrency((sale.dueAmount || 0))} (${isBn ? 'আংশিক পরিশোধিত' : 'Partially Paid'})\n` : `${isBn ? 'অবস্থা: সম্পূর্ণ পরিশোধিত' : 'STATUS: Fully Paid'}\n`}${isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}: ${paymentDisplay}
 ${storePhone ? `${isBn ? 'যোগাযোগ' : 'Contact'}: ${storePhone}\n` : ''}${isBn ? 'আপনার ব্যবসার জন্য ধন্যবাদ!' : 'Thank you for your business!'}
 `.trim();
 
@@ -104,10 +104,10 @@ ${storePhone ? `${isBn ? 'যোগাযোগ' : 'Contact'}: ${storePhone}\n` 
               <CheckCircle className="w-7 h-7" />
             </div>
             <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-              {mode === 'pos' ? (isBn ? 'বিক্রয় সফল হয়েছে' : 'Sale Successful') : (isBn ? 'অর্ডার সফল হয়েছে' : 'Order Successful')}
+              {mode === 'pos' ? (isBn ? 'বিক্রি সফল হয়েছে' : 'Sale Successful') : (isBn ? 'অর্ডার সফল হয়েছে' : 'Order Successful')}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-              {mode === 'pos' ? (isBn ? 'POS লেনদেন সম্পন্ন হয়েছে' : 'POS Transaction Complete') : (isBn ? 'দ্রুত বিক্রয়ের লেনদেন সম্পন্ন হয়েছে' : 'Quick Sale Transaction Complete')}
+              {mode === 'pos' ? (isBn ? 'POS লেনদেন কমপ্লিট হয়েছে' : 'POS Transaction Complete') : (isBn ? 'কুইক সেলের লেনদেন কমপ্লিট হয়েছে' : 'Quick Sale Transaction Complete')}
             </p>
           </div>
 
@@ -122,20 +122,20 @@ ${storePhone ? `${isBn ? 'যোগাযোগ' : 'Contact'}: ${storePhone}\n` 
               </div>
 
               <div className="flex justify-between items-center pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-                <span className="text-slate-500 font-medium">{isBn ? 'মোট পরিমাণ:' : 'Total Amount:'}</span>
+                <span className="text-slate-500 font-medium">{isBn ? 'মোট অ্যামাউন্ট:' : 'Total Amount:'}</span>
                 <span className="font-black text-slate-900 dark:text-white text-base">
                   {formatCurrency((sale.total || 0))}
                 </span>
               </div>
 
               <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 font-bold">
-                <span>{isBn ? 'পরিশোধিত পরিমাণ:' : 'Paid Amount:'}</span>
+                <span>{isBn ? 'পরিশোধিত অ্যামাউন্ট:' : 'Paid Amount:'}</span>
                 <span>{formatCurrency((sale.paidAmount || 0))}</span>
               </div>
 
               {(sale.dueAmount || 0) > 0 && (
                 <div className="flex justify-between items-center text-rose-600 dark:text-rose-400 font-bold">
-                  <span>{isBn ? 'বাকির পরিমাণ:' : 'Due Amount:'}</span>
+                  <span>{isBn ? 'বাকির অ্যামাউন্ট:' : 'Due Amount:'}</span>
                   <span>{formatCurrency((sale.dueAmount || 0))}</span>
                 </div>
               )}

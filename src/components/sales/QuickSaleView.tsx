@@ -88,7 +88,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
     };
     if (isDuplicateScan(lastScanRef.current, prod.id)) {
       showNotice(language === 'bn'
-        ? `⚠️ "${prod.name}" ইতিমধ্যে স্ক্যান হয়েছে — পরিমাণ যাচাই করুন। ভুলে দুইবার স্ক্যান হলে দ্বিতীয়টি যোগ হয়নি।`
+        ? `⚠️ "${prod.name}" ইতিমধ্যে স্ক্যান হয়েছে — অ্যামাউন্ট যাচাই করুন। ভুলে দুইবার স্ক্যান হলে দ্বিতীয়টি যোগ হয়নি।`
         : `⚠️ "${prod.name}" already scanned — please check quantity. The accidental second scan was not added.`);
       return false;
     }
@@ -227,7 +227,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
       setIsProcessing(true);
       const sale = await checkoutPOS({
         customerId: selectedCustomerId || undefined,
-        customerName: selectedCustomerObj ? selectedCustomerObj.name : (isBn ? 'সাধারণ গ্রাহক' : 'Walk-in Customer'),
+        customerName: selectedCustomerObj ? selectedCustomerObj.name : (isBn ? 'সাধারণ কাস্টমার' : 'Walk-in Customer'),
         customerPhone: selectedCustomerObj ? selectedCustomerObj.phone : undefined,
         discount: calculatedDiscount,
         tax: 0,
@@ -247,7 +247,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
       }
     } catch (err: any) {
       console.error('[QUICK SALE] Checkout execution failed:', err);
-      alert(isBn ? `লেনদেন সম্পন্ন করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে। লেনদেনটি সংরক্ষণ করা হয়নি।'}` : `Failed to complete transaction: ${err?.message || 'Database error occurred. Transaction was not saved.'}`);
+      alert(isBn ? `লেনদেন কমপ্লিট করা যায়নি: ${err?.message || 'ডাটাবেজে এরর হয়েছে। লেনদেনটি সেভ করা হয়নি।'}` : `Failed to complete transaction: ${err?.message || 'Database error occurred. Transaction was not saved.'}`);
     } finally {
       setIsProcessing(false);
     }
@@ -266,12 +266,12 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
       setIsAddCustModalOpen(false);
     } catch (err: any) {
       console.error('Failed to add customer:', err);
-      alert(isBn ? `গ্রাহক যোগ করা যায়নি: ${err?.message || 'ডাটাবেজে ত্রুটি হয়েছে'}` : `Failed to add customer: ${err?.message || 'Database error occurred'}`);
+      alert(isBn ? `কাস্টমার যোগ করা যায়নি: ${err?.message || 'ডাটাবেজে এরর হয়েছে'}` : `Failed to add customer: ${err?.message || 'Database error occurred'}`);
     }
   };
 
   return (
-    <DeviceAuthorizationGuard moduleName={isBn ? 'দ্রুত কাউন্টার বিক্রয়' : 'Quick Counter Sale'}>
+    <DeviceAuthorizationGuard moduleName={isBn ? 'দ্রুত কাউন্টার বিক্রি' : 'Quick Counter Sale'}>
       <div className="space-y-4">
         {scanNotice && (
           <div role="alert" className="px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-bold">
@@ -385,7 +385,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                     : 'bg-[#ff5c01] text-white hover:bg-[#e05100] shadow-md shadow-[#ff5c01]/20'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
               }`}
-              title={isPremiumPlan ? (lastScannedProductId ? (isBn ? 'আরেকটি পণ্য স্ক্যান করুন' : 'Scan another product') : (isBn ? 'বারকোড / QR স্ক্যান করুন' : 'Scan Barcode / QR')) : (isBn ? 'স্ক্যানার (প্রিমিয়াম সুবিধা)' : 'Scanner (Premium Feature)')} aria-label={isBn ? 'বারকোড / QR স্ক্যান করুন' : 'Scan Barcode / QR'}
+              title={isPremiumPlan ? (lastScannedProductId ? (isBn ? 'আরেকটি প্রোডাক্ট স্ক্যান করুন' : 'Scan another product') : (isBn ? 'বারকোড / QR স্ক্যান করুন' : 'Scan Barcode / QR')) : (isBn ? 'স্ক্যানার (প্রিমিয়াম সুবিধা)' : 'Scanner (Premium Feature)')} aria-label={isBn ? 'বারকোড / QR স্ক্যান করুন' : 'Scan Barcode / QR'}
             >
               {isPremiumPlan ? <Camera className="w-4 h-4" /> : <Lock className="w-4 h-4 text-amber-500" />}
               <span className="hidden sm:inline">
@@ -460,7 +460,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                             {prod.name ? prod.name.trim().slice(0, 2).toUpperCase() : 'PR'}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
-                            {prod.category || (isBn ? 'পণ্য' : 'Product')}
+                            {prod.category || (isBn ? 'প্রোডাক্ট' : 'Product')}
                           </span>
                         </div>
                       )}

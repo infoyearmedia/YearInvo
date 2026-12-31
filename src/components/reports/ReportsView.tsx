@@ -46,7 +46,7 @@ export const ReportsView: React.FC = () => {
   // map the known ones for display without changing the data.
   const categoryLabel = (cat?: string) =>
     isBn
-      ? ({ Salary: 'বেতন', Rent: 'ভাড়া', Utilities: 'ইউটিলিটি', Electricity: 'বিদ্যুৎ', Transport: 'পরিবহন', Marketing: 'বিপণন', Other: 'অন্যান্য', Purchase: 'ক্রয়', Courier: 'কুরিয়ার', Delivery: 'ডেলিভারি', Maintenance: 'রক্ষণাবেক্ষণ', Food: 'খাবার', Internet: 'ইন্টারনেট', Mobile: 'মোবাইল', Tax: 'কর', Commission: 'কমিশন', Bonus: 'বোনাস', Advance: 'অগ্রিম' } as Record<string, string>)[cat || ''] || cat || 'অন্যান্য'
+      ? ({ Salary: 'বেতন', Rent: 'ভাড়া', Utilities: 'ইউটিলিটি', Electricity: 'বিদ্যুৎ', Transport: 'পরিবহন', Marketing: 'বিপণন', Other: 'অন্যান্য', Purchase: 'পারচেজ', Courier: 'কুরিয়ার', Delivery: 'ডেলিভারি', Maintenance: 'মেইনটেন্যান্স', Food: 'খাবার', Internet: 'ইন্টারনেট', Mobile: 'মোবাইল', Tax: 'কর', Commission: 'কমিশন', Bonus: 'বোনাস', Advance: 'অগ্রিম' } as Record<string, string>)[cat || ''] || cat || 'অন্যান্য'
       : cat || 'Other';
   const methodLabel = (m?: string) =>
     isBn
@@ -244,22 +244,22 @@ export const ReportsView: React.FC = () => {
     const raw = (v: number | undefined | null) => (Number(v) || 0).toFixed(2);
     const L = (bn: string, en: string) => (isBn ? bn : en);
     const reportData: string[][] = [
-       [L('লাভ-ক্ষতি ও আর্থিক হিসাব', 'PROFIT & LOSS FINANCIAL STATEMENT'), ''],
+       [L('প্রফিট-লস ও আর্থিক হিসাব', 'PROFIT & LOSS FINANCIAL STATEMENT'), ''],
       [L('স্টোর / ব্র্যান্ড', 'Store / Brand'), getDisplayBrandName(settings.brandName)],
       [L('সময়কাল', 'Period'), periodLabel(period)],
       [L('রিপোর্টের তারিখ', 'Report Date'), todayStr],
-      [L('মুদ্রা (সব পরিমাণ এই মুদ্রায় খাঁটি সংখ্যা)', 'Currency (all amounts are raw numbers in this currency)'), storeBaseCurrency || settings.baseCurrency || settings.currency || ''],
+      [L('মুদ্রা (সব অ্যামাউন্ট এই মুদ্রায় খাঁটি সংখ্যা)', 'Currency (all amounts are raw numbers in this currency)'), storeBaseCurrency || settings.baseCurrency || settings.currency || ''],
       ['', ''],
-      [L('--- মূল লাভ-ক্ষতির নির্দেশক ---', '--- CORE PROFIT & LOSS METRICS ---'), ''],
-      [L('পিওএস বিক্রয়ের উপমোট (ছাড়/করের আগে)', 'POS Sales Subtotal (before discount/tax)'), raw(totalSubtotal)],
-      [L('বাদ: পিওএসে দেওয়া ছাড়', 'Less: POS Discounts Given'), raw(totalDiscounts)],
+      [L('--- মূল প্রফিট-লসর নির্দেশক ---', '--- CORE PROFIT & LOSS METRICS ---'), ''],
+      [L('POS বিক্রির উপমোট (ছাড়/করের আগে)', 'POS Sales Subtotal (before discount/tax)'), raw(totalSubtotal)],
+      [L('বাদ: POSে দেওয়া ছাড়', 'Less: POS Discounts Given'), raw(totalDiscounts)],
       [L('আদায়কৃত কর (আয় নয় — পরিশোধযোগ্য, আয় হিসেবে ধরা হয়নি)', 'Tax Collected (excluded from income - payable, not revenue)'), raw(totalTax)],
-      [L(`অনলাইন অর্ডারের আয় - ছাড়ের পর পণ্য (${filteredOnlineOrders.length}টি অর্ডার)`, `Online Orders Revenue - goods after discount (${filteredOnlineOrders.length} orders)`), raw(onlineGoodsRevenue)],
+      [L(`অনলাইন অর্ডারের আয় - ছাড়ের পর প্রোডাক্ট (${filteredOnlineOrders.length}টি অর্ডার)`, `Online Orders Revenue - goods after discount (${filteredOnlineOrders.length} orders)`), raw(onlineGoodsRevenue)],
       [L('অনলাইন কাস্টমার থেকে নেওয়া ডেলিভারি ভাড়া', 'Delivery Charges Collected From Online Customers'), raw(onlineDeliveryCollected)],
-      [L('১. মোট বিক্রয় (ছাড়ের পর, কর বাদে, অনলাইন অর্ডারসহ)', '1. Total Sales (after discount, excl. tax, incl. online orders)'), raw(totalSales)],
-      [L('ফেরত / বাতিল বিক্রয় আয় থেকে বাদ', 'Returns / Voided Sales Excluded From Revenue'), raw(totalReturns)],
-      [L('২. বিক্রিত পণ্যের ক্রয়মূল্য', '2. Cost of Goods Sold (COGS)'), raw(costOfGoodsSold)],
-      [L('৩. মোট লাভ (বিক্রয় - বিক্রিত পণ্যের ক্রয়মূল্য)', '3. Gross Profit (Sales - COGS)'), raw(grossProfit)],
+      [L('১. মোট বিক্রি (ছাড়ের পর, কর বাদে, অনলাইন অর্ডারসহ)', '1. Total Sales (after discount, excl. tax, incl. online orders)'), raw(totalSales)],
+      [L('ফেরত / বাতিল বিক্রি আয় থেকে বাদ', 'Returns / Voided Sales Excluded From Revenue'), raw(totalReturns)],
+      [L('২. বিক্রিত প্রোডাক্টের কেনা দাম', '2. Cost of Goods Sold (COGS)'), raw(costOfGoodsSold)],
+      [L('৩. মোট লাভ (বিক্রি - বিক্রিত প্রোডাক্টের কেনা দাম)', '3. Gross Profit (Sales - COGS)'), raw(grossProfit)],
       [L('মোট লাভের হার (%)', 'Gross Profit Margin (%)'), grossMarginPercent],
       [L('অনলাইন কুরিয়ার খরচ (নিচের পরিচালন খরচে ধরা হয়েছে)', 'Online Courier Cost (included in operating expenses below)'), raw(onlineCourierCost)],
       [L('৪. মোট পরিচালন খরচ (অনলাইন কুরিয়ার খরচসহ)', '4. Total Operating Expenses (incl. online courier cost)'), raw(totalExpenses)],
@@ -270,25 +270,25 @@ export const ReportsView: React.FC = () => {
       [L('৬. নিট ক্ষতি (মোট ক্ষতি)', '6. Net Loss (Total Loss)'), raw(netLoss)],
       [L('নিট লাভের হার (%)', 'Net Margin (%)'), netMarginPercent],
       ['', ''],
-      [L('--- নগদ প্রবাহ (উপরের লাভ-ক্ষতিতে নয়) ---', '--- CASH FLOW (NOT IN P&L ABOVE) ---'), ''],
-      [L('এই সময়ে নতুন কাস্টমার বকেয়া', 'New Customer Due Created in Period'), raw(periodNewDue)],
-      [L('এই সময়ে কাস্টমার বকেয়া আদায়', 'Customer Due Collected in Period'), raw(customerDueCollected)],
-      [L('এই সময়ে সরবরাহকারী বকেয়া পরিশোধ', 'Supplier Due Paid in Period'), raw(supplierDuePaid)],
-      [L('এই সময়ে ক্রয় (মোট)', 'Purchases in Period (total)'), raw(purchaseTotal)],
-      [L('ক্রয়ের সময় সরবরাহকারীকে পরিশোধ', 'Paid to Suppliers at Purchase'), raw(purchasePaidAtPurchase)],
-      [L('এই সময়ে নতুন সরবরাহকারী বকেয়া', 'New Supplier Due Created in Period'), raw(purchaseDueCreated)],
+      [L('--- নগদ প্রবাহ (উপরের প্রফিট-লসতে নয়) ---', '--- CASH FLOW (NOT IN P&L ABOVE) ---'), ''],
+      [L('এই সময়ে নতুন কাস্টমার বাকি', 'New Customer Due Created in Period'), raw(periodNewDue)],
+      [L('এই সময়ে কাস্টমার বাকি আদায়', 'Customer Due Collected in Period'), raw(customerDueCollected)],
+      [L('এই সময়ে সাপ্লায়ার বাকি পরিশোধ', 'Supplier Due Paid in Period'), raw(supplierDuePaid)],
+      [L('এই সময়ে পারচেজ (মোট)', 'Purchases in Period (total)'), raw(purchaseTotal)],
+      [L('পারচেজের সময় সাপ্লায়ারকে পরিশোধ', 'Paid to Suppliers at Purchase'), raw(purchasePaidAtPurchase)],
+      [L('এই সময়ে নতুন সাপ্লায়ার বাকি', 'New Supplier Due Created in Period'), raw(purchaseDueCreated)],
       ['', ''],
-      [L('--- মজুদ সমন্বয় (উপরের লাভ-ক্ষতিতে নয়) ---', '--- INVENTORY ADJUSTMENTS (NOT IN P&L ABOVE) ---'), ''],
+      [L('--- স্টক সমন্বয় (উপরের প্রফিট-লসতে নয়) ---', '--- INVENTORY ADJUSTMENTS (NOT IN P&L ABOVE) ---'), ''],
       [L('এই সময়ে সমন্বয়ের রেকর্ড', 'Adjustment Records in Period'), String(filteredAdjustments.length)],
-      [L('নিট পরিমাণ পরিবর্তন', 'Net Quantity Adjusted'), String(adjustmentNetQty)],
-      [L('কেনা দামে আনুমানিক মূল্য', 'Estimated Value at Buying Price'), raw(adjustmentValue)],
+      [L('নিট অ্যামাউন্ট পরিবর্তন', 'Net Quantity Adjusted'), String(adjustmentNetQty)],
+      [L('কেনা দামে আনুমানিক দাম', 'Estimated Value at Buying Price'), raw(adjustmentValue)],
       ['', ''],
-      [L('--- মোট জমা বকেয়া ও মজুদ ---', '--- CUMULATIVE BALANCE & INVENTORY ---'), ''],
-      [L('মোট কাস্টমার বকেয়া পাওনা (সর্বমোট)', 'Total Customer Due Receivable (Cumulative)'), raw(metrics?.totalDueCustomers)],
-      [L('মোট সরবরাহকারী বকেয়া দেনা (সর্বমোট)', 'Total Supplier Due Payable (Cumulative)'), raw(metrics?.totalDueSuppliers)],
-      [L('মজুদের কেনা দামের মূল্য', 'Inventory Cost Valuation'), raw(metrics?.totalInventoryCostValue)],
-      [L('মজুদের সম্ভাব্য খুচরা মূল্য', 'Inventory Retail Potential Value'), raw(metrics?.totalInventorySellingValue)],
-      [L('সর্বমোট বিক্রয় বিয়োগ খরচ (নগদ ব্যালেন্স নয়)', 'All-Time Sales Minus Expenses (not a cash balance)'), raw(allTimeSalesMinusExpenses)],
+      [L('--- মোট জমা বাকি ও স্টক ---', '--- CUMULATIVE BALANCE & INVENTORY ---'), ''],
+      [L('মোট কাস্টমার বাকি পাওনা (সর্বমোট)', 'Total Customer Due Receivable (Cumulative)'), raw(metrics?.totalDueCustomers)],
+      [L('মোট সাপ্লায়ার বাকি দেনা (সর্বমোট)', 'Total Supplier Due Payable (Cumulative)'), raw(metrics?.totalDueSuppliers)],
+      [L('স্টকের কেনা দামের দাম', 'Inventory Cost Valuation'), raw(metrics?.totalInventoryCostValue)],
+      [L('স্টকের সম্ভাব্য খুচরা দাম', 'Inventory Retail Potential Value'), raw(metrics?.totalInventorySellingValue)],
+      [L('সর্বমোট বিক্রি বিয়োগ খরচ (নগদ ব্যালেন্স নয়)', 'All-Time Sales Minus Expenses (not a cash balance)'), raw(allTimeSalesMinusExpenses)],
     ];
 
     // Quote every cell, double embedded quotes, and neutralise
@@ -318,11 +318,11 @@ export const ReportsView: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
             <FileSpreadsheet className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-            {isBn ? 'লাভ-ক্ষতি ও আর্থিক হিসাব' : 'Profit & Loss Statement'}
+            {isBn ? 'প্রফিট-লস ও আর্থিক হিসাব' : 'Profit & Loss Statement'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {isBn
-              ? 'বিক্রয়, বিক্রিত পণ্যের ক্রয়মূল্য, মোট লাভ, খরচ এবং নিট লাভ বা নিট ক্ষতির হিসাব।'
+              ? 'বিক্রি, বিক্রিত প্রোডাক্টের কেনা দাম, মোট লাভ, খরচ এবং নিট লাভ বা নিট ক্ষতির হিসাব।'
               : 'Accurate financial statement tracking Total Sales, Cost of Goods Sold, Gross Profit, Total Expenses, Net Profit, and Net Loss.'}
           </p>
         </div>
@@ -440,7 +440,7 @@ export const ReportsView: React.FC = () => {
                 </div>
                 <p className="text-xs text-emerald-700/90 dark:text-emerald-400/90 mt-0.5">
                   {isBn
-                    ? `মোট লাভ (${formatVal(grossProfit)}) থেকে সব খরচ বাদ দেওয়ার পর নিট মুনাফা অর্জিত হয়েছে।`
+                    ? `মোট লাভ (${formatVal(grossProfit)}) থেকে সব খরচ বাদ দেওয়ার পর নিট লাভ অর্জিত হয়েছে।`
                     : `Gross Profit covers all operating expenses with a positive net profit margin of ${netMarginPercent}%.`}
                 </p>
               </div>
@@ -464,7 +464,7 @@ export const ReportsView: React.FC = () => {
                   {isBn ? 'সমতার অবস্থা' : 'Break-Even Status'}
                 </h4>
                 <p className="text-xs text-slate-500">
-                  {isBn ? 'মোট লাভ ও মোট খরচের পরিমাণ সমান।' : 'Gross profit equals operating expenses exactly.'}
+                  {isBn ? 'মোট লাভ ও মোট খরচের অ্যামাউন্ট সমান।' : 'Gross profit equals operating expenses exactly.'}
                 </p>
               </div>
             </div>
@@ -489,13 +489,13 @@ export const ReportsView: React.FC = () => {
             {/* 1. Total Sales */}
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
-                1. {isBn ? 'মোট বিক্রয়' : 'Total Sales'}
+                1. {isBn ? 'মোট বিক্রি' : 'Total Sales'}
               </span>
               <span className="text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 mt-1 block">
                 {formatVal(totalSales)}
               </span>
               <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
-                {filteredSales.length} {isBn ? 'টি চালান' : 'invoices'} + {filteredOnlineOrders.length}{' '}
+                {filteredSales.length} {isBn ? 'টি ইনভয়েস' : 'invoices'} + {filteredOnlineOrders.length}{' '}
                 {isBn ? 'টি অনলাইন অর্ডার (কর বাদে)' : 'online orders (excl. tax)'}
               </span>
             </div>
@@ -503,13 +503,13 @@ export const ReportsView: React.FC = () => {
             {/* 2. Cost of Goods Sold (COGS) */}
             <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase block">
-                2. {isBn ? 'বিক্রিত পণ্যের ক্রয়মূল্য' : 'Cost of Goods Sold'}
+                2. {isBn ? 'বিক্রিত প্রোডাক্টের কেনা দাম' : 'Cost of Goods Sold'}
               </span>
               <span className="text-lg sm:text-xl font-black text-slate-700 dark:text-slate-300 mt-1 block">
                 {formatVal(costOfGoodsSold)}
               </span>
               <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
-                {isBn ? 'পণ্যের মোট কেনা দাম' : 'Item buying cost'}
+                {isBn ? 'প্রোডাক্টের মোট কেনা দাম' : 'Item buying cost'}
               </span>
             </div>
 
@@ -554,7 +554,7 @@ export const ReportsView: React.FC = () => {
                 {formatVal(netProfit)}
               </span>
               <span className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 block mt-0.5">
-                {isProfit ? `${netMarginPercent}% ${isBn ? 'মুনাফা' : 'margin'}` : isBn ? 'লাভ হয়নি' : 'No profit'}
+                {isProfit ? `${netMarginPercent}% ${isBn ? 'লাভ' : 'margin'}` : isBn ? 'লাভ হয়নি' : 'No profit'}
               </span>
             </div>
 
@@ -583,7 +583,7 @@ export const ReportsView: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
             <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-              {isBn ? 'নতুন বকেয়া (এই সময়ে)' : 'Period New Due Created'}
+              {isBn ? 'নতুন বাকি (এই সময়ে)' : 'Period New Due Created'}
             </span>
             <span className="text-sm sm:text-base font-bold text-amber-600 dark:text-amber-400 mt-0.5 block">
               {formatVal(periodNewDue)}
@@ -592,7 +592,7 @@ export const ReportsView: React.FC = () => {
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
             <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-              {isBn ? 'কাস্টমার বকেয়া (পাওনা)' : 'Total Customer Receivable'}
+              {isBn ? 'কাস্টমার বাকি (পাওনা)' : 'Total Customer Receivable'}
             </span>
             <span className="text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400 mt-0.5 block">
               {formatVal(metrics?.totalDueCustomers)}
@@ -601,7 +601,7 @@ export const ReportsView: React.FC = () => {
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
             <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-              {isBn ? 'সরবরাহকারী বকেয়া (দেনা)' : 'Supplier Payable Due'}
+              {isBn ? 'সাপ্লায়ার বাকি (দেনা)' : 'Supplier Payable Due'}
             </span>
             <span className="text-sm sm:text-base font-bold text-orange-600 dark:text-orange-400 mt-0.5 block">
               {formatVal(metrics?.totalDueSuppliers)}
@@ -610,7 +610,7 @@ export const ReportsView: React.FC = () => {
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
             <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-              {isBn ? 'মজুদের ক্রয়মূল্য' : 'Inventory Cost Value'}
+              {isBn ? 'স্টকের কেনা দাম' : 'Inventory Cost Value'}
             </span>
             <span className="text-sm sm:text-base font-bold text-slate-700 dark:text-slate-300 mt-0.5 block">
               {formatVal(metrics?.totalInventoryCostValue)}
@@ -619,7 +619,7 @@ export const ReportsView: React.FC = () => {
 
           <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 col-span-2 sm:col-span-1">
             <span className="text-[11px] font-semibold text-slate-500 uppercase block">
-              {isBn ? 'সর্বমোট বিক্রয় − খরচ (নগদ ব্যালেন্স নয়)' : 'All-Time Sales − Expenses (not cash)'}
+              {isBn ? 'সর্বমোট বিক্রি − খরচ (নগদ ব্যালেন্স নয়)' : 'All-Time Sales − Expenses (not cash)'}
             </span>
             <span className="text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 block">
               {formatVal(allTimeSalesMinusExpenses)}
@@ -632,14 +632,14 @@ export const ReportsView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-              {isBn ? 'বকেয়া ও ক্রয়ের পরিশোধ (নগদ প্রবাহ)' : 'Due Collections & Purchase Payments (Cash Flow)'}
+              {isBn ? 'বাকি ও পারচেজের পরিশোধ (নগদ প্রবাহ)' : 'Due Collections & Purchase Payments (Cash Flow)'}
             </h4>
             {[
-              [isBn ? 'কাস্টমার বকেয়া আদায়' : 'Customer Due Collected', customerDueCollected],
-              [isBn ? 'সরবরাহকারী বকেয়া পরিশোধ' : 'Supplier Due Paid', supplierDuePaid],
-              [isBn ? 'মোট ক্রয়' : 'Purchases (Total)', purchaseTotal],
-              [isBn ? 'ক্রয়ের সময় পরিশোধ' : 'Paid to Suppliers at Purchase', purchasePaidAtPurchase],
-              [isBn ? 'নতুন সরবরাহকারী বকেয়া' : 'New Supplier Due Created', purchaseDueCreated],
+              [isBn ? 'কাস্টমার বাকি আদায়' : 'Customer Due Collected', customerDueCollected],
+              [isBn ? 'সাপ্লায়ার বাকি পরিশোধ' : 'Supplier Due Paid', supplierDuePaid],
+              [isBn ? 'মোট পারচেজ' : 'Purchases (Total)', purchaseTotal],
+              [isBn ? 'পারচেজের সময় পরিশোধ' : 'Paid to Suppliers at Purchase', purchasePaidAtPurchase],
+              [isBn ? 'নতুন সাপ্লায়ার বাকি' : 'New Supplier Due Created', purchaseDueCreated],
             ].map(([label, value]) => (
               <div key={label as string} className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
                 <span>{label}</span>
@@ -648,7 +648,7 @@ export const ReportsView: React.FC = () => {
             ))}
             <p className="text-[11px] text-slate-400">
               {isBn
-                ? 'এগুলো উপরের লাভ-ক্ষতিতে যোগ করা হয়নি — বিক্রয়ের সময়ই আয় ও বিক্রিত পণ্যের ক্রয়মূল্য ধরা হয়েছে, আবার যোগ করলে দ্বিগুণ হিসাব হবে।'
+                ? 'এগুলো উপরের প্রফিট-লসতে যোগ করা হয়নি — বিক্রির সময়ই আয় ও বিক্রিত প্রোডাক্টের কেনা দাম ধরা হয়েছে, আবার যোগ করলে দ্বিগুণ হিসাব হবে।'
                 : 'Not added into profit above — revenue and COGS are already recognised at sale time; adding collections/purchase payments again would double-count.'}
             </p>
           </div>
@@ -662,11 +662,11 @@ export const ReportsView: React.FC = () => {
               <span className="font-bold text-slate-800 dark:text-slate-100">{filteredAdjustments.length}</span>
             </div>
             <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
-              <span>{isBn ? 'নিট পরিমাণ পরিবর্তন' : 'Net Quantity Adjusted'}</span>
+              <span>{isBn ? 'নিট অ্যামাউন্ট পরিবর্তন' : 'Net Quantity Adjusted'}</span>
               <span className="font-bold text-slate-800 dark:text-slate-100">{adjustmentNetQty}</span>
             </div>
             <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300">
-              <span>{isBn ? 'আনুমানিক মূল্য (কেনা দামে)' : 'Estimated Value at Buying Price'}</span>
+              <span>{isBn ? 'আনুমানিক দাম (কেনা দামে)' : 'Estimated Value at Buying Price'}</span>
               <span className="font-bold text-slate-800 dark:text-slate-100">{formatVal(adjustmentValue)}</span>
             </div>
             <p className="text-[11px] text-slate-400">
@@ -690,7 +690,7 @@ export const ReportsView: React.FC = () => {
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              {isBn ? 'আয় বিবরণী খতিয়ান' : 'Income Statement Ledger'}
+              {isBn ? 'আয় স্টেটমেন্ট খতিয়ান' : 'Income Statement Ledger'}
             </button>
             <button
               onClick={() => setActiveTab('sales_breakdown')}
@@ -700,7 +700,7 @@ export const ReportsView: React.FC = () => {
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              {isBn ? 'বিক্রয় ও লাভের তালিকা' : 'Sales & Margins Log'} ({filteredSales.length})
+              {isBn ? 'বিক্রি ও লাভের লিস্ট' : 'Sales & Margins Log'} ({filteredSales.length})
             </button>
             <button
               onClick={() => setActiveTab('expense_breakdown')}
@@ -710,7 +710,7 @@ export const ReportsView: React.FC = () => {
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              {isBn ? 'খরচের তালিকা' : 'Expense Breakdown'} ({filteredExpenses.length})
+              {isBn ? 'খরচের লিস্ট' : 'Expense Breakdown'} ({filteredExpenses.length})
             </button>
           </div>
 
@@ -721,15 +721,15 @@ export const ReportsView: React.FC = () => {
                 <table className="w-full text-left text-xs sm:text-sm">
                   <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[11px]">
                     <tr>
-                      <th className="p-3 sm:p-4">{isBn ? 'হিসাবের বিবরণ' : 'Account Line Item'}</th>
+                      <th className="p-3 sm:p-4">{isBn ? 'হিসাবের ডিটেইলস' : 'Account Line Item'}</th>
                       <th className="p-3 sm:p-4 text-center">{isBn ? 'অপারেশন' : 'Formula'}</th>
-                      <th className="p-3 sm:p-4 text-right">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                      <th className="p-3 sm:p-4 text-right">{isBn ? 'অ্যামাউন্ট' : 'Amount'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
-                        {isBn ? 'পিওএস বিক্রয়ের উপমোট (ছাড়/করের আগে)' : 'POS Sales Subtotal (before discount/tax)'}
+                        {isBn ? 'POS বিক্রির উপমোট (ছাড়/করের আগে)' : 'POS Sales Subtotal (before discount/tax)'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono"></td>
                       <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
@@ -738,7 +738,7 @@ export const ReportsView: React.FC = () => {
                     </tr>
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
-                        {isBn ? 'বাদ: পিওএসে দেওয়া ছাড়' : 'Less: POS Discounts Given'}
+                        {isBn ? 'বাদ: POSে দেওয়া ছাড়' : 'Less: POS Discounts Given'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(-)</td>
                       <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
@@ -758,7 +758,7 @@ export const ReportsView: React.FC = () => {
                       <tr className="bg-white dark:bg-slate-900">
                         <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
                           {isBn
-                            ? `ফেরত/বাতিল বিক্রয় (${returnedSales.length}টি) — আয় থেকে বাদ`
+                            ? `ফেরত/বাতিল বিক্রি (${returnedSales.length}টি) — আয় থেকে বাদ`
                             : `Returns / Voided Sales (${returnedSales.length}) — excluded from revenue`}
                         </td>
                         <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(-)</td>
@@ -794,7 +794,7 @@ export const ReportsView: React.FC = () => {
                     {/* Revenue */}
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 font-bold text-slate-800 dark:text-slate-200">
-                        {isBn ? '১. মোট বিক্রয় (ছাড়ের পর, কর বাদে, অনলাইন অর্ডারসহ)' : '1. Total Sales (after discount, excl. tax, incl. online orders)'}
+                        {isBn ? '১. মোট বিক্রি (ছাড়ের পর, কর বাদে, অনলাইন অর্ডারসহ)' : '1. Total Sales (after discount, excl. tax, incl. online orders)'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(+)</td>
                       <td className="p-3 sm:p-4 text-right font-black text-blue-600 dark:text-blue-400">
@@ -805,7 +805,7 @@ export const ReportsView: React.FC = () => {
                     {/* COGS */}
                     <tr className="bg-white dark:bg-slate-900">
                       <td className="p-3 sm:p-4 text-slate-600 dark:text-slate-400 pl-6">
-                        {isBn ? '২. বিক্রিত পণ্যের ক্রয়মূল্য' : '2. Less: Cost of Goods Sold (COGS)'}
+                        {isBn ? '২. বিক্রিত প্রোডাক্টের কেনা দাম' : '2. Less: Cost of Goods Sold (COGS)'}
                       </td>
                       <td className="p-3 sm:p-4 text-center text-slate-400 font-mono">(-)</td>
                       <td className="p-3 sm:p-4 text-right font-bold text-slate-600 dark:text-slate-400">
@@ -855,7 +855,7 @@ export const ReportsView: React.FC = () => {
                           <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                             <span>🟢 {isBn ? 'নিট লাভ' : 'Net Profit'}</span>
                             <span className="text-xs font-normal">
-                              ({isBn ? 'মুনাফা মার্জিন' : 'Profit Margin'}: {netMarginPercent}%)
+                              ({isBn ? 'লাভ মার্জিন' : 'Profit Margin'}: {netMarginPercent}%)
                             </span>
                           </div>
                         ) : (
@@ -885,7 +885,7 @@ export const ReportsView: React.FC = () => {
               {Object.keys(expensesByCategory).length > 0 && (
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
                   <h5 className="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
-                    {isBn ? 'খরচের শ্রেণি বিশ্লেষণ' : 'Operating Expenses by Category'}
+                    {isBn ? 'খরচের ক্যাটাগরি অ্যানালাইসিস' : 'Operating Expenses by Category'}
                   </h5>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                     {Object.entries(expensesByCategory).map(([cat, amt]) => (
@@ -915,17 +915,17 @@ export const ReportsView: React.FC = () => {
                       <th className="p-3">{isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}</th>
                       <th className="p-3">{isBn ? 'তারিখ' : 'Date'}</th>
                       <th className="p-3">{isBn ? 'কাস্টমার' : 'Customer'}</th>
-                      <th className="p-3">{isBn ? 'পণ্য' : 'Items'}</th>
-                      <th className="p-3 text-right">{isBn ? 'বিক্রয়মূল্য' : 'Sale Price'}</th>
-                      <th className="p-3 text-right">{isBn ? 'ক্রয়মূল্য' : 'COGS'}</th>
-                      <th className="p-3 text-right">{isBn ? 'মোট লাভ (পরিমাণ)' : 'Gross Profit (amount)'}</th>
+                      <th className="p-3">{isBn ? 'প্রোডাক্ট' : 'Items'}</th>
+                      <th className="p-3 text-right">{isBn ? 'বিক্রির দাম' : 'Sale Price'}</th>
+                      <th className="p-3 text-right">{isBn ? 'কেনা দাম' : 'COGS'}</th>
+                      <th className="p-3 text-right">{isBn ? 'মোট লাভ (অ্যামাউন্ট)' : 'Gross Profit (amount)'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {filteredSales.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="p-6 text-center text-slate-400">
-                          {isBn ? 'এই সময়ে কোনো বিক্রয় নেই' : 'No sales records found in this period.'}
+                          {isBn ? 'এই সময়ে কোনো বিক্রি নেই' : 'No sales records found in this period.'}
                         </td>
                       </tr>
                     ) : (
@@ -940,7 +940,7 @@ export const ReportsView: React.FC = () => {
                             <td className="p-3 font-mono font-bold text-slate-800 dark:text-slate-200">{s.invoiceNo}</td>
                             <td className="p-3 text-slate-500">{new Date(s.date).toLocaleDateString(isBn ? 'bn-BD' : 'en-US')}</td>
                             <td className="p-3 text-slate-700 dark:text-slate-300 font-medium">{s.customerName}</td>
-                            <td className="p-3 text-slate-500">{s.items.length} {isBn ? 'টি পণ্য' : 'items'}</td>
+                            <td className="p-3 text-slate-500">{s.items.length} {isBn ? 'টি প্রোডাক্ট' : 'items'}</td>
                             <td className="p-3 text-right font-bold text-blue-600 dark:text-blue-400">
                               {formatVal(s.total)}
                             </td>
@@ -974,10 +974,10 @@ export const ReportsView: React.FC = () => {
                   <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[11px]">
                     <tr>
                       <th className="p-3">{isBn ? 'তারিখ' : 'Date'}</th>
-                      <th className="p-3">{isBn ? 'শ্রেণি' : 'Category'}</th>
-                      <th className="p-3">{isBn ? 'বিবরণ' : 'Description'}</th>
+                      <th className="p-3">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                      <th className="p-3">{isBn ? 'ডিটেইলস' : 'Description'}</th>
                       <th className="p-3">{isBn ? 'মাধ্যম' : 'Method'}</th>
-                      <th className="p-3 text-right">{isBn ? 'পরিমাণ' : 'Amount'}</th>
+                      <th className="p-3 text-right">{isBn ? 'অ্যামাউন্ট' : 'Amount'}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
