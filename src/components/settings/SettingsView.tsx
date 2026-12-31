@@ -6,6 +6,7 @@ import { SettingsQuickNav } from './SettingsQuickNav';
 import { TwoFactorSettings } from './TwoFactorSettings';
 import { isOnlineBusinessEligible, defaultOnlineBusinessSettings } from '../../types';
 import { OnlineUpgradeModal } from '../online/OnlineUpgradeModal';
+import { isAutoPrintEnabled, setAutoPrintEnabled } from '../../utils/autoPrint';
 
 export const SettingsView: React.FC = () => {
   const { settings, updateSettings, resetAllDataToZero, t, setActiveTab, user, storeOwnerId, toggleOnlineBusinessMode, isOnlineBusinessActive, language } = useApp();
@@ -34,6 +35,7 @@ export const SettingsView: React.FC = () => {
   }));
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [autoPrint, setAutoPrint] = useState(() => isAutoPrintEnabled(storeOwnerId));
 
   const isEligible = isOnlineBusinessEligible(user || null).eligible;
 
@@ -528,6 +530,25 @@ export const SettingsView: React.FC = () => {
             <Receipt className="w-4 h-4 text-purple-600" />
             {isBn ? 'থার্মাল পিওএস রসিদ ব্র্যান্ডিং' : 'Thermal POS Receipt Branding'}
           </h3>
+
+          {/* Auto Print toggle: per store/device, saved immediately */}
+          <div className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60">
+            <div>
+              <p className="font-bold text-xs text-slate-800 dark:text-slate-200">{isBn ? 'অটো প্রিন্ট (Auto Print)' : 'Auto Print'}</p>
+              <p className="text-[11px] text-slate-500">{isBn ? 'চালু থাকলে POS / কুইক সেলের পর ইনভয়েস নিজে নিজে থার্মাল প্রিন্টারে ছাপা হবে। এই ডিভাইসের জন্যই সংরক্ষিত।' : 'When on, the invoice prints automatically on the thermal printer after POS / Quick Sale. Saved for this device only.'}</p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="text-xs font-bold text-slate-500">{autoPrint ? (isBn ? 'চালু' : 'ON') : isBn ? 'বন্ধ' : 'OFF'}</span>
+              <button
+                type="button"
+                aria-label={isBn ? 'অটো প্রিন্ট চালু/বন্ধ' : 'Toggle Auto Print'}
+                onClick={() => { const next = !autoPrint; setAutoPrint(next); setAutoPrintEnabled(storeOwnerId, next); }}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${autoPrint ? 'bg-[#ff5c01]' : 'bg-slate-300 dark:bg-slate-700'}`}
+              >
+                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${autoPrint ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
+            </div>
+          </div>
 
           <div className="space-y-3">
             <div>

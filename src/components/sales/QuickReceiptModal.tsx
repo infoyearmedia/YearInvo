@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Sale } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { ReceiptModal } from '../pos/ReceiptModal';
 import { ShareInvoiceModal } from './ShareInvoiceModal';
 import { getCustomerStoreName } from '../../utils/brand';
-import { publicInvoiceUrl } from '../../utils/receipt';
+import { publicInvoiceUrl, printThermalReceipt, type ThermalWidth } from '../../utils/receipt';
+import { isAutoPrintEnabled } from '../../utils/autoPrint';
 import { CheckCircle, Eye, Share2, X } from 'lucide-react';
 
 interface QuickReceiptModalProps {
@@ -15,10 +16,33 @@ interface QuickReceiptModalProps {
 }
 
 export const QuickReceiptModal: React.FC<QuickReceiptModalProps> = ({ sale, isOpen, onClose, mode = 'quicksale' }) => {
-  const { settings, user, formatCurrency, language } = useApp();
+  const { settings, user, formatCurrency, language, storeOwnerId } = useApp();
   const isBn = language === 'bn';
   const [isFullReceiptOpen, setIsFullReceiptOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+
+  // Auto Print (Settings toggle, default off): print thermal receipt
+  // once when this invoice modal opens after a POS/Quick Sale.
+  const autoPrintedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isOpen || !sale) return;
+    if (autoPrintedFor.current === sale.id) return;
+    if (!isAutoPrintEnabled(storeOwnerId)) return;
+    autoPrintedFor.current = sale.id;
+    const rawBrand2 = settings.brandName || user?.brandName || '';
+    const width: ThermalWidth = localStorage.getItem('biz_thermal_width') === '58' ? 58 : 80;
+    const timer = setTimeout(() => {
+      printThermalReceipt(sale, {
+        storeName: getCustomerStoreName(rawBrand2) || rawBrand2 || 'Our Store',
+        invoiceUrl: publicInvoiceUrl(sale),
+        storePhone: settings.phone || user?.mobile || '',
+        storeAddress: settings.address,
+        formatCurrency,
+      }, width);
+    }, 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, sale?.id]);
 
   if (!isOpen || !sale) return null;
 
