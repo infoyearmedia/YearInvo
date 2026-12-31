@@ -133,6 +133,28 @@ const MainLayout: React.FC = () => {
     if (!storeSetupNeeded) setShowStoreSetup(false);
   }, [storeSetupNeeded, user?.id]);
 
+  // Modal viewport guard (Boss 2026-12-31): banners + header height is
+  // published as --app-top-offset so every fixed modal overlay (see
+  // index.css) starts BELOW them and fits the remaining viewport with
+  // internal scroll, instead of sliding under the header.
+  const topStackObserverRef = React.useRef<ResizeObserver | null>(null);
+  const topStackRef = React.useCallback((el: HTMLDivElement | null) => {
+    topStackObserverRef.current?.disconnect();
+    topStackObserverRef.current = null;
+    if (!el) {
+      document.documentElement.style.setProperty('--app-top-offset', '0px');
+      return;
+    }
+    const publish = () =>
+      document.documentElement.style.setProperty('--app-top-offset', `${el.offsetHeight}px`);
+    publish();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(publish);
+      ro.observe(el);
+      topStackObserverRef.current = ro;
+    }
+  }, []);
+
   // Check URL parameters for Live Customer Due or Live Invoice View
   const [urlParams, setUrlParams] = useState(() => new URLSearchParams(window.location.search));
 
@@ -500,6 +522,7 @@ const MainLayout: React.FC = () => {
       {/* Subtle Ambient Radial Highlights */}
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[350px] bg-gradient-to-b from-orange-500/5 via-amber-500/3 to-transparent blur-3xl rounded-full" />
 
+      <div ref={topStackRef} className="shrink-0 relative z-20">
       {/* Demo Mode Banner — sample data only, nothing here is a real store */}
       {isDemoMode && (
         <div className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-amber-500 px-4 py-2 text-center text-xs font-bold text-slate-950">
@@ -565,6 +588,7 @@ const MainLayout: React.FC = () => {
 
       {/* Top Header Navigation */}
       <Header onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} />
+      </div>
 
       {/* Main Body Workspace */}
       <div className="flex-1 flex overflow-hidden relative z-10">

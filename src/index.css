@@ -401,3 +401,50 @@ input, button, select, textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Modal viewport guard (Boss 2026-12-31): no popup may hide under the
+   top banners/header or overflow the screen. App.tsx publishes the
+   banners+header height as --app-top-offset; every modal overlay
+   (fixed inset-0, z-50/60/70/100 — header drawers at z-[9999] and the
+   sidebar backdrop at z-40 are excluded) starts below that stack,
+   fits the remaining viewport, and scrolls internally. Tall cards
+   shrink to fit (max-height:100%) and scroll inside themselves, so
+   the top of an invoice is never clipped by flex centering. On
+   landing/login screens the offset is 0px, so modals stay full-screen. */
+@media screen {
+  .fixed.inset-0.z-50,
+  .fixed.inset-0.z-60,
+  .fixed.inset-0.z-\[60\],
+  .fixed.inset-0.z-\[70\],
+  .fixed.inset-0.z-\[100\] {
+    top: var(--app-top-offset, 0px) !important;
+    height: calc(100dvh - var(--app-top-offset, 0px)) !important;
+    max-height: calc(100dvh - var(--app-top-offset, 0px)) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  .fixed.inset-0.z-50:not(.flex-col),
+  .fixed.inset-0.z-60:not(.flex-col),
+  .fixed.inset-0.z-\[60\]:not(.flex-col),
+  .fixed.inset-0.z-\[70\]:not(.flex-col),
+  .fixed.inset-0.z-\[100\]:not(.flex-col) {
+    align-items: flex-start !important;
+  }
+  .fixed.inset-0.z-50 > *,
+  .fixed.inset-0.z-60 > *,
+  .fixed.inset-0.z-\[60\] > *,
+  .fixed.inset-0.z-\[70\] > *,
+  .fixed.inset-0.z-\[100\] > * {
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+  .fixed.inset-0.z-50:not(.flex-col) > *,
+  .fixed.inset-0.z-60:not(.flex-col) > *,
+  .fixed.inset-0.z-\[60\]:not(.flex-col) > *,
+  .fixed.inset-0.z-\[70\]:not(.flex-col) > *,
+  .fixed.inset-0.z-\[100\]:not(.flex-col) > * {
+    margin-top: auto !important;
+    margin-bottom: auto !important;
+  }
+}
