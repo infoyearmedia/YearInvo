@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Sale } from '../../types';
+import { Sale, DueCollection } from '../../types';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -17,13 +17,16 @@ import {
 } from 'lucide-react';
 
 export const SalesCalendarView: React.FC = () => {
-  const { sales, settings, formatMoney, formatCurrency, displayCurrency, language } = useApp();
+  const { sales, dueCollections, settings, formatMoney, formatCurrency, displayCurrency, language } = useApp();
   const isBn = language === 'bn';
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDaySales, setSelectedDaySales] = useState<{
     dateStr: string;
     sales: Sale[];
+    dueGiven: number;
+    dueCollected: number;
+    collections: DueCollection[];
   } | null>(null);
 
   const year = currentDate.getFullYear();
@@ -51,7 +54,7 @@ export const SalesCalendarView: React.FC = () => {
     const totalDays = new Date(year, month + 1, 0).getDate();
 
     // Map sales by date string (YYYY-MM-DD)
-    const salesByDate: Record<string, { totalRevenue: number; orderCount: number; sales: Sale[] }> = {};
+    const salesByDate: Record<string, { totalRevenue: number; orderCount: number; sales: Sale[]; dueGiven: number; dueCollected: number; collections: DueCollection[] }> = {};
 
     // Group by store-local calendar date (sale dates are UTC ISO).
     const localDateKey = (value: string): string => {
@@ -74,11 +77,27 @@ export const SalesCalendarView: React.FC = () => {
       if (!s.date) return;
       const datePart = localDateKey(s.date);
       if (!salesByDate[datePart]) {
-        salesByDate[datePart] = { totalRevenue: 0, orderCount: 0, sales: [] };
+        salesByDate[datePart] = { totalRevenue: 0, orderCount: 0, sales: [], dueGiven: 0, dueCollected: 0, collections: [] };
       }
       salesByDate[datePart].totalRevenue += s.total;
       salesByDate[datePart].orderCount += 1;
+      salesByDate[datePart].dueGiven += Number(s.dueAmount) || 0;
       salesByDate[datePart].sales.push(s);
+    });
+
+    // বাকি: manual/opening due given + due collected that day (customer only)
+    (dueCollections || []).forEach((c) => {
+      if (!c.date || c.type !== 'customer') return;
+      const datePart = localDateKey(c.date);
+      if (!salesByDate[datePart]) {
+        salesByDate[datePart] = { totalRevenue: 0, orderCount: 0, sales: [], dueGiven: 0, dueCollected: 0, collections: [] };
+      }
+      if (c.kind === 'opening') {
+        salesByDate[datePart].dueGiven += Number(c.originalAmount) || 0;
+      } else {
+        salesByDate[datePart].dueCollected += Number(c.amountPaid) || 0;
+      }
+      salesByDate[datePart].collections.push(c);
     });
 
     const days = [];
@@ -91,7 +110,7 @@ export const SalesCalendarView: React.FC = () => {
     // Actual days
     for (let day = 1; day <= totalDays; day++) {
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const dayData = salesByDate[dateStr] || { totalRevenue: 0, orderCount: 0, sales: [] };
+      const dayData = salesByDate[dateStr] || { totalRevenue: 0, orderCount: 0, sales: [], dueGiven: 0, dueCollected: 0, collections: [] };
       days.push({
         day,
         dateStr,
@@ -100,7 +119,7 @@ export const SalesCalendarView: React.FC = () => {
     }
 
     return days;
-  }, [year, month, sales, settings.timeZone]);
+  }, [year, month, sales, dueCollections, settings.timeZone]);
 
   // Current month aggregates
   // Derive from the store-local grouped calendar data, not UTC prefixes.
@@ -113,6 +132,8 @@ export const SalesCalendarView: React.FC = () => {
   const monthTotalOrders = monthSales.length;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const dailyAverageRevenue = monthTotalRevenue / daysInMonth;
+  const monthDueGiven = calendarData.reduce((sum, d) => sum + (d ? d.dueGiven : 0), 0);
+  const monthDueCollected = calendarData.reduce((sum, d) => sum + (d ? d.dueCollected : 0), 0);
 
   return (
     <div className="space-y-6">
@@ -156,7 +177,7 @@ export const SalesCalendarView: React.FC = () => {
         </div>
 
         {/* Metrics Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-800/80">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-6 pt-5 border-t border-slate-800/80">
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
             <p className="text-[11px] font-semibold text-slate-400">{isBn ? 'মাসিক আয়' : 'Monthly Revenue'}</p>
             <p className="text-xl font-bold text-white mt-0.5">{formatMoney(monthTotalRevenue)}</p>
@@ -164,6 +185,14 @@ export const SalesCalendarView: React.FC = () => {
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
             <p className="text-[11px] font-semibold text-emerald-400">{isBn ? 'মোট ইনভয়েসের সংখ্যা' : 'Total Invoices Issued'}</p>
             <p className="text-xl font-bold text-emerald-400 mt-0.5">{monthTotalOrders}</p>
+          </div>
+          <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
+            <p className="text-[11px] font-semibold text-rose-400">{isBn ? 'মাসে বাকি দেওয়া' : 'Due Given (Month)'}</p>
+            <p className="text-xl font-bold text-rose-400 mt-0.5">{formatMoney(monthDueGiven)}</p>
+          </div>
+          <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
+            <p className="text-[11px] font-semibold text-sky-400">{isBn ? 'মাসে বাকি আদায়' : 'Due Collected (Month)'}</p>
+            <p className="text-xl font-bold text-sky-400 mt-0.5">{formatMoney(monthDueCollected)}</p>
           </div>
           <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
             <p className="text-[11px] font-semibold text-amber-400">{isBn ? 'দৈনিক গড়' : 'Daily Average'}</p>
@@ -200,6 +229,7 @@ export const SalesCalendarView: React.FC = () => {
             }
 
             const hasSales = item.orderCount > 0;
+            const hasActivity = hasSales || item.dueGiven > 0 || item.dueCollected > 0;
             const isToday = item.dateStr === (() => {
               try {
                 return new Intl.DateTimeFormat('en-CA', {
@@ -217,9 +247,9 @@ export const SalesCalendarView: React.FC = () => {
             return (
               <div
                 key={item.dateStr}
-                onClick={() => hasSales && setSelectedDaySales({ dateStr: item.dateStr, sales: item.sales })}
+                onClick={() => hasActivity && setSelectedDaySales({ dateStr: item.dateStr, sales: item.sales, dueGiven: item.dueGiven, dueCollected: item.dueCollected, collections: item.collections })}
                 className={`min-h-[85px] p-2.5 rounded-xl border flex flex-col justify-between transition-all select-none ${
-                  hasSales
+                  hasActivity
                     ? 'bg-slate-850 hover:bg-slate-800 border-slate-700/80 cursor-pointer shadow-xs hover:border-[#ff5c01]/60'
                     : 'bg-slate-900/50 border-slate-800/60 opacity-60'
                 } ${isToday ? 'ring-1 ring-[#ff5c01] border-[#ff5c01]' : ''}`}
@@ -241,11 +271,23 @@ export const SalesCalendarView: React.FC = () => {
                   )}
                 </div>
 
-                {hasSales ? (
-                  <div className="mt-2 text-right">
-                    <p className="text-xs font-black text-emerald-400">
-                      {formatMoney(item.totalRevenue)}
-                    </p>
+                {hasActivity ? (
+                  <div className="mt-2 text-right space-y-0.5">
+                    {hasSales && (
+                      <p className="text-xs font-black text-emerald-400">
+                        {formatMoney(item.totalRevenue)}
+                      </p>
+                    )}
+                    {item.dueGiven > 0 && (
+                      <p className="text-[11px] font-bold text-rose-400">
+                        {isBn ? 'বাকি:' : 'Due:'} {formatMoney(item.dueGiven)}
+                      </p>
+                    )}
+                    {item.dueCollected > 0 && (
+                      <p className="text-[11px] font-bold text-sky-400">
+                        {isBn ? 'আদায়:' : 'Collected:'} {formatMoney(item.dueCollected)}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <div className="mt-2 text-[11px] text-slate-600 text-right">{isBn ? 'কোনো বিক্রয় নেই' : 'No sales'}</div>
@@ -283,6 +325,34 @@ export const SalesCalendarView: React.FC = () => {
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {(selectedDaySales.dueGiven > 0 || selectedDaySales.dueCollected > 0) && (
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
+                  <p className="text-[11px] font-semibold text-rose-400">{isBn ? 'এই দিনে বাকি দেওয়া' : 'Due Given'}</p>
+                  <p className="text-lg font-bold text-rose-400">{formatMoney(selectedDaySales.dueGiven)}</p>
+                </div>
+                <div className="bg-slate-850/60 border border-slate-800 rounded-xl p-3">
+                  <p className="text-[11px] font-semibold text-sky-400">{isBn ? 'এই দিনে বাকি আদায়' : 'Due Collected'}</p>
+                  <p className="text-lg font-bold text-sky-400">{formatMoney(selectedDaySales.dueCollected)}</p>
+                </div>
+              </div>
+            )}
+            {selectedDaySales.collections.length > 0 && (
+              <div className="divide-y divide-slate-800">
+                {selectedDaySales.collections.map((c) => (
+                  <div key={c.id} className="py-2.5 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-white">{c.entityName}</p>
+                      <p className="text-[11px] text-slate-400">{c.kind === 'opening' ? (isBn ? 'বাকি যোগ' : 'Due added') : (isBn ? 'বাকি আদায়' : 'Due collected')}{c.note ? ` • ${c.note}` : ''}</p>
+                    </div>
+                    <p className={`text-sm font-black ${c.kind === 'opening' ? 'text-rose-400' : 'text-sky-400'}`}>
+                      {formatMoney(c.kind === 'opening' ? (Number(c.originalAmount) || 0) : (Number(c.amountPaid) || 0))}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Invoices List */}
             <div className="max-h-[60vh] overflow-y-auto custom-scrollbar divide-y divide-slate-800">
