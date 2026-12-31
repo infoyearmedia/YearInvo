@@ -23,6 +23,7 @@ import {
 } from '../services/supabaseDbService';
 import { findMyTeamMembership, upsertTeamMemberByEmail, removeTeamMember } from '../services/teamInvitations';
 import {
+  buildPlatformOwnerAlerts,
   createNotificationForUser,
   fetchNotificationsFromCloud,
   saveNotificationsToCloud,
@@ -1461,6 +1462,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, storeOwnerId, isPlatformOwner]);
 
+  // Platform-owner durable notices (DB-trigger rows for new
+  // accounts / subscription & payment requests): poll + realtime
+  // so the bell and phone notification fire while the app is
+  // open, without waiting for a reload. Merged by id; a notice
+  // already read locally never resurrects as unread.
+  useEffect(() => {
+    if (!user || !isPlatformOwner || isDemoMode) return;
+    let isMounted = true;
+    const loadOwnerNotices = async () => {
+      try {
+        const remote = await fetchNotificationsFromCloud(user.id, user.id);
+        if (!isMounted || !remote.length) return;
+        setManualNotifications((prev) => {
+          const byId = new Map<string, AppNotification>(prev.map((n) => [n.id, n]));
+          let changed = false;
+          remote.forEach((n) => {
+            const existing = byId.get(n.id);
+            const merged = { ...existing, ...n, read: Boolean(existing?.read || n.read) };
+            if (!existing || JSON.stringify(existing) !== JSON.stringify(merged)) changed = true;
+            byId.set(n.id, merged);
+          });
+          return changed ? [...byId.values()] : prev;
+        });
+      } catch { /* synthesized alerts above still cover the owner */ }
+    };
+    loadOwnerNotices();
+    const pollInterval = setInterval(loadOwnerNotices, 20000);
+    const channel = supabase
+      .channel('owner_notifications_changes')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `owner_id=eq.${user.id}` },
+        () => { loadOwnerNotices(); }
+      )
+      .subscribe();
+    return () => {
+      isMounted = false;
+      clearInterval(pollInterval);
+      supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, isPlatformOwner, isDemoMode]);
+
   const [settings, setSettings] = useState<BusinessSettings>(defaultSettings);
 
   const [activeTab, setActiveTabState] = useState<string>('dashboard');
@@ -2429,13 +2473,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       products,
       customers,
       sales,
-      manualNotifications,
+      // Platform owner: new-account + subscription/payment
+      // request alerts synthesized live from the users and
+      // requests already polled above (durable DB-trigger rows
+      // carry the same ids and dedupe in the generator).
+      manualNotifications: isPlatformOwner
+        ? [...manualNotifications, ...buildPlatformOwnerAlerts(allUsers, subscriptionRequests, readNotificationIds)]
+        : manualNotifications,
       readMap: readNotificationIds,
       formatCurrency: (amt: number) => formatCurrency(amt),
       language,
       storeId: storeOwnerId || user?.id,
     });
-  }, [products, customers, sales, manualNotifications, readNotificationIds, formatCurrency, language, user?.id, storeOwnerId]);
+  }, [products, customers, sales, manualNotifications, readNotificationIds, formatCurrency, language, user?.id, storeOwnerId, isPlatformOwner, allUsers, subscriptionRequests]);
 
   const convertMoney = (
     amount: number,

@@ -988,6 +988,7 @@ export type NotificationType =
   | 'salary_pending'
   | 'salary_paid'
   | 'subscription'
+  | 'platform'
   | 'report'
   | 'system';
 

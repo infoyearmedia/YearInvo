@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useApp } from '../../context/AppContext';
 import { Language, AppNotification } from '../../types';
 import { MainWebsiteLogo } from '../common/MainWebsiteLogo';
-import { getNotificationContent } from '../../services/notificationService';
+import { getNotificationContent, ownerSectionForNotification } from '../../services/notificationService';
 import { getUserDisplayName } from '../../utils/user';
 import {
   Search,
@@ -451,6 +451,11 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                         key={n.id}
                         onClick={() => {
                           markNotificationRead(n.id);
+                          const ownerSection = ownerSectionForNotification(n);
+                          if (ownerSection) {
+                            try { sessionStorage.setItem('yearinvo_owner_section', ownerSection); } catch {}
+                            window.dispatchEvent(new CustomEvent('yearinvo-owner-section', { detail: ownerSection }));
+                          }
                           if (n.linkTab) setActiveTab(n.linkTab);
                           setShowNotifications(false);
                         }}
@@ -746,6 +751,11 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
                       key={n.id}
                       onClick={() => {
                         markNotificationRead(n.id);
+                        const ownerSection = ownerSectionForNotification(n);
+                        if (ownerSection) {
+                          try { sessionStorage.setItem('yearinvo_owner_section', ownerSection); } catch {}
+                          window.dispatchEvent(new CustomEvent('yearinvo-owner-section', { detail: ownerSection }));
+                        }
                         if (n.linkTab) setActiveTab(n.linkTab);
                         setShowNotifications(false);
                       }}

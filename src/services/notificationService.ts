@@ -1,4 +1,4 @@
-import { AppNotification, Customer, Language, Product, Sale, NotificationType, NotificationPriority } from '../types';
+import { AppNotification, Customer, Language, Product, Sale, NotificationType, NotificationPriority, SubscriptionRequest, UserProfile } from '../types';
 import { supabase } from '../lib/supabase';
 
 export interface GenerateNotificationsParams {
@@ -647,8 +647,15 @@ export function generateSystemNotifications({
       read: Boolean(readMap[m.id] || m.read),
     }));
 
-  const allNotifications = [...generated, ...manualNotifs];
-  const sorted = sortNotifications(allNotifications);
+  // Dedupe by id: a platform-owner alert can arrive both as a
+  // durable cloud row (DB trigger) and synthesized live from the
+  // users / subscription_requests the owner already polls.
+  const byId = new Map<string, AppNotification>();
+  [...manualNotifs, ...generated].forEach((n) => {
+    const prev = byId.get(n.id);
+    byId.set(n.id, prev ? { ...prev, ...n, read: Boolean(prev.read || n.read) } : n);
+  });
+  const sorted = sortNotifications([...byId.values()]);
 
   // 4. DEVELOPMENT DEBUG LOGGING (Requirement 27)
   if (
@@ -663,6 +670,109 @@ export function generateSystemNotifications({
   }
 
   return sorted;
+}
+
+
+// ========================================================
+// Platform-owner alerts (Boss 2026-12-31): new account/store
+// signup, subscription request and payment request must reach
+// the Owner Panel + bell (+ phone notification when enabled).
+// The owner client already polls/realtime-loads all users and
+// all subscription requests, so these alerts are synthesized
+// live with stable dedupe ids; the DB trigger migration
+// (supabase/migration-2026-12-31-owner-notifications.sql)
+// writes durable rows with the SAME ids, and the generator
+// dedupes by id when both arrive. Priority 'warning' makes
+// them eligible for device notifications.
+// ========================================================
+
+export const OWNER_ALERT_NEW_USER_DAYS = 30;
+
+export function ownerSectionForNotification(
+  n: AppNotification,
+): 'users' | 'subscriptions' | 'notifications' | null {
+  if (n.type !== 'platform' && !n.id.startsWith('owner_')) return null;
+  const section = n.meta?.ownerSection;
+  if (section === 'users' || section === 'subscriptions') return section;
+  return 'notifications';
+}
+
+export function buildPlatformOwnerAlerts(
+  users: UserProfile[],
+  requests: SubscriptionRequest[],
+  readMap: Record<string, boolean> = {},
+  now: Date = new Date(),
+): AppNotification[] {
+  const alerts: AppNotification[] = [];
+  const cutoff = now.getTime() - OWNER_ALERT_NEW_USER_DAYS * 24 * 60 * 60 * 1000;
+
+  [...users]
+    .filter((u) => {
+      if (!u?.id) return false;
+      if ((u.email || '').toLowerCase().trim() === 'yearinvo@gmail.com') return false;
+      if (u.role === 'PlatformOwner') return false;
+      const created = new Date(u.createdAt || '').getTime();
+      return !isNaN(created) && created >= cutoff;
+    })
+    .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    .slice(0, 50)
+    .forEach((u) => {
+      const id = `owner_new_user_${u.id}`;
+      const store = u.brandName || 'My Store';
+      const who = u.ownerName || u.fullName || u.email || '';
+      alerts.push({
+        id,
+        type: 'platform',
+        priority: 'warning',
+        title: 'New account opened',
+        titleBn: 'নতুন অ্যাকাউন্ট খুলেছে',
+        message: `${who} opened a new store "${store}" (${u.email || ''}).`,
+        messageBn: `${who} নতুন স্টোর "${store}" খুলেছেন (${u.email || ''})।`,
+        date: String(u.createdAt).split('T')[0],
+        createdAt: u.createdAt,
+        read: Boolean(readMap[id]),
+        entityId: u.id,
+        entityType: 'system',
+        linkTab: 'owner',
+        meta: { kind: 'new_account', ownerSection: 'users', email: u.email, storeName: store },
+      });
+    });
+
+  requests
+    .filter((r) => r && r.id && r.status === 'pending')
+    .forEach((r) => {
+      const id = `owner_sub_req_${r.id}`;
+      const hasPayment = Boolean(String(r.transactionId || '').trim());
+      const amountText = r.amount ? ` ${r.amount} ${r.currency || 'BDT'}` : '';
+      const methodText = r.paymentMethod ? ` (${r.paymentMethod})` : '';
+      alerts.push({
+        id,
+        type: 'platform',
+        priority: 'warning',
+        title: hasPayment ? 'Subscription payment request' : 'Subscription request',
+        titleBn: hasPayment ? 'সাবস্ক্রিপশন পেমেন্ট রিকোয়েস্ট এসেছে' : 'সাবস্ক্রিপশন রিকোয়েস্ট এসেছে',
+        message: `${r.brandName || r.userName || r.userEmail} requested the ${r.requestedPlan} plan (${r.billingCycle})${amountText}${methodText}${hasPayment ? `, TrxID ${r.transactionId}` : ''}. Approval is waiting in the Owner Panel.`,
+        messageBn: `${r.brandName || r.userName || r.userEmail} ${r.requestedPlan} প্ল্যানের (${r.billingCycle}) সাবস্ক্রিপশন${hasPayment ? ' পেমেন্ট' : ''} রিকোয়েস্ট পাঠিয়েছেন${amountText}${methodText}${hasPayment ? `, TrxID ${r.transactionId}` : ''}। ওনার প্যানেলে অ্যাপ্রুভালের অপেক্ষায় আছে।`,
+        date: String(r.requestDate || now.toISOString()).split('T')[0],
+        createdAt: r.requestDate || now.toISOString(),
+        read: Boolean(readMap[id]),
+        entityId: r.id,
+        entityType: 'subscription',
+        linkTab: 'owner',
+        meta: {
+          kind: hasPayment ? 'payment_request' : 'subscription_request',
+          ownerSection: 'subscriptions',
+          email: r.userEmail,
+          storeName: r.brandName,
+          requestedPlan: r.requestedPlan,
+          amount: r.amount,
+          currency: r.currency,
+          transactionId: r.transactionId,
+        },
+      });
+    });
+
+  return alerts;
 }
 
 // ========================================================

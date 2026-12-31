@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { SubscriptionPlan, UserProfile, UserRole, SubscriptionRequest } from '../../types';
 import { AccountFeatureControl } from './AccountFeatureControl';
 import { LocalPaymentManagement } from './LocalPaymentManagement';
-import { broadcastNotificationToAllUsers } from '../../services/notificationService';
+import { broadcastNotificationToAllUsers, getNotificationContent, ownerSectionForNotification } from '../../services/notificationService';
 import {
   fetchPlatformBrandingSettings,
   savePlatformBrandingSettings,
@@ -102,6 +102,9 @@ export const OwnerDashboard: React.FC = () => {
     updateUserData,
     refreshUsers,
     subscriptionRequests,
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
     approveSubscriptionRequest,
     rejectSubscriptionRequest,
     cancelSubscriptionRequest,
@@ -143,8 +146,24 @@ export const OwnerDashboard: React.FC = () => {
       : type || '';
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'subscriptions' | 'features' | 'announcements' | 'settings'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'subscriptions' | 'features' | 'notifications' | 'announcements' | 'settings'>('overview');
   const [selectedFeatureUserId, setSelectedFeatureUserId] = useState<string | null>(null);
+  // Bell click on a platform alert lands on its owner section
+  // (users for a new account, subscriptions for a request).
+  useEffect(() => {
+    const apply = (section: string | null) => {
+      if (section === 'users' || section === 'subscriptions' || section === 'notifications') {
+        setActiveTab(section);
+        try { sessionStorage.removeItem('yearinvo_owner_section'); } catch {}
+      }
+    };
+    try { apply(sessionStorage.getItem('yearinvo_owner_section')); } catch {}
+    const onEvent = (e: Event) => apply((e as CustomEvent).detail);
+    window.addEventListener('yearinvo-owner-section', onEvent);
+    return () => window.removeEventListener('yearinvo-owner-section', onEvent);
+  }, []);
+  const ownerAlerts = notifications.filter((n) => n.type === 'platform' || n.id.startsWith('owner_'));
+  const unreadOwnerAlerts = ownerAlerts.filter((n) => !n.read).length;
 
   // Search & Filter States
   const [searchQuery, setSearchQuery] = useState('');
@@ -703,6 +722,7 @@ export const OwnerDashboard: React.FC = () => {
           { id: 'users', label: isBn ? `ইউজার ও স্টোর (${totalUsers})` : `Users & Stores (${totalUsers})`, icon: Users, badge: todayRegistrations > 0 ? (isBn ? `+${todayRegistrations} আজ` : `+${todayRegistrations} today`) : undefined },
           { id: 'subscriptions', label: isBn ? `সাবস্ক্রিপশন (${pendingRequests.length})` : `Subscriptions (${pendingRequests.length})`, icon: Award, badge: pendingRequests.length > 0 ? `${pendingRequests.length}` : undefined },
           { id: 'features', label: isBn ? 'অ্যাকাউন্ট সুবিধা কন্ট্রোল' : 'Account Feature Control', icon: SlidersHorizontal },
+          { id: 'notifications', label: isBn ? 'নোটিফিকেশন' : 'Notifications', icon: Bell, badge: unreadOwnerAlerts > 0 ? `${unreadOwnerAlerts}` : undefined },
           { id: 'announcements', label: isBn ? 'সম্প্রচার বার্তা' : 'Broadcast Message', icon: Bell },
           { id: 'settings', label: isBn ? 'প্ল্যাটফর্ম ব্র্যান্ডিং' : 'Platform Branding', icon: SettingsIcon },
         ].map((tab) => {
@@ -1821,6 +1841,58 @@ export const OwnerDashboard: React.FC = () => {
       )}
 
       {/* TAB 4: BROADCAST ANNOUNCEMENT */}
+      {activeTab === 'notifications' && (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h3 className="font-extrabold text-white flex items-center gap-2">
+              <Bell className="w-5 h-5 text-purple-400" />
+              {isBn ? 'ওনার নোটিফিকেশন' : 'Owner Notifications'}
+              {unreadOwnerAlerts > 0 && (
+                <span className="px-2 py-0.5 text-[11px] rounded-full bg-rose-500 text-white font-black">{unreadOwnerAlerts}</span>
+              )}
+            </h3>
+            {unreadOwnerAlerts > 0 && (
+              <button onClick={markAllNotificationsRead} className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl font-bold text-xs cursor-pointer">
+                {isBn ? 'সব পঠিত করুন' : 'Mark all read'}
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-slate-400">
+            {isBn
+              ? 'নতুন অ্যাকাউন্ট/স্টোর খুললে এবং সাবস্ক্রিপশন বা পেমেন্ট রিকোয়েস্ট এলে এখানে ও বেল আইকনে নোটিফিকেশন আসবে। ফোনে নোটিফিকেশন চালু থাকলে ফোনেও জানানো হবে।'
+              : 'New accounts/stores and subscription or payment requests appear here and in the bell. With phone notifications on, they also buzz your phone.'}
+          </p>
+          {ownerAlerts.length === 0 ? (
+            <p className="text-sm text-slate-400 py-8 text-center">{isBn ? 'এখনো কোনো নোটিফিকেশন নেই।' : 'No notifications yet.'}</p>
+          ) : (
+            <div className="divide-y divide-slate-800">
+              {ownerAlerts.map((n) => {
+                const content = getNotificationContent(n, language, (amt) => formatCurrency(amt));
+                const section = ownerSectionForNotification(n);
+                return (
+                  <button
+                    key={n.id}
+                    onClick={() => {
+                      markNotificationRead(n.id);
+                      if (section && section !== 'notifications') setActiveTab(section);
+                    }}
+                    className={`w-full text-left py-3.5 px-2 flex items-start gap-3 cursor-pointer hover:bg-slate-800/50 rounded-xl ${!n.read ? 'bg-purple-500/5' : 'opacity-80'}`}
+                  >
+                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${!n.read ? 'bg-rose-500' : 'bg-slate-600'}`} />
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-sm font-bold text-white">{content.title}</span>
+                      <span className="block text-xs text-slate-300 mt-0.5 leading-relaxed">{content.message}</span>
+                      <span className="block text-[11px] text-slate-500 mt-1">{n.date}</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-slate-500 shrink-0 mt-1" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {activeTab === 'announcements' && (
         <div className="max-w-3xl space-y-6">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-lg">
