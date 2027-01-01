@@ -19,9 +19,9 @@ test('awkward pure-Bangla labels are gone from UI source', () => {
   }
 });
 
-test('common terms are used in Bangla nav', () => {
+test('basic English terms stay English in Bangla nav', () => {
   const tr = readFileSync('src/i18n/translations.ts', 'utf8');
-  for (const good of ["navCategories: 'ক্যাটাগরি'","navProducts: 'প্রোডাক্ট'","navCustomers: 'কাস্টমার'","navSuppliers: 'সাপ্লায়ার'","navStock: 'স্টক ম্যানেজমেন্ট'","navPos: 'POS ও সেল'","navQuickSale: 'কুইক সেল'","navBarcode: 'বারকোড ও QR কোড'","navDue: 'বাকি খাতা'","navSettings: 'সেটিংস'","navDashboard: 'ড্যাশবোর্ড'"]) {
+  for (const good of ["navCategories: 'Category'","navProducts: 'Products'","navCustomers: 'Customers'","navSuppliers: 'Suppliers'","navStock: 'Stock Management'","navPos: 'POS & Sale'","navQuickSale: 'Quick Sale'","navBarcode: 'Barcode & QR Code'","navDue: 'বাকি খাতা'","navSettings: 'Settings'","navDashboard: 'Dashboard'","navHome: 'Home'","navAbout: 'About'","navHelp: 'Help & Support'","'landing.pricing': 'Price List'","'landing.contact': 'যোগাযোগ'"]) {
     assert.ok(tr.includes(good), `missing ${good}`);
   }
 });
