@@ -4,6 +4,7 @@ import { SubscriptionPlan, UserProfile, UserRole, SubscriptionRequest } from '..
 import { AccountFeatureControl } from './AccountFeatureControl';
 import { LocalPaymentManagement } from './LocalPaymentManagement';
 import { broadcastNotificationToAllUsers, getNotificationContent, ownerSectionForNotification } from '../../services/notificationService';
+import { isProtectedAccountEmail } from '../../lib/supabase';
 import {
   fetchPlatformBrandingSettings,
   savePlatformBrandingSettings,
@@ -215,6 +216,8 @@ export const OwnerDashboard: React.FC = () => {
     user: UserProfile;
     action: 'suspend' | 'activate' | 'block' | 'unblock' | 'delete';
   } | null>(null);
+  // Delete requires typing the target email exactly.
+  const [deleteConfirmEmail, setDeleteConfirmEmail] = useState('');
 
   // Reject Request Modal State
   const [rejectModalReqId, setRejectModalReqId] = useState<string | null>(null);
@@ -572,9 +575,10 @@ export const OwnerDashboard: React.FC = () => {
     else if (action === 'activate') activateUser(targetUser.id);
     else if (action === 'block') blockUser(targetUser.id);
     else if (action === 'unblock') unblockUser(targetUser.id);
-    else if (action === 'delete') deleteUser(targetUser.id);
+    else if (action === 'delete') deleteUser(targetUser.id, deleteConfirmEmail);
 
     setConfirmActionModal(null);
+    setDeleteConfirmEmail('');
   };
 
   // Branding Settings Handler — persists GLOBALLY to
@@ -1369,13 +1373,15 @@ export const OwnerDashboard: React.FC = () => {
                                       </button>
                                     )}
 
+                                    {!isProtectedAccountEmail(u.email) && u.role !== 'PlatformOwner' && (
                                     <button
-                                      onClick={() => setConfirmActionModal({ user: u, action: 'delete' })}
+                                      onClick={() => { setDeleteConfirmEmail(''); setConfirmActionModal({ user: u, action: 'delete' }); }}
                                       className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-400 rounded-lg text-xs font-bold transition-all cursor-pointer border border-rose-800/40"
                                       title={isBn ? "অ্যাকাউন্ট ডিলিট করুন" : "Delete Account"} aria-label={isBn ? "অ্যাকাউন্ট ডিলিট করুন" : "Delete Account"}
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
+                                    )}
                                   </>
                                 )}
                               </div>
@@ -2388,9 +2394,16 @@ export const OwnerDashboard: React.FC = () => {
               </p>
             </div>
 
+            {confirmActionModal.action === 'delete' && (
+              <div className="text-left space-y-1">
+                <p className="text-xs text-rose-300">{isBn ? 'অ্যাকাউন্ট ও দোকানের সব ডাটা স্থায়ীভাবে মুছে যাবে, ফেরত আনা যাবে না। নিশ্চিত করতে ইউজারের email হুবহু টাইপ করুন:' : 'Account and all store data will be permanently deleted. Type the user email exactly to confirm:'}</p>
+                <input value={deleteConfirmEmail} onChange={(e) => setDeleteConfirmEmail(e.target.value)} placeholder={confirmActionModal.user.email} className="w-full py-2 px-3 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-rose-500" />
+              </div>
+            )}
+
             <div className="flex justify-center gap-3 pt-2">
               <button
-                onClick={() => setConfirmActionModal(null)}
+                onClick={() => { setConfirmActionModal(null); setDeleteConfirmEmail(''); }}
                 className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl cursor-pointer"
               >
                 {isBn ? "বাতিল" : "Cancel"}
@@ -2398,7 +2411,8 @@ export const OwnerDashboard: React.FC = () => {
 
               <button
                 onClick={handleExecuteConfirmAction}
-                className={`px-5 py-2.5 text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer capitalize ${
+                disabled={confirmActionModal.action === 'delete' && deleteConfirmEmail.trim().toLowerCase() !== confirmActionModal.user.email.trim().toLowerCase()}
+                className={`px-5 py-2.5 text-white font-bold text-xs rounded-xl shadow-lg cursor-pointer capitalize disabled:opacity-40 disabled:cursor-not-allowed ${
                   confirmActionModal.action === 'suspend' || confirmActionModal.action === 'block' || confirmActionModal.action === 'delete'
                     ? 'bg-rose-600 hover:bg-rose-500'
                     : 'bg-emerald-600 hover:bg-emerald-500'

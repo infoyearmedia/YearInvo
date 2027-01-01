@@ -18,6 +18,7 @@ import {
   upsertSupabaseUser,
   updateSupabaseStoreSettings,
   isPlatformOwnerEmail,
+  isProtectedAccountEmail,
   saveSingleStoreRecord,
   fetchStoreCollection,
 } from '../services/supabaseDbService';
@@ -260,7 +261,7 @@ interface AppContextType {
   activateUser: (userId: string) => void;
   blockUser: (userId: string) => void;
   unblockUser: (userId: string) => void;
-  deleteUser: (userId: string) => void;
+  deleteUser: (userId: string, confirmEmail?: string) => void;
   resetUserPassword: (userId: string, newPass?: string) => void;
   updateUserPlan: (userId: string, newPlan: SubscriptionPlan, billingPeriod?: BillingCycle) => void;
   updateUserData: (userId: string, data: Partial<UserProfile>) => void;
@@ -3204,9 +3205,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     logActivity('Unblocked User Account', 'অ্যাকাউন্ট আনব্লক করা হয়েছে', userId);
   };
 
-  const deleteUser = async (userId: string) => {
+  const deleteUser = async (userId: string, confirmEmail?: string) => {
     if (!requirePlatform('deleteUser')) return;
-    const ok = await deleteSupabaseUserRow(userId);
+    const target = allUsers.find((u) => u.id === userId);
+    // Keeper accounts can never be deleted (Boss, 2027-01-02).
+    if (target && (isProtectedAccountEmail(target.email) || target.role === 'PlatformOwner')) {
+      reportCloudError('Deleting user', 'Protected account cannot be deleted.');
+      return;
+    }
+    if (user && user.id === userId) return;
+    const ok = await deleteSupabaseUserRow(userId, confirmEmail ?? target?.email);
     if (!ok) {
       reportCloudError('Deleting user');
       return;
@@ -3216,9 +3224,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       supabase.auth.signOut().catch(() => {});
       setUser(null);
     }
-    // NOTE: only the public.users row is deleted. The Supabase Auth
-    // identity cannot be deleted from the frontend (needs service_role);
-    // with no profile row the account can no longer use the app.
+    // RPC path also deletes the auth.users identity server-side;
+    // pre-migration fallback deletes profile + store data only.
     logActivity('Deleted User Account', 'অ্যাকোউন্ট ডিঅ্যাক্টিভেট/মুছে ফেলা হয়েছে', userId);
   };
 

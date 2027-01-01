@@ -1,4 +1,4 @@
-import { supabase, PLATFORM_OWNER_EMAIL, isPlatformOwnerEmail } from '../lib/supabase';
+import { supabase, PLATFORM_OWNER_EMAIL, isPlatformOwnerEmail, isProtectedAccountEmail } from '../lib/supabase';
 import { Tombstone } from './syncMerge';
 import {
   Product,
@@ -32,7 +32,7 @@ import {
  * working before migration-2026-12-27-security.sql is applied.
  */
 
-export { PLATFORM_OWNER_EMAIL, isPlatformOwnerEmail };
+export { PLATFORM_OWNER_EMAIL, isPlatformOwnerEmail, isProtectedAccountEmail };
 
 async function currentSessionUser(): Promise<{ id: string; email: string } | null> {
   try {
@@ -475,10 +475,47 @@ export async function updateSupabaseStoreSettings(
   return true;
 }
 
-/** Platform-only: delete the public.users row (auth identity
- * removal needs service_role and stays a backend task). */
-export async function deleteSupabaseUserRow(userId: string): Promise<boolean> {
-  if (!(await isCurrentUserPlatformOwner())) return false;
+/**
+ * Platform-only permanent account delete.
+ * Protected keeper accounts (yearinvo@gmail.com,
+ * info.yearmedia@gmail.com) and the caller themself are refused
+ * here, in AppContext, in the UI, and again inside the SQL RPC.
+ * Preferred path: owner_delete_user RPC (migration-2027-01-02-
+ * owner-delete-user.sql) — SECURITY DEFINER, re-checks caller +
+ * typed confirm email server-side, wipes non-FK tables
+ * (store_records/notifications/subscription_requests), deletes
+ * public.users (FK tables cascade) and the auth.users identity.
+ * Fallback before that migration is applied: client cleanup of
+ * the non-FK tables + users row delete. In fallback the Auth
+ * identity remains (cannot delete from client without
+ * service_role) but with no profile row it cannot use the app;
+ * re-signup with same email would recreate a fresh profile.
+ */
+export async function deleteSupabaseUserRow(userId: string, confirmEmail?: string): Promise<boolean> {
+  const me = await currentSessionUser();
+  if (!me || !isPlatformOwnerEmail(me.email)) return false;
+  if (me.id === userId) return false;
+  let target: any = null;
+  try { target = await getSupabaseUser(userId); } catch { return false; }
+  if (!target) return false;
+  const targetEmail = String(target.email || '').trim().toLowerCase();
+  if (isProtectedAccountEmail(targetEmail)) return false;
+  if (String(target.role || '').toLowerCase() === 'platformowner') return false;
+  if (confirmEmail !== undefined && confirmEmail.trim().toLowerCase() !== targetEmail) return false;
+
+  const rpc = await supabase.rpc('owner_delete_user', {
+    target_user_id: userId,
+    confirm_email: targetEmail,
+  });
+  if (!rpc.error) return true;
+  if (!isMissingTableError(rpc.error)) {
+    console.warn('[Supabase DB] owner_delete_user RPC refused:', rpc.error.message);
+    return false;
+  }
+  // Migration not applied yet: best-effort client cleanup.
+  await supabase.from('store_records').delete().eq('owner_id', userId);
+  await supabase.from('notifications').delete().eq('owner_id', userId);
+  await supabase.from('subscription_requests').delete().eq('user_id', userId);
   const { error } = await supabase.from('users').delete().eq('id', userId);
   if (error) {
     console.warn('[Supabase DB] Error deleting user row:', error.message);

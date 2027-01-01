@@ -25,3 +25,8 @@ export default supabase;
 export const PLATFORM_OWNER_EMAIL = 'yearinvo@gmail.com';
 export const isPlatformOwnerEmail = (email?: string | null): boolean =>
   (email || '').trim().toLowerCase() === PLATFORM_OWNER_EMAIL;
+
+/** Accounts that must NEVER be deleted from Owner Panel (Boss, 2027-01-02). */
+export const PROTECTED_ACCOUNT_EMAILS = ['yearinvo@gmail.com', 'info.yearmedia@gmail.com'] as const;
+export const isProtectedAccountEmail = (email?: string | null): boolean =>
+  (PROTECTED_ACCOUNT_EMAILS as readonly string[]).includes((email || '').trim().toLowerCase());
