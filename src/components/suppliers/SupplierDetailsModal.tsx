@@ -452,7 +452,7 @@ export const SupplierDetailsModal: React.FC<SupplierDetailsModalProps> = ({
                     className="py-1.5 px-2 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <PlusCircle className="w-3 h-3 text-[#ff5c01]" />
-                    <span>{isBn ? 'পারচেজ' : 'Purchase'}</span>
+                    <span>{isBn ? 'Purchase' : 'Purchase'}</span>
                   </button>
                   <button
                     onClick={handlePrintStatement}

@@ -48,7 +48,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
     if (!isBn) return raw || enFallback;
     const m = (raw || '').toLowerCase();
     if (m.includes('already registered') || m.includes('already exists'))
-      return 'এই ইমেইলে ইতিমধ্যে একটি অ্যাকাউন্ট আছে। নিচের "লগইন করুন" ট্যাবে যান।';
+      return 'এই ইমেইলে ইতিমধ্যে একটি অ্যাকাউন্ট আছে। নিচের "Login" ট্যাবে যান।';
     if (m.includes('invalid login credentials') || m.includes('invalid_grant'))
       return 'ইমেইল বা পাসওয়ার্ড ভুল। আবার চেষ্টা করুন।';
     if (m.includes('expired')) return 'ইনভাইটের মেয়াদ শেষ হয়েছে। স্টোর মালিককে নতুন ইনভাইট পাঠাতে বলুন।';
@@ -555,7 +555,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    {isBn ? 'লগইন করুন' : 'Sign In'}
+                    {isBn ? 'Login' : 'Sign In'}
                   </button>
                 </div>
 
@@ -597,7 +597,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-slate-300 mb-1">
-                          {isBn ? 'পাসওয়ার্ড' : 'Password'}
+                          {isBn ? 'Password' : 'Password'}
                         </label>
                         <div className="relative">
                           <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -669,7 +669,7 @@ export const AcceptInvitationView: React.FC<AcceptInvitationViewProps> = ({ toke
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-300 mb-1">
-                        {isBn ? 'পাসওয়ার্ড' : 'Password'}
+                        {isBn ? 'Password' : 'Password'}
                       </label>
                       <div className="relative">
                         <Lock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />

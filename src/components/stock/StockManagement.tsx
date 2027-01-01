@@ -280,7 +280,7 @@ export const StockManagement: React.FC = () => {
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const rows = [
-      isBn ? ['প্রোডাক্টের নাম', 'SKU', 'ক্যাটাগরি', 'ইউনিট', 'বর্তমান স্টক', 'মিনিমাম অ্যালার্ট', 'কেনা দাম', 'বিক্রির দাম', 'কেনা দামে মোট দাম', 'সম্ভাব্য দাম', 'মেয়াদ শেষের তারিখ'] : ['Product Name', 'SKU', 'Category', 'Unit', 'Current Stock', 'Min Alert', 'Buying Price', 'Selling Price', 'Cost Valuation', 'Potential Value', 'Expiry Date'],
+      isBn ? ['প্রোডাক্টের নাম', 'SKU', 'Category', 'ইউনিট', 'বর্তমান স্টক', 'মিনিমাম অ্যালার্ট', 'কেনা দাম', 'বিক্রির দাম', 'কেনা দামে মোট দাম', 'সম্ভাব্য দাম', 'মেয়াদ শেষের তারিখ'] : ['Product Name', 'SKU', 'Category', 'Unit', 'Current Stock', 'Min Alert', 'Buying Price', 'Selling Price', 'Cost Valuation', 'Potential Value', 'Expiry Date'],
       ...products.map((p) => [
         p.name,
         p.sku,
@@ -505,7 +505,7 @@ export const StockManagement: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase">
                 <tr>
                   <th className="p-3.5">{isBn ? 'প্রোডাক্ট ও SKU' : 'Product & SKU'}</th>
-                  <th className="p-3.5">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                  <th className="p-3.5">{isBn ? 'Category' : 'Category'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'স্টকের অ্যামাউন্ট' : 'Stock Level'}</th>
                   <th className="p-3.5 text-center">{isBn ? 'মিনিমাম অ্যালার্ট' : 'Min Alert'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'কেনা দাম' : 'Cost Price'}</th>
@@ -705,7 +705,7 @@ export const StockManagement: React.FC = () => {
                             className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1 shadow-xs"
                           >
                             <RefreshCw className="w-3.5 h-3.5" />
-                            {isBn ? 'স্মার্ট রি-অর্ডার' : 'Smart Reorder'}
+                            {isBn ? 'Smart Reorder' : 'Smart Reorder'}
                             {!isSmartReorderAllowed && <Lock className="w-3.5 h-3.5" />}
                           </button>
                         </td>

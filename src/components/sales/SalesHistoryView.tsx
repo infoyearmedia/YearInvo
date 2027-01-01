@@ -237,9 +237,9 @@ export const SalesHistoryView: React.FC = () => {
             <tr>
               <th className="p-4">{isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}</th>
               <th className="p-4">{isBn ? 'তারিখ ও সময়' : 'Date & Time'}</th>
-              <th className="p-4">{isBn ? 'কাস্টমার' : 'Customer'}</th>
+              <th className="p-4">{isBn ? 'Customers' : 'Customer'}</th>
               <th className="p-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</th>
-              <th className="p-4 text-right">{isBn ? 'প্রোডাক্ট' : 'Items'}</th>
+              <th className="p-4 text-right">{isBn ? 'Products' : 'Items'}</th>
               <th className="p-4 text-right">{isBn ? 'মোট অ্যামাউন্ট' : 'Total Amount'}</th>
               <th className="p-4 text-right">{isBn ? 'পরিশোধিত' : 'Paid'}</th>
               <th className="p-4 text-right">{isBn ? 'বাকি' : 'Due'}</th>

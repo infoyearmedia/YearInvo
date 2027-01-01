@@ -17,7 +17,7 @@ export const SettingsView: React.FC = () => {
   };
   const collectionLabel = (name: string) =>
     isBn
-      ? ({ products: 'প্রোডাক্ট', categories: 'ক্যাটাগরি', brands: 'ব্র্যান্ড', customers: 'কাস্টমার', suppliers: 'সাপ্লায়ার', expenses: 'খরচ', sales: 'বিক্রি', purchases: 'পারচেজ', investments: 'ইনভেস্টমেন্ট', capital_withdrawals: 'ক্যাপিটাল উত্তোলন', team_members: 'টিম মেম্বার', devices: 'ডিভাইস', employees: 'এমপ্লয়ি', payroll_payments: 'বেতন পরিশোধ', salary_adjustments: 'বেতন সমন্বয়', audit_logs: 'অডিট লগ', loyalty_settings: 'লয়্যালটি সেটিংস', online_products: 'অনলাইন প্রোডাক্ট', online_orders: 'অনলাইন অর্ডার', online_customers: 'অনলাইন কাস্টমার', personal_contacts: 'পার্সোনাল কন্টাক্ট', personal_transactions: 'পার্সোনাল লেনদেন', read_notifs: 'পড়া নোটিফিকেশন' } as Record<string, string>)[name] || name
+      ? ({ products: 'Products', categories: 'Category', brands: 'ব্র্যান্ড', customers: 'Customers', suppliers: 'Suppliers', expenses: 'খরচ', sales: 'বিক্রি', purchases: 'Purchase', investments: 'ইনভেস্টমেন্ট', capital_withdrawals: 'ক্যাপিটাল উত্তোলন', team_members: 'টিম মেম্বার', devices: 'ডিভাইস', employees: 'এমপ্লয়ি', payroll_payments: 'বেতন পরিশোধ', salary_adjustments: 'বেতন সমন্বয়', audit_logs: 'Audit Log', loyalty_settings: 'লয়্যালটি সেটিংস', online_products: 'অনলাইন প্রোডাক্ট', online_orders: 'অনলাইন অর্ডার', online_customers: 'অনলাইন কাস্টমার', personal_contacts: 'পার্সোনাল কন্টাক্ট', personal_transactions: 'পার্সোনাল লেনদেন', read_notifs: 'পড়া নোটিফিকেশন' } as Record<string, string>)[name] || name
       : name;
 
   // The old default receipt footer carried a fake support number
@@ -409,7 +409,7 @@ export const SettingsView: React.FC = () => {
               className="shrink-0 px-3 py-1.5 bg-[#ff5c01] hover:bg-[#e05100] text-white text-xs font-bold rounded-xl shadow-xs transition-colors flex items-center gap-1 cursor-pointer"
             >
               <Store className="w-3.5 h-3.5" />
-              <span>{tr('storeBranding', 'স্টোর ব্র্যান্ডিং', 'Store Branding')}</span>
+              <span>{tr('storeBranding', 'Store Branding', 'Store Branding')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -426,7 +426,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('mobileNumber', 'মোবাইল নম্বর', 'Mobile Number')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('mobileNumber', 'Mobile Number', 'Mobile Number')}</label>
               <input
                 type="text"
                 value={formData.mobileNumber}
@@ -513,7 +513,7 @@ export const SettingsView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('businessType', 'ব্যবসার টাইপ', 'Business Type')}</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{tr('businessType', 'Store Type', 'Business Type')}</label>
               <input
                 type="text"
                 value={formData.businessType}

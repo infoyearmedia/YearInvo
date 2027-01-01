@@ -760,7 +760,7 @@ export const SupplierDirectoryView: React.FC<SupplierDirectoryViewProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  {isBn ? 'মোবাইল নম্বর' : 'Mobile Number'}
+                  {isBn ? 'Mobile Number' : 'Mobile Number'}
                 </label>
                 <input
                   type="text"

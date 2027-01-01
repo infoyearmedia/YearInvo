@@ -266,7 +266,7 @@ export const TeamManagementView: React.FC = () => {
       : status || '';
   const permLabel = (key: string) =>
     isBn
-      ? ({ dashboard: 'ড্যাশবোর্ড', quickSale: 'কুইক সেল', pos: 'POS', sales: 'বিক্রি', salesHistory: 'সেলস হিস্ট্রি', refund: 'ফেরত', products: 'প্রোডাক্ট', createProduct: 'প্রোডাক্ট তৈরি', editProduct: 'প্রোডাক্ট এডিট', deleteProduct: 'প্রোডাক্ট ডিলিট', categories: 'ক্যাটাগরি', inventory: 'স্টক', stockAdjustment: 'স্টক সমন্বয়', purchases: 'পারচেজ', suppliers: 'সাপ্লায়ার', customers: 'কাস্টমার', customerDue: 'কাস্টমার বাকি', expenses: 'খরচ', capitalInvestment: 'ক্যাপিটাল ইনভেস্টমেন্ট', profitLoss: 'প্রফিট-লস', reports: 'রিপোর্ট', notifications: 'নোটিফিকেশন', teamManagement: 'টিম ম্যানেজমেন্ট', payroll: 'বেতন', storeBranding: 'স্টোর ব্র্যান্ডিং', settings: 'সেটিংস', subscription: 'সাবস্ক্রিপশন', paymentSettings: 'পেমেন্ট সেটিংস', auditLog: 'অডিট লগ' } as Record<string, string>)[key] || key
+      ? ({ dashboard: 'Dashboard', quickSale: 'Quick Sale', pos: 'POS', sales: 'বিক্রি', salesHistory: 'Sales History', refund: 'ফেরত', products: 'Products', createProduct: 'প্রোডাক্ট তৈরি', editProduct: 'প্রোডাক্ট এডিট', deleteProduct: 'প্রোডাক্ট ডিলিট', categories: 'Category', inventory: 'স্টক', stockAdjustment: 'স্টক সমন্বয়', purchases: 'Purchase', suppliers: 'Suppliers', customers: 'Customers', customerDue: 'কাস্টমার বাকি', expenses: 'খরচ', capitalInvestment: 'ক্যাপিটাল ইনভেস্টমেন্ট', profitLoss: 'প্রফিট-লস', reports: 'রিপোর্ট', notifications: 'Notifications', teamManagement: 'Team Management', payroll: 'বেতন', storeBranding: 'Store Branding', settings: 'Settings', subscription: 'Subscription', paymentSettings: 'Payment Settings', auditLog: 'Audit Log' } as Record<string, string>)[key] || key
       : key.replace(/([A-Z])/g, ' $1');
   // Server errors arrive in English; never show them raw in bn.
   const friendlyError = (raw: string | undefined, bnFallback: string, enFallback: string) =>
@@ -916,7 +916,7 @@ export const TeamManagementView: React.FC = () => {
             </div>
             <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
               <Users className="w-6 h-6 text-[#ff5c01]" />
-              <span>{isBn ? 'টিম ম্যানেজমেন্ট' : 'Team Management'}</span>
+              <span>{isBn ? 'Team Management' : 'Team Management'}</span>
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
               {isBn ? 'ক্যাশিয়ার, ম্যানেজার ও স্টাফদের ইনভাইট জানান — ইনভাইটের ইমেইল অটোমেটিকভাবে পাঠানো হয়, আর একবার ব্যবহারের লিংকটি নিজেও শেয়ার করতে পারেন।' : 'Invite cashiers, managers, and staff — an invitation email is sent automatically, and you can also share the single-use link yourself.'}

@@ -52,9 +52,9 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({ sale, isOp
 ----------------------------------
 ${isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}: ${sale.invoiceNo}
 ${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleDateString(isBn ? 'bn-BD' : undefined)} ${new Date(sale.date).toLocaleTimeString(isBn ? 'bn-BD' : [], { hour: '2-digit', minute: '2-digit' })}
-${isBn ? 'কাস্টমার' : 'Customer'}: ${customerDisplay}
+${isBn ? 'Customers' : 'Customer'}: ${customerDisplay}
 
-${isBn ? 'প্রোডাক্ট' : 'ITEMS'}:
+${isBn ? 'Products' : 'ITEMS'}:
 ${sale.items.map((item) => `- ${item.productName} x${item.quantity} = ${formatCurrency((item.total || 0))}`).join('\n')}
 
 ${isBn ? 'উপমোট' : 'Subtotal'}: ${formatCurrency((sale.subtotal || 0))}
@@ -250,7 +250,7 @@ ${storePhone ? `${isBn ? 'যোগাযোগ' : 'Contact'}: ${storePhone}\n` 
             <div className="space-y-1 pt-1 text-[11px] text-slate-700 dark:text-slate-300">
               <p><strong>{isBn ? 'ইনভয়েস:' : 'Invoice:'}</strong> {sale.invoiceNo}</p>
               <p><strong>{isBn ? 'কাস্টমার:' : 'Customer:'}</strong> {customerDisplay}</p>
-              <p><strong>{isBn ? 'প্রোডাক্ট' : 'Items'} ({sale.items.length}):</strong></p>
+              <p><strong>{isBn ? 'Products' : 'Items'} ({sale.items.length}):</strong></p>
               <div className="pl-2 space-y-0.5 text-slate-600 dark:text-slate-400">
                 {sale.items.map((item, idx) => (
                   <p key={idx}>• {item.productName} x{item.quantity} ({formatCurrency(item.total)})</p>

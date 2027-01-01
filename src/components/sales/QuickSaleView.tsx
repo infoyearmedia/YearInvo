@@ -460,7 +460,7 @@ export const QuickSaleView: React.FC<QuickSaleViewProps> = ({ onOpenHistory }) =
                             {prod.name ? prod.name.trim().slice(0, 2).toUpperCase() : 'PR'}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
-                            {prod.category || (isBn ? 'প্রোডাক্ট' : 'Product')}
+                            {prod.category || (isBn ? 'Products' : 'Product')}
                           </span>
                         </div>
                       )}

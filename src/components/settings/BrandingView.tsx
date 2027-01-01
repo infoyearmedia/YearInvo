@@ -289,7 +289,7 @@ export const BrandingView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                  {isBn ? 'দোকানের নাম *' : 'Store Name *'}
+                  {isBn ? 'Store Name *' : 'Store Name *'}
                 </label>
                 <input
                   type="text"
