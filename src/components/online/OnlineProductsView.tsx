@@ -356,7 +356,7 @@ export const OnlineProductsView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/50 text-slate-500 font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
-                  <th className="px-4 py-3">{isBn ? 'প্রোডাক্ট' : 'Product'}</th>
+                  <th className="px-4 py-3">{isBn ? 'Products' : 'Product'}</th>
                   <th className="px-4 py-3">{isBn ? 'বিভাগ' : 'Category'}</th>
                   <th className="px-4 py-3">{isBn ? 'দোকানের দাম / অনলাইন দাম' : 'Shop Price / Online Price'}</th>
                   <th className="px-4 py-3">{isBn ? 'স্টক' : 'Stock'}</th>
@@ -383,7 +383,7 @@ export const OnlineProductsView: React.FC = () => {
                           </div>
                         ) : (
                           <div className="w-11 h-11 shrink-0 aspect-square rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-850 flex items-center justify-center text-slate-700 dark:text-slate-200 font-black text-xs uppercase shadow-2xs border border-slate-200 dark:border-slate-700">
-                            {prod.name ? prod.name.trim().slice(0, 2).toUpperCase() : (isBn ? 'প্রোডাক্ট' : 'PR')}
+                            {prod.name ? prod.name.trim().slice(0, 2).toUpperCase() : (isBn ? 'Products' : 'PR')}
                           </div>
                         )}
                         <div>

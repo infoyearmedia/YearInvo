@@ -59,9 +59,9 @@ export const QuickReceiptModal: React.FC<QuickReceiptModalProps> = ({ sale, isOp
 ----------------------------------
 ${isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}: ${sale.invoiceNo}
 ${isBn ? 'তারিখ' : 'Date'}: ${new Date(sale.date).toLocaleDateString(isBn ? 'bn-BD' : undefined)} ${new Date(sale.date).toLocaleTimeString(isBn ? 'bn-BD' : [], { hour: '2-digit', minute: '2-digit' })}
-${isBn ? 'কাস্টমার' : 'Customer'}: ${customerDisplay}
+${isBn ? 'Customers' : 'Customer'}: ${customerDisplay}
 
-${isBn ? 'প্রোডাক্ট' : 'ITEMS'}:
+${isBn ? 'Products' : 'ITEMS'}:
 ${sale.items.map((item) => `- ${item.productName} x${item.quantity} = ${formatCurrency((item.total || 0))}`).join('\n')}
 
 ${isBn ? 'উপমোট' : 'Subtotal'}: ${formatCurrency((sale.subtotal || 0))}

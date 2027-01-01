@@ -46,7 +46,7 @@ export const ReportsView: React.FC = () => {
   // map the known ones for display without changing the data.
   const categoryLabel = (cat?: string) =>
     isBn
-      ? ({ Salary: 'বেতন', Rent: 'ভাড়া', Utilities: 'ইউটিলিটি', Electricity: 'বিদ্যুৎ', Transport: 'পরিবহন', Marketing: 'বিপণন', Other: 'অন্যান্য', Purchase: 'পারচেজ', Courier: 'কুরিয়ার', Delivery: 'ডেলিভারি', Maintenance: 'মেইনটেন্যান্স', Food: 'খাবার', Internet: 'ইন্টারনেট', Mobile: 'মোবাইল', Tax: 'কর', Commission: 'কমিশন', Bonus: 'বোনাস', Advance: 'অগ্রিম' } as Record<string, string>)[cat || ''] || cat || 'অন্যান্য'
+      ? ({ Salary: 'বেতন', Rent: 'ভাড়া', Utilities: 'ইউটিলিটি', Electricity: 'বিদ্যুৎ', Transport: 'পরিবহন', Marketing: 'বিপণন', Other: 'অন্যান্য', Purchase: 'Purchase', Courier: 'কুরিয়ার', Delivery: 'ডেলিভারি', Maintenance: 'মেইনটেন্যান্স', Food: 'খাবার', Internet: 'ইন্টারনেট', Mobile: 'মোবাইল', Tax: 'কর', Commission: 'কমিশন', Bonus: 'বোনাস', Advance: 'অগ্রিম' } as Record<string, string>)[cat || ''] || cat || 'অন্যান্য'
       : cat || 'Other';
   const methodLabel = (m?: string) =>
     isBn
@@ -914,8 +914,8 @@ export const ReportsView: React.FC = () => {
                     <tr>
                       <th className="p-3">{isBn ? 'ইনভয়েস নম্বর' : 'Invoice No'}</th>
                       <th className="p-3">{isBn ? 'তারিখ' : 'Date'}</th>
-                      <th className="p-3">{isBn ? 'কাস্টমার' : 'Customer'}</th>
-                      <th className="p-3">{isBn ? 'প্রোডাক্ট' : 'Items'}</th>
+                      <th className="p-3">{isBn ? 'Customers' : 'Customer'}</th>
+                      <th className="p-3">{isBn ? 'Products' : 'Items'}</th>
                       <th className="p-3 text-right">{isBn ? 'বিক্রির দাম' : 'Sale Price'}</th>
                       <th className="p-3 text-right">{isBn ? 'কেনা দাম' : 'COGS'}</th>
                       <th className="p-3 text-right">{isBn ? 'মোট লাভ (অ্যামাউন্ট)' : 'Gross Profit (amount)'}</th>
@@ -974,7 +974,7 @@ export const ReportsView: React.FC = () => {
                   <thead className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase text-[11px]">
                     <tr>
                       <th className="p-3">{isBn ? 'তারিখ' : 'Date'}</th>
-                      <th className="p-3">{isBn ? 'ক্যাটাগরি' : 'Category'}</th>
+                      <th className="p-3">{isBn ? 'Category' : 'Category'}</th>
                       <th className="p-3">{isBn ? 'ডিটেইলস' : 'Description'}</th>
                       <th className="p-3">{isBn ? 'মাধ্যম' : 'Method'}</th>
                       <th className="p-3 text-right">{isBn ? 'অ্যামাউন্ট' : 'Amount'}</th>

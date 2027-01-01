@@ -58,7 +58,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'dashboard',
     name: 'Dashboard',
-    nameBn: 'ড্যাশবোর্ড',
+    nameBn: 'Dashboard',
     description: 'Main overview dashboard, analytics & KPI metrics summary',
     descriptionBn: 'মূল সারসংক্ষেপ ড্যাশবোর্ড, অ্যানালাইসিস ও প্রধান সূচকের হিসাব',
     category: 'core',
@@ -67,7 +67,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'quickSale',
     name: 'Quick Sale',
-    nameBn: 'কুইক সেল',
+    nameBn: 'Quick Sale',
     description: 'Instant barcode counter checkout and accelerated fast billing',
     descriptionBn: 'বারকোড কাউন্টারে তাৎক্ষণিক চেকআউট ও দ্রুত বিল',
     category: 'sales',
@@ -94,7 +94,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'categories',
     name: 'Categories',
-    nameBn: 'ক্যাটাগরি',
+    nameBn: 'Category',
     description: 'Product category classification, grouping & brands organization',
     descriptionBn: 'প্রোডাক্টের ক্যাটাগরি, দলবদ্ধকরণ ও ব্র্যান্ড সাজানো',
     category: 'inventory',
@@ -103,7 +103,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'stockManagement',
     name: 'Stock Management',
-    nameBn: 'স্টক ম্যানেজমেন্ট',
+    nameBn: 'Stock Management',
     description: 'Inventory audit, physical stock adjustments & low-stock warnings',
     descriptionBn: 'স্টক নিরীক্ষা, প্রকৃত স্টক সমন্বয় ও কম স্টকের অ্যালার্ট',
     category: 'inventory',
@@ -130,7 +130,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'salesHistory',
     name: 'Sales History',
-    nameBn: 'সেলস হিস্ট্রি',
+    nameBn: 'Sales History',
     description: 'Complete sales transaction log, receipt printing & customer invoices',
     descriptionBn: 'বিক্রি লেনদেনের সম্পূর্ণ লগ, রসিদ ছাপা ও কাস্টমার ইনভয়েস',
     category: 'sales',
@@ -148,7 +148,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'suppliers',
     name: 'Suppliers',
-    nameBn: 'সাপ্লায়ার',
+    nameBn: 'Suppliers',
     description: 'Vendor contact directory, supplier ledger & purchase records',
     descriptionBn: 'সাপ্লায়ারের যোগাযোগ লিস্ট, খাতা ও পারচেজের রেকর্ড',
     category: 'inventory',
@@ -157,7 +157,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'customers',
     name: 'Customers',
-    nameBn: 'কাস্টমার',
+    nameBn: 'Customers',
     description: 'Customer contact directory, purchase profiles & phone list',
     descriptionBn: 'কাস্টমারের যোগাযোগ লিস্ট, পারচেজ প্রোফাইল ও ফোন লিস্ট',
     category: 'sales',
@@ -175,7 +175,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'customerLoyalty',
     name: 'Customer Loyalty',
-    nameBn: 'কাস্টমার লয়্যালটি',
+    nameBn: 'Customer Loyalty',
     description: 'Customer loyalty points, adjusted manually by the store (no automatic earning or checkout redemption)',
     descriptionBn: 'কাস্টমার লয়্যালটি পয়েন্ট, স্টোর নিজে হাতে সমন্বয় করে (অটো অর্জন বা চেকআউটে ব্যবহার নয়)',
     category: 'sales',
@@ -211,7 +211,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'notifications',
     name: 'Notifications',
-    nameBn: 'নোটিফিকেশন',
+    nameBn: 'Notifications',
     description: 'In-app alerts for low stock, dues & activity (not email)',
     descriptionBn: 'কম স্টক, বাকি ও অ্যাক্টিভিটিের অ্যাপের ভিতরের অ্যালার্ট (ইমেইল নয়)',
     category: 'system',
@@ -220,7 +220,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'teamManagement',
     name: 'Team Management',
-    nameBn: 'টিম ম্যানেজমেন্ট',
+    nameBn: 'Team Management',
     description: 'Staff accounts, role permissions, activity logs & access limits',
     descriptionBn: 'স্টাফদের অ্যাকাউন্ট, রোলের পারমিশন, অ্যাক্টিভিটি লগ ও অ্যাক্সেস লিমিট',
     category: 'management',
@@ -238,7 +238,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'capitalInvestment',
     name: 'Capital & Investment',
-    nameBn: 'ক্যাপিটাল ও ইনভেস্টমেন্ট',
+    nameBn: 'Capital & Investment',
     description: 'Owner capital injections, partner shares & pure equity tracking',
     descriptionBn: 'মালিকের ক্যাপিটাল জমা, অংশীদারের অংশ ও মালিকানা অনুসরণ',
     category: 'finance',
@@ -265,7 +265,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'auditLog',
     name: 'Audit Log',
-    nameBn: 'অডিট লগ',
+    nameBn: 'Audit Log',
     description: 'Security operation trails, user logins, edits & deletion archives',
     descriptionBn: 'নিরাপত্তা অ্যাক্টিভিটিের ইতিহাস, ইউজারর লগইন, এডিট ও মুছে ফেলার সেভ',
     category: 'system',
@@ -274,7 +274,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
   {
     key: 'storeSettings',
     name: 'Store Settings',
-    nameBn: 'স্টোর সেটিং',
+    nameBn: 'Store Settings',
     description: 'Business profile, branding logo, receipt config & printer setup',
     descriptionBn: 'ব্যবসার প্রোফাইল, ব্র্যান্ডিং লোগো, রসিদের বিন্যাস ও প্রিন্টার সাজানো',
     category: 'system',

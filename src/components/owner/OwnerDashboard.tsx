@@ -722,7 +722,7 @@ export const OwnerDashboard: React.FC = () => {
           { id: 'users', label: isBn ? `ইউজার ও স্টোর (${totalUsers})` : `Users & Stores (${totalUsers})`, icon: Users, badge: todayRegistrations > 0 ? (isBn ? `+${todayRegistrations} আজ` : `+${todayRegistrations} today`) : undefined },
           { id: 'subscriptions', label: isBn ? `সাবস্ক্রিপশন (${pendingRequests.length})` : `Subscriptions (${pendingRequests.length})`, icon: Award, badge: pendingRequests.length > 0 ? `${pendingRequests.length}` : undefined },
           { id: 'features', label: isBn ? 'অ্যাকাউন্ট সুবিধা কন্ট্রোল' : 'Account Feature Control', icon: SlidersHorizontal },
-          { id: 'notifications', label: isBn ? 'নোটিফিকেশন' : 'Notifications', icon: Bell, badge: unreadOwnerAlerts > 0 ? `${unreadOwnerAlerts}` : undefined },
+          { id: 'notifications', label: isBn ? 'Notifications' : 'Notifications', icon: Bell, badge: unreadOwnerAlerts > 0 ? `${unreadOwnerAlerts}` : undefined },
           { id: 'announcements', label: isBn ? 'সম্প্রচার বার্তা' : 'Broadcast Message', icon: Bell },
           { id: 'settings', label: isBn ? 'প্ল্যাটফর্ম ব্র্যান্ডিং' : 'Platform Branding', icon: SettingsIcon },
         ].map((tab) => {
@@ -1185,7 +1185,7 @@ export const OwnerDashboard: React.FC = () => {
                       <th className="p-3.5">{isBn ? "স্টোর / ব্যবসা" : "Store / Business"}</th>
                       <th className="p-3.5">{isBn ? "যোগাযোগের তথ্য" : "Contact Info"}</th>
                       <th className="p-3.5">{isBn ? "রোল" : "Role"}</th>
-                      <th className="p-3.5">{isBn ? "সাবস্ক্রিপশন" : "Subscription"}</th>
+                      <th className="p-3.5">{isBn ? "Subscription" : "Subscription"}</th>
                       <th className="p-3.5">{isBn ? "অবস্থা" : "Status"}</th>
                       <th className="p-3.5">{isBn ? "নিবন্ধিত" : "Registered"}</th>
                       <th className="p-3.5 text-right">{isBn ? "কার্যক্রম" : "Actions"}</th>
@@ -2240,7 +2240,7 @@ export const OwnerDashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">{isBn ? "সাবস্ক্রিপশন প্ল্যান" : "Subscription Plan"}</label>
+                  <label className="block font-bold text-slate-300 mb-1">{isBn ? "Subscription Plan" : "Subscription Plan"}</label>
                   <select
                     value={editForm.subscriptionPlan}
                     onChange={(e) => setEditForm({ ...editForm, subscriptionPlan: e.target.value as SubscriptionPlan })}

@@ -105,7 +105,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
         discount: num(pick(r, 'discount')),
         tax: num(pick(r, 'tax')),
         items: (pick(r, 'items', 'lineItems', 'line_items') || []).map((it: any) => ({
-          productName: pick(it, 'productName', 'product_name', 'name') || (isBn ? 'প্রোডাক্ট' : 'Item'),
+          productName: pick(it, 'productName', 'product_name', 'name') || (isBn ? 'Products' : 'Item'),
           quantity: num(pick(it, 'quantity', 'qty')) || 1,
           sellingPrice: num(pick(it, 'sellingPrice', 'selling_price', 'price', 'unitPrice', 'unit_price')),
           total: num(pick(it, 'total', 'lineTotal', 'line_total', 'amount')),
@@ -125,7 +125,7 @@ export const LivePublicView: React.FC<LivePublicViewProps> = ({
             const c = pick(root, 'customer') || root;
             setPublicCustomer({
               id: String(pick(c, 'id', 'customerId', 'customer_id') || dueCustomerId),
-              name: pick(c, 'name', 'customerName', 'customer_name') || (isBn ? 'কাস্টমার' : 'Customer'),
+              name: pick(c, 'name', 'customerName', 'customer_name') || (isBn ? 'Customers' : 'Customer'),
               phone: pick(c, 'phone', 'mobile') || '',
               address: pick(c, 'address') || '',
               dueAmount: num(pick(c, 'dueAmount', 'due_amount', 'totalDue', 'total_due', 'balance', 'outstanding')),

@@ -650,8 +650,8 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-3.5">{isBn ? 'অর্ডারের তথ্য' : 'Order Info'}</th>
-                  <th className="px-4 py-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
-                  <th className="px-4 py-3.5">{isBn ? 'প্রোডাক্ট' : 'Items'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'Customers' : 'Customer'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'Products' : 'Items'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'ডেলিভারি চার্জ' : 'Delivery Fee'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'সর্বমোট' : 'Grand Total'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'অবস্থা' : 'Status'}</th>
@@ -1356,7 +1356,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                   </div>
                   <div className="flex justify-between items-center text-xs text-slate-600 dark:text-slate-300">
                     <span>
-                      {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({deliveryPayer === 'Customer' ? (isBn ? 'কাস্টমার' : 'Customer') : (isBn ? 'দোকানের ফ্রি ডেলিভারি' : 'Store Free Delivery')}):
+                      {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({deliveryPayer === 'Customer' ? (isBn ? 'Customers' : 'Customer') : (isBn ? 'দোকানের ফ্রি ডেলিভারি' : 'Store Free Delivery')}):
                     </span>
                     <span className="font-semibold text-slate-900 dark:text-white">
                       {deliveryPayer === 'Customer' ? `+ ${formatCurrency(deliveryCharge)}` : `(${isBn ? 'দোকান দিয়েছে' : 'Store Paid'}: ${formatCurrency(deliveryCharge)})`}
@@ -1694,7 +1694,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
               <table className="w-full text-left">
                 <thead className="border-b border-slate-300 text-slate-500 uppercase text-[11px]">
                   <tr>
-                    <th className="py-1.5">{isBn ? 'প্রোডাক্ট' : 'Item'}</th>
+                    <th className="py-1.5">{isBn ? 'Products' : 'Item'}</th>
                     <th className="py-1.5 text-center">{isBn ? 'অ্যামাউন্ট' : 'Qty'}</th>
                     <th className="py-1.5 text-right">{isBn ? 'দাম' : 'Price'}</th>
                     <th className="py-1.5 text-right">{isBn ? 'মোট' : 'Total'}</th>
@@ -1722,7 +1722,7 @@ export const OnlineOrdersView: React.FC<OnlineOrdersViewProps> = ({
                 </div>
                 <div className="flex justify-between text-slate-600">
                   <span>
-                    {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({selectedOrderForInvoice.deliveryPayer === 'Owner' ? (isBn ? 'দোকান দিয়েছে' : 'Paid by Store') : (isBn ? 'কাস্টমার' : 'Customer')}):
+                    {isBn ? 'কাস্টমারের কাছ থেকে ডেলিভারি চার্জ' : 'Delivery Charge from Customer'} ({selectedOrderForInvoice.deliveryPayer === 'Owner' ? (isBn ? 'দোকান দিয়েছে' : 'Paid by Store') : (isBn ? 'Customers' : 'Customer')}):
                   </span>
                   <span>{formatCurrency(selectedOrderForInvoice.deliveryCharge)}</span>
                 </div>

@@ -387,7 +387,7 @@ export const PurchasesView: React.FC = () => {
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const rows = [
-      isBn ? ['পারচেজের নম্বর', 'তারিখ', 'সাপ্লায়ার', 'প্রোডাক্টের সংখ্যা', 'মোট অ্যামাউন্ট', 'পরিশোধিত অ্যামাউন্ট', 'বাকির অ্যামাউন্ট', 'পরিশোধের মাধ্যম', 'নোট'] : ['Purchase No', 'Date', 'Supplier', 'Items Count', 'Total Amount', 'Paid Amount', 'Due Amount', 'Payment Method', 'Notes'],
+      isBn ? ['পারচেজের নম্বর', 'তারিখ', 'Suppliers', 'প্রোডাক্টের সংখ্যা', 'মোট অ্যামাউন্ট', 'পরিশোধিত অ্যামাউন্ট', 'বাকির অ্যামাউন্ট', 'পরিশোধের মাধ্যম', 'নোট'] : ['Purchase No', 'Date', 'Supplier', 'Items Count', 'Total Amount', 'Paid Amount', 'Due Amount', 'Payment Method', 'Notes'],
       ...filteredPurchases.map((p) => [
         p.purchaseNo,
         new Date(p.date).toLocaleDateString(isBn ? 'bn-BD' : 'en-GB'),

@@ -145,7 +145,7 @@ export const AddPersonalContactModal: React.FC<AddPersonalContactModalProps> = (
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-              {language === 'bn' ? 'মোবাইল নম্বর' : 'Phone Number'}
+              {language === 'bn' ? 'Mobile Number' : 'Phone Number'}
             </label>
             <div className="relative">
               <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />

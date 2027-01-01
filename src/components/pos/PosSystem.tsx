@@ -1091,7 +1091,7 @@ export const PosSystem: React.FC = () => {
               />
               <input
                 type="text"
-                placeholder={isBn ? 'মোবাইল নম্বর' : 'Mobile Number'}
+                placeholder={isBn ? 'Mobile Number' : 'Mobile Number'}
                 value={newCustPhone}
                 onChange={(e) => setNewCustPhone(e.target.value)}
                 className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-[#ff5c01]"

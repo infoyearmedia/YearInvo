@@ -115,7 +115,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
               {/* Customer & Cashier Info Bar */}
               <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl">
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">{isBn ? 'কাস্টমার' : 'Customer'}</span>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">{isBn ? 'Customers' : 'Customer'}</span>
                   <span className="font-bold text-slate-800 dark:text-slate-100">
                     {customerDisplay}
                   </span>
@@ -144,7 +144,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, isOpen, onClos
                 <table className="w-full text-xs text-left">
                   <thead className="bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 font-bold uppercase text-[11px]">
                     <tr>
-                      <th className="p-3">{isBn ? 'প্রোডাক্ট' : 'Product'}</th>
+                      <th className="p-3">{isBn ? 'Products' : 'Product'}</th>
                       <th className="p-3 text-center">{isBn ? 'অ্যামাউন্ট' : 'Qty'}</th>
                       <th className="p-3 text-right">{isBn ? 'ইউনিট দাম' : 'Unit Price'}</th>
                       <th className="p-3 text-right">{isBn ? 'মোট' : 'Total'}</th>
