@@ -195,7 +195,7 @@ export const MobileDashboardView: React.FC = () => {
   const rawQuickActions = [
     ...(dashboardPreferences?.quickSale !== false ? [{
       id: 'quicksale',
-      label: isBn ? 'কুইক সেল' : 'Quick Sale',
+      label: isBn ? 'Quick Sale' : 'Quick Sale',
       icon: Zap,
       gradient: 'from-[#ff5c01] to-amber-500',
       textColor: 'text-[#ff5c01]',
@@ -217,14 +217,14 @@ export const MobileDashboardView: React.FC = () => {
     }] : []),
     ...(dashboardPreferences?.customers !== false ? [{
       id: 'customers',
-      label: isBn ? 'কাস্টমার' : 'Customers',
+      label: isBn ? 'Customers' : 'Customers',
       icon: Users,
       gradient: 'from-blue-500 to-cyan-600',
       textColor: 'text-blue-500',
     }] : []),
     ...(dashboardPreferences?.purchases !== false ? [{
       id: 'purchases',
-      label: isBn ? 'পারচেজ' : 'Purchases',
+      label: isBn ? 'Purchase' : 'Purchases',
       icon: Truck,
       gradient: 'from-amber-500 to-orange-600',
       textColor: 'text-amber-500',

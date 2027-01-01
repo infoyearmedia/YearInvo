@@ -248,7 +248,7 @@ export const AboutView: React.FC = () => {
             className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold hover:text-[#ff5c01] transition-colors cursor-pointer flex items-center gap-1.5"
           >
             <Shield className="w-3.5 h-3.5 text-[#ff5c01]" />
-            <span>{isBn ? 'প্রাইভেসি নীতি' : 'Privacy Policy'}</span>
+            <span>{isBn ? 'Privacy Policy' : 'Privacy Policy'}</span>
           </button>
 
           <button
@@ -256,7 +256,7 @@ export const AboutView: React.FC = () => {
             className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold hover:text-[#ff5c01] transition-colors cursor-pointer flex items-center gap-1.5"
           >
             <FileText className="w-3.5 h-3.5 text-[#ff5c01]" />
-            <span>{isBn ? 'শর্তাবলি' : 'Terms & Conditions'}</span>
+            <span>{isBn ? 'Terms & Conditions' : 'Terms & Conditions'}</span>
           </button>
         </div>
       </div>
@@ -268,7 +268,7 @@ export const AboutView: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Shield className="w-5 h-5 text-[#ff5c01]" />
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-white">{isBn ? 'প্রাইভেসি নীতি' : 'Privacy Policy'}</h3>
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white">{isBn ? 'Privacy Policy' : 'Privacy Policy'}</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -326,7 +326,7 @@ export const AboutView: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#ff5c01]" />
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-white">{isBn ? 'শর্তাবলি' : 'Terms & Conditions'}</h3>
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-white">{isBn ? 'Terms & Conditions' : 'Terms & Conditions'}</h3>
               </div>
               <button
                 onClick={() => setActiveModal(null)}

@@ -71,7 +71,7 @@ export const DueLedgerModal: React.FC<Props> = ({ customer, onClose, onCollect, 
       table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #ddd;padding:7px 6px;text-align:left}
       h2{margin:0}small{color:#666}</style></head><body>
       <h2>${escapeHtml(storeName)}</h2>
-      <p><b>${isBn ? 'বাকি খাতা' : 'Due Ledger'}</b><br>${isBn ? 'কাস্টমার' : 'Customer'}: ${escapeHtml(liveCustomer.name)}${liveCustomer.phone ? ` (${escapeHtml(liveCustomer.phone)})` : ''}<br>
+      <p><b>${isBn ? 'বাকি খাতা' : 'Due Ledger'}</b><br>${isBn ? 'Customers' : 'Customer'}: ${escapeHtml(liveCustomer.name)}${liveCustomer.phone ? ` (${escapeHtml(liveCustomer.phone)})` : ''}<br>
       ${isBn ? 'মোট বাকি' : 'Total Due'}: <b>${escapeHtml(formatCurrency(ledger.currentDue))}</b></p>
       <table><thead><tr><th>${isBn ? 'তারিখ' : 'Date'}</th><th>${isBn ? 'ডিটেইলস' : 'Details'}</th><th style="text-align:right">${isBn ? 'অ্যামাউন্ট' : 'Amount'}</th><th style="text-align:right">${isBn ? 'বাকি' : 'Balance'}</th></tr></thead>
       <tbody>${rows || `<tr><td colspan="4">${isBn ? 'কোনো এন্ট্রি নেই' : 'No entries'}</td></tr>`}</tbody></table>

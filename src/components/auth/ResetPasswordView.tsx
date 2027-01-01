@@ -74,7 +74,7 @@ export const ResetPasswordView: React.FC = () => {
 
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-slate-200">
-                {isBn ? 'নতুন পাসওয়ার্ড' : 'New password'}
+                {isBn ? 'New Password' : 'New password'}
               </span>
               <span className="relative block">
                 <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -100,7 +100,7 @@ export const ResetPasswordView: React.FC = () => {
 
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-slate-200">
-                {isBn ? 'পাসওয়ার্ড আবার লিখুন' : 'Confirm new password'}
+                {isBn ? 'Confirm Password' : 'Confirm new password'}
               </span>
               <span className="relative block">
                 <ShieldCheck className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />

@@ -233,7 +233,7 @@ export const CustomerLoyaltyView: React.FC = () => {
           <table className="w-full text-left text-xs text-slate-300">
             <thead className="bg-slate-800/80 text-slate-400 uppercase text-[11px] font-bold border-y border-slate-700/60">
               <tr>
-                <th className="py-3 px-4">{isBn ? 'কাস্টমার' : 'Customer'}</th>
+                <th className="py-3 px-4">{isBn ? 'Customers' : 'Customer'}</th>
                 <th className="py-3 px-4">{isBn ? 'বর্তমান পয়েন্ট' : 'Current Points'}</th>
                 <th className="py-3 px-4">{isBn ? 'ছাড়ের দাম' : 'Discount Value'}</th>
                 <th className="py-3 px-4">{isBn ? 'সারাজীবনে অর্জিত' : 'Lifetime Earned'}</th>

@@ -36,7 +36,7 @@ export const DeviceAuthorizationGuard: React.FC<DeviceAuthorizationGuardProps> =
     language,
   } = useApp();
   const isBn = language === 'bn';
-  const moduleNameDisplay = isBn ? ({ 'POS & Sales': 'POS ও বিক্রি', POS: 'POS', 'Quick Sale': 'কুইক সেল' } as Record<string,string>)[moduleName] || moduleName.replace(/\bPOS\b/g,'POS').replace(/Quick Sale/g,'কুইক সেল') : moduleName;
+  const moduleNameDisplay = isBn ? ({ 'POS & Sales': 'POS ও বিক্রি', POS: 'POS', 'Quick Sale': 'Quick Sale' } as Record<string,string>)[moduleName] || moduleName.replace(/\bPOS\b/g,'POS').replace(/Quick Sale/g,'Quick Sale') : moduleName;
   const roleLabel = (r?: string) => !isBn ? (r || 'Staff') : ({ Owner: 'মালিক', Manager: 'ব্যবস্থাপক', Admin: 'প্রশাসক', Cashier: 'ক্যাশিয়ার', Staff: 'স্টাফ', Accountant: 'অ্যাকাউন্ট্যান্ট', 'Inventory Manager': 'স্টক ব্যবস্থাপক', 'Custom Role': 'কাস্টম রোল' } as Record<string,string>)[r || 'Staff'] || r;
   const statusLabel = (st?: string) => !isBn ? (st || 'Unregistered') : ({ Approved: 'অ্যাপ্রুভড', Pending: 'অ্যাপ্রুভালের অপেক্ষায়', Revoked: 'বাতিল করা হয়েছে', Rejected: 'প্রত্যাখ্যাত', Unregistered: 'নিবন্ধিত নয়' } as Record<string,string>)[st || 'Unregistered'] || st;
 

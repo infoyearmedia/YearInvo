@@ -263,21 +263,21 @@ export const DashboardView: React.FC = () => {
         }] : []),
         ...(isProductsOn && dashboardPreferences?.smartReorder !== false ? [{
           id: 'smart-reorder',
-          title: language === 'bn' ? 'স্মার্ট রি-অর্ডার' : 'Smart Reorder',
+          title: language === 'bn' ? 'Smart Reorder' : 'Smart Reorder',
           desc: language === 'bn' ? 'সেলস ভেলোসিটি ও অটো পারচেজ' : 'Sales velocity & stock replenishment',
           icon: RefreshCw,
           color: 'from-amber-500 to-emerald-600',
         }] : []),
         ...(dashboardPreferences?.customerLoyalty !== false ? [{
           id: 'loyalty',
-          title: language === 'bn' ? 'কাস্টমার লয়্যালটি' : 'Customer Loyalty',
+          title: language === 'bn' ? 'Customer Loyalty' : 'Customer Loyalty',
           desc: language === 'bn' ? 'পয়েন্ট আর্ন ও ডিসকাউন্ট রিডিম' : 'Loyalty tiers, points & cashback rewards',
           icon: Award,
           color: 'from-pink-500 to-rose-600',
         }] : []),
         ...(dashboardPreferences?.expiryManagement !== false ? [{
           id: 'expired',
-          title: language === 'bn' ? 'এক্সপায়ার্ড প্রোডাক্ট' : 'Expired Items',
+          title: language === 'bn' ? 'Expired Products' : 'Expired Items',
           desc: language === 'bn' ? 'এক্সপায়ারি ডেট ট্র্যাকার' : 'Identify & clear expiring inventory',
           icon: AlertTriangle,
           color: 'from-rose-500 to-red-600',
@@ -336,21 +336,21 @@ export const DashboardView: React.FC = () => {
       items: [
         ...(dashboardPreferences?.payroll !== false ? [{
           id: 'payroll',
-          title: language === 'bn' ? 'এমপ্লয়ি পে-রোল' : 'Employee Payroll',
+          title: language === 'bn' ? 'Payroll' : 'Employee Payroll',
           desc: language === 'bn' ? 'বেতন হিসাব, অগ্রিম ও পে-রোল হিস্টোরি' : 'Manage employee salary, advances & slips',
           icon: Banknote,
           color: 'from-emerald-500 to-green-600',
         }] : []),
         ...(dashboardPreferences?.teamManagement !== false ? [{
           id: 'team',
-          title: language === 'bn' ? 'টিম ম্যানেজমেন্ট' : 'Team Management',
+          title: language === 'bn' ? 'Team Management' : 'Team Management',
           desc: language === 'bn' ? 'ক্যাশিয়ার, ম্যানেজার ও রোল কন্ট্রোল' : 'Role-based permissions & invitations',
           icon: ShieldCheck,
           color: 'from-blue-500 to-indigo-600',
         }] : []),
         ...(dashboardPreferences?.auditLog !== false ? [{
           id: 'audit-log',
-          title: language === 'bn' ? 'অডিট লগ' : 'Audit Log',
+          title: language === 'bn' ? 'Audit Log' : 'Audit Log',
           desc: language === 'bn' ? 'প্রতিটি এক্টিভিটি ও পে-রোল লগ রেকর্ড' : 'Track all staff actions & financial edits',
           icon: Activity,
           color: 'from-slate-600 to-slate-800',
@@ -369,14 +369,14 @@ export const DashboardView: React.FC = () => {
         }] : []),
         ...(dashboardPreferences?.reports !== false ? [{
           id: 'reports',
-          title: language === 'bn' ? 'প্রফিট ও লস' : 'Profit & Loss',
+          title: language === 'bn' ? 'Profit & Loss' : 'Profit & Loss',
           desc: language === 'bn' ? 'প্রফিট-লস ও স্টেটমেন্ট' : 'Sales analytics & profit breakdown',
           icon: FileSpreadsheet,
           color: 'from-blue-500 to-cyan-600',
         }] : []),
         ...(dashboardPreferences?.salesCalendar !== false ? [{
           id: 'sales-calendar',
-          title: language === 'bn' ? 'সেলস ক্যালেন্ডার' : 'Sales Calendar',
+          title: language === 'bn' ? 'Sales Calendar' : 'Sales Calendar',
           desc: language === 'bn' ? 'মাসিক ক্যালেন্ডার ভিউ ও ড্রিলডাউন' : 'Daily sales breakdown on calendar view',
           icon: Calendar,
           color: 'from-purple-500 to-indigo-600',
@@ -442,7 +442,7 @@ export const DashboardView: React.FC = () => {
             className="bg-[#ff5c01] hover:bg-[#e05100] text-white px-4 py-3 rounded-2xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 shadow-md shadow-[#ff5c01]/25 cursor-pointer whitespace-nowrap"
           >
             <Zap className="w-4 h-4" />
-            <span>{language === 'bn' ? 'কুইক সেল' : 'Quick Sale'}</span>
+            <span>{language === 'bn' ? 'Quick Sale' : 'Quick Sale'}</span>
           </button>
 
           <button

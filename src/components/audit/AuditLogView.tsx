@@ -25,7 +25,7 @@ export const AuditLogView: React.FC = () => {
     language,
   } = useApp();
   const isBn = language === 'bn';
-  const categoryLabel = (c: string) => !isBn ? c : ({ payroll: 'বেতন', team: 'দল', inventory: 'স্টক', sales: 'বিক্রি', expense: 'খরচ', settings: 'সেটিংস' } as Record<string,string>)[c] || c;
+  const categoryLabel = (c: string) => !isBn ? c : ({ payroll: 'বেতন', team: 'দল', inventory: 'স্টক', sales: 'বিক্রি', expense: 'খরচ', settings: 'Settings' } as Record<string,string>)[c] || c;
   const roleLabel = (r?: string) => !isBn ? (r || 'Admin') : ({ Owner: 'মালিক', Admin: 'প্রশাসক', Manager: 'ব্যবস্থাপক', Cashier: 'ক্যাশিয়ার', Accountant: 'অ্যাকাউন্ট্যান্ট', 'Inventory Manager': 'স্টক ব্যবস্থাপক', 'Custom Role': 'কাস্টম রোল', Staff: 'স্টাফ' } as Record<string,string>)[r || 'Admin'] || r || 'প্রশাসক';
 
   // Timestamp (ms) of the last explicit Clear Log. Activity-log entries at or

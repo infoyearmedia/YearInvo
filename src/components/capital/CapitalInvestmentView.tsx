@@ -242,7 +242,7 @@ export const CapitalInvestmentView: React.FC = () => {
             <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <Coins className="w-6 h-6" />
             </div>
-            <span>{isBn ? 'ক্যাপিটাল ও ইনভেস্টমেন্ট' : 'Capital & Investment'}</span>
+            <span>{isBn ? 'Capital & Investment' : 'Capital & Investment'}</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             {isBn

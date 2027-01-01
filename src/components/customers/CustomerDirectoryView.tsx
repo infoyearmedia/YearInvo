@@ -99,7 +99,7 @@ export const CustomerDirectoryView: React.FC = () => {
             <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase">
               <tr>
                 <th className="p-4">{isBn ? 'কাস্টমারের নাম' : 'Customer Name'}</th>
-                <th className="p-4">{isBn ? 'মোবাইল নম্বর' : 'Phone Number'}</th>
+                <th className="p-4">{isBn ? 'Mobile Number' : 'Phone Number'}</th>
                 <th className="p-4">{isBn ? 'ঠিকানা' : 'Address'}</th>
                 <th className="p-4 text-right">{isBn ? 'মোট কেনাকাটা' : 'Total Spent'}</th>
                 <th className="p-4 text-right">{isBn ? 'বাকি বাকি' : 'Outstanding Due'}</th>
@@ -183,7 +183,7 @@ export const CustomerDirectoryView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'মোবাইল নম্বর' : 'Phone Number'}</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">{isBn ? 'Mobile Number' : 'Phone Number'}</label>
                 <input
                   type="text"
                   value={formData.phone}

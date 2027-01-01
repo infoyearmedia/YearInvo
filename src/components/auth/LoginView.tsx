@@ -304,7 +304,7 @@ export const LoginView: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                        {isBn ? 'পাসওয়ার্ড *' : 'Password *'}
+                        {isBn ? 'Password *' : 'Password *'}
                       </label>
                       <button
                         type="button"
@@ -617,7 +617,7 @@ export const LoginView: React.FC = () => {
                   {/* 1. Your Name * */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      {isBn ? 'আপনার নাম *' : 'Your Name *'}
+                      {isBn ? 'Your Name *' : 'Your Name *'}
                     </label>
                     <input
                       type="text"
@@ -633,7 +633,7 @@ export const LoginView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        {isBn ? 'দোকানের নাম *' : 'Store Name *'}
+                        {isBn ? 'Store Name *' : 'Store Name *'}
                       </label>
                       <input
                         type="text"
@@ -647,7 +647,7 @@ export const LoginView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        {isBn ? 'আপনার দোকানের টাইপ বেছে নিন *' : 'Select Your Store Type *'}
+                        {isBn ? 'Store Type / Category *' : 'Select Your Store Type *'}
                       </label>
                       <select
                         value={storeType}
@@ -655,7 +655,7 @@ export const LoginView: React.FC = () => {
                         className="w-full bg-[#fbf9f4] dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium cursor-pointer"
                         required
                       >
-                        <option value="" disabled>{isBn ? 'দোকানের টাইপ বেছে নিন' : 'Select store type'}</option>
+                        <option value="" disabled>{isBn ? 'Select Store Type' : 'Select store type'}</option>
                         {getStoreTypesForCountry(signupCountry).map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {isBn ? opt.labelBn : opt.label}
@@ -683,7 +683,7 @@ export const LoginView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        {isBn ? 'পাসওয়ার্ড *' : 'Password *'}
+                        {isBn ? 'Password *' : 'Password *'}
                       </label>
                       <div className="relative">
                         <input
@@ -729,7 +729,7 @@ export const LoginView: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        {isBn ? 'দোকানের ঠিকানা *' : 'Store Address *'}
+                        {isBn ? 'Store Address *' : 'Store Address *'}
                       </label>
                       <input
                         type="text"
@@ -747,7 +747,7 @@ export const LoginView: React.FC = () => {
                       later in the app settings. */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      {isBn ? 'দেশ *' : 'Country *'}
+                      {isBn ? 'Country *' : 'Country *'}
                     </label>
                     <select
                       value={signupCountry}

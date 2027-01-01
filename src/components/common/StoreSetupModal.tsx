@@ -101,16 +101,16 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
             <div className="text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-xl px-3.5 py-2.5">{error}</div>
           )}
           <div>
-            <label className={labelCls}>{isBn ? 'আপনার নাম *' : 'Your Name *'}</label>
+            <label className={labelCls}>{isBn ? 'Your Name *' : 'Your Name *'}</label>
             <input className={inputCls} value={yourName} onChange={(e) => setYourName(e.target.value)} placeholder={isBn ? 'যেমন: রহিম উদ্দিন' : 'e.g. John Doe'} required />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>{isBn ? 'দোকানের নাম *' : 'Store Name *'}</label>
+              <label className={labelCls}>{isBn ? 'Store Name *' : 'Store Name *'}</label>
               <input className={inputCls} value={storeName} onChange={(e) => setStoreName(e.target.value)} placeholder={isBn ? 'যেমন: রহিম স্টোর' : 'e.g. Downtown Mart'} required />
             </div>
             <div>
-              <label className={labelCls}>{isBn ? 'দেশ *' : 'Country *'}</label>
+              <label className={labelCls}>{isBn ? 'Country *' : 'Country *'}</label>
               <select
                 className={`${inputCls} cursor-pointer`}
                 value={country}
@@ -127,9 +127,9 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
             </div>
           </div>
           <div>
-            <label className={labelCls}>{isBn ? 'আপনার দোকানের টাইপ বেছে নিন *' : 'Select Your Store Type *'}</label>
+            <label className={labelCls}>{isBn ? 'Store Type / Category *' : 'Select Your Store Type *'}</label>
             <select className={`${inputCls} cursor-pointer`} value={storeType} onChange={(e) => setStoreType(e.target.value)} required>
-              <option value="" disabled>{isBn ? 'দোকানের টাইপ বেছে নিন' : 'Select store type'}</option>
+              <option value="" disabled>{isBn ? 'Select Store Type' : 'Select store type'}</option>
               {getStoreTypesForCountry(country).map((opt) => (
                 <option key={opt.value} value={opt.value}>{isBn ? opt.labelBn : opt.label}</option>
               ))}
@@ -137,11 +137,11 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>{isBn ? 'দোকানের মোবাইল নম্বর *' : 'Store Mobile Number *'}</label>
+              <label className={labelCls}>{isBn ? 'Store Mobile Number *' : 'Store Mobile Number *'}</label>
               <input className={inputCls} value={storePhone} onChange={(e) => setStorePhone(e.target.value)} placeholder={country === 'Bangladesh' ? '+880 1XXX-XXXXXX' : '+00 0000-000000'} required />
             </div>
             <div>
-              <label className={labelCls}>{isBn ? 'দোকানের ঠিকানা *' : 'Store Address *'}</label>
+              <label className={labelCls}>{isBn ? 'Store Address *' : 'Store Address *'}</label>
               <input className={inputCls} value={storeAddress} onChange={(e) => setStoreAddress(e.target.value)} placeholder={isBn ? 'যেমন: মিরপুর ১০, ঢাকা' : 'e.g. 12 Main Street'} required />
             </div>
           </div>
@@ -152,7 +152,7 @@ export const StoreSetupModal: React.FC<{ isOpen: boolean; onClose: () => void }>
             disabled={saving}
             className="w-full py-3 rounded-xl bg-[#ff5c01] hover:bg-[#e05100] text-sm font-bold text-white shadow-md shadow-[#ff5c01]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            <span>{saving ? (isBn ? 'সেভ হচ্ছে...' : 'Saving...') : isBn ? 'Store Setup কমপ্লিট করুন' : 'Complete Store Setup'}</span>
+            <span>{saving ? (isBn ? 'সেভ হচ্ছে...' : 'Saving...') : isBn ? 'Complete Store Setup' : 'Complete Store Setup'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           </div>
