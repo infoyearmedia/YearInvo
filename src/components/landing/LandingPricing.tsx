@@ -113,7 +113,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
         isBn ? 'মাল্টি-স্টাফ রুলস ও পারমিশন' : 'Multi-Staff Role Management',
         isBn ? 'কাস্টম লোগো ও ব্র্যান্ডিং' : 'Custom Store Logo Printing',
       ],
-      buttonText: isBn ? 'ফ্রি শুরু করুন' : 'Start Free',
+      buttonText: isBn ? 'Start Free' : 'Start Free',
       buttonVariant: 'secondary',
     },
     {
@@ -409,7 +409,7 @@ export const LandingPricing: React.FC<LandingPricingProps> = ({ onOpenSignup }) 
             onClick={() => onOpenSignup('free')}
             className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-black shrink-0 hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
+            {isBn ? 'Start Free' : 'Start Free'}
           </button>
         </div>
 

@@ -190,7 +190,7 @@ export const CodManagementView: React.FC = () => {
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-3.5">{isBn ? 'অর্ডার' : 'Order'}</th>
-                  <th className="px-4 py-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'Customers' : 'Customer'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'কুরিয়ার ও ট্র্যাকিং' : 'Courier & Tracking'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'CODর টাকা' : 'COD Amount'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'অবস্থা' : 'Status'}</th>

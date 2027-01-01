@@ -51,7 +51,7 @@ export const LandingShowcase: React.FC = () => {
       desc: isBn
         ? 'কেনার ইনভয়েস, সাপ্লায়ার বাকি ও স্টক ভ্যালুয়েশন — পাইকারি হিসাব নির্ভুল রাখুন।'
         : 'Purchase invoices, supplier balances, and stock valuation — keep wholesale accounts exact.',
-      tags: isBn ? ['পারচেজ', 'সাপ্লায়ার লেজার', 'স্টক ভ্যালু'] : ['Purchases', 'Supplier Ledger', 'Stock Value'],
+      tags: isBn ? ['Purchase', 'সাপ্লায়ার লেজার', 'স্টক ভ্যালু'] : ['Purchases', 'Supplier Ledger', 'Stock Value'],
     },
   ];
 
@@ -213,7 +213,7 @@ export const LandingShowcase: React.FC = () => {
             className="text-center space-y-4 max-w-2xl mx-auto"
           >
             <span className="inline-block text-xs font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
-              {isBn ? 'ফিচার' : 'Features'}
+              {isBn ? 'Features' : 'Features'}
             </span>
             <h2 className="text-3xl sm:text-[40px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
               {isBn ? 'দৈনন্দিন কাজ, আরও সহজ' : 'Everyday work, made easier'}

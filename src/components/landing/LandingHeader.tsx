@@ -141,14 +141,14 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               onClick={onOpenLogin}
               className="px-3.5 py-1.5 text-xs font-bold text-slate-200 hover:text-white transition-all cursor-pointer"
             >
-              {isBn ? 'লগইন' : 'Login'}
+              {isBn ? 'Login' : 'Login'}
             </button>
 
             <button
               onClick={onOpenSignup}
               className="px-4 py-1.5 text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/25 transition-all cursor-pointer"
             >
-              {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
+              {isBn ? 'Start Free' : 'Start Free'}
             </button>
           </div>
 
@@ -190,7 +190,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               }}
               className="flex-1 py-2 text-xs font-bold text-white bg-white/10 border border-white/15 rounded-xl text-center"
             >
-              {isBn ? 'লগইন' : 'Login'}
+              {isBn ? 'Login' : 'Login'}
             </button>
             <button
               onClick={() => {
@@ -199,7 +199,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({
               }}
               className="flex-1 py-2 text-xs font-black text-white bg-indigo-600 rounded-xl text-center shadow-md shadow-indigo-600/20"
             >
-              {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
+              {isBn ? 'Start Free' : 'Start Free'}
             </button>
           </div>
         </div>

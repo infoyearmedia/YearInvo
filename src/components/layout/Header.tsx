@@ -122,7 +122,7 @@ function getNotificationVisual(
   if (has('broadcast', 'announcement', 'ঘোষণা')) {
     return { iconElement: <Megaphone className={`${cls} text-violet-600 dark:text-violet-400`} />, iconBg: violet, priorityBadge: null };
   }
-  if (has('subscription', 'premium', 'সাবস্ক্রিপশন', 'প্রিমিয়াম')) {
+  if (has('subscription', 'premium', 'Subscription', 'প্রিমিয়াম')) {
     return { iconElement: <Crown className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
   }
   if (has('salary', 'payroll', 'বেতন')) {
@@ -143,7 +143,7 @@ function getNotificationVisual(
   if (has('payment', 'paid', 'transaction', 'পেমেন্ট')) {
     return { iconElement: <CreditCard className={`${cls} text-[#ff5c01]`} />, iconBg: orange, priorityBadge: null };
   }
-  if (has('stock', 'inventory', 'product', 'স্টক', 'প্রোডাক্ট')) {
+  if (has('stock', 'inventory', 'product', 'স্টক', 'Products')) {
     return { iconElement: <Package className={`${cls} text-amber-600 dark:text-amber-400`} />, iconBg: amber, priorityBadge: null };
   }
   if (has('report', 'analytics', 'রিপোর্ট')) {
@@ -510,7 +510,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
               setShowUserMenu(!showUserMenu);
             }}
             className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity cursor-pointer p-0.5 group"
-            aria-label={isBn ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings'} title={isBn ? 'প্রোফাইল ও সেটিংস' : 'Profile & Settings'}
+            aria-label={isBn ? 'Profile & Settings' : 'Profile & Settings'} title={isBn ? 'Profile & Settings' : 'Profile & Settings'}
           >
             <div className="text-right hidden md:block">
               <p className="text-xs font-semibold leading-tight text-slate-900 dark:text-white group-hover:text-[#ff5c01] transition-colors">{userDisplayName}</p>
@@ -661,7 +661,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             setShowMobileThreeDotModal(false);
           }}
           className="p-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl active:scale-95 cursor-pointer shrink-0"
-          aria-label={isBn ? 'অ্যাকাউন্ট প্রোফাইল' : 'Account Profile'} title={isBn ? 'অ্যাকাউন্ট প্রোফাইল' : 'Account Profile'}
+          aria-label={isBn ? 'Account Profile' : 'Account Profile'} title={isBn ? 'Account Profile' : 'Account Profile'}
         >
           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#ff5c01] to-amber-500 text-white border border-slate-200 dark:border-white/20 flex items-center justify-center shadow-xs shrink-0">
             <User className="w-4 h-4 text-white" />
@@ -676,7 +676,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             setShowMobileAccountModal(false);
           }}
           className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors rounded-xl hover:bg-slate-100 dark:hover:bg-white/10 active:scale-95 cursor-pointer shrink-0"
-          aria-label={isBn ? 'সেটিংস ও পছন্দ' : 'Settings & Preferences'} title={isBn ? 'সেটিংস ও পছন্দ' : 'Settings & Preferences'}
+          aria-label={isBn ? 'Settings & Preferences' : 'Settings & Preferences'} title={isBn ? 'Settings & Preferences' : 'Settings & Preferences'}
         >
           <MoreVertical className="w-5 h-5" />
         </button>
@@ -818,7 +818,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
                 <User className="w-4 h-4 text-[#ff5c01]" />
-                <span>{isBn ? 'অ্যাকাউন্ট প্রোফাইল' : 'Account Profile'}</span>
+                <span>{isBn ? 'Account Profile' : 'Account Profile'}</span>
               </span>
               <button
                 type="button"
@@ -982,7 +982,7 @@ export const Header: React.FC<{ onToggleSidebar?: () => void }> = ({ onToggleSid
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2">
                 <MoreVertical className="w-4 h-4 text-[#ff5c01]" />
-                <span>{isBn ? 'সেটিংস ও পছন্দ' : 'Settings & Preferences'}</span>
+                <span>{isBn ? 'Settings & Preferences' : 'Settings & Preferences'}</span>
               </span>
               <button
                 type="button"

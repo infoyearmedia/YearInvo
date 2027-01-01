@@ -65,7 +65,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
           {/* Col 2: Navigation Links */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-              {isBn ? 'নেভিগেশন' : 'Navigation'}
+              {isBn ? 'Navigation' : 'Navigation'}
             </h4>
             <ul className="space-y-2">
               <li>
@@ -74,7 +74,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={(e) => { e.preventDefault(); onNavigateSection('home'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'হোম পেজ' : 'Home'}
+                  {isBn ? 'Home' : 'Home'}
                 </a>
               </li>
               <li>
@@ -83,7 +83,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={(e) => { e.preventDefault(); onNavigateSection('features'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'ফিচার' : 'Features'}
+                  {isBn ? 'Features' : 'Features'}
                 </a>
               </li>
               <li>
@@ -92,7 +92,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={(e) => { e.preventDefault(); onNavigateSection('pricing'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'প্রাইসিং ও প্ল্যান' : 'Pricing Plans'}
+                  {isBn ? 'Pricing' : 'Pricing Plans'}
                 </a>
               </li>
               <li>
@@ -101,7 +101,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={(e) => { e.preventDefault(); onNavigateSection('about'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'আমাদের কথা' : 'About Us'}
+                  {isBn ? 'About' : 'About Us'}
                 </a>
               </li>
               <li>
@@ -110,7 +110,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={(e) => { e.preventDefault(); onNavigateSection('support'); }}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'হেল্প সেন্টারে যোগাযোগ' : 'Support & Help Center'}
+                  {isBn ? 'Help & Support' : 'Support & Help Center'}
                 </a>
               </li>
             </ul>
@@ -119,7 +119,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
           {/* Col 3: Legal & Account Links */}
           <div className="space-y-3">
             <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-              {isBn ? 'শর্তাবলী ও অ্যাকাউন্ট' : 'Legal & Account'}
+              {isBn ? 'Legal & Account' : 'Legal & Account'}
             </h4>
             <ul className="space-y-2">
               <li>
@@ -127,7 +127,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   href="/privacy.html"
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'}
+                  {isBn ? 'Privacy Policy' : 'Privacy Policy'}
                 </a>
               </li>
               <li>
@@ -135,7 +135,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   href="/terms.html"
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'ব্যবহারের শর্তাবলী' : 'Terms & Conditions'}
+                  {isBn ? 'Terms & Conditions' : 'Terms & Conditions'}
                 </a>
               </li>
               <li>
@@ -143,7 +143,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={onOpenLogin}
                   className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
-                  {isBn ? 'লগইন' : 'Login'}
+                  {isBn ? 'Login' : 'Login'}
                 </button>
               </li>
               <li>
@@ -151,7 +151,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
                   onClick={onOpenSignup}
                   className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold transition-colors cursor-pointer"
                 >
-                  {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
+                  {isBn ? 'Start Free' : 'Start Free'}
                 </button>
               </li>
             </ul>
@@ -204,7 +204,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({
             </button>
 
             <h3 className="text-xl font-black text-slate-900 dark:text-white">
-              {legalModal === 'privacy' ? (isBn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy') : (isBn ? 'ব্যবহারের শর্তাবলী' : 'Terms & Conditions')}
+              {legalModal === 'privacy' ? (isBn ? 'Privacy Policy' : 'Privacy Policy') : (isBn ? 'Terms & Conditions' : 'Terms & Conditions')}
             </h3>
 
             {legalModal === 'privacy' ? (

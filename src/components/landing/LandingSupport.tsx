@@ -133,7 +133,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
           className="text-center space-y-3 max-w-3xl mx-auto"
         >
           <span className="inline-block text-xs font-bold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
-            {isBn ? 'সাহায্য ও কাস্টমার সাপোর্ট' : 'HELP CENTER & SUPPORT'}
+            {isBn ? 'Help & Support' : 'HELP CENTER & SUPPORT'}
           </span>
           <h2 className="text-3xl sm:text-[40px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
             {isBn
@@ -345,7 +345,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
               onClick={() => onOpenSignup('free')}
               className="px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-900 font-bold rounded-xl text-sm transition-all shadow-lg cursor-pointer"
             >
-              {isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}
+              {isBn ? 'Start Free' : 'Start Free'}
             </motion.button>
             <motion.button
               whileHover={{ scale: 1.03 }}
@@ -353,7 +353,7 @@ export const LandingSupport: React.FC<LandingSupportProps> = ({ onOpenSignup, on
               onClick={onOpenDemo}
               className="px-6 py-3.5 bg-white/10 hover:bg-white/20 border border-white/30 text-white font-bold rounded-xl text-sm transition-all cursor-pointer"
             >
-              {isBn ? 'লাইভ ডেমো দেখুন' : 'Explore Live Demo'}
+              {isBn ? 'Live Demo' : 'Explore Live Demo'}
             </motion.button>
           </div>
         </motion.div>

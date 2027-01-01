@@ -104,7 +104,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                   onClick={onOpenSignup}
                   className="px-6 py-3.5 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold rounded-xl text-sm transition-all shadow-lg shadow-indigo-500/30 flex items-center gap-2 cursor-pointer"
                 >
-                  <span>{isBn ? 'ফ্রি শুরু করুন' : 'Start Free'}</span>
+                  <span>{isBn ? 'Start Free' : 'Start Free'}</span>
                 </motion.button>
 
                 <motion.button
@@ -114,7 +114,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({ onOpenSignup, onOpenDe
                   className="px-6 py-3.5 bg-white/5 hover:bg-white/10 border border-white/20 text-white font-bold rounded-xl text-sm transition-all flex items-center gap-2 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>{isBn ? 'লাইভ ডেমো দেখুন' : 'Explore Live Demo'}</span>
+                  <span>{isBn ? 'Live Demo' : 'Explore Live Demo'}</span>
                 </motion.button>
               </motion.div>
 

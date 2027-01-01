@@ -330,7 +330,7 @@ export const DueManagement: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-100 dark:border-slate-800 text-slate-500 font-bold uppercase">
                 <tr>
-                  <th className="p-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
+                  <th className="p-3.5">{isBn ? 'Customers' : 'Customer'}</th>
                   <th className="p-3.5">{isBn ? 'যোগাযোগের মোবাইল' : 'Contact Phone'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'মোট কেনাকাটা' : 'Total Spent'}</th>
                   <th className="p-3.5 text-right">{isBn ? 'আদায় করা বাকি (পরিশোধিত)' : 'Dues Received (Paid)'}</th>
@@ -876,7 +876,7 @@ export const DueManagement: React.FC = () => {
             <p className="text-[11px] text-slate-500">{isBn ? 'খাতার আগের বাকি যোগ করুন। এটা বিক্রি বা আয় হিসেবে যোগ হবে না, শুধু বাকি বাড়বে।' : 'Add a previous due from the ledger. It will not count as a sale or income; it only increases the due.'}</p>
             <form onSubmit={handleAddDue} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold mb-1">{isBn ? 'কাস্টমার' : 'Customer'}</label>
+                <label className="block text-xs font-bold mb-1">{isBn ? 'Customers' : 'Customer'}</label>
                 <select value={addDueCustomerId} onChange={(e) => setAddDueCustomerId(e.target.value)} className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl">
                   <option value="__new__">{isBn ? '+ নতুন কাস্টমার' : '+ New Customer'}</option>
                   {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}{c.phone ? ` (${c.phone})` : ''} — {isBn ? 'বাকি' : 'Due'} {formatCurrency(c.dueAmount || 0)}</option>))}
@@ -891,7 +891,7 @@ export const DueManagement: React.FC = () => {
                 </>
               )}
               <div className="relative">
-                <label className="block text-xs font-bold mb-1">{isBn ? 'প্রোডাক্ট' : 'Product'} <span className="font-semibold text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span></label>
+                <label className="block text-xs font-bold mb-1">{isBn ? 'Products' : 'Product'} <span className="font-semibold text-slate-400">{isBn ? '(ঐচ্ছিক)' : '(Optional)'}</span></label>
                 <div className="flex gap-2">
                   <input
                     value={addDueProductSearch}

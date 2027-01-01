@@ -659,7 +659,7 @@ export const OnlineDashboardView: React.FC<OnlineDashboardViewProps> = ({
                 className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Users className="w-3.5 h-3.5 text-indigo-500" />
-                <span>{isBn ? 'কাস্টমার' : 'Customers'}</span>
+                <span>{isBn ? 'Customers' : 'Customers'}</span>
               </button>
               <button
                 type="button"

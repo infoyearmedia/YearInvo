@@ -125,7 +125,7 @@ export const OnlineCustomersView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-200 dark:border-slate-800">
                 <tr>
-                  <th className="px-4 py-3.5">{isBn ? 'কাস্টমার' : 'Customer'}</th>
+                  <th className="px-4 py-3.5">{isBn ? 'Customers' : 'Customer'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'যোগাযোগ' : 'Contact'}</th>
                   <th className="px-4 py-3.5">{isBn ? 'ডেলিভারির ঠিকানা' : 'Delivery Address'}</th>
                   <th className="px-4 py-3.5 text-center">{isBn ? 'মোট অর্ডার' : 'Total Orders'}</th>
